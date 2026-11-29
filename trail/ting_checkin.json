@@ -1,24 +1,24 @@
 {
- "at": "2026-11-28T22:36:37.755Z",
+ "at": "2026-11-29T22:53:17.904Z",
  "mode": "checkin",
  "results": {
   "a": {
    "get_code": 200,
    "get_body": {
-    "count": 430,
-    "continuous": 10,
-    "goldcount": 13895,
+    "count": 431,
+    "continuous": 11,
+    "goldcount": 13910,
     "ischeckin": true,
-    "checkin_date": "2026-11-29",
+    "checkin_date": "2026-11-30",
     "checkins": [
+     "2026-11-30",
      "2026-11-29",
      "2026-11-28",
      "2026-11-27",
      "2026-11-26",
      "2026-11-25",
      "2026-11-24",
-     "2026-11-23",
-     "2026-11-22"
+     "2026-11-23"
     ],
     "tip_items": [
      {
@@ -29,7 +29,7 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 70 天",
+      "title": "继续打卡 69 天",
       "item_action": 43,
       "excerpt": "可获得 星火长明 徽章",
       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
@@ -44,20 +44,20 @@
   "b": {
    "get_code": 200,
    "get_body": {
-    "count": 447,
-    "continuous": 22,
-    "goldcount": 16440,
+    "count": 448,
+    "continuous": 23,
+    "goldcount": 16455,
     "ischeckin": true,
-    "checkin_date": "2026-11-29",
+    "checkin_date": "2026-11-30",
     "checkins": [
+     "2026-11-30",
      "2026-11-29",
      "2026-11-28",
      "2026-11-27",
      "2026-11-26",
      "2026-11-25",
      "2026-11-24",
-     "2026-11-23",
-     "2026-11-22"
+     "2026-11-23"
     ],
     "tip_items": [
      {
@@ -68,7 +68,7 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 53 天",
+      "title": "继续打卡 52 天",
       "item_action": 43,
       "excerpt": "可获得 星火长明 徽章",
       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
