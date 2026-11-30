@@ -1,4 +1,4 @@
-# Gate 決策過程 2026-11-29 02:27:00
+# Gate 決策過程 2026-11-30 02:53:55
 
 **裁定：⌛ HOLD** ｜ 連綠 streak 0/7 ｜ WIP 3/4 ｜ 月預算 0/1
 
@@ -12,11 +12,11 @@
 
 | 節目 | v2 總分 | perennial | legal | 更新 | 時長中位 |
 |---|---|---|---|---|---|
-| Cautionary Tales with Tim Harford | 85.6 | 12 | independent | 1.1ep/週 | 38.7min |
-| HistoryExtra podcast | 84.6 | 13 | independent | 4.2ep/週 | 40.2min |
-| Rosebud with Gyles Brandreth | 81.4 | 10 | independent | 2.1ep/週 | 65.2min |
-| The Bulwark Daily | 81.3 | 5 | independent | 5ep/週 | 58.7min |
+| Cautionary Tales with Tim Harford | 85.6 | 12 | independent | 1.1ep/週 | 38.8min |
+| HistoryExtra podcast | 84.6 | 13 | independent | 4.3ep/週 | 40.2min |
+| Gone Medieval | 80.6 | 15 | independent | 2ep/週 | 55.4min |
 | Betwixt The Sheets: The History of Sex, Scandal & Society | 80.6 | 13 | independent | 2ep/週 | 44.9min |
+| After Dark: Myths, Misdeeds & the Paranormal | 80.6 | 15 | independent | 2.1ep/週 | 45.6min |
 
 ## 3. 決策
 - HOLD：未進入決策層（先清坑位債＋patrol 連綠）
