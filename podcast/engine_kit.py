@@ -180,7 +180,7 @@ def post_media(cfg, cid, title, thumb_fid, media_fid, desc):
     data = {"id": "", "title": title, "channelId": cid, "thumb": thumb_fid or "",
             "media": media_fid or "", "voice": "", "textAudioMode": "standard",
             "podcastVoices": "", "podcastSpeakers": "", "lrc": "",
-            "needProcessLrc": "true", "needKeepformat": "false",
+            "needProcessLrc": "false", "needKeepformat": "false",
             "reformatParagraph": "true", "splitLongSentence": "true",
             "needMachineTranslation": "false", "allowMachineTranslation": "false",
             "needAISubtitle": "true" if (len(title) and "（" not in title.split("（")[-1]
