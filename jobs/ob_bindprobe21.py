@@ -11,7 +11,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(_HERE), "podcast"))
 import ob_update as OB
 
-PURE = "e69d5b16-2fcd-475b-9305-cffc5ca22c12"
+G = {"gid": "e69d5b16-2fcd-475b-9305-cffc5ca22c12"}
 C1 = "372fa0de-b091-4d19-89f8-571e3b33b546"
 C2 = "63de2485-3726-4b37-be23-9bb835d4e20f"
 NAME = "On Being with Krista Tippett"
@@ -33,7 +33,7 @@ def snap():
 
 
 def n_of():
-    return ((snap().get(PURE) or {}).get("TotalMediaCount") or 0)
+    return ((snap().get(G["gid"]) or {}).get("TotalMediaCount") or 0)
 
 
 def delayed(marks=(3, 10, 25, 50)):
@@ -50,7 +50,7 @@ def delayed(marks=(3, 10, 25, 50)):
 
 def add(cid, tag):
     r = OB.req("POST", f"{OB.BASE}/ting/AddChannelsToPrivateGroup",
-               data=[("groupId", PURE), ("channelIds", cid)], timeout=60)
+               data=[("groupId", G["gid"]), ("channelIds", cid)], timeout=60)
     print(f"  add {tag}: {r.status_code} {(r.text or '')[:45]}", flush=True)
     return delayed()
 
@@ -94,7 +94,7 @@ def main():
 
     if not c3_joined:
         print("[p21] ═══ 4. 刪組重建 ═══", flush=True)
-        rd = OB.req("POST", f"{OB.BASE}/ting/DeletePrivateGroup", data={"groupId": PURE}, timeout=45)
+        rd = OB.req("POST", f"{OB.BASE}/ting/DeletePrivateGroup", data={"groupId": G["gid"]}, timeout=45)
         print(f"  del 組: {rd.status_code} {(rd.text or '')[:50]}", flush=True)
         time.sleep(3)
         art = OB.feed_channel_art()
@@ -107,8 +107,7 @@ def main():
         gid = next((k for k, v in snap().items() if (v.get("Name") or "") == NAME), None)
         print(f"  新組 gid: {gid}", flush=True)
         if gid:
-            global PURE
-            PURE = gid
+            G["gid"] = gid
             for tag, cid in (("C3", c3), ("C1", C1), ("C2", C2)):
                 if not cid:
                     continue
