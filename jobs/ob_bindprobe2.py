@@ -47,14 +47,16 @@ def main():
 
     g0 = groups_snapshot()
     n0 = (g0.get(GID) or {}).get("TotalMediaCount")
-    print(f"[p2] ═══ 3. 重加 101-200 修復嘗試（前 n={n0}）═══", flush=True)
-    r = OB.req("POST", f"{OB.BASE}/ting/AddChannelsToPrivateGroup",
-               data=[("groupId", GID), ("channelIds", C2)], timeout=60)
-    print(f"  re-add: {r.status_code} {(r.text or '')[:80]}", flush=True)
-    time.sleep(2.5)
-    g1 = groups_snapshot()
-    n1 = (g1.get(GID) or {}).get("TotalMediaCount")
-    print(f"  after: n {n0}→{n1}", flush=True)
+    print(f"[p2] ═══ 3. 從乾淨狀態正式綁入 101-200（前 n={n0}）═══", flush=True)
+    for attempt in (1, 2):
+        r = OB.req("POST", f"{OB.BASE}/ting/AddChannelsToPrivateGroup",
+                   data=[("groupId", GID), ("channelIds", C2)], timeout=60)
+        time.sleep(2.5)
+        g1 = groups_snapshot()
+        n1 = (g1.get(GID) or {}).get("TotalMediaCount")
+        print(f"  add#{attempt}: {r.status_code} {(r.text or '')[:60]} | n→{n1}", flush=True)
+        if (n1 or 0) > (n0 or 0):
+            break
     # 名冊複查（GetPrivateMedias 路徑）
     try:
         r2 = OB.req("GET", f"{OB.BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={GID}", timeout=45)
