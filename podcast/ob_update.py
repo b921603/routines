@@ -616,9 +616,34 @@ def ensure_ob_group(cid):
         if verified:
             binds.add(cid)
             wj(BINDS, sorted(binds))
-            log(f"  group bind: 驗證通過（n {n0}→{n1}）已記帳")
+            _mem = sorted(set((rj(OB_GANCHOR, {}) or {}).get("members") or []) | {cid})
+            _g = rj(OB_GANCHOR, {}) or {}
+            _g.update({"gid": gid, "members": _mem, "at": time.strftime("%F %T")})
+            wj(OB_GANCHOR, _g)
+            log(f"  group bind: 驗證通過（n {n0}→{n1}）已記帳＋名冊 {len(_mem)} 席")
         else:
-            log(f"  group bind: 驗證未過（n {n0}→{n1}）——不記帳，下輪重試")
+            # 12-01 教訓：單頻 add 對「已開表」分組會被靜默封鎖（probe13-22 十輪實證）。
+            # 網頁後台 /Ting/group 原版形狀＝channelIds 重複鍵批次（probe25 JS 逆向），
+            # probe26 實證可突破封鎖（n 1→2）。修復＝錨定名冊＋新頻整批重綁（web-shape）。
+            members = sorted(set((rj(OB_GANCHOR, {}) or {}).get("members") or []) | {cid})
+            rb = req("POST", f"{BASE}/ting/AddChannelsToPrivateGroup",
+                     data=[("groupId", gid)] + [("channelIds", m) for m in members], timeout=60)
+            time.sleep(3)
+            g3 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                      data="", timeout=40).json()
+                  .get("channelList", {}).get("UploadedChannels") or [])
+            n2 = next((g.get("TotalMediaCount") or 0 for g in g3 if g.get("Id") == gid), None)
+            ok2 = rb.status_code == 200 and '"success":false' not in (rb.text or "") \
+                  and ((n2 or 0) >= len(members))
+            if ok2:
+                binds |= set(members)
+                wj(BINDS, sorted(binds))
+                _g = rj(OB_GANCHOR, {}) or {}
+                _g.update({"gid": gid, "members": members, "at": time.strftime("%F %T")})
+                wj(OB_GANCHOR, _g)
+                log(f"  group bind: 批次重綁成功（web-shape）members={len(members)} n={n2}")
+            else:
+                log(f"  group bind: 批次重綁未過（n {n0}→{n2}）——不記帳，下輪重試")
     except Exception as ex:
         log(f"  group err（非致命）: {str(ex)[:80]}")
 
