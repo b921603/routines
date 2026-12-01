@@ -1,1 +1,1 @@
-{"gid": "0b0a37b9-7dcb-468d-a9f2-09469232f355", "name": "On Being with Krista Tippett", "at": "2026-12-01 16:20:00", "note": "ghost row healed 12-01 via batch channelIds rebuild (probe10); gid unchanged"}
+{"gid": "03e9492a-7706-47ac-9761-5aff8c171609", "name": "On Being with Krista Tippett", "at": "2026-12-01 18:20:00", "note": "clean-slate rebuild 12-01: ghost-locked old group deleted via DeletePrivateGroup; fresh group C1 in, C2 pending App-side add"}

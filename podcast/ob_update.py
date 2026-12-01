@@ -585,7 +585,7 @@ def ensure_ob_group(cid):
             grp = _find_ob_group(gl)
         if not grp:
             r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
-                    data={"name": OB_GROUP, "thumb": "", "channelType": "2",
+                    data={"name": OB_GROUP, "thumb": "", "channelType": "3",
                           "description": "On Being with Krista Tippett 全集搬運分組"}, timeout=40)
             log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
