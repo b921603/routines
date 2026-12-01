@@ -14,10 +14,16 @@ C2 = "63de2485-3726-4b37-be23-9bb835d4e20f"
 
 
 def snap(with_default=False):
-    g = (OB.req("POST", f"{OB.BASE}/ting/GetPrivateGroups?withDefault={'true' if with_default else 'false'}",
-                data="", timeout=40).json()
-         .get("channelList", {}).get("UploadedChannels") or [])
-    return {x.get("Id"): x for x in g}
+    for _ in range(5):
+        r = OB.req("POST", f"{OB.BASE}/ting/GetPrivateGroups?withDefault={'true' if with_default else 'false'}",
+                   data="", timeout=40)
+        try:
+            g = (r.json().get("channelList", {}).get("UploadedChannels") or [])
+            return {x.get("Id"): x for x in g}
+        except Exception:
+            print(f"  [snap] 非 JSON 回應，10s 後重試 ({r.status_code}, len={len(r.text or '')})", flush=True)
+            time.sleep(10)
+    return {}
 
 
 def main():
