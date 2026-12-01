@@ -1,24 +1,24 @@
 {
- "at": "2026-11-29T22:53:17.904Z",
+ "at": "2026-12-01T07:17:32.576Z",
  "mode": "checkin",
  "results": {
   "a": {
    "get_code": 200,
    "get_body": {
-    "count": 431,
-    "continuous": 11,
-    "goldcount": 13910,
+    "count": 432,
+    "continuous": 12,
+    "goldcount": 13920,
     "ischeckin": true,
-    "checkin_date": "2026-11-30",
+    "checkin_date": "2026-12-01",
     "checkins": [
+     "2026-12-01",
      "2026-11-30",
      "2026-11-29",
      "2026-11-28",
      "2026-11-27",
      "2026-11-26",
      "2026-11-25",
-     "2026-11-24",
-     "2026-11-23"
+     "2026-11-24"
     ],
     "tip_items": [
      {
@@ -29,10 +29,10 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 69 天",
+      "title": "继续打卡 20 天",
       "item_action": 43,
-      "excerpt": "可获得 星火长明 徽章",
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
+      "excerpt": "可获得 12月挑战 徽章",
+      "image_url_thumbnail": "http://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
@@ -44,20 +44,20 @@
   "b": {
    "get_code": 200,
    "get_body": {
-    "count": 448,
-    "continuous": 23,
-    "goldcount": 16455,
+    "count": 449,
+    "continuous": 24,
+    "goldcount": 16465,
     "ischeckin": true,
-    "checkin_date": "2026-11-30",
+    "checkin_date": "2026-12-01",
     "checkins": [
+     "2026-12-01",
      "2026-11-30",
      "2026-11-29",
      "2026-11-28",
      "2026-11-27",
      "2026-11-26",
      "2026-11-25",
-     "2026-11-24",
-     "2026-11-23"
+     "2026-11-24"
     ],
     "tip_items": [
      {
@@ -68,10 +68,10 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 52 天",
+      "title": "继续打卡 20 天",
       "item_action": 43,
-      "excerpt": "可获得 星火长明 徽章",
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
+      "excerpt": "可获得 12月挑战 徽章",
+      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
