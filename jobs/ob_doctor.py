@@ -120,9 +120,12 @@ def main():
         if _p == "1":
             import ob_bindprobe
             ob_bindprobe.main()
-        else:
+        elif _p == "2":
             import ob_bindprobe2
             ob_bindprobe2.main()
+        else:
+            import ob_bindprobe3
+            ob_bindprobe3.main()
         return
     log(f"=== OB 封面體檢（fix={FIX}）===")
     OB.login()
