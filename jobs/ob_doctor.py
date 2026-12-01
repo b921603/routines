@@ -114,10 +114,15 @@ def force_group_thumb(grp):
 
 
 def main():
-    if os.environ.get("DOCTOR_PROBE") == "1":
-        log("=== PROBE 模式：分組綁定深診斷 ===")
-        import ob_bindprobe
-        ob_bindprobe.main()
+    _p = os.environ.get("DOCTOR_PROBE", "")
+    if _p in ("1", "2"):
+        log(f"=== PROBE 模式 {_p}：分組診斷 ===")
+        if _p == "1":
+            import ob_bindprobe
+            ob_bindprobe.main()
+        else:
+            import ob_bindprobe2
+            ob_bindprobe2.main()
         return
     log(f"=== OB 封面體檢（fix={FIX}）===")
     OB.login()
