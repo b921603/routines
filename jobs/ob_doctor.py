@@ -115,7 +115,7 @@ def force_group_thumb(grp):
 
 def main():
     _p = os.environ.get("DOCTOR_PROBE", "")
-    if _p in ("1", "2"):
+    if _p in ("1", "2", "3"):
         log(f"=== PROBE 模式 {_p}：分組診斷 ===")
         if _p == "1":
             import ob_bindprobe
