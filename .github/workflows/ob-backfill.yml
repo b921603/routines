@@ -55,7 +55,9 @@ jobs:
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           OB_BACKFILL: "1"
-          OB_BACKFILL_MAX: "12"
+          OB_BACKFILL_MAX: "24"
+          OB_PAR_WORKERS: "3"
+          OB_TIME_BUDGET_MIN: "240"
       - name: sort channel by episode date (drag-order automation; user 11-27)
         if: success()
         run: python jobs/ob_sort.py

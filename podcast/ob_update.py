@@ -12,6 +12,8 @@ guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 �
 """
 import os, re, io, json, time, html, subprocess, sys
 from email.utils import parsedate_to_datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
@@ -36,6 +38,18 @@ PARTS = os.path.join(TRAIL, "ob_parts.jsonl")
 OBCHS = os.path.join(TRAIL, "ob_channels.json")   # 頻道登記簿（dedup 跨 repo 讀取）
 BINDS = os.path.join(TRAIL, "ob_binds.json")      # 已綁分組的 cid 集合
 CH_CAP = int(os.environ.get("OB_CHANNEL_CAPACITY", "100"))
+# 12-02 並行化（用戶核准）：上行 ~23KB/s 網路等待型瓶頸 → 3 worker 併行；
+# 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
+# 塊內同 cid 無輪轉競態，塊間串行 maybe_rotate。
+PAR_WORKERS = int(os.environ.get("OB_PAR_WORKERS", "3"))
+TIME_BUDGET_MIN = int(os.environ.get("OB_TIME_BUDGET_MIN", "240"))
+_LOCK = threading.Lock()          # ledger/have/marked/state 共享狀態
+_GIT_LOCK = threading.Lock()      # _git_progress 序列化（git index 競態）
+_T0 = time.time()                 # run 起點（時間預算計時）
+
+
+def _time_left_ok():
+    return (time.time() - _T0) < TIME_BUDGET_MIN * 60
 
 
 def parts_marked():
@@ -648,6 +662,29 @@ def ensure_ob_group(cid):
         log(f"  group err（非致命）: {str(ex)[:80]}")
 
 
+def order_ob_group():
+    """分組內頻道排序（用戶 12-02）：含較新集的 channel 放上面。
+    排序鍵＝ob_channels.json 登記簿 hi（集數區間上限）降冪——backfill oldest-first，
+    故 hi 大者含較新集。端點 OrderUserGroupChannels{groupId, channelIds 重複鍵}
+    （probe24 JS 逆向定讞；冪等重設，每 run 一次，self-healing）。"""
+    try:
+        anchor = rj(OB_GANCHOR, {}) or {}
+        gid = anchor.get("gid") or ""
+        members = [m for m in (anchor.get("members") or []) if m]
+        if not gid or len(members) < 2:
+            return
+        reg = {r.get("cid"): r for r in (rj(OBCHS, []) or []) if r.get("cid")}
+        desired = sorted(members, key=lambda c: (reg.get(c) or {}).get("hi") or 0,
+                         reverse=True)
+        data = [("groupId", gid)] + [("channelIds", c) for c in desired]
+        r = req("POST", f"{BASE}/ting/OrderUserGroupChannels", data=data, timeout=60)
+        ok = r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", "")
+        log(f"  group order: {[c[:8] for c in desired]} → {'✓' if ok else r.status_code} "
+            f"{(r.text or '')[:60]}")
+    except Exception as ex:
+        log(f"  group order err（非致命）: {str(ex)[:80]}")
+
+
 def feed_channel_art():
     """RSS 頻道級插畫（<channel> 的 itunes:image）→ bytes|None。"""
     try:
@@ -832,6 +869,96 @@ def emit_pit(ledger, catalog, dead):
     return pit
 
 
+def _process_episode(e, cid, cover, have, marked, ledger, state):
+    """單集處理（12-02 並行 worker 版；原 main 串行 loop 體抽出）。
+    共享狀態（ledger/have/marked/state）一律 _LOCK 保護；cid 由呼叫方分塊保證
+    （塊內同 cid），worker 不做輪轉。回傳 True/False。"""
+    # key 帶 guid hash：同日多集不撞暫存檔（並行必需；亦修串行潛伏 bug）
+    key = e["date"].strftime("%Y%m%d") + "-" + hashlib.md5(
+        (e["guid"] or e["title"]).encode("utf-8", "ignore")).hexdigest()[:8]
+    full = f'{e["date"].strftime("%F")} {e["title"]}'
+    log(f"▶ {full[:64]}")
+    try:
+        parts = prep_audio(e["url"], key)
+        ok_all = True
+        ep_mids = []
+        for pf, i, n in parts:
+            ptitle = full if n == 1 else f"{full}（{i}/{n}）"
+            with _LOCK:
+                if norm(ptitle) in have or (e["guid"], i) in marked:
+                    continue
+            fid = ep_thumb_fid(e, cover)
+            media_fid = upload_media(pf)
+            if not media_fid:            # 上傳耗盡→本集失敗下輪續傳（免雙層重試拖爆輪預算）
+                raise RuntimeError("media upload failed (UploadTingFile exhausted)")
+            sid = None
+            if eudic_slots and os.environ.get("GH_TOKEN"):
+                try:
+                    sid = eudic_slots.claim("ob", media_fid, os.environ["GH_TOKEN"],
+                                            wait_min=8, ttl=300, log=log)
+                except Exception:
+                    sid = None
+            okp = True
+            try:
+                # >60min 集（分段 n>1）平台拒 AI 字幕→自動 false
+                okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
+                           ai_sub=(n == 1))
+            except Exception:
+                okp = False
+            finally:
+                if sid and not okp:
+                    try:
+                        eudic_slots.release("ob", sid, os.environ.get("GH_TOKEN"), log=log)
+                    except Exception:
+                        pass
+            if not okp:
+                ok_all = False
+                break
+            with _LOCK:
+                have.add(norm(ptitle))
+                if e["guid"]:
+                    parts_mark(e["guid"], i, full, cid, media_fid)
+                    marked.add((e["guid"], i))
+            ep_mids.append(media_fid)
+            time.sleep(3)
+        if ok_all:
+            with _LOCK:
+                state["synced"] += 1
+                state["consec_fail"] = 0
+                if e["guid"]:
+                    ledger[e["guid"]] = {"title": full, "pub": e["date"].strftime("%F"),
+                                         "at": time.strftime("%F %T"),
+                                         "how": "backfill" if BACKFILL else "daily",
+                                         "mids": ep_mids}   # dedup 正主錨點
+                    wj(LEDGER, ledger)        # kill-safe：每集成功即落帳
+            if BACKFILL:
+                with _GIT_LOCK:
+                    _git_progress()       # per-ep 進度落 git（跨 run 存活）
+            return True
+        with _LOCK:
+            state["failed"].append(full[:50])
+            state["consec_fail"] += 1
+        return False
+    except Exception as ex:
+        log(f"  ✗ {str(ex)[:110]}")
+        if isinstance(ex, AuthError):
+            with _LOCK:
+                do_relogin = not _RELOGIN[0]
+                if do_relogin:
+                    _RELOGIN[0] = 1
+            if do_relogin:      # 首次 AuthError→密碼重登，後續集正常
+                try:
+                    login()
+                    log("  ↻ mid-run relogin OK——後續集正常；本集下輪續傳")
+                except Exception as le:
+                    log(f"  relogin err: {str(le)[:60]}")
+        with _LOCK:
+            state["failed"].append(full[:50])
+            if "UploadTingFile exhausted" in str(ex) or "保存" in str(ex):
+                state["consec_fail"] += 1
+        return False
+
+
 def main():
     login()
     cid = channel_id()
@@ -841,6 +968,7 @@ def main():
     for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid") and x.get("cid") != cid]:
         ensure_ob_group(_r["cid"])
         ensure_channel_cover(_r["cid"], _r.get("name") or "")
+    order_ob_group()          # 分組排序：含較新集的 channel 在上（12-02 用戶令）
     cover = channel_cover_bytes(cid)
     items = rss_items()
     catalog = [e for e in items if e["url"]]
@@ -888,102 +1016,56 @@ def main():
              f"{'全集進度：剩 ' + str(remain) + ' 集（backfill 下輪續）' if BACKFILL else 'RSS 無新集'}。"
              f"\n頻道首頁 {nb} 篇、缺封面 {nc}。", 1)
         return
-    synced, failed = 0, []
-    consec_fail = 0                  # 風暴窗 breaker（11-27：連續 3 集上傳失敗→提早收工，
-    marked = parts_marked()          #  免燒滿 350min timeout；下輪 cron 自動續傳）
-    for e in todo:
-        key = e["date"].strftime("%Y%m%d")
-        full = f'{e["date"].strftime("%F")} {e["title"]}'
-        log(f"▶ {full[:64]}")
-        try:
-            parts = prep_audio(e["url"], key)
-            ok_all = True
-            ep_mids = []
-            for pf, i, n in parts:
-                ptitle = full if n == 1 else f"{full}（{i}/{n}）"
-                if norm(ptitle) in have or (e["guid"], i) in marked:
-                    continue
-                fid = ep_thumb_fid(e, cover)
-                media_fid = upload_media(pf)
-                if not media_fid:            # 上傳耗盡→本集失敗下輪續傳（TFF 同款；免雙層重試拖爆輪預算）
-                    raise RuntimeError("media upload failed (UploadTingFile exhausted)")
-                sid = None
-                if eudic_slots and os.environ.get("GH_TOKEN"):
-                    try:
-                        sid = eudic_slots.claim("ob", media_fid, os.environ["GH_TOKEN"],
-                                                wait_min=8, ttl=300, log=log)
-                    except Exception:
-                        sid = None
-                okp = True
-                try:
-                    # >60min 集（分段 n>1）平台拒 AI 字幕→自動 false
-                    okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
-                               ai_sub=(n == 1))
-                except Exception:
-                    okp = False
-                finally:
-                    if sid and not okp:
-                        try:
-                            eudic_slots.release("ob", sid, os.environ.get("GH_TOKEN"), log=log)
-                        except Exception:
-                            pass
-                if not okp:
-                    ok_all = False
+    marked = parts_marked()          # 分片 resume 錨點
+    state = {"synced": 0, "failed": [], "consec_fail": 0}
+    todo_all = list(todo)            # 摘要用（todo 會被分塊消費）
+    log(f"parallel: {PAR_WORKERS} workers ｜ 時間預算 {TIME_BUDGET_MIN}min")
+    stop = False
+    while todo and not stop:
+        # 以頻道 room 分塊：塊內同 cid（無輪轉競態），塊間串行 maybe_rotate
+        room = (len(ledger) // CH_CAP + 1) * CH_CAP - len(ledger)
+        chunk, todo = todo[:room], todo[room:]
+        log(f"chunk: {len(chunk)} eps → cid {cid[:8]}（room {room}）")
+        with ThreadPoolExecutor(max_workers=PAR_WORKERS) as ex:
+            futs = []
+            for e in chunk:
+                if not _time_left_ok():
+                    log("⏱ 時間預算用盡——未派發集下輪續傳（免 timeout 殺 run）")
+                    stop = True
                     break
-                have.add(norm(ptitle))
-                if e["guid"]:
-                    parts_mark(e["guid"], i, full, cid, media_fid)
-                    marked.add((e["guid"], i))
-                ep_mids.append(media_fid)
-                time.sleep(3)
-            if ok_all:
-                synced += 1
-                consec_fail = 0
-                if e["guid"]:
-                    ledger[e["guid"]] = {"title": full, "pub": e["date"].strftime("%F"),
-                                         "at": time.strftime("%F %T"),
-                                         "how": "backfill" if BACKFILL else "daily",
-                                         "mids": ep_mids}   # dedup 正主錨點
-                    wj(LEDGER, ledger)        # kill-safe：每集成功即落帳
-                    if BACKFILL:
-                        _git_progress()       # per-ep 進度落 git（跨 run 存活）
-                    cid = maybe_rotate(cid, ledger)   # 滿額即開新頻（下集進新頻）
-            else:
-                failed.append(full[:50])
-                consec_fail += 1
-        except Exception as ex:
-            log(f"  ✗ {str(ex)[:110]}")
-            if isinstance(ex, AuthError) and not _RELOGIN[0]:
-                _RELOGIN[0] = 1       # tfs auto_relogin 繼承：首次 AuthError→密碼重登，後續集正常
+                with _LOCK:
+                    if state["consec_fail"] >= 3:   # 風暴窗 breaker（11-27）
+                        log(f"⛈ 風暴窗：連續 {state['consec_fail']} 集上傳失敗——提早收工")
+                        stop = True
+                        break
+                futs.append(ex.submit(_process_episode, e, cid, cover,
+                                      have, marked, ledger, state))
+            for f in as_completed(futs):
                 try:
-                    login()
-                    log("  ↻ mid-run relogin OK——後續集正常；本集下輪續傳")
-                except Exception as le:
-                    log(f"  relogin err: {str(le)[:60]}")
-            failed.append(full[:50])
-            if "UploadTingFile exhausted" in str(ex) or "保存" in str(ex):
-                consec_fail += 1
-        if consec_fail >= 3:
-            log(f"⛈ 風暴窗：連續 {consec_fail} 集上傳失敗——提早收工（下輪 cron 續傳，免燒 timeout）")
-            ntfy("On Being drain：風暴窗提早收工",
-                 f"連續 {consec_fail} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
-                 f"下輪排程自動續傳。", 3)
-            break
+                    f.result()
+                except Exception as ex:
+                    log(f"worker 未預期錯誤: {str(ex)[:80]}")
+        cid = maybe_rotate(cid, ledger)   # 塊間輪轉（滿額即開新頻）
+    synced, failed = state["synced"], state["failed"]
+    if state["consec_fail"] >= 3:
+        ntfy("On Being drain：風暴窗提早收工",
+             f"連續 {state['consec_fail']} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
+             f"下輪排程自動續傳。", 3)
     pit = emit_pit(ledger, catalog, dead)
     nb, nc = audit(cid)
-    body = (f"同步 {synced}/{len(todo)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n" +
-            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}" for e in todo) +
+    body = (f"同步 {synced}/{len(todo_all)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n" +
+            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}" for e in todo_all) +
             f"\n頻道首頁 {nb} 篇｜缺封面 {nc}"
             f"\n全集進度 {pit['completed_eps']}/{pit['official_available']}"
             f"（剩 {pit['true_missing']}）")
     if failed:
         body += "\n失敗（下輪續傳）：" + "、".join(failed)
-    if synced == 0 and todo:
-        ntfy(f"On Being sync: TOTAL FAIL 0/{len(todo)}",
+    if synced == 0 and todo_all:
+        ntfy(f"On Being sync: TOTAL FAIL 0/{len(todo_all)}",
              body + "\n全數失敗——疑似平台端故障（保存異常類）。GA 標記 failure；下輪排程自動續傳。", 4)
         log("done (exit 1: zero-sync total failure)")
         sys.exit(1)                       # 全敗＝GA failure——success conclusion 不得掩蓋零產出（11-25 教訓）
-    ntfy(f"On Being sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo)}", body, 4 if failed else 3)
+    ntfy(f"On Being sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
     log("done")
 
 
