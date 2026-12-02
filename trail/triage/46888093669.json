@@ -1,0 +1,16 @@
+{
+ "run": "46888093669",
+ "workflow": "ob-backfill",
+ "conclusion": null,
+ "duration_h": 2.79,
+ "dead_steps": [],
+ "class": "unknown",
+ "cls_note": "",
+ "evidence": [],
+ "cross_fleet": [
+  "ob-backfill:cancelled"
+ ],
+ "suspects": [],
+ "hygiene": [],
+ "at": "2026-12-02 15:55:00"
+}
