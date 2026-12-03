@@ -1,24 +1,23 @@
 {
- "at": "2026-12-02T14:08:33.429Z",
+ "at": "2026-12-03T18:28:40.561Z",
  "mode": "checkin",
  "results": {
   "a": {
    "get_code": 200,
    "get_body": {
-    "count": 433,
-    "continuous": 13,
-    "goldcount": 13930,
+    "count": 434,
+    "continuous": 14,
+    "goldcount": 13940,
     "ischeckin": true,
-    "checkin_date": "2026-12-02",
+    "checkin_date": "2026-12-03",
     "checkins": [
+     "2026-12-03",
      "2026-12-02",
      "2026-12-01",
      "2026-11-30",
      "2026-11-29",
      "2026-11-28",
-     "2026-11-27",
-     "2026-11-26",
-     "2026-11-25"
+     "2026-11-27"
     ],
     "tip_items": [
      {
@@ -29,10 +28,10 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 19 天",
+      "title": "继续打卡 18 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
-      "image_url_thumbnail": "http://static.frdic.com/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
+      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
@@ -44,20 +43,19 @@
   "b": {
    "get_code": 200,
    "get_body": {
-    "count": 450,
-    "continuous": 25,
-    "goldcount": 16475,
+    "count": 451,
+    "continuous": 26,
+    "goldcount": 16485,
     "ischeckin": true,
-    "checkin_date": "2026-12-02",
+    "checkin_date": "2026-12-03",
     "checkins": [
+     "2026-12-03",
      "2026-12-02",
      "2026-12-01",
      "2026-11-30",
      "2026-11-29",
      "2026-11-28",
-     "2026-11-27",
-     "2026-11-26",
-     "2026-11-25"
+     "2026-11-27"
     ],
     "tip_items": [
      {
@@ -68,10 +66,10 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 19 天",
+      "title": "继续打卡 18 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
-      "image_url_thumbnail": "http://static.frdic.com/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
+      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
