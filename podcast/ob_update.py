@@ -87,6 +87,12 @@ def _git_progress():
     pull --rebase 撞 unstaged 拒絕→本地進度永不 push 的洞）；pull 加 --autostash；
     衝突→abort＋ls-files -u 驗渣（殘渣交 trail step 收尾）。無新 commit 也照常 pull+push（flush 遺留）。"""
     try:
+        # 12-02 熱修：backfill step 無 git identity（trail step 才設）→ commit 靜默失敗、
+        # 歷史 0 個 ob progress commit、git-as-queue 從未生效。此處自設 repo-local 身分。
+        subprocess.run(["git", "config", "user.name", "ob-bot"],
+                       check=False, capture_output=True, timeout=15)
+        subprocess.run(["git", "config", "user.email", "b921603@users.noreply.github.com"],
+                       check=False, capture_output=True, timeout=15)
         subprocess.run(["git", "add", "trail/"], check=False,
                        capture_output=True, timeout=30)
         if subprocess.run(["git", "diff", "--cached", "--quiet"],
