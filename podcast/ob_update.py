@@ -45,6 +45,11 @@ PAR_WORKERS = int(os.environ.get("OB_PAR_WORKERS", "3"))
 TIME_BUDGET_MIN = int(os.environ.get("OB_TIME_BUDGET_MIN", "240"))
 _LOCK = threading.Lock()          # ledger/have/marked/state 共享狀態
 _GIT_LOCK = threading.Lock()      # _git_progress 序列化（git index 競態）
+# 12-02 零產出事故修復：實測上行單流 ~14.6KB/s（13MB≈895s 貼 900s timeout 邊緣），
+# 3 worker 佇行瓜分 → 每流 ~5KB/s → 寫逾時→req 從零重傳→無限循環。修法＝上傳全速
+# 序列化（下載/轉碼維持並行——下行與 CPU 不受此限）＋timeout 放寬。
+_UP_LOCK = threading.Lock()
+_FF_LOCK = threading.Lock()       # ff_boot 三 thread 同 pid 暫存檔互踩（12-02 實證）
 _T0 = time.time()                 # run 起點（時間預算計時）
 
 
@@ -77,22 +82,29 @@ def parts_mark(guid, part, title, cid, mid):
 
 
 def _git_progress():
-    """增量 commit：每集進度即落 git（tfs git-as-queue 的 ob 版本——kill 後任何 runner 都看得到）。"""
+    """增量 commit：每集進度即落 git（tfs git-as-queue 的 ob 版本——kill 後任何 runner 都看得到）。
+    12-02 修：add 擴到整個 trail/（原只 add 兩檔→ob_group/binds/channels 未入 commit→
+    pull --rebase 撞 unstaged 拒絕→本地進度永不 push 的洞）；pull 加 --autostash；
+    衝突→abort＋ls-files -u 驗渣（殘渣交 trail step 收尾）。無新 commit 也照常 pull+push（flush 遺留）。"""
     try:
-        subprocess.run(["git", "add", "trail/done_ob.json", "trail/ob_parts.jsonl"],
-                       check=False, capture_output=True, timeout=30)
+        subprocess.run(["git", "add", "trail/"], check=False,
+                       capture_output=True, timeout=30)
         if subprocess.run(["git", "diff", "--cached", "--quiet"],
                           capture_output=True).returncode != 0:
             subprocess.run(["git", "commit", "-q", "-m",
                             f"ob progress: {time.strftime('%H:%M:%S')}"], check=False,
                            capture_output=True, timeout=60)
-            r = subprocess.run(["git", "pull", "--rebase", "-q"], capture_output=True, timeout=90)
-            if r.returncode == 0:
-                subprocess.run(["git", "push", "-q", "origin", "main"],
-                               capture_output=True, timeout=90)
-            else:
-                subprocess.run(["git", "rebase", "--abort"], capture_output=True, timeout=30)
-                log("  progress commit: rebase conflict — 本地保留（trail step 末再 push）")
+        r = subprocess.run(["git", "pull", "--rebase", "--autostash", "-q"],
+                           capture_output=True, timeout=90)
+        if r.returncode == 0:
+            subprocess.run(["git", "push", "-q", "origin", "main"],
+                           capture_output=True, timeout=90)
+        else:
+            subprocess.run(["git", "rebase", "--abort"], capture_output=True, timeout=30)
+            u = subprocess.run(["git", "ls-files", "-u"], capture_output=True, text=True)
+            if u.stdout.strip():
+                log(f"  progress: abort 後殘 U={u.stdout.split()[0]}（留 trail step 收尾）")
+            log("  progress commit: rebase conflict — 本地保留（trail step 末再 push）")
     except Exception as ex:
         log(f"  progress commit err: {str(ex)[:60]}")
 
@@ -246,7 +258,14 @@ def ff_boot():
     tgt = os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_ffmpeg", "ffmpeg")
     if os.path.isfile(tgt):
         return tgt
-    import tarfile, tempfile, urllib.request
+    with _FF_LOCK:                         # 12-02：三 worker 同 pid 寫同一 t0 → tarball 互踩損毀
+        if os.path.isfile(tgt):            # lock 內 double-check（他 worker 已完成）
+            return tgt
+        return _ff_fetch(tgt)
+
+
+def _ff_fetch(tgt):
+    import tarfile, urllib.request
     try:
         urls = [("https://johnvansickle.com/ffmpeg/releases/"
                  "ffmpeg-release-amd64-static.tar.xz", "/ffmpeg"),
@@ -411,8 +430,9 @@ def upload_thumb(img):
     for i in range(6):
         busy = False
         try:
-            r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
-                    files={"file": ("cover.jpg", img, "image/jpeg")}, timeout=180)
+            with _UP_LOCK:   # 12-02：同 pipe 序列化——thumb 亦不得與 in-flight media 瓜分上行
+                r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
+                        files={"file": ("cover.jpg", img, "image/jpeg")}, timeout=180)
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
                 return j.get("fileId") or j.get("result").split("/")[-1]
@@ -439,16 +459,23 @@ def thumb_fid(img):
 
 
 def upload_media(path):
-    """UploadTingFile?type=media → fileId。GitHub runner→歐路上行 ~23KB/s（tfs 實測）：
-    12.8MB≈9-10min/次 → 長 socket timeout＋少量 tries（OB_MEDIA_TIMEOUT 預設 900s×2）。"""
+    """UploadTingFile?type=media → fileId。12-02 實測：單流 14.6KB/s、13MB≈890s；
+    3 路並行瓜分 pipe 各 ~5KB/s → 預設 900s 全超時死循環（serial/par 雙 log 實證）。
+    修：預設 900→1800（OB_MEDIA_TIMEOUT 可覆寫）＋_UP_LOCK 串行化（全 pipe 一次餵一檔）
+    ＋req tries=2（防 6×timeout 死循環）＋attempt 間 1500s 預算 guard。"""
     payload = open(path, "rb").read()
-    timeout = int(os.environ.get("OB_MEDIA_TIMEOUT", "900"))
+    timeout = int(os.environ.get("OB_MEDIA_TIMEOUT", "1800"))
+    t0 = time.time()
     for i in range(2):
+        if time.time() - t0 > 1500:
+            log(f"  upload 預算盡（{int(time.time() - t0)}s）— 放棄本檔")
+            return None
         busy = False
         try:
-            r = req("POST", f"{BASE}/ting/UploadTingFile?type=media",
-                    files={"file": (os.path.basename(path), payload, "audio/mpeg")},
-                    timeout=timeout)
+            with _UP_LOCK:   # 12-02：多 worker 同時餵 UploadTingFile 瓜分上行→全超時
+                r = req("POST", f"{BASE}/ting/UploadTingFile?type=media",
+                        files={"file": (os.path.basename(path), payload, "audio/mpeg")},
+                        timeout=timeout, tries=2)
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
                 return j.get("fileId") or j.get("result").split("/")[-1]
@@ -471,6 +498,8 @@ def prep_audio(url, key):
                         "User-Agent: Mozilla/5.0", "-o", raw, "--max-time", "1200"],
                        check=True)
     ff = ff_boot()
+    if not ff:
+        raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")  # 明確化 12-02 NoneType 死法
     dst = os.path.join(AUD, key + "_32.mp3")
     if not (os.path.exists(dst) and os.path.getsize(dst) > 500_000):
         subprocess.run([ff, "-y", "-i", raw, "-ac", "1", "-b:a", "32k",
@@ -610,7 +639,16 @@ def ensure_ob_group(cid):
                 log("  group create failed — skip (retry next run)")
                 return
         gid = grp["Id"]
-        wj(OB_GANCHOR, {"gid": gid, "name": grp.get("Name") or "", "at": time.strftime("%F %T")})
+        # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
+        # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=ob_binds.json）。
+        _g = rj(OB_GANCHOR, {}) or {}
+        if len(_g.get("members") or []) < 2:
+            _b = sorted(set(rj(BINDS, []) or []))
+            if len(_b) >= 2:
+                _g["members"] = _b
+                log(f"  group members 自癒自 binds（{len(_b)} 席）")
+        _g.update({"gid": gid, "name": grp.get("Name") or "", "at": time.strftime("%F %T")})
+        wj(OB_GANCHOR, _g)
         n0 = grp.get("TotalMediaCount") or 0
         binds = set(rj(BINDS, []) or [])
         if cid in binds:
@@ -671,7 +709,16 @@ def order_ob_group():
         anchor = rj(OB_GANCHOR, {}) or {}
         gid = anchor.get("gid") or ""
         members = [m for m in (anchor.get("members") or []) if m]
+        if len(members) < 2:
+            # 12-02 自癒：members 曾被 ensure 整檔覆寫抹掉（origin 無 members 欄實證）
+            members = sorted(set(rj(BINDS, []) or []))
+            if len(members) >= 2:
+                _a = dict(anchor)
+                _a["members"] = members
+                wj(OB_GANCHOR, _a)
+                log(f"  group order: members 自癒自 binds（{len(members)} 席）")
         if not gid or len(members) < 2:
+            log(f"  group order: skip（gid={gid[:8] or '無'} members={len(members)}）")
             return
         reg = {r.get("cid"): r for r in (rj(OBCHS, []) or []) if r.get("cid")}
         desired = sorted(members, key=lambda c: (reg.get(c) or {}).get("hi") or 0,
@@ -873,6 +920,18 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
     """單集處理（12-02 並行 worker 版；原 main 串行 loop 體抽出）。
     共享狀態（ledger/have/marked/state）一律 _LOCK 保護；cid 由呼叫方分塊保證
     （塊內同 cid），worker 不做輪轉。回傳 True/False。"""
+    # 12-02 六件套⑥：run 內長跑防呆——原預算/風暴檢查在 main() futs 提交迴圈（chunk 毫秒
+    # 送完形同虛設）；移入 worker 入口。超預算/風暴窗 → skip 且不計 failed（下輪續傳）。
+    if not _time_left_ok():
+        log(f"⏭ 預算盡 skip: {e['date']:%F} {e['title'][:40]}")
+        with _LOCK:
+            state["deferred"] = state.get("deferred", 0) + 1
+        return False
+    with _LOCK:
+        if state["consec_fail"] >= 3:
+            log(f"⛈ 風暴窗 skip: {e['date']:%F} {e['title'][:40]}")
+            state["deferred"] = state.get("deferred", 0) + 1
+            return False
     # key 帶 guid hash：同日多集不撞暫存檔（並行必需；亦修串行潛伏 bug）
     key = e["date"].strftime("%Y%m%d") + "-" + hashlib.md5(
         (e["guid"] or e["title"]).encode("utf-8", "ignore")).hexdigest()[:8]
@@ -1017,7 +1076,7 @@ def main():
              f"\n頻道首頁 {nb} 篇、缺封面 {nc}。", 1)
         return
     marked = parts_marked()          # 分片 resume 錨點
-    state = {"synced": 0, "failed": [], "consec_fail": 0}
+    state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
     todo_all = list(todo)            # 摘要用（todo 會被分塊消費）
     log(f"parallel: {PAR_WORKERS} workers ｜ 時間預算 {TIME_BUDGET_MIN}min")
     stop = False
@@ -1060,6 +1119,8 @@ def main():
             f"（剩 {pit['true_missing']}）")
     if failed:
         body += "\n失敗（下輪續傳）：" + "、".join(failed)
+    if state.get("deferred"):
+        body += f"\n延後 {state['deferred']} 集（預算/風暴窗——下輪續傳）"
     if synced == 0 and todo_all:
         ntfy(f"On Being sync: TOTAL FAIL 0/{len(todo_all)}",
              body + "\n全數失敗——疑似平台端故障（保存異常類）。GA 標記 failure；下輪排程自動續傳。", 4)
