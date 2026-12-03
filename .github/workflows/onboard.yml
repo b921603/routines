@@ -42,6 +42,7 @@ on:
 permissions:
   contents: write
   actions: write
+  workflows: write   # 定讞測試：GITHUB_TOKEN 能否拿 workflows scope（2026-12-03 實測）
 
 concurrency:
   group: onboard
