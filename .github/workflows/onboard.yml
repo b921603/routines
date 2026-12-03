@@ -1,0 +1,161 @@
+name: onboard
+# 新節目一鍵上艦 scaffolder（2026-10-27 用戶裁定 build）
+# 生成比照 ob 形制的全套：引擎 + daily/backfill yml + policies + 上線手冊。
+# 定讞（2026-12-03 實測）：GITHUB_TOKEN 禁推 .github/workflows/*（"without workflows
+# permission"；permissions: workflows: write → "Unexpected value 'workflows'" 非法）。
+# → 推送需 repo secret ONBOARD_TOKEN（classic PAT: repo+workflow／fine-grained:
+#   Contents RW + Workflows RW，限本倉）。GITHUB_TOKEN 只用於 first_run dispatch。
+
+run-name: "onboard: ${{ inputs.slug }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "小寫+底線模組名（例 the_rest_is_history → the_rest_is_history_update.py）"
+        required: true
+        type: string
+      show_name:
+        description: "節目全名（平台顯示名）"
+        required: true
+        type: string
+      rss:
+        description: "節目 RSS feed URL"
+        required: true
+        type: string
+      short_name:
+        description: "短名（全名被 IsBannedWords 拒時的候選；留空=全名）"
+        required: false
+        type: string
+      mode:
+        description: "routines=寫入本 repo（預設，推薦）／standalone=生成獨立倉部署樹"
+        required: false
+        type: choice
+        options:
+          - routines
+          - standalone
+        default: routines
+      first_run:
+        description: "生成後立即 dispatch {slug}-backfill 首跑"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: onboard
+  cancel-in-progress: false
+
+env:
+  ONB_SLUG: ${{ inputs.slug }}
+  ONB_NAME: ${{ inputs.show_name }}
+  ONB_RSS: ${{ inputs.rss }}
+  ONB_SHORT: ${{ inputs.short_name }}
+  ONB_MODE: ${{ inputs.mode }}
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: require ONBOARD_TOKEN (GITHUB_TOKEN 禁推 workflow 檔——2026-12-03 實測)
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+        run: |
+          if [ -z "$ONB_TOKEN" ]; then
+            echo "::error::缺 repo secret ONBOARD_TOKEN。GITHUB_TOKEN 被 GitHub 拒推 .github/workflows/*（'without workflows permission'）。設定：GitHub → Settings → Secrets and variables → Actions → New repository secret，名 ONBOARD_TOKEN，值＝classic PAT（勾 repo+workflow）或 fine-grained PAT（本倉 Contents: Read and write + Workflows: Read and write）。設好後重跑本 workflow。"
+            exit 1
+          fi
+          echo "ONBOARD_TOKEN present"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: generate + verify
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q pyflakes pyyaml requests
+          python3 jobs/onboard_podcast.py \
+            --slug "$ONB_SLUG" \
+            --show_name "$ONB_NAME" \
+            --rss "$ONB_RSS" \
+            --short_name "$ONB_SHORT" \
+            --mode "$ONB_MODE"
+
+      - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "onboard-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          rm -rf podcast/__pycache__
+          for p in \
+            "podcast/${ONB_SLUG}_update.py" \
+            "podcast/ONBOARD-${ONB_SLUG}.md" \
+            ".github/workflows/${ONB_SLUG}-daily.yml" \
+            ".github/workflows/${ONB_SLUG}-backfill.yml" \
+            "policies/policies.json"; do
+            if [ -e "$p" ]; then git add "$p"; fi
+          done
+          if [ -d "_onboard/${ONB_SLUG}" ]; then
+            git add "_onboard/${ONB_SLUG}"
+          fi
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
+          PUSH_URL="https://x-access-token:${ONB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          pushed=0
+          for i in 1 2 3; do
+            if git push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort 2>/dev/null || true
+              echo "rebase conflict — abort to keep trail intact"
+              exit 1
+            fi
+          done
+          if [ "$pushed" != "1" ]; then
+            echo "push failed after retries"
+            exit 1
+          fi
+          echo "pushed: $(git rev-parse --short HEAD)"
+
+      - name: first run dispatch
+        if: ${{ inputs.first_run && inputs.mode == 'routines' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/${ONB_SLUG}-backfill.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "dispatched ${ONB_SLUG}-backfill"
+
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo "## onboard \`${ONB_SLUG}\` (${ONB_MODE})"
+            echo ""
+            echo "### 生成物"
+            echo "- \`podcast/${ONB_SLUG}_update.py\` + \`${ONB_SLUG}-daily.yml\` + \`${ONB_SLUG}-backfill.yml\`"
+            echo "- \`policies/policies.json\` owners 增補、\`podcast/ONBOARD-${ONB_SLUG}.md\` 手冊"
+            echo "- standalone 另含 keepalive 心跳（\`_onboard/${ONB_SLUG}/\` 需自行部署）"
+            echo ""
+            echo "### 接下來"
+            echo "0. 基建（僅首次）：repo secret \`ONBOARD_TOKEN\`（GITHUB_TOKEN 禁推 workflow 檔——2026-12-03 定讞）"
+            echo "1. Secrets：共享 4 顆已有；可選 \`$(echo "$ONB_SLUG" | tr 'a-z' 'A-Z')_CID\`（不設＝引擎首跑自建頻道）"
+            echo "2. 首跑：Actions → \`${ONB_SLUG}-backfill\` → Run workflow（first_run=${{ inputs.first_run }}）"
+            echo "3. 驗收：run success ＋ ntfy \`sync\` 訊 ＋ \`trail/\` 內 \`${ONB_SLUG} progress:\` commit"
+            echo "4. 手冊：\`podcast/ONBOARD-${ONB_SLUG}.md\`（停更/移除程序在內）"
+          } >> "$GITHUB_STEP_SUMMARY"
