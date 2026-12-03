@@ -1,0 +1,492 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""onboard_podcast.py — 新節目一鍵上艦 scaffolder（比照 ob 形制，2026-10-27 用戶裁定 build）
+
+用法（onboard.yml 呼叫，或本地直跑）:
+    python3 jobs/onboard_podcast.py --slug the_rest_is_history \
+        --show_name "The Rest Is History" --rss "https://feeds..../rss.xml" \
+        [--short_name "TRIH"] [--mode routines|standalone]
+
+routines（預設，寫入本 repo）:
+    podcast/{slug}_update.py               引擎（ob_update.py token 替換）
+    .github/workflows/{slug}-daily.yml     每日新集
+    .github/workflows/{slug}-backfill.yml  敢死隊補檔
+    policies/policies.json                 podcast.owners 增補
+    podcast/ONBOARD-{slug}.md              上線手冊（secrets/首跑/停更）
+standalone（寫入 _onboard/{slug}/ 整棵樹）:
+    上述引擎+兩 yml + {slug}-keepalive.yml + eudic_slots.py + README.md
+    （triage/preflight/sort 步驟省略——依賴 routines 的 jobs/，獨立倉另辦）
+
+生成後強制驗證：殘留 token 掃描 + pyflakes + yaml 解析 + import smoke。
+設計要點見 docs/ 或會話記錄：token 表（OB_→{SLUG}_、On Being→新名、檔名前綴、
+group 三層查找的層2 標死＋層3 改全名匹配＋排除表加 ob gid 03e9492a）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,20}$")
+RESERVED = {"ob", "podcast", "triage", "jobs", "cron", "discover", "account",
+            "fleet", "face", "patrol", "onboard", "keepalive", "daily",
+            "backfill", "sync"}
+
+# 生成物中絕不可殘留的源 token（.py/.yml 掃描；.md 手冊不掃）
+FORBIDDEN = [
+    "ob_update", "On Being", "done_ob", "ob_parts", "ob_audio",
+    "ob_channels", "ob_binds", "ob_group", "ob-pit", "ob_channel",
+    "OB_", "OBCHS", "ob_sort", "ob-bot",
+    'claim("ob"', 'release("ob"', 'family": "ob"', "preflight (",
+]
+
+
+def die(msg: str) -> None:
+    print("onboard: FAIL — %s" % msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def log(msg: str) -> None:
+    print("onboard: %s" % msg)
+
+
+def read(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def write(path: str, content: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+def sub(src: str, old: str, new: str, required: bool = True) -> str:
+    n = src.count(old)
+    if n == 0:
+        if required:
+            die("token 未命中: %r" % old)
+        return src
+    return src.replace(old, new)
+
+
+def dedupe(seq):
+    out = []
+    for x in seq:
+        if x and x not in out:
+            out.append(x)
+    return out
+
+
+def sweep_bare_ob(src: str, repl: str, required: bool = True) -> str:
+    """bare `ob`（word-boundary）→新 slug：涵蓋 claim/release/commit msg/註解。"""
+    n = len(re.findall(r"\bob\b", src))
+    if n == 0:
+        if required:
+            die("bare 'ob' 掃描為 0——來源結構與預期不符")
+        return src
+    return re.sub(r"\bob\b", repl, src)
+
+
+# ── 引擎轉換 ──────────────────────────────────────────────────────────────
+def transform_engine(src: str, T: dict) -> str:
+    # 1) CH_NAME_CANDS 整行重生成（在名稱 sweep 之前，避免被改寫）
+    cands = dedupe([T["name"], T["short"], T["short"] + " Podcast",
+                    T["short"] + " 搬運"])
+    line = "CH_NAME_CANDS = [" + ", ".join(
+        json.dumps(x, ensure_ascii=False) for x in cands) + "]"
+    src, n = re.subn(r"CH_NAME_CANDS = \[[^\]]*\]", line, src, count=1)
+    if n != 1:
+        die("CH_NAME_CANDS 行未命中")
+
+    # 2) 節目名稱（長→短）
+    src = sub(src, "On Being with Krista Tippett", T["name"])
+    src = sub(src, "On Being", T["short"])
+
+    # 3) group 三層查找加固：
+    #    層2 elimination 標死（≥2 新節目後會誤綁他組——錨定+層1+層3 已足）
+    src = sub(
+        src,
+        '    if len(unk) == 1:\n'
+        '        log(f"  group by-elimination: {unk[0].get(\'Name\')!r}")\n'
+        '        return unk[0]\n',
+        '    if False:  # scaffolder: elimination 層多新節目後會誤綁他組——錨定+層1+層3 已足\n'
+        '        return unk[0]\n',
+    )
+    #    排除表加 ob 真 gid（防新節目層3 誤命中 ob 組）
+    src = sub(src, '"87c5aed8"))', '"87c5aed8", "03e9492a"))')
+    #    層3 "being" → 本節目全名（lower）匹配
+    src = sub(src, '"being"', 'OB_GROUP.lower()')
+
+    # 4) 專屬 token（長前綴在前）
+    pairs = [
+        ("ob_update", "%s_update" % T["slug"]),
+        ("done_ob", "done_%s" % T["slug"]),
+        ("ob_parts", "%s_parts" % T["slug"]),
+        ("ob_audio", "%s_audio" % T["slug"]),
+        ("ob_channels", "%s_channels" % T["slug"]),
+        ("ob_channel", "%s_channel" % T["slug"]),
+        ("ob_binds", "%s_binds" % T["slug"]),
+        ("ob_group", "%s_group" % T["slug"]),
+        ("ob-pit", "%s-pit" % T["slug"]),
+        ("ob-bot", "%s-bot" % T["slug"]),
+        ("OBCHS", "%s_CHS" % T["slugu"]),
+        ('family": "ob"', 'family": "%s"' % T["slug"]),
+    ]
+    for old, new in pairs:
+        src = sub(src, old, new)
+
+    # 5) env 前綴 OB_ → {SLUG}_（OB_GROUP/OB_CID/OB_BACKFILL... 全系）
+    src = sub(src, "OB_", T["slugu"] + "_")
+
+    # 6) bare ob / OB 收尾（claim/release/commit 訊息/中文註解「OB 組」）
+    src = sweep_bare_ob(src, T["slug"])
+    src = re.sub(r"\bOB\b", T["slugu"], src)
+    src = sub(src, "名含 being", "名含本節目全名", required=False)
+
+    # 7) FEED 最後替換（防 sweep 破壞新 URL）
+    src, n = re.subn(r'FEED = "[^"]+"', "FEED = " + json.dumps(T["rss"]),
+                     src, count=1)
+    if n != 1:
+        die("FEED 行未命中")
+    return src
+
+
+# ── yml 轉換 ──────────────────────────────────────────────────────────────
+def cut_step(src: str, name_prefix: str, required: bool = True):
+    """刪除 `      - name: {prefix}...` 整步（到下一個 - name: 前）。"""
+    key = "      - name: " + name_prefix
+    i = src.find(key)
+    if i < 0:
+        if required:
+            die("step 未命中: %r" % name_prefix)
+        return src, False
+    j = src.find("\n      - name: ", i + 1)
+    if j < 0:
+        # 最後一步 → 刪到結尾（src[:i] 已含前一行的換行）
+        return src[:i], True
+    return src[:i] + src[j + 1:], True
+
+
+def transform_yml(src: str, T: dict, kind: str, standalone: bool) -> str:
+    # 刪 ob 專屬步驟：sort（僅 backfill）、preflight（ob 傷疤夾具）、
+    # standalone 再刪 triage（依賴 routines 的 jobs/triage.py）
+    src, _ = cut_step(src, "sort channel by episode date", required=False)
+    src, _ = cut_step(src, "preflight (", required=True)
+    if standalone:
+        src, _ = cut_step(src, "triage+notify on failure", required=True)
+
+    src = sub(src, "ob-%s" % kind, "%s-%s" % (T["slug"], kind))
+    src = sub(src, "ob_update", "%s_update" % T["slug"])
+    if kind == "daily":
+        src = sub(src, "ob daily trail", "%s daily trail" % T["slug"])
+    else:
+        src = sub(src, "ob trail", "%s trail" % T["slug"])
+    src = sub(src, "ob-bot", "%s-bot" % T["slug"])
+    src = sub(src, "OB_", T["slugu"] + "_")
+    src = sub(src, "On Being", T["name"], required=False)  # cron 註解等
+    src = sweep_bare_ob(src, T["slug"], required=False)
+    src = re.sub(r"\bOB\b", T["slugu"], src)
+    return src
+
+
+KEEPALIVE_YML = """\
+name: {slug}-keepalive
+# GA keepalive：6h 心跳 commit（>60 天無活動 GA 停用排程；獨立倉無 trail 活動時必備）
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: {slug}-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ka:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: heartbeat commit
+        run: |
+          set -euo pipefail
+          git config user.name "{slug}-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          date -u +'%Y-%m-%dT%H:%M:%SZ heartbeat {slug}' > .heartbeat
+          git add .heartbeat
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "keepalive: {slug} GA heartbeat"
+          for i in 1 2 3; do
+            git push origin HEAD && exit 0
+            git pull --rebase --autostash origin main || {{ git rebase --abort 2>/dev/null || true; echo "conflict — abort"; exit 1; }}
+          done
+          echo "push failed after retries"; exit 1
+"""
+
+
+# ── 手冊 / README ─────────────────────────────────────────────────────────
+def onboard_md(T: dict) -> str:
+    return """\
+# {name}（`{slug}`）上線手冊
+
+> scaffolder 於 2026-10-27 生成；形制比照 ob（routines 內建五件套之二：daily+backfill）。
+
+## Secrets（repo Actions secrets）
+
+| key | 必要性 | 說明 |
+|---|---|---|
+| `PODCAST_COOKIE` / `SVC_USER` / `SVC_PASS` | 共享（已有） | Eudic 頻道 API 憑證 |
+| `NTFY_URL` | 共享（已有） | 失敗/同步通知 |
+| `{U}_CID` | **可選** | 頻道 CID。不設＝引擎首跑自動建頻道並寫 `trail/{slug}_channel.json`；手動開頻道才需要 |
+
+## 首跑
+
+1. Actions → `{slug}-backfill` → Run workflow（或 onboard 勾選 first_run 自動觸發）
+2. 驗收三件：run `success` + ntfy `sync` 訊 + `trail/` commit（`{slug} progress:`）
+3. 排程已隨 yml 上線：daily `45 14 * * *`、backfill 每 3h（1,4,7,...,22 點 30 分）
+
+## 停更（Bulwark 先例）
+
+刪/停兩 yml 的 `schedule`（或整檔移除）→ 引擎與 trail 保留可復原；
+`policies.podcast.owners` 條目保留供稽核。
+
+## 已知限制
+
+- 無 sort step（`jobs/ob_sort.py` 為 ob 專屬拖曳序自動化）
+- 無 preflight 步（ob 六迭代傷疤夾具）；import smoke（pyflakes+入口斷言）仍在
+- 檔案級 claim（`{slug}` owner）：跨節目 slot 不聯防（eudic_slots 各自 owner）
+- group 查找：錨定 `trail/{slug}_group.json` 為準；層2 elimination 已標死（防多新節目誤綁）
+
+## 移除
+
+`rm podcast/{slug}_update.py .github/workflows/{slug}-{{daily,backfill}}.yml podcast/ONBOARD-{slug}.md`
+＋ policies owners 刪列。
+""".format(name=T["name"], slug=T["slug"], U=T["slugu"])
+
+
+def standalone_readme(T: dict) -> str:
+    return """\
+# {name}（`{slug}`）— 獨立倉部署樹
+
+由 routines `onboard.yml`（mode=standalone）生成。部署二選一：
+
+**Plan A（agent/PAT 全自動，比照 HTF DEPLOY.md）**
+1. `gh repo create <owner>/{slug} --private --source=_onboard/{slug} --push`
+   （或 API：建倉 → 把本目錄全部 commit 推 `main`）
+2. 設 secrets：`PODCAST_COOKIE` `SVC_USER` `SVC_PASS` `NTFY_URL` ＋ 可選 `{slugu}_CID`
+3. Actions 啟用：開 `{slug}-backfill` 首跑、`{slug}-daily` 隨排程、`{slug}-keepalive` 心跳
+
+**Plan B（zip 手動）**：打包本目錄 → 新倉上傳 → 同上設 secrets。
+
+注意：獨立倉無 routines 的 triage/patrol/policies；trail 自成一格（claim owner=`{slug}`，
+跨倉 slot 不聯防）。
+""".format(name=T["name"], slug=T["slug"], slugu=T["slugu"])
+
+
+# ── policies 增補（字串手術，保原縮排）──────────────────────────────────
+def policies_add(T: dict) -> str:
+    path = os.path.join(REPO, "policies", "policies.json")
+    txt = read(path)
+    data = json.loads(txt)
+    owners = (data.get("podcast") or {}).get("owners") or {}
+    if T["name"] in owners:
+        die("policies podcast.owners 已有同名 %r" % T["name"])
+    writer = "podcast/%s_update.py" % T["slug"]
+    if any((v or {}).get("writer") == writer for v in owners.values()):
+        die("policies 已有同 writer: %s" % writer)
+
+    pi = txt.find('"podcast"')
+    if pi < 0:
+        die("policies 無 podcast 節")
+    oi = txt.find('"owners": {', pi)
+    if oi < 0:
+        die("policies 無 podcast.owners 節")
+    ins = oi + len('"owners": {')
+    # owners 是否空塊？
+    j = ins
+    while j < len(txt) and txt[j] in " \n\r\t":
+        j += 1
+    trailing = "" if txt[j:j + 1] == "}" else ","
+    entry = ('\n   %s: {\n    "repo": "routines",\n    "writer": %s,\n'
+             '    "patrol": "read-only"\n   }%s'
+             % (json.dumps(T["name"], ensure_ascii=False),
+                json.dumps(writer), trailing))
+    new_txt = txt[:ins] + entry + txt[ins:]
+    json.loads(new_txt)  # 手術後必須仍是合法 JSON
+    write(path, new_txt)
+    return "policies/policies.json (+1 owner: %s)" % T["name"]
+
+
+# ── 驗證 ──────────────────────────────────────────────────────────────────
+def verify(T: dict, files: dict) -> None:
+    problems = []
+    for rel, content in files.items():
+        if not rel.endswith((".py", ".yml")):
+            continue
+        for tok in FORBIDDEN:
+            if tok in content:
+                problems.append("%s: 殘留 %r" % (rel, tok))
+        if re.search(r"\bob\b", content):
+            m = re.findall(r".{0,30}\bob\b.{0,30}", content)
+            problems.append("%s: 殘留 bare 'ob' → %s" % (rel, m[:3]))
+        if re.search(r"\bOB\b", content):
+            problems.append("%s: 殘留 bare 'OB'" % rel)
+    if problems:
+        die("殘留掃描未過：\n  " + "\n  ".join(problems))
+
+    # pyflakes（undefined name 為紅線，與 ob yml smoke 同規）
+    for rel, content in files.items():
+        if not rel.endswith("_update.py"):
+            continue
+        p = os.path.join(REPO, rel)
+        r = subprocess.run([sys.executable, "-m", "pyflakes", p],
+                           capture_output=True, text=True)
+        out = (r.stdout or "") + (r.stderr or "")
+        if "undefined name" in out:
+            die("pyflakes undefined name（%s）:\n%s" % (rel, out))
+        if out.strip():
+            log("pyflakes 警告（%s）: %s" % (rel, out.strip()[:200]))
+
+    # yaml 解析
+    try:
+        import yaml
+    except ImportError:
+        die("PyYAML 未安裝（pip install pyyaml）")
+    for rel, content in files.items():
+        if rel.endswith(".yml"):
+            try:
+                yaml.safe_load(content)
+            except Exception as e:  # noqa: BLE001
+                die("yaml 解析失敗 %s: %s" % (rel, e))
+
+    # import smoke（模組級可導入＋入口存在；掃掉 OB_* env）——routines/standalone 皆適用
+    eng_rels = [r for r in files if r.endswith("_update.py")]
+    if eng_rels:
+        eng_rel = eng_rels[0]
+        env = {k: v for k, v in os.environ.items() if not k.startswith("OB_")}
+        env["PYTHONPATH"] = os.path.join(REPO, os.path.dirname(eng_rel))
+        code = ("import %s_update as m; "
+                "assert callable(m.main) and callable(m.emit_pit); "
+                "print('import OK')" % T["slug"])
+        r = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            die("import smoke 失敗:\n%s%s" % (r.stdout, r.stderr))
+        log("import smoke: %s" % r.stdout.strip())
+
+    log("verify: 殘留掃描/pyflakes/yaml 全綠")
+
+
+# ── 生成器 ────────────────────────────────────────────────────────────────
+def gen_routines(T: dict) -> dict:
+    eng = transform_engine(read(os.path.join(REPO, "podcast", "ob_update.py")), T)
+    daily = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                             "ob-daily.yml")), T, "daily",
+                          standalone=False)
+    backfill = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                                "ob-backfill.yml")), T,
+                             "backfill", standalone=False)
+    files = {
+        "podcast/%s_update.py" % T["slug"]: eng,
+        ".github/workflows/%s-daily.yml" % T["slug"]: daily,
+        ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
+        "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
+    }
+    for rel in files:
+        if os.path.exists(os.path.join(REPO, rel)):
+            die("目標已存在（先移除）: %s" % rel)
+    return files
+
+
+def gen_standalone(T: dict) -> dict:
+    base = "_onboard/%s" % T["slug"]
+    if os.path.exists(os.path.join(REPO, base)):
+        die("目標已存在（先移除）: %s/" % base)
+    eng = transform_engine(read(os.path.join(REPO, "podcast", "ob_update.py")), T)
+    daily = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                             "ob-daily.yml")), T, "daily",
+                          standalone=True)
+    backfill = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                                "ob-backfill.yml")), T,
+                             "backfill", standalone=True)
+    keepalive = KEEPALIVE_YML.format(slug=T["slug"])
+    files = {
+        "%s/podcast/%s_update.py" % (base, T["slug"]): eng,
+        "%s/.github/workflows/%s-daily.yml" % (base, T["slug"]): daily,
+        "%s/.github/workflows/%s-backfill.yml" % (base, T["slug"]): backfill,
+        "%s/.github/workflows/%s-keepalive.yml" % (base, T["slug"]): keepalive,
+        "%s/podcast/eudic_slots.py" % base:
+            read(os.path.join(REPO, "podcast", "eudic_slots.py")),
+        "%s/README.md" % base: standalone_readme(T),
+        "%s/trail/.gitkeep" % base: "",
+        "%s/.gitignore" % base: "__pycache__/\n*.log\n.env\n",
+    }
+    return files
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="新節目一鍵上艦 scaffolder")
+    ap.add_argument("--slug", required=True,
+                    help="小寫+底線，模組名：{slug}_update.py")
+    ap.add_argument("--show_name", required=True, help="節目全名（平台顯示名）")
+    ap.add_argument("--rss", required=True, help="節目 RSS feed URL")
+    ap.add_argument("--short_name", default="",
+                    help="短名（IsBannedWords 全名被拒時的候選；預設=全名）")
+    ap.add_argument("--mode", choices=["routines", "standalone"],
+                    default="routines")
+    a = ap.parse_args()
+
+    slug = a.slug.strip().lower()
+    if not SLUG_RE.match(slug):
+        die("slug 不合法（小寫字母起、[a-z0-9_]、3-21 字元）: %r" % a.slug)
+    if slug in RESERVED or slug.startswith("ob"):
+        die("slug 保留: %r" % slug)
+    name = a.show_name.strip()
+    if not name:
+        die("show_name 為空")
+    rss = a.rss.strip()
+    if not rss.startswith(("http://", "https://")):
+        die("rss 非 http(s): %r" % rss)
+    short = a.short_name.strip() or name
+
+    T = {"slug": slug, "slugu": slug.upper(), "name": name, "short": short,
+         "short_l": short.lower(), "rss": rss, "mode": a.mode}
+
+    if a.mode == "routines":
+        files = gen_routines(T)
+    else:
+        files = gen_standalone(T)
+
+    for rel, content in files.items():
+        write(os.path.join(REPO, rel), content)
+        log("wrote %s (%d B)" % (rel, len(content.encode())))
+
+    notes = []
+    if a.mode == "routines":
+        notes.append(policies_add(T))
+
+    verify(T, files)
+
+    log("✅ generated (%s) — slug=%s" % (a.mode, slug))
+    for n in notes:
+        log("  %s" % n)
+    log("NEXT: secrets %s_CID（可選）→ dispatch %s-backfill → 驗收 ntfy+trail"
+        % (T["slugu"], slug))
+
+
+if __name__ == "__main__":
+    main()
