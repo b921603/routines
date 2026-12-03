@@ -1,8 +1,10 @@
 name: onboard
 # 新節目一鍵上艦 scaffolder（2026-10-27 用戶裁定 build）
 # 生成比照 ob 形制的全套：引擎 + daily/backfill yml + policies + 上線手冊。
-# GITHUB_TOKEN（contents:write）推送 workflow 檔 = 上線生效（schedule/dispatch 即跑；
-# GITHUB_TOKEN push 不連鎖觸發 run，需 first_run 手動/勾選 dispatch）。
+# 定讞（2026-12-03 實測）：GITHUB_TOKEN 禁推 .github/workflows/*（"without workflows
+# permission"；permissions: workflows: write → "Unexpected value 'workflows'" 非法）。
+# → 推送需 repo secret ONBOARD_TOKEN（classic PAT: repo+workflow／fine-grained:
+#   Contents RW + Workflows RW，限本倉）。GITHUB_TOKEN 只用於 first_run dispatch。
 
 run-name: "onboard: ${{ inputs.slug }}"
 
@@ -42,7 +44,6 @@ on:
 permissions:
   contents: write
   actions: write
-  workflows: write   # 定讞測試：GITHUB_TOKEN 能否拿 workflows scope（2026-12-03 實測）
 
 concurrency:
   group: onboard
@@ -60,6 +61,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: require ONBOARD_TOKEN (GITHUB_TOKEN 禁推 workflow 檔——2026-12-03 實測)
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+        run: |
+          if [ -z "$ONB_TOKEN" ]; then
+            echo "::error::缺 repo secret ONBOARD_TOKEN。GITHUB_TOKEN 被 GitHub 拒推 .github/workflows/*（'without workflows permission'）。設定：GitHub → Settings → Secrets and variables → Actions → New repository secret，名 ONBOARD_TOKEN，值＝classic PAT（勾 repo+workflow）或 fine-grained PAT（本倉 Contents: Read and write + Workflows: Read and write）。設好後重跑本 workflow。"
+            exit 1
+          fi
+          echo "ONBOARD_TOKEN present"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
@@ -77,7 +88,9 @@ jobs:
             --short_name "$ONB_SHORT" \
             --mode "$ONB_MODE"
 
-      - name: commit + push (abort-on-conflict)
+      - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "onboard-bot"
@@ -99,9 +112,10 @@ jobs:
             exit 0
           fi
           git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
+          PUSH_URL="https://x-access-token:${ONB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           pushed=0
           for i in 1 2 3; do
-            if git push origin HEAD; then pushed=1; break; fi
+            if git push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
             if ! git pull --rebase --autostash origin main; then
               git rebase --abort 2>/dev/null || true
               echo "rebase conflict — abort to keep trail intact"
@@ -139,6 +153,7 @@ jobs:
             echo "- standalone 另含 keepalive 心跳（\`_onboard/${ONB_SLUG}/\` 需自行部署）"
             echo ""
             echo "### 接下來"
+            echo "0. 基建（僅首次）：repo secret \`ONBOARD_TOKEN\`（GITHUB_TOKEN 禁推 workflow 檔——2026-12-03 定讞）"
             echo "1. Secrets：共享 4 顆已有；可選 \`$(echo "$ONB_SLUG" | tr 'a-z' 'A-Z')_CID\`（不設＝引擎首跑自建頻道）"
             echo "2. 首跑：Actions → \`${ONB_SLUG}-backfill\` → Run workflow（first_run=${{ inputs.first_run }}）"
             echo "3. 驗收：run success ＋ ntfy \`sync\` 訊 ＋ \`trail/\` 內 \`${ONB_SLUG} progress:\` commit"
