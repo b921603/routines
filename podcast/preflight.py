@@ -242,10 +242,14 @@ def t8_group_and_parts():
     import tempfile, os as _os
     _d = tempfile.mkdtemp()
     old_parts, old_binds, old_chf, old_obchs = ob.PARTS, ob.BINDS, ob.CHFILE, ob.OBCHS
+    old_ganchor = ob.OB_GANCHOR
     ob.PARTS = _os.path.join(_d, "ob_parts.jsonl")
     ob.BINDS = _os.path.join(_d, "ob_binds.json")
     ob.CHFILE = _os.path.join(_d, "ob_channel.json")
     ob.OBCHS = _os.path.join(_d, "ob_channels.json")
+    # 12-03 漏網：OB_GANCHOR 未重導 → fixture gid-1 "On Being" 寫進真 trail/ob_group.json
+    # （preflight 全綠但帶毒 checkout；靠 backfill E4 六秒自癒才沒出事）
+    ob.OB_GANCHOR = _os.path.join(_d, "ob_group.json")
     ob.ensure_ob_group("ob-cid-1")
     assert any("itemtype=7" in u for u in hits), "應建分組（itemtype=7）"
     assert any("AddChannelsToPrivateGroup" in u for u in hits), "應綁定頻道"
@@ -254,6 +258,7 @@ def t8_group_and_parts():
     assert ("g-1", 2) in ob.parts_marked()
     assert ("g-1", 1) not in ob.parts_marked()
     ob.PARTS, ob.BINDS, ob.CHFILE, ob.OBCHS = old_parts, old_binds, old_chf, old_obchs
+    ob.OB_GANCHOR = old_ganchor
     ob.req = ob._orig_req
 
 

@@ -709,8 +709,10 @@ def ensure_ob_group(cid):
 def order_ob_group():
     """分組內頻道排序（用戶 12-02）：含較新集的 channel 放上面。
     排序鍵＝ob_channels.json 登記簿 hi（集數區間上限）降冪——backfill oldest-first，
-    故 hi 大者含較新集。端點 OrderUserGroupChannels{groupId, channelIds 重複鍵}
-    （probe24 JS 逆向定讞；冪等重設，每 run 一次，self-healing）。"""
+    故 hi 大者含較新集。端點 OrderUserGroupChannels——probe25 JS 原文：
+    $.ajax data:{groupId, channelIds: mediaIds}，mediaIds 為陣列→jQuery
+    traditional=false 實送 channelIds[]=…（12-03 實跑重複鍵無括號 success:false）。
+    多形態 probe：括號形→重複鍵→JSON，首個 success:true 即停；冪等重設每 run 一次。"""
     try:
         anchor = rj(OB_GANCHOR, {}) or {}
         gid = anchor.get("gid") or ""
@@ -729,10 +731,32 @@ def order_ob_group():
         reg = {r.get("cid"): r for r in (rj(OBCHS, []) or []) if r.get("cid")}
         desired = sorted(members, key=lambda c: (reg.get(c) or {}).get("hi") or 0,
                          reverse=True)
-        data = [("groupId", gid)] + [("channelIds", c) for c in desired]
-        r = req("POST", f"{BASE}/ting/OrderUserGroupChannels", data=data, timeout=60)
-        ok = r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", "")
-        log(f"  group order: {[c[:8] for c in desired]} → {'✓' if ok else r.status_code} "
+        url = f"{BASE}/ting/OrderUserGroupChannels"
+        short = [c[:8] for c in desired]
+
+        def _ok(rr):
+            return rr.status_code == 200 and '"success":true' in (rr.text or "").replace(" ", "")
+
+        # ① 括號形（jQuery 陣列實送＝瀏覽器原版）
+        r = req("POST", url,
+                data=[("groupId", gid)] + [("channelIds[]", c) for c in desired],
+                timeout=60)
+        log(f"  group order[brackets]: {short} → {'✓' if _ok(r) else r.status_code} "
+            f"{(r.text or '')[:60]}")
+        if _ok(r):
+            return
+        # ② 重複鍵無括號（原版；12-03 實跑 success:false）
+        r = req("POST", url,
+                data=[("groupId", gid)] + [("channelIds", c) for c in desired],
+                timeout=60)
+        log(f"  group order[dupkeys]: {short} → {'✓' if _ok(r) else r.status_code} "
+            f"{(r.text or '')[:60]}")
+        if _ok(r):
+            return
+        # ③ JSON body 保底
+        r = req("POST", url, data=json.dumps({"groupId": gid, "channelIds": desired}),
+                headers={"Content-Type": "application/json"}, timeout=60)
+        log(f"  group order[json]: {short} → {'✓' if _ok(r) else r.status_code} "
             f"{(r.text or '')[:60]}")
     except Exception as ex:
         log(f"  group order err（非致命）: {str(ex)[:80]}")

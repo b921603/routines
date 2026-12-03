@@ -76,6 +76,13 @@ jobs:
           git rebase --abort 2>/dev/null || true
           git merge --abort 2>/dev/null || true
           git add trail/ 2>/dev/null || true
+          # 衝突標記防護（12-03 d1245ba 毒入庫教訓）：staged 含 <<<<<<< → 該檔退回 HEAD
+          for f in $(git diff --cached --name-only); do
+            if git show ":$f" 2>/dev/null | grep -q '^<<<<<<< '; then
+              echo "WARN $f 含衝突標記 → 退回 HEAD 版"
+              git checkout HEAD -- "$f" 2>/dev/null || git rm --cached -q "$f" 2>/dev/null || true
+            fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "ob trail: run ${{ github.run_id }} [skip ci]"
           fi
