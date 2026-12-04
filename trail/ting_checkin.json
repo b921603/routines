@@ -1,23 +1,24 @@
 {
- "at": "2026-12-03T18:28:40.561Z",
+ "at": "2026-12-04T23:31:39.858Z",
  "mode": "checkin",
  "results": {
   "a": {
    "get_code": 200,
    "get_body": {
-    "count": 434,
-    "continuous": 14,
-    "goldcount": 13940,
+    "count": 436,
+    "continuous": 16,
+    "goldcount": 13965,
     "ischeckin": true,
-    "checkin_date": "2026-12-03",
+    "checkin_date": "2026-12-05",
     "checkins": [
+     "2026-12-05",
+     "2026-12-04",
      "2026-12-03",
      "2026-12-02",
      "2026-12-01",
      "2026-11-30",
      "2026-11-29",
-     "2026-11-28",
-     "2026-11-27"
+     "2026-11-28"
     ],
     "tip_items": [
      {
@@ -28,10 +29,10 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 18 天",
+      "title": "继续打卡 16 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
+      "image_url_thumbnail": "http://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
@@ -43,19 +44,20 @@
   "b": {
    "get_code": 200,
    "get_body": {
-    "count": 451,
-    "continuous": 26,
-    "goldcount": 16485,
+    "count": 453,
+    "continuous": 28,
+    "goldcount": 16510,
     "ischeckin": true,
-    "checkin_date": "2026-12-03",
+    "checkin_date": "2026-12-05",
     "checkins": [
+     "2026-12-05",
+     "2026-12-04",
      "2026-12-03",
      "2026-12-02",
      "2026-12-01",
      "2026-11-30",
      "2026-11-29",
-     "2026-11-28",
-     "2026-11-27"
+     "2026-11-28"
     ],
     "tip_items": [
      {
@@ -66,7 +68,7 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 18 天",
+      "title": "继续打卡 16 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
