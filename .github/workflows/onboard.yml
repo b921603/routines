@@ -115,8 +115,13 @@ jobs:
           # checkout@v4 的 extraheader（GITHUB_TOKEN）會蓋過 URL 內嵌 PAT。三重保險：
           # ① 清 GIT_CONFIG_* env 層 ② 清各 scope 檔案層 ③ -c 強制指定 ONBOARD_TOKEN
           for v in $(env | grep -oE '^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)'); do unset "$v" || true; done
-          git config --unset-all http.https://github.com.extraheader 2>/dev/null || true
-          git config --global --unset-all http.https://github.com.extraheader 2>/dev/null || true
+          # checkout 寫的 key 帶尾斜線（github.com/.extraheader）——兩形態×兩 scope 都要清，
+          # 漏清會與下方 -c 造成 Duplicate Authorization header → HTTP 400（2026-12-04 實測）
+          for scope in "" "--global"; do
+            for key in "http.https://github.com/.extraheader" "http.https://github.com.extraheader"; do
+              git config $scope --unset-all "$key" 2>/dev/null || true
+            done
+          done
           echo "debug: ONB_TOKEN prefix=${ONB_TOKEN:0:16}…"
           echo "debug: extraheader residue:"
           git config --list --show-origin 2>/dev/null | grep -i extraheader || echo "  (none in config files)"
