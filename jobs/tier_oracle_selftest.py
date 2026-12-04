@@ -209,6 +209,21 @@ def main() -> int:
     ROUTER.l1_queue = [(True, bad_labels), (True, bad_labels)]
     out = gate._tier_by_description(r1, "k", "gemini-4-carbon", fp1, gs2b)
     check("K2-11 混合非法標籤 → None（枚舉驗證）", out is None)
+    # K2-13 模態道（EXCL）不進 L1 roster——只分層選型候選（活體 run1 教訓）
+    fresh_router()
+    gs2d: dict = {}
+    r_mod = roster(extra=ROSTER + [
+        ("gemini-omni-1.2-flash", "Gemini Omni Flash",
+         "video generation model")])
+    ROUTER.l1_queue = [(True, GOOD_L1)]   # GOOD_L1 只覆蓋6候選；omni 被 EXCL
+    out = gate._tier_by_description(r_mod, "k", "gemini-4-carbon",
+                                    gate._fingerprint(r_mod), gs2d)
+    l1_prompt = next(c["prompt"] for c in ROUTER.calls
+                     if c["node"] == "tier_oracle")
+    check("K2-13 EXCL 模態不進 L1 roster（prompt 無 omni、驗證過）",
+          out is not None and "omni" not in l1_prompt
+          and "gemini-omni-1.2-flash" not in l1_prompt)
+
     # K4-7 解析級 retry：第1發壞、第2發好 → 成功（恰2通）
     fresh_router()
     gs2c: dict = {}

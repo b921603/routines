@@ -112,7 +112,8 @@ FLEET_CONTEXT = (
 _BAND_RANK = {"top": 0, "mid": 1, "lite": 2}
 ORACLE_LABELS = ("top", "mid", "lite")
 ORACLE_SCHEMA = {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-    "model": {"type": "STRING"}, "tier": {"type": "STRING"}},
+    "model": {"type": "STRING"}, "tier": {"type": "STRING"},
+    "signal": {"type": "STRING"}},
     "required": ["model", "tier"]}}
 PROBE_SCHEMA = {"type": "OBJECT", "properties": {
     "ok": {"type": "BOOLEAN"}, "model": {"type": "STRING"}}}
@@ -162,15 +163,24 @@ def _tier_by_description(models, key, parser, fp, gs):
     驗證四連：JSON／覆蓋率／標籤枚舉／退化——不過關重試一次，再敗=None（降級）。
     成功才寫快取（防投毒）；L1 呼叫誠實計入月預算。"""
     cfg = _tier_cfg()
-    roster = [{"model": (m.get("name") or "").replace("models/", ""),
-               "displayName": m.get("displayName") or "",
-               "description": (m.get("description") or "")[:400]}
-              for m in (models or [])
-              if "generateContent" in (m.get("supportedGenerationMethods") or [])]
+    # roster＝選型候選（_rank_models 同濾）——模態道（tts/image/omni…）不進
+    # L1：它們永遠不會被選型，分層只會稀釋解析注意力（活體 run1 教訓）
+    cand = _rank_models(models)              # 與選型同濾（一次）
+    by_id = {(m.get("name") or "").replace("models/", ""): m
+             for m in (models or [])}
+    roster = [{"model": n,
+               "displayName": (by_id.get(n) or {}).get("displayName") or "",
+               "description": ((by_id.get(n) or {}).get("description")
+                               or "")[:400]}
+              for n in cand]
     if not roster:
         return None
+    n_desc = sum(1 for r in roster if r["description"].strip())
+    log("tier oracle L1 roster: %d candidates, %d with description"
+        % (len(roster), n_desc))
     prompt = ("你是模型分層解析器。依 rubric 對 roster 每顆模型判層 "
-              "top|mid|lite，必須涵蓋每一顆。\nrubric: %s\n"
+              "top|mid|lite，必須涵蓋每一顆；每項附 signal＝你引用的"
+              "關鍵詞（沒引用到就填 none）。\nrubric: %s\n"
               "roster: %s" % (cfg["rubric"],
                               json.dumps(roster, ensure_ascii=False)))
     ym = time.strftime("%Y-%m")
@@ -199,8 +209,10 @@ def _tier_by_description(models, key, parser, fp, gs):
         if len(set(out[n] for n in names)) == 1:
             continue                              # 退化：全同層=沒解析
         gs["tier_map"], gs["tier_fp"], gs["tier_model"] = out, fp, parser
-        log("tier oracle L1: %d labels by %s (fp=%s)"
-            % (len(out), parser, fp))
+        n_none = sum(1 for it in items if isinstance(it, dict)
+                     and str(it.get("signal", "")).strip().lower() == "none")
+        log("tier oracle L1: %d labels by %s (fp=%s, no-signal=%d)"
+            % (len(out), parser, fp, n_none))
         return out
     log("tier oracle L1 failed twice → 降級 legacy（下 discovery 週期重試）")
     return None
