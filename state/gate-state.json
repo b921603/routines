@@ -753,13 +753,71 @@
     "recommend": 1484511465,
     "valid": true
    }
+  },
+  {
+   "at": "2026-12-04 15:15:57",
+   "open": false,
+   "streak": 0,
+   "active": 3,
+   "wip": 4,
+   "budget_used": 0,
+   "pits": [
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.001 （缺 0｜lag —）｜streak 0/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag -0.7d）｜streak 0/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused（用戶裁示 11-25）——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 0.315 （缺 676｜lag 4774.1d）｜streak 0/7"
+    }
+   ],
+   "decision": null
   }
  ],
- "llm_model_at": 0,
- "net_calls": 8,
+ "llm_model_at": 1796396837.8980153,
+ "net_calls": 1,
  "llm_calls": {
   "ym": "2026-12",
-  "n": 44
+  "n": 47
  },
- "llm_model": "gemini-3.6-flash"
+ "tier_map": {
+  "gemini-4-argon": "top",
+  "gemini-4-carbon": "top",
+  "gemini-4-hydrogen": "mid",
+  "gemini-4-neon": "mid",
+  "gemini-3.8-flash": "mid",
+  "gemini-3.7-flash": "mid",
+  "gemini-3.6-flash": "mid",
+  "gemini-3.5-flash": "mid",
+  "gemini-3.5-flash-lite": "lite",
+  "gemini-3.1-pro-preview": "top",
+  "gemini-3.1-flash-lite": "lite",
+  "gemini-3-flash-preview": "mid",
+  "gemini-3.1-flash-lite-preview": "lite",
+  "gemini-2.5-pro": "mid",
+  "gemini-2.5-flash": "mid",
+  "gemini-2.5-flash-lite": "mid",
+  "gemini-pro-latest": "mid",
+  "gemini-flash-latest": "mid",
+  "gemma-4-26b-a4b-it": "mid",
+  "gemma-4-31b-it": "mid",
+  "gemini-flash-lite-latest": "lite"
+ },
+ "tier_fp": "1be38b2596fd",
+ "tier_model": "gemini-3.6-flash",
+ "tier_scores": {
+  "gemini-4-hydrogen": 3
+ }
 }
