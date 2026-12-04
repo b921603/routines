@@ -112,6 +112,14 @@
    "fresh_sla_missing_max": 0
   },
   "gate": {
+   "llm_allowlist": {
+    "note": "2026-12-04 用戶核可升格（原 gate.py 硬編碼 EXCL/TIER）：模型選用政策的人類簽核面，碼只讀",
+    "exclude_regex": "(image|banana|tts|transcribe|audio|live|embed|aqa|robotics|genie|lyria|research|antigravity|computer-use|streaming|realtime|decision|customtools|vision|video|voice|music|omni)",
+    "exclude_substrings": ["-exp"],
+    "tier_score": [["flash-lite", 100], ["lite", 100], ["pro", 300], ["flash", 200]],
+    "default_tier": 150,
+    "preview_penalty": 50
+   },
    "mode": "llm_auto",
    "llm": "gemini-2.0-flash",
    "llm_scope": "僅在政策額度內挑選候選與給理由；額度/上限/政策變更永遠人類",

@@ -65,16 +65,37 @@ def eligible_top(n=5):
 
 
 # —— 動態模型選擇（零硬編碼：名字一律來自 Models API 實查）——
-# 排除清單是「模態關鍵詞」不是型號名（模態穩定；型號代號會被下架）
-EXCL = re.compile(r"(image|banana|tts|transcribe|audio|live|embed|aqa|robotics|"
-                  r"genie|lyria|research|antigravity|computer-use|streaming|"
-                  r"realtime|decision|customtools|vision|video|voice|music|omni)", re.I)
+# P1 政策升格（2026-12-04 用戶核可）：黑名單/評分表原為本檔硬編碼常數，
+# 現移至 policies.json → pipeline.gate.llm_allowlist（人類簽核面；碼只讀，
+# 缺/壞欄位＝政策漂移 → 拒用隱形默認直接 die）。模態關鍵詞不是型號名
+# （模態穩定；型號代號會被下架）；家族由名字派生：pro=旗艦 flash=均衡 lite=輕量
 VER = re.compile(r"gemini-(\d+)(?:\.(\d+))?")
 BASE = "https://generativelanguage.googleapis.com/v1beta"
-# 用途匹配：評審任務＝文字推理＋JSON 結構輸出。家族由名字派生：
-# pro=旗艦(質量優先) flash=均衡(月度評審剛好) lite=輕量 其他=未標家族
-TIER = [("flash-lite", 100), ("lite", 100), ("pro", 300), ("flash", 200)]
 LLM_BUDGET_MONTHLY = 60          # 額度保險絲（數字在代碼；日常 ≤31 次/月）
+_ALCACHE: dict = {}
+
+
+def _allowlist():
+    """讀模型選用政策（fail loud）。回 {excl, subs, tier, default, preview}。"""
+    if _ALCACHE:
+        return _ALCACHE
+    try:
+        al = json.load(open(POL, encoding="utf-8"))["pipeline"]["gate"][
+            "llm_allowlist"]
+        out = {
+            "excl": re.compile(al["exclude_regex"], re.I),
+            "subs": [s.lower() for s in al["exclude_substrings"]],
+            "tier": [(str(p), int(s)) for p, s in al["tier_score"]],
+            "default": int(al["default_tier"]),
+            "preview": int(al["preview_penalty"]),
+        }
+    except Exception as ex:                                  # noqa: BLE001
+        raise SystemExit(
+            "gate: policies.json pipeline.gate.llm_allowlist 讀取失敗——"
+            "模型選用政策已升格到 policies（隱形默認不復存在），"
+            "補齊欄位後再跑: %r" % ex)
+    _ALCACHE.update(out)
+    return out
 # 現實語境（事實層，供 LLM 決策；不含政策數字——數字只能由代碼執行）
 FLEET_CONTEXT = (
     "既有坑位語義：TFF＝英語學習主坑（起點錨定、劇集長壽命）；"
@@ -86,7 +107,9 @@ FLEET_CONTEXT = (
 
 
 def _rank_models(models):
-    """從名冊派生評分排序：版本×家族層＋preview 穩定懲罰；排除非文字模態。"""
+    """從名冊派生評分排序：版本×家族層＋preview 穩定懲罰；排除非文字模態。
+    評分/黑名單＝policies pipeline.gate.llm_allowlist（P1 升格；碼只讀）。"""
+    al = _allowlist()
     ranked = []
     for m in models or []:
         if "generateContent" not in (m.get("supportedGenerationMethods") or []):
@@ -94,17 +117,18 @@ def _rank_models(models):
         name = (m.get("name") or "").replace("models/", "")
         low = name.lower()
         disp = (m.get("displayName") or "").lower()
-        if EXCL.search(low) or EXCL.search(disp) or "-exp" in low:
+        if al["excl"].search(low) or al["excl"].search(disp) \
+                or any(s in low for s in al["subs"]):
             continue
         v = VER.search(low)
         ver = (int(v.group(1)) + int(v.group(2) or 0) / 10.0) if v else 0.0
-        tier = 150                                   # 未標家族（如代號款）
-        for pat, sc in TIER:
+        tier = al["default"]                    # 未標家族（如代號款）
+        for pat, sc in al["tier"]:
             if pat in low:
                 tier = sc
                 break
         if "preview" in low:
-            tier -= 50                               # preview 穩定性懲罰
+            tier -= al["preview"]               # preview 穩定性懲罰
         ranked.append((round(ver * 1000 + tier, 1), name))
     ranked.sort(key=lambda x: -x[0])
     return [n for _, n in ranked]
