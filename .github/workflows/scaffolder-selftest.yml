@@ -1,0 +1,37 @@
+name: scaffolder-selftest
+# P0 金絲雀：模板漂移防護。ob 模組/生成器/onboard 任何變更 → 沙箱雙模式生成＋不變量斷言。
+# 紅燈＝外包商壞了，攔在上線前（permissions: read-only，絕不寫倉）。
+
+on:
+  push:
+    paths:
+      - jobs/onboard_podcast.py
+      - jobs/scaffolder_selftest.py
+      - podcast/ob_update.py
+      - .github/workflows/ob-daily.yml
+      - .github/workflows/ob-backfill.yml
+      - .github/workflows/onboard.yml
+      - policies/policies.json
+  workflow_dispatch:
+  schedule:
+    - cron: "20 12 * * 0"   # 週日備援（錯峰 sweep 13:10）
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scaffolder-selftest
+  cancel-in-progress: true
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q pyflakes pyyaml requests
+      - name: canary selftest
+        run: python3 jobs/scaffolder_selftest.py

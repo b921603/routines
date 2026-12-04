@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""scaffolder_selftest.py — P0 金絲雀：模板漂移防護（CI 在模板/生成器變更時必跑）
+
+理念：onboard 把「產生 workflow」外包給 workflow——本測試保證**外包商本身**沒壞：
+在沙箱裡用當前 ob 模組真跑一次雙模式生成（內部四重驗證隨行），再斷言不變量。
+模板（ob_update.py / ob 兩 yml）任何改動若破壞生成假設 → 本測試紅 → 攔在 push 前。
+
+用法：python3 jobs/scaffolder_selftest.py   （exit 0=PASS；需 pyflakes/pyyaml/requests）
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+JOBS = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(JOBS)
+sys.path.insert(0, JOBS)
+
+from onboard_podcast import FORBIDDEN  # noqa: E402
+
+FAILS: list[str] = []
+
+
+def check(cond: bool, msg: str) -> None:
+    if cond:
+        print("  ✓ %s" % msg)
+    else:
+        FAILS.append(msg)
+        print("  ✗ %s" % msg)
+
+
+def read(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def build_sandbox(tmp: str) -> None:
+    """複製生成器所需的最小輸入進沙箱（REPO 由 __file__ 推導＝沙箱根）。"""
+    for rel in ("podcast/ob_update.py", "podcast/eudic_slots.py",
+                ".github/workflows/ob-daily.yml",
+                ".github/workflows/ob-backfill.yml",
+                "policies/policies.json", "jobs/onboard_podcast.py"):
+        dst = os.path.join(tmp, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(os.path.join(REPO, rel), dst)
+
+
+def run_gen(tmp: str, mode: str) -> int:
+    r = subprocess.run(
+        [sys.executable, os.path.join(tmp, "jobs", "onboard_podcast.py"),
+         "--slug", "canary", "--show_name", "Canary Fixture",
+         "--rss", "https://example.com/canary.xml",
+         "--short_name", "CANARY", "--mode", mode],
+        cwd=tmp, capture_output=True, text=True, timeout=180)
+    sys.stdout.write(r.stdout)
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr)
+    return r.returncode
+
+
+def main() -> int:
+    tmp = tempfile.mkdtemp(prefix="onboard_canary_")
+    try:
+        print("== 沙箱: %s" % tmp)
+        build_sandbox(tmp)
+
+        print("== routines 生成（內含四重驗證）==")
+        rc1 = run_gen(tmp, "routines")
+        check(rc1 == 0, "routines 生成+verify rc=0")
+
+        print("== standalone 生成 ==")
+        rc2 = run_gen(tmp, "standalone")
+        check(rc2 == 0, "standalone 生成+verify rc=0")
+
+        if rc1 != 0:
+            print("FAIL: 生成失敗，中止後續斷言")
+            return 1
+
+        eng = read(os.path.join(tmp, "podcast", "canary_update.py"))
+        daily = read(os.path.join(tmp, ".github",
+                                  "workflows", "canary-daily.yml"))
+        backf = read(os.path.join(tmp, ".github",
+                                  "workflows", "canary-backfill.yml"))
+        doc = read(os.path.join(tmp, "podcast", "ONBOARD-canary.md"))
+
+        print("== P0-2 溯源 ==")
+        check('GENERATED_FROM = "engine-template@' in eng,
+              "引擎帶 GENERATED_FROM 溯源常數")
+        check("# engine-template@" in daily and "# engine-template@" in backf,
+              "兩 yml 帶溯源標頭")
+        check("engine-template@" in doc, "手冊帶溯源行")
+
+        print("== P0-3 錯峰（沙箱僅 ob-daily → slot=1 → daily 5 15、backfill 38 分）==")
+        check('- cron: "5 15 * * *"' in daily,
+              "daily 錯峰至 15:05Z（非模板 45 14）")
+        check('- cron: "38 1,4,7,10,13,16,19,22 * * *"' in backf,
+              "backfill 分鐘錯峰 38（非模板 30）")
+        check("# 23:05 台北" in daily, "台北時區註解同步（15:05Z=23:05 台北）")
+
+        print("== group 三層加固（語意 bug 回歸）==")
+        check("if False:  # scaffolder" in eng, "elimination 層已標死")
+        check('"03e9492a"' in eng, "排除表含 ob 真 gid")
+        check("OB_GROUP.lower() in" in eng.replace("TRIH_GROUP", "OB_GROUP")
+              or re.search(r"\w+_GROUP\.lower\(\) in", eng),
+              "層3 改全名匹配")
+
+        print("== yml 步驟去 ob 化 ==")
+        check("preflight (" not in daily and "preflight (" not in backf,
+              "無 preflight 步")
+        check("sort channel" not in backf, "無 sort 步")
+        check("triage+notify" in daily and "triage+notify" in backf,
+              "routines 保留 triage")
+        sa_daily = read(os.path.join(tmp, "_onboard", "canary",
+                                     ".github", "workflows",
+                                     "canary-daily.yml"))
+        check("triage+notify" not in sa_daily, "standalone 已刪 triage")
+        check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
+                                          ".github", "workflows",
+                                          "canary-keepalive.yml")),
+              "standalone 含 keepalive")
+
+        print("== 手冊格式回歸（昨日 format bug 金絲雀）==")
+        check("{name}" not in doc and "{slug}" not in doc and "{sha}" not in doc,
+              "手冊無未渲染 placeholder")
+
+        print("== policies 增補 ==")
+        pol = json.loads(read(os.path.join(tmp, "policies",
+                                           "policies.json")))
+        check("Canary Fixture" in pol["podcast"]["owners"],
+              "owners 含新節目")
+        check(pol["podcast"]["owners"]["Canary Fixture"]["writer"]
+              == "podcast/canary_update.py", "writer 指向生成引擎")
+
+        print("== 殘留掃描獨立複驗（不信任生成器自驗）==")
+        bad = []
+        for rel, txt in (("engine", eng), ("daily", daily),
+                         ("backfill", backf)):
+            for tok in FORBIDDEN:
+                if tok in txt:
+                    bad.append("%s:%r" % (rel, tok))
+            if re.search(r"\bob\b", txt):
+                bad.append("%s:bare-ob" % rel)
+        check(not bad, "零殘留（%s）" % (bad or "clean"))
+
+        if FAILS:
+            print("\nFAIL (%d):" % len(FAILS))
+            for f in FAILS:
+                print("  - %s" % f)
+            return 1
+        print("\nPASS — 模板→生成鏈全部不變量成立")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
