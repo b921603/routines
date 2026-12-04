@@ -150,11 +150,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          curl -fsS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/${ONB_SLUG}-backfill.yml/dispatches" \
-            -d '{"ref":"main"}'
+          # 新推的 workflow 檔有 registration 延遲（實測 push 後數秒~1 分鐘內 dispatch 會 404）
+          ok=0
+          for i in $(seq 1 12); do
+            if curl -fsS -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/${ONB_SLUG}-backfill.yml/dispatches" \
+              -d '{"ref":"main"}'; then
+              ok=1; break
+            fi
+            echo "attempt $i: 404/err（workflow registration 延遲）— retry in 10s"
+            sleep 10
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::first_run dispatch 失敗（12 次重試）——排程 daily/backfill 仍會在下個窗口自動接手"
+            exit 1
+          fi
           echo "dispatched ${ONB_SLUG}-backfill"
 
       - name: summary
