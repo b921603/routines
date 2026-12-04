@@ -1,0 +1,1163 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""podcast/zztest_update.py — ZZ Test Show 引擎（2026-11-25 開坑，用戶令）。
+
+管線：ensure_channel（冪等建頻道）→ RSS catalog（986 集全量可補完）→
+guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 → 發文
+（AI 字幕：>60min 集平台拒→自動 false）→ pit-status/1 → 輕審計 → ntfy。
+模式：daily（預設，4 天窗最新優先）／backfill（PODCAST_BACKFILL=1，oldest-first drain）。
+可補完性：simplecast feed 全量（986/986 enclosure）——無 feed-window 邊界。
+簡介紀律：無「RSS 同步」類尾綴；官方逐字稿 feed 未提供（transcript_tag=false）不宣稱。
+憑證：PODCAST_COOKIE（免登入）／SVC_USER+SVC_PASS／GH_TOKEN（槽位）／NTFY_URL。
+"""
+import os, re, io, json, time, html, subprocess, sys
+from email.utils import parsedate_to_datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib, threading
+import requests
+
+BASE = "https://my.eudic.net"
+FEED = "https://example.com/zztest/rss.xml"
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+SEG = 3600                      # 平台單篇音訊上限（秒）
+CH_NAME = "ZZT"            # 平台 IsBannedWords 拒全名（iter-3 實錘）→ 短名（節目通用名）
+CH_NAME_CANDS = ["ZZ Test Show", "ZZT", "ZZT Podcast", "ZZT 搬運"]
+CH_DESC = ("Krista Tippett 的慢訪談：詩人、科學家、神學家在這裡談意識、愛、時間與失落。"
+           "Michael Pollan 探問意識之謎、Robin Wall Kimmerer 帶來苔蘚的智慧——"
+           "每一場對話都像在時間之外進行。英語清晰溫潤，適合精聽與跟讀。")
+MAX_PER_RUN = int(os.environ.get("ZZTEST_MAX_PER_RUN", "2"))
+DAYS_WINDOW = 4
+BACKFILL = os.environ.get("ZZTEST_BACKFILL", "") == "1"
+BACKFILL_MAX = int(os.environ.get("ZZTEST_BACKFILL_MAX", "24"))
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TRAIL = os.path.join(_REPO, "trail")
+LEDGER = os.path.join(TRAIL, "done_zztest.json")
+PIT = os.path.join(TRAIL, "zztest-pit.json")
+CHFILE = os.path.join(TRAIL, "zztest_channel.json")
+PARTS = os.path.join(TRAIL, "zztest_parts.jsonl")
+ZZTEST_CHS = os.path.join(TRAIL, "zztest_channels.json")   # 頻道登記簿（dedup 跨 repo 讀取）
+BINDS = os.path.join(TRAIL, "zztest_binds.json")      # 已綁分組的 cid 集合
+CH_CAP = int(os.environ.get("ZZTEST_CHANNEL_CAPACITY", "100"))
+# 12-02 並行化（用戶核准）：上行 ~23KB/s 網路等待型瓶頸 → 3 worker 併行；
+# 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
+# 塊內同 cid 無輪轉競態，塊間串行 maybe_rotate。
+PAR_WORKERS = int(os.environ.get("ZZTEST_PAR_WORKERS", "3"))
+TIME_BUDGET_MIN = int(os.environ.get("ZZTEST_TIME_BUDGET_MIN", "240"))
+_LOCK = threading.Lock()          # ledger/have/marked/state 共享狀態
+_GIT_LOCK = threading.Lock()      # _git_progress 序列化（git index 競態）
+# 12-02 零產出事故修復：實測上行單流 ~14.6KB/s（13MB≈895s 貼 900s timeout 邊緣），
+# 3 worker 佇行瓜分 → 每流 ~5KB/s → 寫逾時→req 從零重傳→無限循環。修法＝上傳全速
+# 序列化（下載/轉碼維持並行——下行與 CPU 不受此限）＋timeout 放寬。
+_UP_LOCK = threading.Lock()
+_FF_LOCK = threading.Lock()       # ff_boot 三 thread 同 pid 暫存檔互踩（12-02 實證）
+_T0 = time.time()                 # run 起點（時間預算計時）
+
+
+def _time_left_ok():
+    return (time.time() - _T0) < TIME_BUDGET_MIN * 60
+
+
+def parts_marked():
+    """已建立分片 resume 錨點 {(guid, part)}——kill-safe（tfs parts_ledger_mark 繼承）。"""
+    out = set()
+    try:
+        with open(PARTS, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    j = json.loads(line)
+                    out.add((j["guid"], j["part"]))
+                except Exception:
+                    pass
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def parts_mark(guid, part, title, cid, mid):
+    """單分片建立即記（mid 入帳＝dedup 正主錨點；隨增量 commit 落 git 跨 run 存活）。"""
+    with open(PARTS, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": time.strftime("%F %T"), "guid": guid, "part": part,
+                            "title": title[:80], "cid": cid, "mid": mid},
+                           ensure_ascii=False) + "\n")
+
+
+def _git_progress():
+    """增量 commit：每集進度即落 git（tfs git-as-queue 的 zztest 版本——kill 後任何 runner 都看得到）。
+    12-02 修：add 擴到整個 trail/（原只 add 兩檔→zztest_group/binds/channels 未入 commit→
+    pull --rebase 撞 unstaged 拒絕→本地進度永不 push 的洞）；pull 加 --autostash；
+    衝突→abort＋ls-files -u 驗渣（殘渣交 trail step 收尾）。無新 commit 也照常 pull+push（flush 遺留）。"""
+    try:
+        # 12-02 熱修：backfill step 無 git identity（trail step 才設）→ commit 靜默失敗、
+        # 歷史 0 個 zztest progress commit、git-as-queue 從未生效。此處自設 repo-local 身分。
+        subprocess.run(["git", "config", "user.name", "zztest-bot"],
+                       check=False, capture_output=True, timeout=15)
+        subprocess.run(["git", "config", "user.email", "b921603@users.noreply.github.com"],
+                       check=False, capture_output=True, timeout=15)
+        subprocess.run(["git", "add", "trail/"], check=False,
+                       capture_output=True, timeout=30)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"],
+                          capture_output=True).returncode != 0:
+            subprocess.run(["git", "commit", "-q", "-m",
+                            f"zztest progress: {time.strftime('%H:%M:%S')}"], check=False,
+                           capture_output=True, timeout=60)
+        r = subprocess.run(["git", "pull", "--rebase", "--autostash", "-q"],
+                           capture_output=True, timeout=90)
+        if r.returncode == 0:
+            subprocess.run(["git", "push", "-q", "origin", "main"],
+                           capture_output=True, timeout=90)
+        else:
+            subprocess.run(["git", "rebase", "--abort"], capture_output=True, timeout=30)
+            u = subprocess.run(["git", "ls-files", "-u"], capture_output=True, text=True)
+            if u.stdout.strip():
+                log(f"  progress: abort 後殘 U={u.stdout.split()[0]}（留 trail step 收尾）")
+            log("  progress commit: rebase conflict — 本地保留（trail step 末再 push）")
+    except Exception as ex:
+        log(f"  progress commit err: {str(ex)[:60]}")
+
+
+AUD = os.path.join(_REPO, "state", "zztest_audio")
+
+SES = requests.Session()
+
+
+def rj(p, d=None):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return d
+
+
+def wj(p, d):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+def log(m):
+    print(f"[{time.strftime('%H:%M:%S')}] {m}", flush=True)
+
+
+def retry(fn, tries=6, pause=8):
+    for k in range(tries):
+        try:
+            return fn()
+        except Exception as ex:
+            log(f"  retry{k}: {str(ex)[:90]}")
+            time.sleep(pause)
+    raise RuntimeError("retry exhausted")
+
+
+def retry_backoff(fn, pauses=(20, 45, 90, 180, 300)):
+    """上傳退避重試：Eudic『保存異常，請重試』為伺服器端暫時性 500——長間隔退避（11-25 zztest 首航教訓）。"""
+    for k, p in enumerate(pauses):
+        try:
+            return fn()
+        except Exception as ex:
+            log(f"  backoff{k}: {str(ex)[:90]} → 等待 {p}s")
+            time.sleep(p)
+    raise RuntimeError("backoff exhausted")
+
+
+def ntfy(title, body, prio=3):
+    n = os.environ.get("NTFY_URL", "")
+    if not n:
+        return
+    try:
+        # ntfy JSON publish 三契約（11-27 沙盒十形狀矩陣實證）：
+        # ①必須 POST 到「根路徑」＋topic 入 body——topic-URL 的 JSON POST 被整包當
+        #   raw message body（title 全丟）
+        # ②priority 必須是 int——字串 "3" 讓 Go unmarshal 整包炸 40024「body must
+        #   be valid JSON」（誤導性報錯；json=/data 形狀皆無罪，真兇是型別）
+        # ③標題/本文任意 Unicode（header 版 latin-1 炸中文——P4 中文警報曾全數靜默失敗）
+        # 回應狀態必記錄（400 曾被靜默吞掉＝通知無聲消失，16:32Z 實證）。
+        topic = n.rstrip("/").rsplit("/", 1)[-1]
+        root = n.rstrip("/").rsplit("/", 1)[0] + "/"
+        r = SES.post(root, timeout=30,
+                     json={"topic": topic, "title": title, "message": body,
+                           "priority": int(prio), "tags": ["podcast"]})
+        if r.status_code != 200:
+            log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:80]}")
+    except Exception as ex:
+        log(f"ntfy err: {str(ex)[:60]}")
+
+
+class AuthError(Exception):
+    """Cookie 失效（302/401 或被導向登入頁）——tfs 繼承審計缺口 A（11-26）。
+    若無此防護：cookie 中途死→have_titles 回空→全部誤判未搬運→大規模重複上傳。"""
+
+
+GAP = 2.4                         # 全局請求最小間隔（tfs 繼承審計缺口 B：WAF 節流）
+_last_req = [0.0]
+_RELOGIN = [0]                    # mid-run relogin 次數（上限 1/run）
+
+
+def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None,
+        auth_check=True):
+    """Rate-gated（GAP 全局節流）＋auth 偵測（302/401／登入頁→AuthError，不重試直接上拋）。"""
+    kw = {}
+    if headers:
+        kw["headers"] = headers
+    if files:
+        kw["files"] = files
+    for k in range(tries):
+        wait = _last_req[0] + GAP - time.time()
+        if wait > 0:
+            time.sleep(wait + 0.15)
+        _last_req[0] = time.time()
+        try:
+            r = SES.request(method, url, data=data, timeout=timeout, **kw)
+            if auth_check and r.status_code in (302, 401):
+                raise AuthError(f"HTTP {r.status_code} — cookie expired?")
+            if (auth_check and r.status_code == 200
+                    and "EudicWebSession" in (r.text or "")[:4000]
+                    and "uploadprivatemedia" not in url):
+                raise AuthError("redirected to login — cookie expired?")
+            if r.status_code in (429, 502, 503):
+                raise IOError(f"HTTP {r.status_code}")
+            return r
+        except AuthError:
+            raise
+        except Exception as ex:
+            log(f"  http retry{k}: {str(ex)[:80]}")
+            time.sleep(6 + 6 * k)
+    raise RuntimeError(f"http exhausted: {url[:80]}")
+
+
+def login():
+    raw = os.environ.get("PODCAST_COOKIE", "")
+    if raw:
+        SES.headers["Cookie"] = raw
+        try:
+            req("GET", f"{BASE}/ting/GetPrivateChannels",
+                headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
+            log("cookie OK（免登入）")
+            return
+        except Exception:
+            log("cookie 失效 → 密碼登入")
+    s = requests.Session()
+    s.headers.update({**UA, "Referer": "https://dict.eudic.net/account/login"})
+    s.get("https://dict.eudic.net/account/login",
+          params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
+    s.post("https://dict.eudic.net/Account/Login",
+           params={"returnUrl": "http://my.eudic.net/Account/Login"},
+           data={"UserName": os.environ["SVC_USER"], "Password": os.environ["SVC_PASS"],
+                 "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
+           timeout=45, allow_redirects=True)
+    ck = {c.name: c.value for c in s.cookies
+          if (c.domain or "").endswith("eudic.net") and c.name not in
+          ("__cf_bm", "cf_clearance", "__cf_chl")}
+    raw = "; ".join(f"{k}={v}" for k, v in sorted(ck.items()))
+    if "EudicWebSession" not in raw:
+        raise RuntimeError("login did not yield session cookie")
+    SES.headers["Cookie"] = raw
+    r = req("GET", f"{BASE}/ting/GetPrivateChannels",
+            headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
+    if "UploadedChannels" not in (r.text or ""):
+        raise RuntimeError("cookie verify failed")
+    log("login OK")
+
+
+def ff_boot():
+    if os.name == "nt":
+        return "ffmpeg"                    # windows runner 自帶
+    tgt = os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_ffmpeg", "ffmpeg")
+    if os.path.isfile(tgt):
+        return tgt
+    with _FF_LOCK:                         # 12-02：三 worker 同 pid 寫同一 t0 → tarball 互踩損毀
+        if os.path.isfile(tgt):            # lock 內 double-check（他 worker 已完成）
+            return tgt
+        return _ff_fetch(tgt)
+
+
+def _ff_fetch(tgt):
+    import tarfile, urllib.request
+    try:
+        urls = [("https://johnvansickle.com/ffmpeg/releases/"
+                 "ffmpeg-release-amd64-static.tar.xz", "/ffmpeg"),
+                ("https://github.com/BtbN/FFmpeg-Builds/releases/download/"
+                 "latest/ffmpeg-master-latest-linux64-gpl.tar.xz", "/bin/ffmpeg")]
+        d = os.path.dirname(tgt)
+        os.makedirs(d, exist_ok=True)
+        last = None
+        for url, suf in urls:
+            try:
+                log(f"ffmpeg missing — fetching {url.split('/')[2]} …")
+                t0 = os.path.join(d, f"ff-{os.getpid()}.tar.xz")
+                urllib.request.urlretrieve(url, t0)
+                with tarfile.open(t0) as tf:
+                    for m in tf.getmembers():
+                        if m.name.endswith(suf):
+                            with open(tgt + ".part", "wb") as f:
+                                f.write(tf.extractfile(m).read())
+                            break
+                    else:
+                        raise RuntimeError("binary not in tarball")
+                os.chmod(tgt + ".part", 0o755)
+                os.replace(tgt + ".part", tgt)
+                try:
+                    os.remove(t0)
+                except Exception:
+                    pass
+                return tgt
+            except Exception as ex:
+                last = ex
+                log(f"  source failed: {str(ex)[:70]}")
+        raise last
+    except Exception as e:
+        log(f"ffmpeg bootstrap failed: {e}")
+        return None
+
+
+def rss_items():
+    r = retry(lambda: requests.get(FEED, headers=UA, timeout=90))
+    txt = r.text or ""
+    items = []
+    for blk in re.findall(r"<item>(.*?)</item>", txt, re.S):
+        t = re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", blk, re.S)
+        d = re.search(r"<pubDate>([^<]+)</pubDate>", blk)
+        enc = re.search(r'<enclosure[^>]*url="([^"]+)"', blk)
+        img = re.search(r'<itunes:image[^>]*href="([^"]+)"', blk) or \
+            re.search(r"<image>.*?<url>([^<]+)</url>", blk, re.S)
+        g = re.search(r"<guid[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</guid>", blk, re.S)
+        de = re.search(r"<description>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>", blk, re.S)
+        if not (t and d):
+            continue
+        items.append({"title": html.unescape(t.group(1)).strip(),
+                      "date": parsedate_to_datetime(d.group(1)),
+                      "url": html.unescape(enc.group(1)) if enc else "",
+                      "guid": html.unescape(g.group(1)).strip() if g
+                              else (html.unescape(enc.group(1)) if enc else ""),
+                      "desc": html.unescape(de.group(1)).strip() if de else "",
+                      "img": html.unescape(img.group(1)).strip() if img else ""})
+    return items
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", (s or "").lower())
+
+
+def _banned_check(name):
+    """IsBannedWords 語義（iter-5 實錘）：裸 bool——True=違禁／False=通過；
+    兼容 dict 型 {success:false}=違禁（tfs_engine 老碼路徑）。"""
+    rr = req("POST", f"{BASE}/ting/IsBannedWords",
+             data={"name": name, "channelId": ""}, timeout=30)
+    try:
+        res = rr.json()
+        if isinstance(res, bool):
+            return res                       # False=通過（iter-5 四候選全誤判的根因）
+        if isinstance(res, dict):
+            return res.get("success") is False
+    except Exception:
+        pass
+    return False                             # 解析失敗≠違禁——照常嘗試
+
+
+def channel_id(force=False):
+    """CID 解析：secret ZZTEST_CID → trail/zztest_channel.json → ensure（冪等自建）。
+    頻道名多候選（iter-3：全名被 IsBannedWords 拒→依序試至過審）。"""
+    cid = os.environ.get("ZZTEST_CID", "")
+    if cid and not force:
+        return cid
+    saved = rj(CHFILE, {}) or {}
+    if saved.get("cid") and not force:
+        return saved["cid"]
+    names = [saved.get("name")] if saved.get("name") else []
+    names += [n for n in CH_NAME_CANDS if n not in names]
+    r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+    have = {html.unescape(c.get("Name") or ""): c["Id"]
+            for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])}
+    for nm in names:                          # 已存在的候選名優先（冪等）
+        if nm in have:
+            log(f"channel found: {nm} → {have[nm]}")
+            wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
+            return have[nm]
+    for nm in names:                          # 逐候選過審→create
+        if _banned_check(nm):
+            log(f"  banned skip: {nm}")
+            continue
+        r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
+                data={"name": nm, "thumb": "", "channelType": "",
+                      "description": CH_DESC}, timeout=45)
+        if r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", ""):
+            log(f"channel created: {nm}")
+            have = {html.unescape(c.get("Name") or ""): c["Id"]
+                    for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                              .json().get("channelList", {}).get("UploadedChannels") or [])}
+            if nm in have:
+                wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
+                return have[nm]
+        log(f"  create fail: {r.status_code} {(r.text or '')[:60]}")
+        time.sleep(3)
+    raise RuntimeError(f"all channel-name candidates rejected/banned: {names}")
+
+
+def have_titles(cid):
+    out = set()
+    for pg in range(50):      # 3 頁上限會讓 dup 防線對舊集失效（tfs 繼承審計缺口 E）
+        r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
+                timeout=45)
+        got = 0
+        for x in re.split(r'<div class="dragBox">', r.text or "")[1:]:
+            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
+            if tm:
+                out.add(norm(html.unescape(tm.group(1))))
+                got += 1
+        if not got:
+            break
+    return out
+
+
+def channel_cover_bytes(cid):
+    r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+    for c in (r.json().get("channelList", {}).get("UploadedChannels") or []):
+        if c.get("Id") == cid:
+            u = c.get("Thumb") or ""
+            if u and "default.png" not in u:
+                img = requests.get(u, headers=UA, timeout=60).content
+                try:
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(img)).convert("RGB")
+                    if max(im.size) > 1280:
+                        im.thumbnail((1280, 1280), Image.LANCZOS)
+                        buf = io.BytesIO()
+                        im.save(buf, "JPEG")
+                        return buf.getvalue()
+                    return img
+                except Exception:
+                    return img
+    return None
+
+
+def upload_thumb(img):
+    """UploadTingFile?type=thumb → fileId（tfs_engine 兩步式流程）。
+    11-25 深夜根因修復：舊版把 multipart 直砸 uploadprivatemedia（媒體建立表單端點）
+    ＝錯誤端點——500 保存异常實為 API 誤用（同窗 tff-rotate 經 UploadTingFile 上傳成功×5）。"""
+    for i in range(6):
+        busy = False
+        try:
+            with _UP_LOCK:   # 12-02：同 pipe 序列化——thumb 亦不得與 in-flight media 瓜分上行
+                r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
+                        files={"file": ("cover.jpg", img, "image/jpeg")}, timeout=180)
+            j = r.json()
+            if j.get("success") and (j.get("fileId") or j.get("result")):
+                return j.get("fileId") or j.get("result").split("/")[-1]
+            busy = "处理程序" in (r.text or "") or "还在处理" in (r.text or "")
+            log(f"  thumb try{i}: {(r.text or '')[:90]}")
+        except AuthError:
+            raise
+        except Exception as ex:
+            log(f"  thumb try{i} err: {str(ex)[:70]}")
+        time.sleep(45 if busy else min(3 + 3 * i, 18))
+    return None
+
+
+_THUMB = {"fid": ""}
+
+
+def thumb_fid(img):
+    """頻道封面每 run 只上傳一次（tfs 72h-cache 的 per-run 版）——逐集重傳＝浪費＋孤兒 thumb 檔。"""
+    if not img:
+        return ""
+    if not _THUMB["fid"]:
+        _THUMB["fid"] = upload_thumb(img) or ""
+    return _THUMB["fid"]
+
+
+def upload_media(path):
+    """UploadTingFile?type=media → fileId。12-02 實測：單流 14.6KB/s、13MB≈890s；
+    3 路並行瓜分 pipe 各 ~5KB/s → 預設 900s 全超時死循環（serial/par 雙 log 實證）。
+    修：預設 900→1800（ZZTEST_MEDIA_TIMEOUT 可覆寫）＋_UP_LOCK 串行化（全 pipe 一次餵一檔）
+    ＋req tries=2（防 6×timeout 死循環）＋attempt 間 1500s 預算 guard。"""
+    payload = open(path, "rb").read()
+    timeout = int(os.environ.get("ZZTEST_MEDIA_TIMEOUT", "1800"))
+    t0 = time.time()
+    for i in range(2):
+        if time.time() - t0 > 1500:
+            log(f"  upload 預算盡（{int(time.time() - t0)}s）— 放棄本檔")
+            return None
+        busy = False
+        try:
+            with _UP_LOCK:   # 12-02：多 worker 同時餵 UploadTingFile 瓜分上行→全超時
+                r = req("POST", f"{BASE}/ting/UploadTingFile?type=media",
+                        files={"file": (os.path.basename(path), payload, "audio/mpeg")},
+                        timeout=timeout, tries=2)
+            j = r.json()
+            if j.get("success") and (j.get("fileId") or j.get("result")):
+                return j.get("fileId") or j.get("result").split("/")[-1]
+            busy = "处理程序" in (r.text or "") or "还在处理" in (r.text or "")
+            log(f"  upload try{i}: {(r.text or '')[:90]}")
+        except AuthError:
+            raise
+        except Exception as ex:
+            log(f"  upload try{i} err: {str(ex)[:70]}")
+        time.sleep(45 if busy else min(3 + 3 * i, 18))
+    return None
+
+
+def prep_audio(url, key):
+    os.makedirs(AUD, exist_ok=True)
+    raw = os.path.join(AUD, key + ".mp3")
+    if not (os.path.exists(raw) and os.path.getsize(raw) > 1_000_000):
+        log(f"  ↓ download {key}")
+        subprocess.run(["curl", "-sL", "--retry", "3", url, "-H",
+                        "User-Agent: Mozilla/5.0", "-o", raw, "--max-time", "1200"],
+                       check=True)
+    ff = ff_boot()
+    if not ff:
+        raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")  # 明確化 12-02 NoneType 死法
+    dst = os.path.join(AUD, key + "_32.mp3")
+    if not (os.path.exists(dst) and os.path.getsize(dst) > 500_000):
+        subprocess.run([ff, "-y", "-i", raw, "-ac", "1", "-b:a", "32k",
+                        "-ar", "44100", dst], check=True, capture_output=True)
+        log(f"  ⚙ 32k {os.path.getsize(raw)/1e6:.0f}→{os.path.getsize(dst)/1e6:.0f}MB")
+    d = subprocess.run([ff, "-i", dst], capture_output=True, text=True).stderr
+    m = re.search(r"Duration: (\d+):(\d+):(\d+)", d)
+    dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else 0
+    if dur <= SEG:
+        return [(dst, 1, 1)]
+    base = dst.replace(".mp3", "")
+    subprocess.run([ff, "-y", "-i", dst, "-f", "segment", "-segment_time", str(SEG),
+                    "-c", "copy", base + "_p%02d.mp3"], check=True, capture_output=True)
+    parts, i = [], 0
+    while os.path.exists(f"{base}_p{i:02d}.mp3"):
+        parts.append((f"{base}_p{i:02d}.mp3", i + 1, 0))
+        i += 1
+    n = len(parts)
+    log(f"  ✂ {dur//60}min → {n} parts")
+    return [(p, j + 1, n) for j, (p, _, _) in enumerate(parts)]
+
+
+def strip_html(s):
+    return re.sub(r"<[^>]+>", " ", s or "").strip()
+
+
+SLOT_BUSY = ("处理程序", "资源处理", "资源进程")
+try:
+    import eudic_slots
+except Exception:
+    eudic_slots = None
+
+
+def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True):
+    data = {"id": "", "title": title, "channelId": cid, "thumb": thumb_fid or "",
+            "media": media_fid or "", "voice": "", "textAudioMode": "standard",
+            "podcastVoices": "", "podcastSpeakers": "", "lrc": "",
+            "needProcessLrc": "false", "needKeepformat": "false",
+            "reformatParagraph": "true", "splitLongSentence": "true",
+            "needMachineTranslation": "false", "allowMachineTranslation": "false",
+            "needAISubtitle": "true" if ai_sub else "false",
+            "description": (desc or "")[:3000],
+            "mediatype": "0", "intros": "", "istiming": "false", "timing": "",
+            "html": "", "insertImage": "false", "mdChapterId": ""}
+    def _exists():
+        """清單直查（前 2 頁 40 條涵蓋最新）——建立型 API 的唯一真相。"""
+        try:
+            tt = norm(title)
+            for pg in (0, 1):
+                rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
+                         timeout=45)
+                for x in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
+                    tm = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
+                    if tm and norm(html.unescape(tm.group(1))) == tt:
+                        return True
+        except Exception:
+            pass
+        return False
+
+    if _exists():
+        log("  post: 同名集已存在（上輪異步孤兒）——不再創建，認成功")
+        return True
+    # 11-27 Evangelicals ×10 驗屍：uploadprivatemedia 是「建立型」API——500/錯誤回應
+    # 仍可能異步建檔（每重打一次=一份副本）；「音频/视频是必须上传的」十連=十份副本。
+    # 契約：最多兩次 POST；每次「失敗」後以清單驗證為唯一真相，驗到即認成功。
+    for k in range(2):
+        try:
+            r = req("POST", f"{BASE}/ting/uploadprivatemedia", data=data, timeout=120)
+            flat = (r.text or "").replace(" ", "")
+            # 11-26 根因修復（殭屍 run 45727889185 驗屍）：成功回 {"code":200,...}——
+            # 對齊 tfs_engine（895 集實證）的 code:200 判定。
+            if r.status_code == 200 and ('"code":200' in flat or '"success":true' in flat):
+                return True
+            log(f"  post try{k}: {r.status_code} {(r.text or '')[:80]}")
+        except AuthError:
+            raise
+        except Exception as ex:
+            log(f"  post try{k} err: {str(ex)[:80]}")
+        for _ in range(6):                     # ~90s 驗證窗：500-異步建檔秒級落地
+            time.sleep(15)
+            if _exists():
+                log("  post: 回應雖敗、清單已現——500-異步成立，認成功")
+                return True
+    return False
+
+
+ZZTEST_GROUP = os.environ.get("ZZTEST_GROUP_NAME", "ZZ Test Show")
+
+
+def _find_zztest_group(gl):
+    """ZZTEST 分組查找三層：名稱全等 → 唯一非 TFF/HTF/Bulwark（elimination）→ 名含本節目全名。
+    11-26 用戶已自行改名分組（實名 'ZZ Test Show'）——名稱非恆定，
+    啟發法保證改名後仍能找到、不重複建組。"""
+    grp = next((c for c in gl if c.get("Name") == ZZTEST_GROUP), None)
+    if grp:
+        return grp
+    unk = [c for c in gl
+           if not any((c.get("Id") or "").startswith(p)
+                      for p in ("9007fbda", "de9abbba", "87c5aed8", "03e9492a"))]
+    if False:  # scaffolder: elimination 層多新節目後會誤綁他組——錨定+層1+層3 已足
+        return unk[0]
+    if any(ZZTEST_GROUP.lower() in (c.get("Name") or "").lower() for c in unk):
+        g = next(c for c in unk if ZZTEST_GROUP.lower() in (c.get("Name") or "").lower())
+        log(f"  group by-name-contains: {g.get('Name')!r}")
+        return g
+    return None
+
+
+ZZTEST_GANCHOR = os.path.join(TRAIL, "zztest_group.json")   # 分組錨定（真 gid；11-28 雙組事件教訓）
+
+
+def ensure_zztest_group(cid):
+    """tfs ensure_group 繼承（繼承審計缺口 F，11-26 用戶點名）：zztest 頻道綁進分組。
+    Eudic 分組＝ChannelType-2 頻道實體（CreatePrivateChannel?itemtype=7 →
+    AddChannelsToPrivateGroup{groupId,channelIds}）。只在缺綁時 POST（重綁會重排）。
+    11-28：分組以錨定 gid 為準（帳號出現雙 ZZTEST 組時啟發式會挑錯）；綁定驗證＝
+    TotalMediaCount 增量（分組物件無成員清單，只有計數）。"""
+    try:
+        gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                  data="", timeout=40).json()
+              .get("channelList", {}).get("UploadedChannels", []))
+        anchor = (rj(ZZTEST_GANCHOR, {}) or {}).get("gid") or ""
+        grp = next((c for c in gl if c.get("Id") == anchor), None) if anchor else None
+        if not grp:
+            grp = _find_zztest_group(gl)
+        if not grp:
+            r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
+                    data={"name": ZZTEST_GROUP, "thumb": "", "channelType": "3",
+                          "description": "ZZ Test Show 全集搬運分組"}, timeout=40)
+            log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
+            gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                      data="", timeout=40).json()
+                  .get("channelList", {}).get("UploadedChannels", []))
+            grp = _find_zztest_group(gl)
+            if not grp:
+                log("  group create failed — skip (retry next run)")
+                return
+        gid = grp["Id"]
+        # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
+        # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=zztest_binds.json）。
+        _g = rj(ZZTEST_GANCHOR, {}) or {}
+        if len(_g.get("members") or []) < 2:
+            _b = sorted(set(rj(BINDS, []) or []))
+            if len(_b) >= 2:
+                _g["members"] = _b
+                log(f"  group members 自癒自 binds（{len(_b)} 席）")
+        _g.update({"gid": gid, "name": grp.get("Name") or "", "at": time.strftime("%F %T")})
+        wj(ZZTEST_GANCHOR, _g)
+        n0 = grp.get("TotalMediaCount") or 0
+        binds = set(rj(BINDS, []) or [])
+        if cid in binds:
+            log("  group bind: 已綁（binds 記錄）— skip")
+            return
+        r = req("POST", f"{BASE}/ting/AddChannelsToPrivateGroup",
+                data=[("groupId", gid), ("channelIds", cid)], timeout=60)
+        log(f"  group bind→{grp.get('Name')!r}[{gid[:8]}] (n={n0}): {r.status_code} {(r.text or '')[:60]}")
+        # 驗證＝計數增量（分組物件只有 TotalMediaCount，無成員清單）
+        time.sleep(2)
+        g2 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                  data="", timeout=40).json()
+              .get("channelList", {}).get("UploadedChannels") or [])
+        n1 = next((g.get("TotalMediaCount") or 0 for g in g2 if g.get("Id") == gid), None)
+        verified = r.status_code == 200 and '"success":false' not in (r.text or "") \
+                   and (n1 is not None and n1 > n0)
+        if verified:
+            binds.add(cid)
+            wj(BINDS, sorted(binds))
+            _mem = sorted(set((rj(ZZTEST_GANCHOR, {}) or {}).get("members") or []) | {cid})
+            _g = rj(ZZTEST_GANCHOR, {}) or {}
+            _g.update({"gid": gid, "members": _mem, "at": time.strftime("%F %T")})
+            wj(ZZTEST_GANCHOR, _g)
+            log(f"  group bind: 驗證通過（n {n0}→{n1}）已記帳＋名冊 {len(_mem)} 席")
+        else:
+            # 12-01 教訓：單頻 add 對「已開表」分組會被靜默封鎖（probe13-22 十輪實證）。
+            # 網頁後台 /Ting/group 原版形狀＝channelIds 重複鍵批次（probe25 JS 逆向），
+            # probe26 實證可突破封鎖（n 1→2）。修復＝錨定名冊＋新頻整批重綁（web-shape）。
+            members = sorted(set((rj(ZZTEST_GANCHOR, {}) or {}).get("members") or []) | {cid})
+            rb = req("POST", f"{BASE}/ting/AddChannelsToPrivateGroup",
+                     data=[("groupId", gid)] + [("channelIds", m) for m in members], timeout=60)
+            time.sleep(3)
+            g3 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                      data="", timeout=40).json()
+                  .get("channelList", {}).get("UploadedChannels") or [])
+            n2 = next((g.get("TotalMediaCount") or 0 for g in g3 if g.get("Id") == gid), None)
+            ok2 = rb.status_code == 200 and '"success":false' not in (rb.text or "") \
+                  and ((n2 or 0) >= len(members))
+            if ok2:
+                binds |= set(members)
+                wj(BINDS, sorted(binds))
+                _g = rj(ZZTEST_GANCHOR, {}) or {}
+                _g.update({"gid": gid, "members": members, "at": time.strftime("%F %T")})
+                wj(ZZTEST_GANCHOR, _g)
+                log(f"  group bind: 批次重綁成功（web-shape）members={len(members)} n={n2}")
+            else:
+                log(f"  group bind: 批次重綁未過（n {n0}→{n2}）——不記帳，下輪重試")
+    except Exception as ex:
+        log(f"  group err（非致命）: {str(ex)[:80]}")
+
+
+def order_zztest_group():
+    """分組內頻道排序（用戶 12-02）：含較新集的 channel 放上面。
+    排序鍵＝zztest_channels.json 登記簿 hi（集數區間上限）降冪——backfill oldest-first，
+    故 hi 大者含較新集。端點 OrderUserGroupChannels——probe25 JS 原文：
+    $.ajax data:{groupId, channelIds: mediaIds}，mediaIds 為陣列→jQuery
+    traditional=false 實送 channelIds[]=…（12-03 實跑重複鍵無括號 success:false）。
+    多形態 probe：括號形→重複鍵→JSON，首個 success:true 即停；冪等重設每 run 一次。"""
+    try:
+        anchor = rj(ZZTEST_GANCHOR, {}) or {}
+        gid = anchor.get("gid") or ""
+        members = [m for m in (anchor.get("members") or []) if m]
+        if len(members) < 2:
+            # 12-02 自癒：members 曾被 ensure 整檔覆寫抹掉（origin 無 members 欄實證）
+            members = sorted(set(rj(BINDS, []) or []))
+            if len(members) >= 2:
+                _a = dict(anchor)
+                _a["members"] = members
+                wj(ZZTEST_GANCHOR, _a)
+                log(f"  group order: members 自癒自 binds（{len(members)} 席）")
+        if not gid or len(members) < 2:
+            log(f"  group order: skip（gid={gid[:8] or '無'} members={len(members)}）")
+            return
+        reg = {r.get("cid"): r for r in (rj(ZZTEST_CHS, []) or []) if r.get("cid")}
+        desired = sorted(members, key=lambda c: (reg.get(c) or {}).get("hi") or 0,
+                         reverse=True)
+        url = f"{BASE}/ting/OrderUserGroupChannels"
+        short = [c[:8] for c in desired]
+
+        def _ok(rr):
+            return rr.status_code == 200 and '"success":true' in (rr.text or "").replace(" ", "")
+
+        # ① 括號形（jQuery 陣列實送＝瀏覽器原版）
+        r = req("POST", url,
+                data=[("groupId", gid)] + [("channelIds[]", c) for c in desired],
+                timeout=60)
+        log(f"  group order[brackets]: {short} → {'✓' if _ok(r) else r.status_code} "
+            f"{(r.text or '')[:60]}")
+        if _ok(r):
+            return
+        # ② 重複鍵無括號（原版；12-03 實跑 success:false）
+        r = req("POST", url,
+                data=[("groupId", gid)] + [("channelIds", c) for c in desired],
+                timeout=60)
+        log(f"  group order[dupkeys]: {short} → {'✓' if _ok(r) else r.status_code} "
+            f"{(r.text or '')[:60]}")
+        if _ok(r):
+            return
+        # ③ JSON body 保底
+        r = req("POST", url, data=json.dumps({"groupId": gid, "channelIds": desired}),
+                headers={"Content-Type": "application/json"}, timeout=60)
+        log(f"  group order[json]: {short} → {'✓' if _ok(r) else r.status_code} "
+            f"{(r.text or '')[:60]}")
+    except Exception as ex:
+        log(f"  group order err（非致命）: {str(ex)[:80]}")
+
+
+def feed_channel_art():
+    """RSS 頻道級插畫（<channel> 的 itunes:image）→ bytes|None。"""
+    try:
+        r = retry(lambda: requests.get(FEED, headers=UA, timeout=90))
+        head = (r.text or "")[:60000]
+        m = re.search(r"<itunes:image[^>]*href=\"([^\"]+)\"", head) or \
+            re.search(r"<image>.*?<url>([^<]+)</url>", head, re.S)
+        if not m:
+            return None
+        img = requests.get(m.group(1), headers=UA, timeout=60)
+        return img.content if img.status_code == 200 and len(img.content) > 5000 else None
+    except Exception as ex:
+        log(f"feed art err: {str(ex)[:60]}")
+        return None
+
+
+def ensure_channel_cover(cid, name):
+    """頻道級封面（11-26 用戶問責：zztest 從未設過——create 時 thumb 空，各集 fallback 也拿不到）。
+    缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel（thumb 不可空——正是本呼叫在補）。"""
+    try:
+        r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+        ch = next((c for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])
+                   if c.get("Id") == cid), None)
+        if not ch:
+            return
+        cur = ch.get("Thumb") or ""
+        if cur and "default.png" not in cur:
+            log("channel cover: 已有（跳過）")
+            return
+        art = feed_channel_art()
+        if not art:
+            log("channel cover: RSS 無頻道插畫——維持預設")
+            return
+        fid = upload_thumb(art)
+        if not fid:
+            log("channel cover: 上傳失敗（下輪再試）")
+            return
+        nm0 = ch.get("Name") or name
+        ct0 = ch.get("ChannelType") or ""
+        de0 = html.unescape(ch.get("Description") or "")
+        variants = [
+            ("channelId", {}),
+            ("id", {}),
+            ("itemtype7+channelId", {"qs": "itemtype=7"}),
+        ]
+        ok = False
+        for tag, _extra in variants:
+            url = f"{BASE}/ting/UpdatePrivateChannel" + ("?itemtype=7" if tag == "itemtype7+channelId" else "")
+            key = "channelId" if tag != "id" else "id"
+            r2 = req("POST", url,
+                     data={key: cid, "name": nm0, "thumb": fid,
+                           "channelType": ct0, "description": de0},
+                     timeout=60)
+            after = next((c for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                                       .json().get("channelList", {}).get("UploadedChannels") or [])
+                          if c.get("Id") == cid), {})
+            th = (after.get("Thumb") or "")
+            good = r2.status_code == 200 and '"success":false' not in (r2.text or "") \
+                   and th and "default.png" not in th
+            log(f"channel cover[{tag}]: {r2.status_code} {(r2.text or '')[:44]} | thumb after={th[:40] or 'EMPTY'}")
+            if good:
+                ok = True
+                break
+        return ok
+    except Exception as ex:
+        log(f"channel cover err（非致命）: {str(ex)[:80]}")
+
+
+def _ch_base_name():
+    """頻道命名基底＝現在的頻道名剝掉既有「001-100」區段後綴（用戶改名後跟隨）。"""
+    saved = rj(CHFILE, {}) or {}
+    nm = saved.get("name") or "ZZT"
+    return re.sub(r"\s*\d{3}-\d{3}\s*$", "", nm).strip() or nm
+
+
+def maybe_rotate(cid, ledger):
+    """頻道容量輪轉（11-26 用戶裁定：比照 TFF 每 100 集開新頻，之後隨更新續開）。
+    n_done=帳本數（heal＋backfill 全計）→ 目標頻道序 = n_done // CH_CAP；
+    當前序落後才補建（冪等；一次建到目標序）。新頻自動：封面＋分組＋登記簿。"""
+    try:
+        n_done = len(ledger)
+        idx_tgt = n_done // CH_CAP
+        reg = rj(ZZTEST_CHS, []) or []
+        idx_cur = next((i for i, r in enumerate(reg) if r.get("cid") == cid), None)
+        if idx_cur is None:                       # 首頻未登記 → 補登記
+            reg = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name") or "ZZT",
+                    "lo": 1, "hi": CH_CAP, "at": time.strftime("%F %T")}]
+            wj(ZZTEST_CHS, reg)
+            idx_cur = 0
+        if idx_tgt <= idx_cur:
+            return cid
+        for idx in range(idx_cur + 1, idx_tgt + 1):
+            lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
+            nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
+            if _banned_check(nm):
+                nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"      # 過審變體
+            r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
+                    data={"name": nm, "thumb": "", "channelType": "",
+                          "description": CH_DESC}, timeout=45)
+            if not (r.status_code == 200
+                    and '"success":true' in (r.text or "").replace(" ", "")):
+                log(f"rotate: create fail {r.status_code} {(r.text or '')[:60]}")
+                return cid
+            have = {html.unescape(c.get("Name") or ""): c["Id"]
+                    for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                              .json().get("channelList", {})
+                              .get("UploadedChannels") or [])}
+            if nm not in have:
+                log(f"rotate: created but not listed: {nm}")
+                return cid
+            ncid = have[nm]
+            log(f"rotate: 頻道 #{idx + 1} 建立 {nm} → {ncid}")
+            ensure_channel_cover(ncid, nm)
+            ensure_zztest_group(ncid)
+            reg.append({"cid": ncid, "name": nm, "lo": lo, "hi": hi,
+                        "at": time.strftime("%F %T")})
+            wj(ZZTEST_CHS, reg)
+            wj(CHFILE, {"cid": ncid, "name": nm, "at": time.strftime("%F %T")})
+            cid = ncid
+            ntfy("ZZT 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
+        return cid
+    except Exception as ex:
+        log(f"rotate err（非致命）: {str(ex)[:80]}")
+        return cid
+
+
+_EPART = {}                                # per-ep 插畫快取（URL→fid；多分片共用一次上傳）
+def ep_thumb_fid(e, fallback_img):
+    """各集封面（11-26 用戶要求）：per-item RSS 插畫→上傳（URL 快取）；無→沿用頻道封面。"""
+    u = e.get("img") or ""
+    if u:
+        if u in _EPART:
+            return _EPART[u]
+        try:
+            img = requests.get(u, headers=UA, timeout=60).content
+        except Exception:
+            img = b""
+        if len(img) > 5000:
+            f = upload_thumb(img)
+            _EPART[u] = f or ""
+            if f:
+                return _EPART[u]
+    return thumb_fid(fallback_img)
+
+
+def audit(cid):
+    nb = nc = 0
+    try:
+        r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}",
+                timeout=45)
+        boxes = re.split(r'<div class="dragBox">', r.text or "")[1:]
+        nb = len(boxes)
+        nc = sum(1 for x in boxes if "no-cover" in x or "default.png" in x)
+    except Exception as ex:
+        log(f"audit err: {str(ex)[:60]}")
+    return nb, nc
+
+
+def emit_pit(ledger, catalog, dead):
+    """pit-status/1：family=zztest。simplecast 全量 feed——無視窗邊界。"""
+    avail = len(catalog)
+    done_n = sum(1 for e in catalog if e["guid"] in ledger)
+    pubs = [e["date"] for e in catalog]
+    done_pubs = [e["date"] for e in catalog if e["guid"] in ledger]
+    lag = round((max(pubs) - max(done_pubs)).total_seconds() / 86400, 1) \
+        if pubs and done_pubs else None
+    pit = {"protocol": "pit-status/1", "family": "zztest",
+           "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "mode": "backlog", "source": "engine",
+           "official_total": avail + dead, "official_available": avail,
+           "completed_eps": done_n, "true_missing": avail - done_n,
+           "completion": round(done_n / avail, 3) if avail else None,
+           "status": "complete" if avail - done_n == 0 else "in_progress",
+           "dead_links": dead,
+           "feed_window": {"from": min(pubs).strftime("%F") if pubs else "?",
+                           "to": max(pubs).strftime("%F") if pubs else "?",
+                           "note": "simplecast 全量 feed——可補完性無邊界"},
+           "follow_lag_days": lag,
+           "notes": "completion = ledger guids / catalog; parts inflate article counts"}
+    wj(PIT, pit)
+    log(f"pit: {done_n}/{avail} completion={pit['completion']} dead={dead}")
+    return pit
+
+
+def _process_episode(e, cid, cover, have, marked, ledger, state):
+    """單集處理（12-02 並行 worker 版；原 main 串行 loop 體抽出）。
+    共享狀態（ledger/have/marked/state）一律 _LOCK 保護；cid 由呼叫方分塊保證
+    （塊內同 cid），worker 不做輪轉。回傳 True/False。"""
+    # 12-02 六件套⑥：run 內長跑防呆——原預算/風暴檢查在 main() futs 提交迴圈（chunk 毫秒
+    # 送完形同虛設）；移入 worker 入口。超預算/風暴窗 → skip 且不計 failed（下輪續傳）。
+    if not _time_left_ok():
+        log(f"⏭ 預算盡 skip: {e['date']:%F} {e['title'][:40]}")
+        with _LOCK:
+            state["deferred"] = state.get("deferred", 0) + 1
+        return False
+    with _LOCK:
+        if state["consec_fail"] >= 3:
+            log(f"⛈ 風暴窗 skip: {e['date']:%F} {e['title'][:40]}")
+            state["deferred"] = state.get("deferred", 0) + 1
+            return False
+    # key 帶 guid hash：同日多集不撞暫存檔（並行必需；亦修串行潛伏 bug）
+    key = e["date"].strftime("%Y%m%d") + "-" + hashlib.md5(
+        (e["guid"] or e["title"]).encode("utf-8", "ignore")).hexdigest()[:8]
+    full = f'{e["date"].strftime("%F")} {e["title"]}'
+    log(f"▶ {full[:64]}")
+    try:
+        parts = prep_audio(e["url"], key)
+        ok_all = True
+        ep_mids = []
+        for pf, i, n in parts:
+            ptitle = full if n == 1 else f"{full}（{i}/{n}）"
+            with _LOCK:
+                if norm(ptitle) in have or (e["guid"], i) in marked:
+                    continue
+            fid = ep_thumb_fid(e, cover)
+            media_fid = upload_media(pf)
+            if not media_fid:            # 上傳耗盡→本集失敗下輪續傳（免雙層重試拖爆輪預算）
+                raise RuntimeError("media upload failed (UploadTingFile exhausted)")
+            sid = None
+            if eudic_slots and os.environ.get("GH_TOKEN"):
+                try:
+                    sid = eudic_slots.claim("zztest", media_fid, os.environ["GH_TOKEN"],
+                                            wait_min=8, ttl=300, log=log)
+                except Exception:
+                    sid = None
+            okp = True
+            try:
+                # >60min 集（分段 n>1）平台拒 AI 字幕→自動 false
+                okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
+                           ai_sub=(n == 1))
+            except Exception:
+                okp = False
+            finally:
+                if sid and not okp:
+                    try:
+                        eudic_slots.release("zztest", sid, os.environ.get("GH_TOKEN"), log=log)
+                    except Exception:
+                        pass
+            if not okp:
+                ok_all = False
+                break
+            with _LOCK:
+                have.add(norm(ptitle))
+                if e["guid"]:
+                    parts_mark(e["guid"], i, full, cid, media_fid)
+                    marked.add((e["guid"], i))
+            ep_mids.append(media_fid)
+            time.sleep(3)
+        if ok_all:
+            with _LOCK:
+                state["synced"] += 1
+                state["consec_fail"] = 0
+                if e["guid"]:
+                    ledger[e["guid"]] = {"title": full, "pub": e["date"].strftime("%F"),
+                                         "at": time.strftime("%F %T"),
+                                         "how": "backfill" if BACKFILL else "daily",
+                                         "mids": ep_mids}   # dedup 正主錨點
+                    wj(LEDGER, ledger)        # kill-safe：每集成功即落帳
+            if BACKFILL:
+                with _GIT_LOCK:
+                    _git_progress()       # per-ep 進度落 git（跨 run 存活）
+            return True
+        with _LOCK:
+            state["failed"].append(full[:50])
+            state["consec_fail"] += 1
+        return False
+    except Exception as ex:
+        log(f"  ✗ {str(ex)[:110]}")
+        if isinstance(ex, AuthError):
+            with _LOCK:
+                do_relogin = not _RELOGIN[0]
+                if do_relogin:
+                    _RELOGIN[0] = 1
+            if do_relogin:      # 首次 AuthError→密碼重登，後續集正常
+                try:
+                    login()
+                    log("  ↻ mid-run relogin OK——後續集正常；本集下輪續傳")
+                except Exception as le:
+                    log(f"  relogin err: {str(le)[:60]}")
+        with _LOCK:
+            state["failed"].append(full[:50])
+            if "UploadTingFile exhausted" in str(ex) or "保存" in str(ex):
+                state["consec_fail"] += 1
+        return False
+
+
+def main():
+    login()
+    cid = channel_id()
+    ensure_zztest_group(cid)
+    ensure_channel_cover(cid, (rj(CHFILE, {}) or {}).get("name", ""))
+    # 全頻巡檢（11-28 教訓：只保 current 頻，舊頻的綁定假帳/缺封面永不自癒）
+    for _r in [x for x in (rj(ZZTEST_CHS, []) or []) if x.get("cid") and x.get("cid") != cid]:
+        ensure_zztest_group(_r["cid"])
+        ensure_channel_cover(_r["cid"], _r.get("name") or "")
+    order_zztest_group()          # 分組排序：含較新集的 channel 在上（12-02 用戶令）
+    cover = channel_cover_bytes(cid)
+    items = rss_items()
+    catalog = [e for e in items if e["url"]]
+    dead = len(items) - len(catalog)
+    ledger = rj(LEDGER, {}) or {}
+    have = set()                             # 跨頻道並集（輪轉後 dedup-skip 仍有效）
+    for _r in [x for x in (rj(ZZTEST_CHS, []) or []) if x.get("cid")] + [{"cid": cid}]:
+        try:
+            have |= have_titles(_r["cid"])
+        except Exception:
+            pass
+    healed = 0
+    for e in catalog:
+        key = norm(f'{e["date"].strftime("%F")} {e["title"]}')
+        if e["guid"] and e["guid"] not in ledger \
+                and any(h.startswith(key) for h in have):
+            ledger[e["guid"]] = {"title": f'{e["date"].strftime("%F")} {e["title"]}',
+                                 "pub": e["date"].strftime("%F"),
+                                 "at": time.strftime("%F %T"), "how": "heal"}
+            healed += 1
+    if healed:
+        wj(LEDGER, ledger)
+        log(f"heal: +{healed} ledger entries (頻道既有)")
+    _pre = cid
+    cid = maybe_rotate(cid, ledger)          # 容量輪轉（滿 100 開新頻；11-26 用戶裁定）
+    if cid != _pre:
+        cover = channel_cover_bytes(cid)     # fallback 用 logo——重抓（同 feed logo，保險）
+    emit_pit(ledger, catalog, dead)
+    if BACKFILL:
+        pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
+        pool.sort(key=lambda e: e["date"])            # oldest-first drain
+        cap = BACKFILL_MAX
+        log(f"BACKFILL mode: pool {len(pool)} ｜ cap {cap}/run")
+    else:
+        pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger
+                and (time.time() - e["date"].timestamp()) < DAYS_WINDOW * 86400]
+        pool.sort(key=lambda e: e["date"], reverse=True)
+        cap = MAX_PER_RUN
+    todo = pool[:cap]
+    log(f"new episodes: {len(todo)}")
+    if not todo:
+        nb, nc = audit(cid)
+        remain = len([e for e in catalog if e["guid"] not in ledger])
+        ntfy("ZZT sync: up to date",
+             f"{'全集進度：剩 ' + str(remain) + ' 集（backfill 下輪續）' if BACKFILL else 'RSS 無新集'}。"
+             f"\n頻道首頁 {nb} 篇、缺封面 {nc}。", 1)
+        return
+    marked = parts_marked()          # 分片 resume 錨點
+    state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
+    todo_all = list(todo)            # 摘要用（todo 會被分塊消費）
+    log(f"parallel: {PAR_WORKERS} workers ｜ 時間預算 {TIME_BUDGET_MIN}min")
+    stop = False
+    while todo and not stop:
+        # 以頻道 room 分塊：塊內同 cid（無輪轉競態），塊間串行 maybe_rotate
+        room = (len(ledger) // CH_CAP + 1) * CH_CAP - len(ledger)
+        chunk, todo = todo[:room], todo[room:]
+        log(f"chunk: {len(chunk)} eps → cid {cid[:8]}（room {room}）")
+        with ThreadPoolExecutor(max_workers=PAR_WORKERS) as ex:
+            futs = []
+            for e in chunk:
+                if not _time_left_ok():
+                    log("⏱ 時間預算用盡——未派發集下輪續傳（免 timeout 殺 run）")
+                    stop = True
+                    break
+                with _LOCK:
+                    if state["consec_fail"] >= 3:   # 風暴窗 breaker（11-27）
+                        log(f"⛈ 風暴窗：連續 {state['consec_fail']} 集上傳失敗——提早收工")
+                        stop = True
+                        break
+                futs.append(ex.submit(_process_episode, e, cid, cover,
+                                      have, marked, ledger, state))
+            for f in as_completed(futs):
+                try:
+                    f.result()
+                except Exception as ex:
+                    log(f"worker 未預期錯誤: {str(ex)[:80]}")
+        cid = maybe_rotate(cid, ledger)   # 塊間輪轉（滿額即開新頻）
+    synced, failed = state["synced"], state["failed"]
+    if state["consec_fail"] >= 3:
+        ntfy("ZZT drain：風暴窗提早收工",
+             f"連續 {state['consec_fail']} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
+             f"下輪排程自動續傳。", 3)
+    pit = emit_pit(ledger, catalog, dead)
+    nb, nc = audit(cid)
+    body = (f"同步 {synced}/{len(todo_all)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n" +
+            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}" for e in todo_all) +
+            f"\n頻道首頁 {nb} 篇｜缺封面 {nc}"
+            f"\n全集進度 {pit['completed_eps']}/{pit['official_available']}"
+            f"（剩 {pit['true_missing']}）")
+    if failed:
+        body += "\n失敗（下輪續傳）：" + "、".join(failed)
+    if state.get("deferred"):
+        body += f"\n延後 {state['deferred']} 集（預算/風暴窗——下輪續傳）"
+    if synced == 0 and todo_all:
+        ntfy(f"ZZT sync: TOTAL FAIL 0/{len(todo_all)}",
+             body + "\n全數失敗——疑似平台端故障（保存異常類）。GA 標記 failure；下輪排程自動續傳。", 4)
+        log("done (exit 1: zero-sync total failure)")
+        sys.exit(1)                       # 全敗＝GA failure——success conclusion 不得掩蓋零產出（11-25 教訓）
+    ntfy(f"ZZT sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
+    log("done")
+
+
+if __name__ == "__main__":
+    main()
