@@ -29,7 +29,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 -m pip install -q pyflakes
+      - run: python3 -m pip install -q pyflakes requests pyyaml
+        # requests＝gate.py import 必需；pyyaml＝scaffolder 回歸必需
+        # （首跑 CI 就是漏了 requests 炸 ModuleNotFoundError——已補）
       - name: lint
         run: python3 -m pyflakes podcast/gate.py jobs/tier_oracle_selftest.py
       - name: tier oracle KPI selftest
