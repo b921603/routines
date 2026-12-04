@@ -223,6 +223,8 @@ def main() -> int:
     check("K2-13 EXCL 模態不進 L1 roster（prompt 無 omni、驗證過）",
           out is not None and "omni" not in l1_prompt
           and "gemini-omni-1.2-flash" not in l1_prompt)
+    check("K2-14 prompt 帶 era_hint＋知識授權（run3 修正）",
+          "era_hint" in l1_prompt and "知識" in l1_prompt)
 
     # K4-7 解析級 retry：第1發壞、第2發好 → 成功（恰2通）
     fresh_router()

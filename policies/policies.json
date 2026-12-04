@@ -121,8 +121,9 @@
     "preview_penalty": 50
    },
    "tier_oracle": {
-    "note": "2026-12-04 用戶裁 (a) v1 全建：L1=description 定位語批次分層（LLM 語義解析）；L3=3 題難度階梯（代碼比對評分，併入既有 probe=零增量）。任何 L1 失敗→降級 legacy name-score，流程不中斷。碼只讀 fail-loud。",
-    "rubric": "對每顆模型的 displayName+description 判層，只用這些規則：(1) 出現 strongest / most intelligent / SOTA / flagship / state-of-the-art / frontier-class / hardest / best in the world → top；(2) 出現 fastest / lowest-cost / cost-efficient / most cost effective / high-throughput / high-volume / smallest / workhorse / low-cost → lite；(3) 出現 balances / previous generation / legacy / earlier / between X and Y / 日常、均衡類描述 → mid；(4) 無任何訊號 → mid。同一顆取最強訊號（top>lite>mid 不互斥時：top 訊號優先）。只回陣列，每項 {model, tier}。",
+    "note": "2026-12-04 用戶裁 (a) v1 全建＋run3 修正：live list API 的 description 對新代模型＝名稱回聲（零定位語，活體實證）→ L1 改為 description 訊號優先、無訊號時用 LLM 自身知識＋era_hint 補窗。era_hint 每代由人/steward 維護（era 知識在政策面、機制在碼）。L3=3 題階梯併入 probe（零增量）；L1 任何失敗→降級 legacy name-score。碼只讀 fail-loud。",
+    "era_hint": "2026-12 現行階層：Gemini 4 Argon/Carbon＝頂端；Neon＝中上；Hydrogen＝主力均衡；3.8/3.6 Flash＝上代均衡主力；3.5/3.1 Flash-Lite＝輕量高吞吐；3.1 Pro（preview）＝上代頂端；2.5 系＝已退代。gemma＝非 Gemini 主力評審線→mid。",
+    "rubric": "對每顆模型判層 top|mid|lite，規則依序：(1) displayName+description 出現 strongest / most intelligent / SOTA / flagship / state-of-the-art / frontier-class / hardest / best in the world → top；(2) fastest / lowest-cost / cost-efficient / high-throughput / smallest / workhorse → lite；(3) balances / previous generation / legacy / between X and Y → mid；(4) description 常是名稱回聲（無訊號）——此時改用你對 Gemini 產品線的既有知識＋era_hint 判層；(5) 仍無任何訊號 → mid。同顆有衝突時 top 訊號優先。只回陣列，每項 {model, tier, signal}。",
     "ladder_questions": [
       {"q": "9.11 和 9.9 哪個數字比較大？只回一個字母：A=9.11，B=9.9", "a": "B", "level": "easy"},
       {"q": "一隻鴨有 2 條腿，5 隻鴨總共幾條腿？只回數字", "a": "10", "level": "easy"},

@@ -129,7 +129,9 @@ def _tier_cfg():
         for q in qs:
             assert q.get("q") and q.get("a"), "題目缺 q/a"
         assert str(cfg.get("rubric", "")).strip(), "rubric 空"
-        return {"rubric": str(cfg["rubric"]), "qs": qs,
+        assert str(cfg.get("era_hint", "")).strip(), "era_hint 空"
+        return {"rubric": str(cfg["rubric"]),
+                "era_hint": str(cfg["era_hint"]), "qs": qs,
                 "ttl": float(cfg.get("cache_ttl_days", 7))}
     except Exception as ex:                                  # noqa: BLE001
         raise SystemExit(
@@ -178,10 +180,12 @@ def _tier_by_description(models, key, parser, fp, gs):
     n_desc = sum(1 for r in roster if r["description"].strip())
     log("tier oracle L1 roster: %d candidates, %d with description"
         % (len(roster), n_desc))
-    prompt = ("你是模型分層解析器。依 rubric 對 roster 每顆模型判層 "
-              "top|mid|lite，必須涵蓋每一顆；每項附 signal＝你引用的"
-              "關鍵詞（沒引用到就填 none）。\nrubric: %s\n"
-              "roster: %s" % (cfg["rubric"],
+    prompt = ("你是模型分層解析器（今天是 %s）。依 rubric 對 roster "
+              "每顆模型判層 top|mid|lite，必須涵蓋每一顆；每項附 "
+              "signal＝你引用的依據（description 關鍵詞，或 knowledge/"
+              "era_hint——都沒有才填 none）。\nrubric: %s\nera_hint: %s\n"
+              "roster: %s" % (time.strftime("%Y-%m-%d"), cfg["rubric"],
+                              cfg["era_hint"],
                               json.dumps(roster, ensure_ascii=False)))
     ym = time.strftime("%Y-%m")
     for _attempt in range(2):                 # 解析級重試一次
