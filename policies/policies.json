@@ -120,6 +120,16 @@
     "default_tier": 150,
     "preview_penalty": 50
    },
+   "tier_oracle": {
+    "note": "2026-12-04 用戶裁 (a) v1 全建：L1=description 定位語批次分層（LLM 語義解析）；L3=3 題難度階梯（代碼比對評分，併入既有 probe=零增量）。任何 L1 失敗→降級 legacy name-score，流程不中斷。碼只讀 fail-loud。",
+    "rubric": "對每顆模型的 displayName+description 判層，只用這些規則：(1) 出現 strongest / most intelligent / SOTA / flagship / state-of-the-art / frontier-class / hardest / best in the world → top；(2) 出現 fastest / lowest-cost / cost-efficient / most cost effective / high-throughput / high-volume / smallest / workhorse / low-cost → lite；(3) 出現 balances / previous generation / legacy / earlier / between X and Y / 日常、均衡類描述 → mid；(4) 無任何訊號 → mid。同一顆取最強訊號（top>lite>mid 不互斥時：top 訊號優先）。只回陣列，每項 {model, tier}。",
+    "ladder_questions": [
+      {"q": "9.11 和 9.9 哪個數字比較大？只回一個字母：A=9.11，B=9.9", "a": "B", "level": "easy"},
+      {"q": "一隻鴨有 2 條腿，5 隻鴨總共幾條腿？只回數字", "a": "10", "level": "easy"},
+      {"q": "水結成冰之後體積會變大還是變小？只回一個字：大 或 小", "a": "大", "level": "medium"}
+    ],
+    "cache_ttl_days": 7
+   },
    "mode": "llm_auto",
    "llm": "gemini-2.0-flash",
    "llm_scope": "僅在政策額度內挑選候選與給理由；額度/上限/政策變更永遠人類",

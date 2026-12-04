@@ -1,0 +1,38 @@
+name: tier-oracle-selftest
+# KPI 考核（2026-12-04 用戶裁 (a)）：K1 斷言100%／K2 失敗注入12項／
+# K3 降級等價／K4 成本／K5 確定性評分——全 mock 零網路零金錢。
+# gate.py 或 tier_oracle 政策一改即跑；每週二補跑防漂移。
+
+on:
+  push:
+    paths:
+      - "podcast/gate.py"
+      - "policies/policies.json"
+      - "jobs/tier_oracle_selftest.py"
+  schedule:
+    - cron: "40 12 * * 2"   # 週二 12:40Z（錯峰既有窗口）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tier-oracle-selftest
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q pyflakes
+      - name: lint
+        run: python3 -m pyflakes podcast/gate.py jobs/tier_oracle_selftest.py
+      - name: tier oracle KPI selftest
+        run: python3 jobs/tier_oracle_selftest.py
+      - name: scaffolder regression (policies 同源)
+        run: python3 jobs/scaffolder_selftest.py
