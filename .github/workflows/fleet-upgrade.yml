@@ -1,0 +1,111 @@
+name: fleet-upgrade
+# P2 全艦重生（2026-12-04 用戶裁 P2）：模板修復 → 一次重生所有生成船
+# （修一次全艦生效）。保險絲三層：預設 dry_run ＋ 金絲雀綠燈 gate ＋
+# ONBOARD_TOKEN 推送（模板變更可能含 workflow 檔，GITHUB_TOKEN 禁推）。
+
+run-name: "fleet-upgrade dry_run=${{ inputs.dry_run }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "輸入 upgrade 才執行（防誤觸）"
+        required: true
+        type: string
+      dry_run:
+        description: "true=只報表不寫入（預設）；false=實際重生+推送"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fleet-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: require confirm + ONBOARD_TOKEN
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "upgrade" ]; then
+            echo "::error::confirm 必須輸入 upgrade（防誤觸）"
+            exit 1
+          fi
+          if [ -z "$ONB_TOKEN" ]; then
+            echo "::error::缺 ONBOARD_TOKEN（模板變更可能含 workflow 檔，GITHUB_TOKEN 禁推）"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q pyflakes pyyaml requests
+
+      - name: canary gate (金絲雀綠燈才准升級)
+        run: python3 jobs/scaffolder_selftest.py
+
+      - name: fleet upgrade
+        env:
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY" = "true" ]; then
+            python3 jobs/fleet_upgrade.py
+          else
+            python3 jobs/fleet_upgrade.py --apply
+          fi
+
+      - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
+        if: ${{ inputs.dry_run == false }}
+        env:
+          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "upgrade-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          git add podcast/*_update.py podcast/ONBOARD-*.md podcast/*_onboard.json \
+                  .github/workflows/*-daily.yml .github/workflows/*-backfill.yml 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "fleet-upgrade: 全艦重生自 $(git rev-parse --short HEAD)"
+          # checkout extraheader（帶尾斜線 key）會蓋過 PAT——清兩形態×兩 scope
+          for scope in "" "--global"; do
+            for key in "http.https://github.com/.extraheader" "http.https://github.com.extraheader"; do
+              git config $scope --unset-all "$key" 2>/dev/null || true
+            done
+          done
+          for v in $(env | grep -oE '^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)'); do unset "$v" || true; done
+          BASIC=$(printf 'x-access-token:%s' "$ONB_TOKEN" | base64 -w0)
+          PUSH_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          pushed=0
+          for i in 1 2 3; do
+            if git -c http.https://github.com.extraheader="AUTHORIZATION: basic $BASIC" \
+                 push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort 2>/dev/null || true
+              echo "rebase conflict — abort"; exit 1
+            fi
+          done
+          [ "$pushed" = "1" ] || { echo "push failed"; exit 1; }
+          echo "pushed: $(git rev-parse --short HEAD)"
+
+      - name: summary
+        if: always()
+        env:
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          {
+            echo "## fleet-upgrade (dry_run=$DRY)"
+            echo "- 三層保險絲：confirm 語句＋金絲雀 gate＋ONBOARD_TOKEN 推送"
+            echo "- 全艦重生＝以當前 ob 模板重跑 token 變換，sidecar 保 slot（cron 不漂）"
+          } >> "$GITHUB_STEP_SUMMARY"

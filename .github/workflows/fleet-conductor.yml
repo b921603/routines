@@ -1,0 +1,53 @@
+name: fleet-conductor
+# P1 艦隊調度員（2026-12-04 用戶裁 P1）：backfill 派發制——
+# 視各船 pit true_missing 派發、全艦 admission 2-3 艘（瘋狂模式閘）、
+# 擁塞減速告警、停滯告警。管轄＝有 sidecar 的生成船（ob 自營排程不碰、
+# Bulwark 無 sidecar 永不復活）。state 由 keep 提交。
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # 每半小時（錯峰 :00/:30 與既有窗口）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fleet-conductor
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q requests
+      - name: conduct
+        run: python3 jobs/fleet_conductor.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+      - name: keep
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "conductor-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          [ -f state/conductor-state.json ] && git add state/conductor-state.json || true
+          if git diff --cached --quiet; then
+            echo "no state change"
+            exit 0
+          fi
+          git commit -m "conductor state"
+          for i in 1 2 3; do
+            git push origin HEAD && exit 0
+            git pull --rebase --autostash origin main || {
+              git rebase --abort 2>/dev/null || true
+              echo "rebase conflict — abort"; exit 1; }
+          done
+          echo "push failed"; exit 1

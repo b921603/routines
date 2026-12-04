@@ -97,12 +97,21 @@ def main() -> int:
               "兩 yml 帶溯源標頭")
         check("engine-template@" in doc, "手冊帶溯源行")
 
-        print("== P0-3 錯峰（沙箱僅 ob-daily → slot=1 → daily 5 15、backfill 38 分）==")
+        print("== P0-3 錯峰＋P1 派發制（沙箱僅 ob-daily → slot=1 → daily 5 15）==")
         check('- cron: "5 15 * * *"' in daily,
               "daily 錯峰至 15:05Z（非模板 45 14）")
-        check('- cron: "38 1,4,7,10,13,16,19,22 * * *"' in backf,
-              "backfill 分鐘錯峰 38（非模板 30）")
+        check("schedule:" not in backf,
+              "backfill 無排程（conductor 派發制）")
+        check("workflow_dispatch:" in backf,
+              "backfill 保留 workflow_dispatch")
         check("# 23:05 台北" in daily, "台北時區註解同步（15:05Z=23:05 台北）")
+
+        print("== P2 sidecar（全艦重生配置真相源）==")
+        sc = json.loads(read(os.path.join(tmp, "podcast",
+                                          "canary_onboard.json")))
+        check(sc.get("slug") == "canary" and sc.get("sha")
+              and sc.get("slot") == 1 and sc.get("rss"),
+              "sidecar 含 slug/sha/slot/rss")
 
         print("== group 三層加固（語意 bug 回歸）==")
         check("if False:  # scaffolder" in eng, "elimination 層已標死")

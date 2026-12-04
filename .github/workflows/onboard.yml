@@ -99,6 +99,7 @@ jobs:
           for p in \
             "podcast/${ONB_SLUG}_update.py" \
             "podcast/ONBOARD-${ONB_SLUG}.md" \
+            "podcast/${ONB_SLUG}_onboard.json" \
             ".github/workflows/${ONB_SLUG}-daily.yml" \
             ".github/workflows/${ONB_SLUG}-backfill.yml" \
             "policies/policies.json"; do
