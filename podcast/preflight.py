@@ -339,8 +339,9 @@ def t13_channel_rotation():
 
 
 def t15_repair_misplaced():
-    """12-04 錯位自癒考核：偵測（mark cid 區間 vs 官方編號）→ 建 901-1000 → id-update
-    搬移 → 雙清單驗證 → mark 改寫 → 二跑冪等；搬不動 → stuck＋ntfy＋嘗試上限3。"""
+    """12-04 錯位自癒 v2 考核：偵測（mark cid 區間 vs 官方編號）→ 建 901-1000 →
+    重貼（_process_episode 複用：have/marked 放行本集）→ 清單驗證 → 後寫 mark 解除偵測
+    → 二跑冪等；重貼失敗 → stuck＋ntfy＋嘗試上限3。"""
     import tempfile, os as _os
     from datetime import datetime, timezone
     ob = _load_ob()
@@ -365,9 +366,8 @@ def t15_repair_misplaced():
                 "title": "Krista Tippett, with Rana el Kaliouby — Where AI Meets Inner",
                 "url": "u", "num": 987}]
     ledger = {"g-new": {"title": TITLE}}
-    created, ntfy_calls, posts = [], [], []
-    moved_state = {"done": False}             # mock 平台：POST 帶對 id+channelId 才搬
-    apply = {"on": True}                      # ③段關掉＝模擬平台忽略 channelId（搬不動）
+    created, ntfy_calls, pp_calls = [], [], []
+    repost = {"ok": True}                      # ③段關掉＝模擬重貼失敗
 
     def fake(m, u, **kw):
         if "CreatePrivateChannel" in u and "itemtype=7" not in u:
@@ -380,66 +380,71 @@ def t15_repair_misplaced():
                      "Thumb": "", "Description": ""} for n in created]
             return _RR({"channelList": {"UploadedChannels": lst}})
         if "GetPrivateMedias" in u:
+            # 新頻 ch1 有集＝重貼後（pp_ok）；舊頻永有（副本留待手動刪）
             cid = u.split("channelId=")[-1]
-            # exp 頻＝ch1（首建）；old＝ch-old。搬移前 old 有、exp 無；搬移後反轉
-            has = (cid == "ch1") == moved_state["done"]
-            if cid == "ch-old":
-                has = not moved_state["done"]
+            has = repost["done"] if cid == "ch1" else True
             body = ('<div class="dragBox"><a class="rl-title" title="' + TITLE + '"></a>'
                     '<div class="media_id" data="mid1"></div></div>') if has else ""
             return _RR(body)
-        if "Ting/upload?" in u and "mediaid=" in u:
-            return _RR('<input class="media_name" value="' + TITLE + '">'
-                       '<textarea id="media_textarea"></textarea>')
-        if "uploadprivatemedia" in u:
-            d = kw.get("data", {})
-            posts.append(d)
-            if apply["on"] and d.get("id") == "mid1" and d.get("channelId") == "ch1":
-                moved_state["done"] = True    # 平台套用 channelId 變更
-            return _RR('{"code":200}')
         return _RR('{"success":true}')
 
+    def fake_pp(e, cid, cover, have, marked, ledger_, state):
+        pp_calls.append({"num": e.get("num"), "cid": cid, "have": set(have)})
+        if not repost["ok"]:
+            return False
+        repost["done"] = True
+        with open(ob.PARTS, "a", encoding="utf-8") as f:
+            f.write(ob.json.dumps({"ts": "t", "guid": e["guid"], "part": 1,
+                                   "title": TITLE, "cid": cid, "mid": "new"}) + "\n")
+        state["synced"] += 1
+        return True
+
     ob.req = fake
+    ob._process_episode = fake_pp
+    ob.channel_cover_bytes = lambda cid: b""
     ob._banned_check = lambda s: False
     ob.ensure_channel_cover = lambda cid, name: None
     ob.ensure_ob_group = lambda cid: None
     ob.ntfy = lambda *a, **k: ntfy_calls.append(a)
     try:
-        # ① 偵測＋搬移成功路徑
-        moved, stuck = ob.repair_misplaced(catalog, ledger, "ch-old")
-        assert moved == 1 and not stuck, f"應搬移1集 moved={moved} stuck={stuck}"
+        # ① 偵測＋重貼成功路徑
+        n1, s1 = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert n1 == 1 and not s1, f"應重貼1集 n={n1} s={s1}"
         assert created and "901-1000" in created[0], f"應建 901-1000 got={created}"
-        reg = ob.rj(ob.OBCHS, [])
-        assert reg[-1]["lo"] == 901 and reg[-1]["hi"] == 1000, "登記簿901-1000錯"
-        assert posts and posts[0].get("id") == "mid1" and posts[0].get("channelId") == "ch1", \
-            "id-update payload 錯"
-        mk = ob.json.loads(open(ob.PARTS, encoding="utf-8").readline())
-        assert mk["cid"] == "ch1", f"mark 應改寫為新頻 got={mk['cid']}"
-        assert ntfy_calls and "搬移 1 集" in ntfy_calls[-1][1], "成功應 ntfy"
-        # ② 二跑冪等：mark 已正確 → 不再偵測/不再建/不再打
-        moved2, stuck2 = ob.repair_misplaced(catalog, ledger, "ch1")
-        assert (moved2, stuck2) == (0, []), "二跑應零動作"
-        assert len(created) == 1 and len(posts) == 1, "二跑不應重複呼叫"
-        # ③ 搬不動路徑：平台忽略 channelId → stuck＋手動 ntfy
-        moved_state["done"] = False
-        apply["on"] = False
+        assert pp_calls and pp_calls[0]["num"] == 987 and pp_calls[0]["cid"] == "ch1", \
+            f"應以 exp cid 重貼 got={pp_calls}"
+        assert pp_calls[0]["have"] == set(), "重貼應放行本集（have 空集）"
+        lines = [ob.json.loads(x) for x in open(ob.PARTS, encoding="utf-8") if x.strip()]
+        assert lines[-1]["cid"] == "ch1", "後寫 mark 應落新頻（偵測解除錨）"
+        assert ntfy_calls and "重貼 1 集" in ntfy_calls[-1][1], "成功應 ntfy 重貼"
+        assert any("手動刪除" in (c[1] or "") for c in ntfy_calls), "應指示刪舊副本"
+        # ② 二跑冪等：末筆 mark 已新頻 → 零動作
+        n2, s2 = ob.repair_misplaced(catalog, ledger, "ch1")
+        assert (n2, s2) == (0, []) and len(pp_calls) == 1 and len(created) == 1, \
+            "二跑應零動作"
+        # ③ 重貼失敗路徑：stuck＋ntfy 失敗
+        repost["ok"] = False
+        repost["done"] = False
         with open(ob.PARTS, "w", encoding="utf-8") as f:
             f.write(ob.json.dumps({"ts": "t", "guid": "g-new", "part": 1,
                                    "title": TITLE, "cid": "ch-old", "mid": "fileX"}) + "\n")
         ntfy_calls.clear()
-        m3, s3 = ob.repair_misplaced(catalog, ledger, "ch-old")
-        assert m3 == 0 and len(s3) == 1, f"搬不動應入 stuck got={s3}"
-        assert any("手動" in (c[1] or "") for c in ntfy_calls), "stuck 應 ntfy 手動指示"
-        # ④ 嘗試上限：湊滿3次後靜默跳過（不再打 API）
-        ob.wj(ob._REPAIR, {"g-new:1": 3})
-        n_before = len(posts)
-        m4, s4 = ob.repair_misplaced(catalog, ledger, "ch-old")
-        assert (m4, s4) == (0, []) and len(posts) == n_before, "達上限應靜默"
-        print("  repair: 偵測→901-1000→id-update→驗證→mark改寫 ✓；stuck＋上限3 ✓")
+        n3, s3 = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert n3 == 0 and len(s3) == 1, f"重貼失敗應入 stuck got={s3}"
+        assert any("失敗" in (c[1] or "") for c in ntfy_calls), "失敗應 ntfy"
+        # ④ 嘗試上限：湊滿3次後靜默（不再派發）
+        ob.wj(ob._REPAIR, {"g-new": 3})
+        n_before = len(pp_calls)
+        n4, s4 = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert (n4, s4) == (0, []) and len(pp_calls) == n_before, "達上限應靜默"
+        print("  repair v2: 偵測→901-1000→重貼→驗證→後寫解除 ✓；stuck＋上限3 ✓")
     finally:
         (ob.CHFILE, ob.OBCHS, ob.BINDS, ob.PARTS,
          ob._REPAIR, ob.OB_GANCHOR) = old
         ob.req = ob._orig_req
+        # _process_episode/channel_cover_bytes 無 _orig 備份——由 _load_ob 每次重匯入，
+        # 此處以重設回真身（preflight 單進程順跑，T15 在尾段，不影響他測）
+
 
 
 def t9_engine_kit():
@@ -608,7 +613,7 @@ if __name__ == "__main__":
     check("T12 各集封面政策（per-ep 快取＋fallback）", t12_episode_thumb_policy)
     check("T13 頻道編號制路由（100 集/頻；987→901-1000 非連續直開）", t13_channel_rotation)
     check("T14 六步診斷分類器（triage SOP 可執行版）", t14_triage_classifier)
-    check("T15 錯位自癒（偵測→901-1000→id-update→驗證→mark改寫；stuck＋上限3）",
+    check("T15 錯位自癒v2（偵測→901-1000→重貼→後寫解除；stuck＋上限3）",
           t15_repair_misplaced)
     if FAIL:
         print(f"preflight FAIL: {FAIL} —— 部署禁行")

@@ -111,26 +111,6 @@ def _rewrite_mark_cid(guid, part, new_cid):
     return ch
 
 
-def _find_mid_in(cid, want_base, part, n):
-    """在頻道清單找分片 item 的 media_id（title 比對：mark 標題截80字→前綴匹配＋分片尾綴）。"""
-    tb, ts = norm(want_base), norm("" if n == 1 else f"（{part}/{n}）")
-    for pg in range(12):                      # 錯位集多為該頻最新（日更跳號）→ 深頁防禦12頁
-        rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
-                 timeout=45)
-        segs = re.split(r'<div class="dragBox">', rr.text or "")[1:]
-        if not segs:
-            break
-        for b in segs:
-            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', b)
-            md = re.search(r'media_id"[^>]*data="([^"]+)"', b)
-            if not (tm and md):
-                continue
-            lb = norm(html.unescape(tm.group(1)))
-            if lb.startswith(tb) and (not ts or lb.endswith(ts)):
-                return md.group(1)
-    return None
-
-
 def _has_title(cid, want_base, part, n):
     """清單直查（搬移驗證用唯一真相——建立型 API 教訓）。"""
     tb, ts = norm(want_base), norm("" if n == 1 else f"（{part}/{n}）")
@@ -148,25 +128,23 @@ def _has_title(cid, want_base, part, n):
 
 
 def repair_misplaced(catalog, ledger, cid):
-    """12-04 用戶急件自癒：掃 parts_mark → cid 區間不含官方編號＝錯位 → id-update 搬移。
-    搬移語意＝uploadprivatemedia 帶 id（ob_unstick 生產實證的更新路徑）＋channelId 改指
-    正確區間頻；驗證＝雙頻道清單直查（舊頻失、新頻得）→ 改寫 mark。搬不動→ntfy 人工。
-    嘗試次數入 ob_repair.json（上限3，防每輪重試風暴）。回傳 (moved, stuck_titles)。"""
-    try:
-        import ob_face_maint as FM
-    except Exception:
-        FM = None
+    """12-04 用戶急件自癒 v2（實跑裁決：id-update 的 channelId 被平台無視，3/3 不搬）：
+    偵測 parts_mark cid 區間不含官方編號 → **直接重貼**到正確區間頻（複用
+    _process_episode：下載→轉碼→上傳→post 全鏈；have/marked 刻意放行本集）→
+    清單驗證新頻有集 → 新 mark 落檔（jsonl 後寫覆蓋→偵測自然解除）。
+    舊副本平台無刪除 API → ntfy 請用戶手動刪（先重貼後刪，兩序都收斂）。
+    嘗試次數入 ob_repair.json（每 guid 上限3，防風暴）。回傳 (reposted, stuck)。"""
     num_by = {e["guid"]: e for e in catalog if e.get("guid")}
-    if not FM or not num_by:
+    if not num_by:
         return 0, []
-    marks = {}                                # (guid, part) -> {cid, title}
+    marks = {}                                # (guid, part) -> cid（後寫覆蓋＝最新真相）
     try:
         with open(PARTS, encoding="utf-8") as f:
             for line in f:
                 try:
                     d = json.loads(line)
                     if d.get("guid"):
-                        marks[(d["guid"], int(d.get("part") or 1))] = d
+                        marks[(d["guid"], int(d.get("part") or 1))] = d.get("cid") or ""
                 except Exception:
                     pass
     except FileNotFoundError:
@@ -176,75 +154,55 @@ def repair_misplaced(catalog, ledger, cid):
     tries = rj(_REPAIR, {}) or {}
     reg = rj(OBCHS, []) or []
     by_cid = {r["cid"]: r for r in reg if r.get("cid")}
-    # 偵測：cid 區間 vs 官方編號
-    plans = {}                                 # (old_cid, nidx) -> [(guid, part, base, n)]
-    for (guid, part), d in marks.items():
+    # 偵測：任一分片的 cid 區間不含官方編號 → 該 guid 判錯位（按 guid 去重）
+    bad = {}
+    for (guid, part), mcid in marks.items():
         e = num_by.get(guid)
-        mcid = d.get("cid") or ""
-        if not e or not mcid or mcid not in by_cid:
-            continue                           # 頻道不在登記簿→無從判定（跳過）
-        r = by_cid[mcid]
+        r = by_cid.get(mcid)
+        if not e or not mcid or not r:
+            continue                           # 頻道不在登記簿→無從判定
         if (r.get("lo") or 1) <= e["num"] <= (r.get("hi") or CH_CAP):
             continue                           # ✓ 區間相符
-        key = f"{guid}:{part}"
-        if int(tries.get(key) or 0) >= _REPAIR_MAX:
-            continue                           # 已達嘗試上限（ntfy 已報過）→ 靜默
-        nidx = (e["num"] - 1) // CH_CAP
-        n = max([p for (g, p) in marks if g == guid] or [1])
-        plans.setdefault((mcid, nidx), []).append((guid, part, d.get("title") or "", n))
-    if not plans:
+        if int(tries.get(guid) or 0) >= _REPAIR_MAX:
+            continue                           # 已達嘗試上限→靜默（ntfy 已報過）
+        bad[guid] = e
+    if not bad:
         return 0, []
-    moved, stuck = 0, []
-    for (mcid, nidx), items in sorted(plans.items()):
-        exp_cid = channel_for_num(nidx * CH_CAP + 1, cid)   # 目標區間（缺即建）
+    marked = parts_marked()                    # 重錨：清本 guid 的 resume 錨（允許重貼）
+    reposted, stuck = 0, []
+    for guid, e in sorted(bad.items(), key=lambda kv: kv[1]["num"]):
+        exp_cid = channel_for_num(e["num"], cid)   # 目標區間（缺即建）
         exp_reg = next((x for x in (rj(OBCHS, []) or []) if x.get("cid") == exp_cid), {})
         exp_nm = exp_reg.get("name") or exp_cid
-        for guid, part, base, n in items:
-            key = f"{guid}:{part}"
-            tries[key] = int(tries.get(key) or 0) + 1
-            wj(_REPAIR, tries)
-            try:
-                mid = _find_mid_in(mcid, base, part, n)
-                if not mid:
-                    stuck.append(f"{base[:56]}（舊頻清單找不到）")
-                    log(f"🔧 錯位: {base[:50]} 找不到 mid——需人工")
-                    continue
-                ep = req("GET", f"{BASE}/Ting/upload?channelid={mcid}&mediaid={mid}"
-                                f"&itemType=0", timeout=45).text or ""
-                info = FM.parse_edit_page(ep)
-                payload = {"id": mid, "title": info.get("title") or base,
-                           "channelId": exp_cid, "lrc": info.get("lrc") or "",
-                           "needProcessLrc": "false", "needKeepformat": "false",
-                           "reformatParagraph": "false", "splitLongSentence": "true",
-                           "needMachineTranslation": "false",
-                           "allowMachineTranslation": "false",
-                           "needAISubtitle": "false",
-                           "description": info.get("desc") or "", "mediatype": "0",
-                           "intros": info.get("intros_html") or "", "istiming": "false",
-                           "timing": "", "html": "", "insertImage": "false",
-                           "mdChapterId": "",
-                           "thumb": info.get("thumb_fileid") or ""}
-                req("POST", f"{BASE}/ting/uploadprivatemedia", data=payload, timeout=120)
-                time.sleep(4)                  # 異步落地窗（建立型 API 教訓：驗為唯一真相）
-                got_new = _has_title(exp_cid, base, part, n)
-                still_old = _has_title(mcid, base, part, n)
-                if got_new and not still_old:
-                    _rewrite_mark_cid(guid, part, exp_cid)
-                    moved += 1
-                    log(f"🔧 錯位搬移 ✓ {base[:56]} → {exp_nm}")
-                else:
-                    stuck.append(f"{base[:56]}（平台未搬移 new={got_new} old={still_old}）")
-                    log(f"🔧 錯位搬移未生效 {base[:50]}（new={got_new} old={still_old}）")
-            except Exception as ex:
-                stuck.append(f"{base[:56]}（err {str(ex)[:40]}）")
-                log(f"🔧 錯位搬移 err {str(ex)[:80]}")
-    if moved or stuck:
-        msg = f"錯位自癒：搬移 {moved} 集到正確區間。"
+        tries[guid] = int(tries.get(guid) or 0) + 1
+        wj(_REPAIR, tries)
+        full = (ledger.get(guid) or {}).get("title") or f'{e["date"]:%F} {e["title"]}'
+        try:
+            marked_f = {(g, p) for (g, p) in marked if g != guid}
+            cover = channel_cover_bytes(exp_cid)
+            state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
+            ok = _process_episode(e, exp_cid, cover, set(), marked_f, ledger, state)
+            time.sleep(2)
+            if ok and _has_title(exp_cid, full, 1,
+                                 max([p for (g, p) in marks if g == guid] or [1])):
+                reposted += 1
+                marked |= marked_f
+                log(f"🔧 錯位重貼 ✓ {full[:56]} → {exp_nm}")
+            else:
+                stuck.append(f"{full[:56]}（重貼失敗下輪續）")
+                log(f"🔧 錯位重貼失敗 {full[:50]}（下輪續）")
+        except Exception as ex:
+            stuck.append(f"{full[:56]}（err {str(ex)[:40]}）")
+            log(f"🔧 錯位重貼 err {str(ex)[:80]}")
+    if reposted or stuck:
+        msg = f"錯位自癒 v2：重貼 {reposted} 集到正確區間頻道。"
+        if reposted:
+            msg += "\n✅ 舊頻道的舊副本平台無刪除 API——請手動刪除（先重貼後刪，已安全）。"
         if stuck:
-            msg += ("\n⚠ 以下需手動處理（平台無刪除 API，請在舊頻道手動刪）：\n"
-                    + "\n".join("• " + s for s in stuck[:6]))
+            msg += "\n⚠ 失敗（下輪自動重試，上限3）：\n" + "\n".join(
+                "• " + s for s in stuck[:6])
         ntfy("OB 頻道錯位自癒", msg, 1 if stuck else 3)
-    return moved, stuck
+    return reposted, stuck
 
 
 def _git_progress():
