@@ -81,6 +81,172 @@ def parts_mark(guid, part, title, cid, mid):
                            ensure_ascii=False) + "\n")
 
 
+# ── 錯位自癒（12-04 用戶急件）：parts_mark 記的 cid 與官方編號區間不符 → 自動搬移 ──
+_REPAIR = os.path.join(TRAIL, "ob_repair.json")   # {guid:part: 嘗試次數}（防 ntfy/呼叫風暴）
+_REPAIR_MAX = 3
+
+
+def _rewrite_mark_cid(guid, part, new_cid):
+    """搬移成功後改寫 parts_mark 的 cid（同 guid+part 行）——偵測錨點跟著搬家，冪等。"""
+    try:
+        with open(PARTS, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return False
+    out, ch = [], False
+    for ln in lines:
+        try:
+            d = json.loads(ln)
+            if (d.get("guid") == guid and int(d.get("part") or 1) == part
+                    and d.get("cid") != new_cid):
+                d["cid"] = new_cid
+                ln = json.dumps(d, ensure_ascii=False)
+                ch = True
+        except Exception:
+            pass
+        out.append(ln)
+    if ch:
+        with open(PARTS, "w", encoding="utf-8") as f:
+            f.write("\n".join(out) + "\n")
+    return ch
+
+
+def _find_mid_in(cid, want_base, part, n):
+    """在頻道清單找分片 item 的 media_id（title 比對：mark 標題截80字→前綴匹配＋分片尾綴）。"""
+    tb, ts = norm(want_base), norm("" if n == 1 else f"（{part}/{n}）")
+    for pg in range(12):                      # 錯位集多為該頻最新（日更跳號）→ 深頁防禦12頁
+        rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
+                 timeout=45)
+        segs = re.split(r'<div class="dragBox">', rr.text or "")[1:]
+        if not segs:
+            break
+        for b in segs:
+            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', b)
+            md = re.search(r'media_id"[^>]*data="([^"]+)"', b)
+            if not (tm and md):
+                continue
+            lb = norm(html.unescape(tm.group(1)))
+            if lb.startswith(tb) and (not ts or lb.endswith(ts)):
+                return md.group(1)
+    return None
+
+
+def _has_title(cid, want_base, part, n):
+    """清單直查（搬移驗證用唯一真相——建立型 API 教訓）。"""
+    tb, ts = norm(want_base), norm("" if n == 1 else f"（{part}/{n}）")
+    for pg in (0, 1):
+        rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
+                 timeout=45)
+        for b in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
+            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', b)
+            if not tm:
+                continue
+            lb = norm(html.unescape(tm.group(1)))
+            if lb.startswith(tb) and (not ts or lb.endswith(ts)):
+                return True
+    return False
+
+
+def repair_misplaced(catalog, ledger, cid):
+    """12-04 用戶急件自癒：掃 parts_mark → cid 區間不含官方編號＝錯位 → id-update 搬移。
+    搬移語意＝uploadprivatemedia 帶 id（ob_unstick 生產實證的更新路徑）＋channelId 改指
+    正確區間頻；驗證＝雙頻道清單直查（舊頻失、新頻得）→ 改寫 mark。搬不動→ntfy 人工。
+    嘗試次數入 ob_repair.json（上限3，防每輪重試風暴）。回傳 (moved, stuck_titles)。"""
+    try:
+        import ob_face_maint as FM
+    except Exception:
+        FM = None
+    num_by = {e["guid"]: e for e in catalog if e.get("guid")}
+    if not FM or not num_by:
+        return 0, []
+    marks = {}                                # (guid, part) -> {cid, title}
+    try:
+        with open(PARTS, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    d = json.loads(line)
+                    if d.get("guid"):
+                        marks[(d["guid"], int(d.get("part") or 1))] = d
+                except Exception:
+                    pass
+    except FileNotFoundError:
+        return 0, []
+    if not marks:
+        return 0, []
+    tries = rj(_REPAIR, {}) or {}
+    reg = rj(OBCHS, []) or []
+    by_cid = {r["cid"]: r for r in reg if r.get("cid")}
+    # 偵測：cid 區間 vs 官方編號
+    plans = {}                                 # (old_cid, nidx) -> [(guid, part, base, n)]
+    for (guid, part), d in marks.items():
+        e = num_by.get(guid)
+        mcid = d.get("cid") or ""
+        if not e or not mcid or mcid not in by_cid:
+            continue                           # 頻道不在登記簿→無從判定（跳過）
+        r = by_cid[mcid]
+        if (r.get("lo") or 1) <= e["num"] <= (r.get("hi") or CH_CAP):
+            continue                           # ✓ 區間相符
+        key = f"{guid}:{part}"
+        if int(tries.get(key) or 0) >= _REPAIR_MAX:
+            continue                           # 已達嘗試上限（ntfy 已報過）→ 靜默
+        nidx = (e["num"] - 1) // CH_CAP
+        n = max([p for (g, p) in marks if g == guid] or [1])
+        plans.setdefault((mcid, nidx), []).append((guid, part, d.get("title") or "", n))
+    if not plans:
+        return 0, []
+    moved, stuck = 0, []
+    for (mcid, nidx), items in sorted(plans.items()):
+        exp_cid = channel_for_num(nidx * CH_CAP + 1, cid)   # 目標區間（缺即建）
+        exp_reg = next((x for x in (rj(OBCHS, []) or []) if x.get("cid") == exp_cid), {})
+        exp_nm = exp_reg.get("name") or exp_cid
+        for guid, part, base, n in items:
+            key = f"{guid}:{part}"
+            tries[key] = int(tries.get(key) or 0) + 1
+            wj(_REPAIR, tries)
+            try:
+                mid = _find_mid_in(mcid, base, part, n)
+                if not mid:
+                    stuck.append(f"{base[:56]}（舊頻清單找不到）")
+                    log(f"🔧 錯位: {base[:50]} 找不到 mid——需人工")
+                    continue
+                ep = req("GET", f"{BASE}/Ting/upload?channelid={mcid}&mediaid={mid}"
+                                f"&itemType=0", timeout=45).text or ""
+                info = FM.parse_edit_page(ep)
+                payload = {"id": mid, "title": info.get("title") or base,
+                           "channelId": exp_cid, "lrc": info.get("lrc") or "",
+                           "needProcessLrc": "false", "needKeepformat": "false",
+                           "reformatParagraph": "false", "splitLongSentence": "true",
+                           "needMachineTranslation": "false",
+                           "allowMachineTranslation": "false",
+                           "needAISubtitle": "false",
+                           "description": info.get("desc") or "", "mediatype": "0",
+                           "intros": info.get("intros_html") or "", "istiming": "false",
+                           "timing": "", "html": "", "insertImage": "false",
+                           "mdChapterId": "",
+                           "thumb": info.get("thumb_fileid") or ""}
+                req("POST", f"{BASE}/ting/uploadprivatemedia", data=payload, timeout=120)
+                time.sleep(4)                  # 異步落地窗（建立型 API 教訓：驗為唯一真相）
+                got_new = _has_title(exp_cid, base, part, n)
+                still_old = _has_title(mcid, base, part, n)
+                if got_new and not still_old:
+                    _rewrite_mark_cid(guid, part, exp_cid)
+                    moved += 1
+                    log(f"🔧 錯位搬移 ✓ {base[:56]} → {exp_nm}")
+                else:
+                    stuck.append(f"{base[:56]}（平台未搬移 new={got_new} old={still_old}）")
+                    log(f"🔧 錯位搬移未生效 {base[:50]}（new={got_new} old={still_old}）")
+            except Exception as ex:
+                stuck.append(f"{base[:56]}（err {str(ex)[:40]}）")
+                log(f"🔧 錯位搬移 err {str(ex)[:80]}")
+    if moved or stuck:
+        msg = f"錯位自癒：搬移 {moved} 集到正確區間。"
+        if stuck:
+            msg += ("\n⚠ 以下需手動處理（平台無刪除 API，請在舊頻道手動刪）：\n"
+                    + "\n".join("• " + s for s in stuck[:6]))
+        ntfy("OB 頻道錯位自癒", msg, 1 if stuck else 3)
+    return moved, stuck
+
+
 def _git_progress():
     """增量 commit：每集進度即落 git（tfs git-as-queue 的 ob 版本——kill 後任何 runner 都看得到）。
     12-02 修：add 擴到整個 trail/（原只 add 兩檔→ob_group/binds/channels 未入 commit→
@@ -837,54 +1003,67 @@ def _ch_base_name():
     return re.sub(r"\s*\d{3}-\d{3}\s*$", "", nm).strip() or nm
 
 
-def maybe_rotate(cid, ledger):
-    """頻道容量輪轉（11-26 用戶裁定：比照 TFF 每 100 集開新頻，之後隨更新續開）。
-    n_done=帳本數（heal＋backfill 全計）→ 目標頻道序 = n_done // CH_CAP；
-    當前序落後才補建（冪等；一次建到目標序）。新頻自動：封面＋分組＋登記簿。"""
+def _create_channel_range(idx, reg):
+    """按區段序建頻（12-04 編號制重構抽出）：新頻自動封面＋分組＋登記簿＋CHFILE。
+    失敗回 (None, reg)——呼叫方保留現狀續跑（非致命）。"""
+    lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
+    nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
+    if _banned_check(nm):
+        nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
+    r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
+            data={"name": nm, "thumb": "", "channelType": "",
+                  "description": CH_DESC}, timeout=45)
+    if not (r.status_code == 200
+            and '"success":true' in (r.text or "").replace(" ", "")):
+        log(f"channel create fail {r.status_code} {(r.text or '')[:60]}")
+        return None, reg
+    have = {html.unescape(c.get("Name") or ""): c["Id"]
+            for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                      .json().get("channelList", {})
+                      .get("UploadedChannels") or [])}
+    if nm not in have:
+        log(f"channel created but not listed: {nm}")
+        return None, reg
+    ncid = have[nm]
+    log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
+    ensure_channel_cover(ncid, nm)
+    ensure_ob_group(ncid)
+    reg.append({"cid": ncid, "name": nm, "lo": lo, "hi": hi,
+                "at": time.strftime("%F %T")})
+    wj(OBCHS, reg)
+    wj(CHFILE, {"cid": ncid, "name": nm, "at": time.strftime("%F %T")})
     try:
-        n_done = len(ledger)
-        idx_tgt = n_done // CH_CAP
+        order_ob_group()                       # 新頻即入序（含較新集在上）
+    except Exception:
+        pass
+    ntfy("On Being 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
+    return ncid, reg
+
+
+def channel_for_num(num, cid):
+    """12-04 用戶急件根治：集→頻道按**官方編號**路由（ep N → (N-1)//CH_CAP 區間）。
+    計數式（原 maybe_rotate＝len(ledger)//CH_CAP）在日更跳最新集時 count≠num：
+    #987 集誤入「301-400」（2026-12-04 run12 日誌實錘）。缺區段即建（可非連續——
+    backfill 補到該號時自然接續；分組 hi 降冪排序天然把新集頻頂到最上）。"""
+    try:
+        idx = (num - 1) // CH_CAP
         reg = rj(OBCHS, []) or []
-        idx_cur = next((i for i, r in enumerate(reg) if r.get("cid") == cid), None)
-        if idx_cur is None:                       # 首頻未登記 → 補登記
+        hit = next((r for r in reg if r.get("cid") and r.get("lo") == idx * CH_CAP + 1),
+                   None)
+        if hit:
+            if hit["cid"] != cid:
+                wj(CHFILE, {"cid": hit["cid"], "name": hit.get("name", "")})
+            return hit["cid"]
+        if not reg and cid:                    # 首頻未登記 → 補登記（啟動路徑保留）
             reg = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name") or "On Being",
                     "lo": 1, "hi": CH_CAP, "at": time.strftime("%F %T")}]
             wj(OBCHS, reg)
-            idx_cur = 0
-        if idx_tgt <= idx_cur:
-            return cid
-        for idx in range(idx_cur + 1, idx_tgt + 1):
-            lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
-            nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
-            if _banned_check(nm):
-                nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"      # 過審變體
-            r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
-                    data={"name": nm, "thumb": "", "channelType": "",
-                          "description": CH_DESC}, timeout=45)
-            if not (r.status_code == 200
-                    and '"success":true' in (r.text or "").replace(" ", "")):
-                log(f"rotate: create fail {r.status_code} {(r.text or '')[:60]}")
+            if idx == 0:
                 return cid
-            have = {html.unescape(c.get("Name") or ""): c["Id"]
-                    for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-                              .json().get("channelList", {})
-                              .get("UploadedChannels") or [])}
-            if nm not in have:
-                log(f"rotate: created but not listed: {nm}")
-                return cid
-            ncid = have[nm]
-            log(f"rotate: 頻道 #{idx + 1} 建立 {nm} → {ncid}")
-            ensure_channel_cover(ncid, nm)
-            ensure_ob_group(ncid)
-            reg.append({"cid": ncid, "name": nm, "lo": lo, "hi": hi,
-                        "at": time.strftime("%F %T")})
-            wj(OBCHS, reg)
-            wj(CHFILE, {"cid": ncid, "name": nm, "at": time.strftime("%F %T")})
-            cid = ncid
-            ntfy("On Being 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
-        return cid
+        ncid, reg = _create_channel_range(idx, reg)
+        return ncid or cid
     except Exception as ex:
-        log(f"rotate err（非致命）: {str(ex)[:80]}")
+        log(f"channel_for_num err（非致命）: {str(ex)[:80]}")
         return cid
 
 
@@ -1062,6 +1241,9 @@ def main():
     items = rss_items()
     catalog = [e for e in items if e["url"]]
     dead = len(items) - len(catalog)
+    for _n, _e in enumerate(sorted(catalog, key=lambda x: x["date"]), 1):
+        _e["num"] = _n                        # 官方編號＝時間序 rank（12-04 編號制路由；
+                                              # 同日 tie 保持 feed 序——只影響同桶判定，無害）
     ledger = rj(LEDGER, {}) or {}
     have = set()                             # 跨頻道並集（輪轉後 dedup-skip 仍有效）
     for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid")] + [{"cid": cid}]:
@@ -1081,10 +1263,7 @@ def main():
     if healed:
         wj(LEDGER, ledger)
         log(f"heal: +{healed} ledger entries (頻道既有)")
-    _pre = cid
-    cid = maybe_rotate(cid, ledger)          # 容量輪轉（滿 100 開新頻；11-26 用戶裁定）
-    if cid != _pre:
-        cover = channel_cover_bytes(cid)     # fallback 用 logo——重抓（同 feed logo，保險）
+    repair_misplaced(catalog, ledger, cid)     # 12-04 錯位自癒（編號制伴生；先搬再選集）
     emit_pit(ledger, catalog, dead)
     if BACKFILL:
         pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
@@ -1107,17 +1286,33 @@ def main():
         return
     marked = parts_marked()          # 分片 resume 錨點
     state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
-    todo_all = list(todo)            # 摘要用（todo 會被分塊消費）
+    todo_all = list(todo)            # 摘要用（todo 會被分組消費）
     log(f"parallel: {PAR_WORKERS} workers ｜ 時間預算 {TIME_BUDGET_MIN}min")
     stop = False
-    while todo and not stop:
-        # 以頻道 room 分塊：塊內同 cid（無輪轉競態），塊間串行 maybe_rotate
-        room = (len(ledger) // CH_CAP + 1) * CH_CAP - len(ledger)
-        chunk, todo = todo[:room], todo[room:]
-        log(f"chunk: {len(chunk)} eps → cid {cid[:8]}（room {room}）")
+    # 12-04 編號制：按官方編號分頻道處理（取代計數式輪轉——日更跳最新集 count≠num 錯位根治）
+    groups = {}
+    for e in todo:
+        groups.setdefault((e["num"] - 1) // CH_CAP, []).append(e)
+    num_by_guid = {x["guid"]: x["num"] for x in catalog if x.get("guid")}
+    for idx in sorted(groups):
+        if stop:
+            break
+        g = groups[idx]
+        cid = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
+        cover = channel_cover_bytes(cid)          # 換頻重抓（logo fallback 保險）
+        lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
+        inr = sum(1 for gu in ledger
+                  if gu in num_by_guid and (num_by_guid[gu] - 1) // CH_CAP == idx)
+        room = max(CH_CAP - inr, 0)               # 區間容量（編號制下 ≤100 恆真）
+        if len(g) > room:
+            log(f"⏱ {lo:03d}-{hi:03d} 僅剩 room {room}——{len(g) - room} 集溢出下輪續傳")
+            g = g[:room]
+        if not g:
+            continue
+        log(f"chunk: {len(g)} eps → cid {cid[:8]}（{lo:03d}-{hi:03d}）")
         with ThreadPoolExecutor(max_workers=PAR_WORKERS) as ex:
             futs = []
-            for e in chunk:
+            for e in g:
                 if not _time_left_ok():
                     log("⏱ 時間預算用盡——未派發集下輪續傳（免 timeout 殺 run）")
                     stop = True
@@ -1134,7 +1329,6 @@ def main():
                     f.result()
                 except Exception as ex:
                     log(f"worker 未預期錯誤: {str(ex)[:80]}")
-        cid = maybe_rotate(cid, ledger)   # 塊間輪轉（滿額即開新頻）
     synced, failed = state["synced"], state["failed"]
     if state["consec_fail"] >= 3:
         ntfy("On Being drain：風暴窗提早收工",
@@ -1143,7 +1337,10 @@ def main():
     pit = emit_pit(ledger, catalog, dead)
     nb, nc = audit(cid)
     body = (f"同步 {synced}/{len(todo_all)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n" +
-            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}" for e in todo_all) +
+            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}"
+                      f" → [{(e['num'] - 1) // CH_CAP * CH_CAP + 1:03d}"
+                      f"-{((e['num'] - 1) // CH_CAP + 1) * CH_CAP:03d}]"
+                      for e in todo_all) +
             f"\n頻道首頁 {nb} 篇｜缺封面 {nc}"
             f"\n全集進度 {pit['completed_eps']}/{pit['official_available']}"
             f"（剩 {pit['true_missing']}）")

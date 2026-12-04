@@ -279,7 +279,9 @@ def t14_triage_classifier():
 
 
 def t13_channel_rotation():
-    """11-26 用戶裁定：比照 TFF 每 100 集開新頻。帳本滿額→建新頻＋封面＋分組＋登記簿＋CHFILE。"""
+    """12-04 用戶急件根治：頻道按**官方編號**路由（ep N → (N-1)//100 區間；取代計數式
+    maybe_rotate——日更跳最新集 count≠num 錯位實錘）。num=100 留原頻／101 開 101-200／
+    987 非連續直開 901-1000（日更最新集落點）／冪等不重複建。"""
     import tempfile, os as _os, json as _j
     ob = _load_ob()
     ob.time.sleep = lambda *_: None
@@ -310,22 +312,133 @@ def t13_channel_rotation():
     ob.ensure_ob_group = lambda cid: None
     ob.ntfy = lambda *a, **k: None
     try:
-        ledger = {f"guid{i}": {"title": "t"} for i in range(100)}
-        ncid = ob.maybe_rotate("ch0", ledger)
-        assert ncid != "ch0", "滿 100 集應開新頻"
+        # 區間內不動
+        assert ob.channel_for_num(100, "ch0") == "ch0", "num=100 應留 001-100"
+        # 跨界開新頻（11-26 裁定語意保留：100 集/頻）
+        c101 = ob.channel_for_num(101, "ch0")
+        assert c101 != "ch0", "num=101 應開新頻"
         reg = ob.rj(ob.OBCHS, [])
         assert len(reg) == 2 and reg[1]["lo"] == 101 and reg[1]["hi"] == 200, "登記簿區段錯"
         assert "101-200" in reg[1]["name"], "命名應含區段"
-        assert ob.rj(ob.CHFILE, {}).get("cid") == ncid, "CHFILE 應切到新頻"
-        # 冪等：同狀態再叫不重複建
+        assert ob.rj(ob.CHFILE, {}).get("cid") == c101, "CHFILE 應切到新頻"
+        # 12-04 關鍵：日更最新集 #987 → 非連續直開 901-1000（計數式會誤入 301-400）
+        c987 = ob.channel_for_num(987, c101)
+        assert c987 != c101, "num=987 應開 901-1000"
+        reg = ob.rj(ob.OBCHS, [])
+        assert len(reg) == 3 and reg[2]["lo"] == 901 and reg[2]["hi"] == 1000, "901-1000 區段錯"
+        assert "901-1000" in reg[2]["name"], "901-1000 命名錯"
+        # 冪等：同 num 再叫不重複建
         created.clear()
-        assert ob.maybe_rotate(ncid, ledger) == ncid
+        assert ob.channel_for_num(101, c987) == c101
+        assert ob.channel_for_num(987, c101) == c987
         assert not created, "不應重複建頻"
-        # 未滿額不動作
-        assert ob.maybe_rotate(ncid, {**ledger, "gx": {}}) == ncid
-        print("  rotate: 頻道 #2 建立 On Being 001-100 → 101-200 ✓")
+        print("  rotate: 編號制路由 num=101→101-200、987→901-1000 ✓（非連續直開＋冪等）")
     finally:
         ob.CHFILE, ob.OBCHS, ob.BINDS = old_chf, old_obchs, old_binds
+        ob.req = ob._orig_req
+
+
+def t15_repair_misplaced():
+    """12-04 錯位自癒考核：偵測（mark cid 區間 vs 官方編號）→ 建 901-1000 → id-update
+    搬移 → 雙清單驗證 → mark 改寫 → 二跑冪等；搬不動 → stuck＋ntfy＋嘗試上限3。"""
+    import tempfile, os as _os
+    from datetime import datetime, timezone
+    ob = _load_ob()
+    ob.time.sleep = lambda *_: None
+    ob._last_req[0] = 0.0
+    _d = tempfile.mkdtemp()
+    old = (ob.CHFILE, ob.OBCHS, ob.BINDS, ob.PARTS, ob._REPAIR, ob.OB_GANCHOR)
+    ob.CHFILE = _os.path.join(_d, "ob_channel.json")
+    ob.OBCHS = _os.path.join(_d, "ob_channels.json")
+    ob.BINDS = _os.path.join(_d, "ob_binds.json")
+    ob.PARTS = _os.path.join(_d, "ob_parts.jsonl")
+    ob._REPAIR = _os.path.join(_d, "ob_repair.json")
+    ob.OB_GANCHOR = _os.path.join(_d, "ob_group.json")
+    ob.wj(ob.CHFILE, {"cid": "ch-old", "name": "On Being 301-400"})
+    ob.wj(ob.OBCHS, [{"cid": "ch-old", "name": "On Being 301-400",
+                      "lo": 301, "hi": 400, "at": "t"}])
+    TITLE = "2026-12-03 Krista Tippett, with Rana el Kaliouby — Where AI Meets Inner"
+    with open(ob.PARTS, "w", encoding="utf-8") as f:
+        f.write(ob.json.dumps({"ts": "t", "guid": "g-new", "part": 1,
+                               "title": TITLE, "cid": "ch-old", "mid": "fileX"}) + "\n")
+    catalog = [{"guid": "g-new", "date": datetime(2026, 12, 3, tzinfo=timezone.utc),
+                "title": "Krista Tippett, with Rana el Kaliouby — Where AI Meets Inner",
+                "url": "u", "num": 987}]
+    ledger = {"g-new": {"title": TITLE}}
+    created, ntfy_calls, posts = [], [], []
+    moved_state = {"done": False}             # mock 平台：POST 帶對 id+channelId 才搬
+    apply = {"on": True}                      # ③段關掉＝模擬平台忽略 channelId（搬不動）
+
+    def fake(m, u, **kw):
+        if "CreatePrivateChannel" in u and "itemtype=7" not in u:
+            created.append(kw.get("data", {}).get("name", ""))
+            return _RR('{"success":true}')
+        if "GetPrivateChannels" in u:
+            lst = [{"Id": "ch-old", "Name": "On Being 301-400", "ChannelType": "",
+                    "Thumb": "x", "Description": "d"}]
+            lst += [{"Id": f"ch{len(created)}", "Name": n, "ChannelType": "",
+                     "Thumb": "", "Description": ""} for n in created]
+            return _RR({"channelList": {"UploadedChannels": lst}})
+        if "GetPrivateMedias" in u:
+            cid = u.split("channelId=")[-1]
+            # exp 頻＝ch1（首建）；old＝ch-old。搬移前 old 有、exp 無；搬移後反轉
+            has = (cid == "ch1") == moved_state["done"]
+            if cid == "ch-old":
+                has = not moved_state["done"]
+            body = ('<div class="dragBox"><a class="rl-title" title="' + TITLE + '"></a>'
+                    '<div class="media_id" data="mid1"></div></div>') if has else ""
+            return _RR(body)
+        if "Ting/upload?" in u and "mediaid=" in u:
+            return _RR('<input class="media_name" value="' + TITLE + '">'
+                       '<textarea id="media_textarea"></textarea>')
+        if "uploadprivatemedia" in u:
+            d = kw.get("data", {})
+            posts.append(d)
+            if apply["on"] and d.get("id") == "mid1" and d.get("channelId") == "ch1":
+                moved_state["done"] = True    # 平台套用 channelId 變更
+            return _RR('{"code":200}')
+        return _RR('{"success":true}')
+
+    ob.req = fake
+    ob._banned_check = lambda s: False
+    ob.ensure_channel_cover = lambda cid, name: None
+    ob.ensure_ob_group = lambda cid: None
+    ob.ntfy = lambda *a, **k: ntfy_calls.append(a)
+    try:
+        # ① 偵測＋搬移成功路徑
+        moved, stuck = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert moved == 1 and not stuck, f"應搬移1集 moved={moved} stuck={stuck}"
+        assert created and "901-1000" in created[0], f"應建 901-1000 got={created}"
+        reg = ob.rj(ob.OBCHS, [])
+        assert reg[-1]["lo"] == 901 and reg[-1]["hi"] == 1000, "登記簿901-1000錯"
+        assert posts and posts[0].get("id") == "mid1" and posts[0].get("channelId") == "ch1", \
+            "id-update payload 錯"
+        mk = ob.json.loads(open(ob.PARTS, encoding="utf-8").readline())
+        assert mk["cid"] == "ch1", f"mark 應改寫為新頻 got={mk['cid']}"
+        assert ntfy_calls and "搬移 1 集" in ntfy_calls[-1][1], "成功應 ntfy"
+        # ② 二跑冪等：mark 已正確 → 不再偵測/不再建/不再打
+        moved2, stuck2 = ob.repair_misplaced(catalog, ledger, "ch1")
+        assert (moved2, stuck2) == (0, []), "二跑應零動作"
+        assert len(created) == 1 and len(posts) == 1, "二跑不應重複呼叫"
+        # ③ 搬不動路徑：平台忽略 channelId → stuck＋手動 ntfy
+        moved_state["done"] = False
+        apply["on"] = False
+        with open(ob.PARTS, "w", encoding="utf-8") as f:
+            f.write(ob.json.dumps({"ts": "t", "guid": "g-new", "part": 1,
+                                   "title": TITLE, "cid": "ch-old", "mid": "fileX"}) + "\n")
+        ntfy_calls.clear()
+        m3, s3 = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert m3 == 0 and len(s3) == 1, f"搬不動應入 stuck got={s3}"
+        assert any("手動" in (c[1] or "") for c in ntfy_calls), "stuck 應 ntfy 手動指示"
+        # ④ 嘗試上限：湊滿3次後靜默跳過（不再打 API）
+        ob.wj(ob._REPAIR, {"g-new:1": 3})
+        n_before = len(posts)
+        m4, s4 = ob.repair_misplaced(catalog, ledger, "ch-old")
+        assert (m4, s4) == (0, []) and len(posts) == n_before, "達上限應靜默"
+        print("  repair: 偵測→901-1000→id-update→驗證→mark改寫 ✓；stuck＋上限3 ✓")
+    finally:
+        (ob.CHFILE, ob.OBCHS, ob.BINDS, ob.PARTS,
+         ob._REPAIR, ob.OB_GANCHOR) = old
         ob.req = ob._orig_req
 
 
@@ -493,8 +606,10 @@ if __name__ == "__main__":
     check("T10 封面 SOP（政策表＋孤兒防線）", t10_covers_sop)
     check("T11 頻道封面補設（ob 間責修復）", t11_channel_cover)
     check("T12 各集封面政策（per-ep 快取＋fallback）", t12_episode_thumb_policy)
-    check("T13 頻道容量輪轉（100 集/頻，滿額自動開新頻）", t13_channel_rotation)
+    check("T13 頻道編號制路由（100 集/頻；987→901-1000 非連續直開）", t13_channel_rotation)
     check("T14 六步診斷分類器（triage SOP 可執行版）", t14_triage_classifier)
+    check("T15 錯位自癒（偵測→901-1000→id-update→驗證→mark改寫；stuck＋上限3）",
+          t15_repair_misplaced)
     if FAIL:
         print(f"preflight FAIL: {FAIL} —— 部署禁行")
         sys.exit(1)
