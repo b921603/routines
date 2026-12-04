@@ -56,11 +56,6 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
-   "ZZ Test Two": {
-    "repo": "routines",
-    "writer": "podcast/zz_test_two_update.py",
-    "patrol": "read-only"
-   },
    "The Tim Ferriss Show": {
     "repo": "tff-sync",
     "writer": "tfs_engine",
@@ -125,7 +120,7 @@
     "wip_limit_increase",
     "publisher_class==major"
    ],
-   "execution": "核准≠自動開坑；執行需人類於對話觸發（開坑 <name>）"
+   "execution": "2026-12-04 用戶改裁：full=核准→work order→auto_onboard 自動上艦+首跑（人類握事後否決權：對話說停更 <name>）；propose=人類對話觸發"
   },
   "pits": [
    {
