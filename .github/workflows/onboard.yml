@@ -112,13 +112,21 @@ jobs:
             exit 0
           fi
           git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
-          # checkout@v4 持久化的 extraheader（GITHUB_TOKEN basic auth）會蓋過 URL 內嵌
-          # PAT——不清掉等於還在用 GITHUB_TOKEN 推（無 workflows 權限，2026-12-04 實測）
+          # checkout@v4 的 extraheader（GITHUB_TOKEN）會蓋過 URL 內嵌 PAT。三重保險：
+          # ① 清 GIT_CONFIG_* env 層 ② 清各 scope 檔案層 ③ -c 強制指定 ONBOARD_TOKEN
+          for v in $(env | grep -oE '^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)'); do unset "$v" || true; done
           git config --unset-all http.https://github.com.extraheader 2>/dev/null || true
-          PUSH_URL="https://x-access-token:${ONB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global --unset-all http.https://github.com.extraheader 2>/dev/null || true
+          echo "debug: ONB_TOKEN prefix=${ONB_TOKEN:0:16}…"
+          echo "debug: extraheader residue:"
+          git config --list --show-origin 2>/dev/null | grep -i extraheader || echo "  (none in config files)"
+          env | grep -i 'GIT_CONFIG' || echo "  (no GIT_CONFIG env)"
+          BASIC=$(printf 'x-access-token:%s' "$ONB_TOKEN" | base64 -w0)
+          PUSH_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           pushed=0
           for i in 1 2 3; do
-            if git push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
+            if git -c http.https://github.com.extraheader="AUTHORIZATION: basic $BASIC" \
+                 push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
             if ! git pull --rebase --autostash origin main; then
               git rebase --abort 2>/dev/null || true
               echo "rebase conflict — abort to keep trail intact"
