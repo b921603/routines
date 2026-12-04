@@ -56,6 +56,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "ZZ Test Two": {
+    "repo": "routines",
+    "writer": "podcast/zz_test_two_update.py",
+    "patrol": "read-only"
+   },
    "The Tim Ferriss Show": {
     "repo": "tff-sync",
     "writer": "tfs_engine",
