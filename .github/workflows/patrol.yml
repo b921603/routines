@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write   # auto_onboard：dispatch onboard.yml（GITHUB_TOKEN 可觸發 workflow，只是不能改檔）
 
 jobs:
   run:
@@ -40,6 +41,12 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GATE_NET_DEMO: ${{ github.event.inputs.demo == 'true' && '1' || '' }}
+
+      - name: auto-onboard (work order → onboard dispatch)
+        run: python3 jobs/auto_onboard.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
 
       - name: keep
         if: always()

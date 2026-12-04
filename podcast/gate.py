@@ -8,7 +8,8 @@
 ＋月度開坑預算，三者同時滿足才 OPEN；否則 HOLD（附每個坑位的債務進度）。
 
 零平台寫入：只讀 patrol-state.json／candidates.json／policies.json＋
- iTunes Search API。核准≠自動開坑——執行需人類於對話觸發。
+ iTunes Search API。autonomy=full：核准→work order→jobs/auto_onboard.py
+自動上艦（2026-12-04 用戶改裁全權自動化，人類握事後否決權）；propose 模式仍人類觸發。
 無 GEMINI_API_KEY → 自動退回人類 gate（ntfy 附完整決策包）。
 """
 import os, json, time, re
