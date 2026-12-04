@@ -112,6 +112,9 @@ jobs:
             exit 0
           fi
           git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
+          # checkout@v4 持久化的 extraheader（GITHUB_TOKEN basic auth）會蓋過 URL 內嵌
+          # PAT——不清掉等於還在用 GITHUB_TOKEN 推（無 workflows 權限，2026-12-04 實測）
+          git config --unset-all http.https://github.com.extraheader 2>/dev/null || true
           PUSH_URL="https://x-access-token:${ONB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           pushed=0
           for i in 1 2 3; do
@@ -159,4 +162,3 @@ jobs:
             echo "3. 驗收：run success ＋ ntfy \`sync\` 訊 ＋ \`trail/\` 內 \`${ONB_SLUG} progress:\` commit"
             echo "4. 手冊：\`podcast/ONBOARD-${ONB_SLUG}.md\`（停更/移除程序在內）"
           } >> "$GITHUB_STEP_SUMMARY"
-# push-test 031650
