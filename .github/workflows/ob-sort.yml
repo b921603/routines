@@ -25,6 +25,28 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests pillow pyyaml
+      - name: import smoke test (pyflakes + entrypoints)
+        env:
+          SVC_USER: smoke
+          SVC_PASS: smoke
+        run: |
+          python3 -m pip install pyflakes -q
+          if python3 -m pyflakes podcast/ob_update.py jobs/ob_sort.py | grep -q "undefined name"; then
+            python3 -m pyflakes podcast/ob_update.py jobs/ob_sort.py | grep "undefined name"
+            echo "undefined name(s) found — defused pre-run"
+            exit 1
+          fi
+          echo "pyflakes OK"
+          python3 -c "
+          import sys; sys.path.insert(0, 'podcast'); sys.path.insert(0, 'jobs')
+          import ob_update, ob_sort
+          assert callable(ob_update.main)
+          print('smoke OK')"
+      - name: preflight (scar regression; deploy-gating)
+        env:
+          SVC_USER: smoke
+          SVC_PASS: smoke
+        run: python podcast/preflight.py
       - name: sort channels by episode date (drag-order, user 11-27)
         run: python jobs/ob_sort.py
         env:

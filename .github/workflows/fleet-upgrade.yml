@@ -17,6 +17,14 @@ on:
         required: false
         type: boolean
         default: true
+  # 12-05 維護體制優化（用戶問「整體如何跟著局部一起更新」）：
+  # 模板（ob_update.py 或 ob 模板 workflow）一變更 → 自動 dry-run＋ntfy 警報。
+  # apply 仍只走手動 dispatch（confirm=upgrade＋dry_run=false 雙閘）。
+  push:
+    paths:
+      - "podcast/ob_update.py"
+      - ".github/workflows/ob-daily.yml"
+      - ".github/workflows/ob-backfill.yml"
 
 permissions:
   contents: write
@@ -34,12 +42,13 @@ jobs:
         env:
           ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
           CONFIRM: ${{ inputs.confirm }}
+          EVENT: ${{ github.event_name }}
         run: |
-          if [ "$CONFIRM" != "upgrade" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$CONFIRM" != "upgrade" ]; then
             echo "::error::confirm 必須輸入 upgrade（防誤觸）"
             exit 1
           fi
-          if [ -z "$ONB_TOKEN" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ] && [ -z "$ONB_TOKEN" ]; then
             echo "::error::缺 ONBOARD_TOKEN（模板變更可能含 workflow 檔，GITHUB_TOKEN 禁推）"
             exit 1
           fi
@@ -55,12 +64,24 @@ jobs:
 
       - name: fleet upgrade
         env:
-          DRY: ${{ inputs.dry_run }}
+          # push 事件強制 dry-run（apply 只有手動 dispatch 的 dry_run=false 才會走）
+          DRY: ${{ github.event_name == 'push' && 'true' || inputs.dry_run }}
         run: |
           if [ "$DRY" = "true" ]; then
-            python3 jobs/fleet_upgrade.py
+            python3 jobs/fleet_upgrade.py | tee /tmp/fu.out
           else
-            python3 jobs/fleet_upgrade.py --apply
+            python3 jobs/fleet_upgrade.py --apply | tee /tmp/fu.out
+          fi
+
+      - name: ntfy 模板變更警報（push 自動 dry-run 結果）
+        if: github.event_name == 'push'
+        env:
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+        run: |
+          if [ -n "$NTFY_URL" ]; then
+            { echo "模板變更自動 dry-run（${GITHUB_SHA::7}）："; tail -n 25 /tmp/fu.out 2>/dev/null || echo "(無輸出)"; } | \
+              curl -s -H "Title: fleet-upgrade dry-run (push)" -H "Priority: default" \
+                   --data-binary @- "$NTFY_URL" || true
           fi
 
       - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
