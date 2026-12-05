@@ -30,7 +30,7 @@ jobs:
         env:
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
         run: python3 podcast/account_alloc.py backfill
       - name: commit state
