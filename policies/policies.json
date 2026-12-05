@@ -1,5 +1,14 @@
 {
- "policy_version": 4,
+ "policy_version": 5,
+ "allocation": {
+  "grandfather_cutoff": "2026-12-05",
+  "grandfather_immutable": true,
+  "main_admits_new": false,
+  "default_new": "fleet6591",
+  "fleet_cap_channels": 4,
+  "fail_open_to_main": true,
+  "slots_per_account": 5
+ },
  "pacing": {
   "waf_ms": 350,
   "retry_backoff_max_s": 8,
