@@ -1,0 +1,28 @@
+{
+ "v": 1,
+ "accounts": {
+  "main": {
+   "slots": 5,
+   "role": "grandfather",
+   "env": ["SVC_USER", "SVC_PASS"],
+   "note": "生產線：存量頻道全鎖此帳；policy main_admits_new=false 不再收新"
+  },
+  "fleet6591": {
+   "slots": 5,
+   "role": "worker",
+   "env": ["SVC_USER__FLEET6591", "SVC_PASS__FLEET6591"],
+   "note": "tingfleet6591（12-05 全流程上傳實證）；獨立 +5 槽位池；echo0417 手機閘待新號不入簿"
+  }
+ },
+ "channels": {
+  "372fa0de-b091-4d19-89f8-571e3b33b546": {"acct": "main", "source": "ob", "origin": "grandfather", "at": "2026-12-05", "name": "On Being with Krista Tippett 001-100"},
+  "63de2485-3726-4b37-be23-9bb835d4e20f": {"acct": "main", "source": "ob", "origin": "grandfather", "at": "2026-12-05", "name": "On Being with Krista Tippett 101-200"},
+  "63131bf9-6124-4934-91ba-6ee75be77d83": {"acct": "main", "source": "ob", "origin": "grandfather", "at": "2026-12-05", "name": "On Being with Krista Tippett 201-300"},
+  "0b389bf9-c210-475d-aa57-f4b8359389d4": {"acct": "main", "source": "ob", "origin": "grandfather", "at": "2026-12-05", "name": "On Being with Krista Tippett 301-400"},
+  "77ef1e8d-7695-41de-b28a-47bff9537a4f": {"acct": "main", "source": "ob", "origin": "grandfather", "at": "2026-12-05", "name": "On Being with Krista Tippett 901-1000"},
+  "d22488da-c69f-4ab9-a549-e4e02e956443": {"acct": "fleet6591", "source": "test", "origin": "assigned", "at": "2026-12-05", "name": "ZZ5槽位實驗場"},
+  "ae364342-2978-4649-8fbb-181eb9971326": {"acct": "fleet6591", "source": "test", "origin": "assigned", "at": "2026-12-05", "name": "免費上傳實驗場"}
+ },
+ "policy_ref": "policies/policies.json#allocation",
+ "updated": 1764940000
+}

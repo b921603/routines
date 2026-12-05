@@ -1,0 +1,46 @@
+name: alloc-init
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alloc-init
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: gate (pyflakes undefined-name)
+        run: |
+          if python3 -m pyflakes podcast/account_alloc.py | grep -q "undefined name"; then
+            python3 -m pyflakes podcast/account_alloc.py | grep "undefined name"
+            exit 1
+          fi
+      - name: grandfather backfill (enum all channels of env account)
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+        run: python3 podcast/account_alloc.py backfill
+      - name: commit state
+        run: |
+          git config user.name "alloc-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          git add state/channel_accounts.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "alloc: grandfather backfill [skip ci]"
+            git pull --rebase origin main || true
+            if ! git pull --rebase --autostash origin main; then git rebase --abort 2>/dev/null || true; fi
+            git push || (sleep 8 && git pull origin main --no-rebase -X ours --autostash && git push) || true
+          fi

@@ -54,3 +54,9 @@
 6. **遠端 config 累計6度被清** → 本地推送一律走 `jobs/git_push.sh`（PAT 只走 `GH_PAT` env，收尾移除 remote）。
 7. tff/htf 無 offline preflight（僅月審）→ 可選：移植 preflight 骨架（低優先，單頻道風險面小）。
 8. **帳本編輯 vs in-flight run**（12-05 實證）：編輯 `done_ob.json` 前必須**無 in-flight ob run**——run 的終端 flush（trail merge＋triage）以**本地帳本覆寫**、復活已刪集（當日實證 2 次）。正確順序＝cancel→等遺澤 flush 落完→除帳→立即 dispatch（`ref=main` 的 SHA 於**派發時**解析，晚推不污染新 run）。
+
+## 6. 頻道→帳號分配（2026-12-05）
+
+詳見 **`ACCOUNT-ALLOC.md`**（政策 `policies#allocation` v5／真相源 `state/channel_accounts.json`／實作 `podcast/account_alloc.py`）。
+兩條硬約束：①新頻道由機制 `assign_new()` 決定歸屬（default=fleet6591、main 永不收新）
+②存量 grandfather 鎖原帳（跨帳號不能互傳＝歸屬即上傳歸屬）。P2＝eudic_slots 升 per-account 池（每帳+5）＋引擎 resolve/login_as 接線（待點頭）。
