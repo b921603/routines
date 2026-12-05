@@ -24,6 +24,6 @@ trap cleanup EXIT
 git remote remove origin 2>/dev/null || true
 git remote add origin "$URL"
 git fetch origin main -q
-git rebase origin main
+git rebase origin/main
 git push origin main
 echo "pushed OK（remote 已於收尾移除，憑證不留在 config）"
