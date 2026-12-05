@@ -50,6 +50,7 @@
 2. ~~ob-batchfix／ob-sort 無 smoke 閘~~ ✅ 已修（pyflakes＋entrypoints＋preflight）。
 3. **`eudic_slots.py` 三倉副本漂移**：待建跨倉 diff 閘（patrol 擴展：raw 比對三倉 blob，漂移→ntfy）。
 4. **fleet-upgrade 現無目標**（sidecar=0；tff/htf 明確排除）→ 他倉機制同步需另立 `fleet-cross`（PAT 已可見兩倉）或把真正共用的邏輯沉澱進 `engine_kit.py` 後各倉引入。
-5. **帳實不符3集**（2004 Mouw／Anchee×2：帳本有、平台無）→ 用戶確認後移出帳本讓 backfill 補回。
+5. ~~帳實不符3集~~ ✅ 已閉環（12-05 用戶證實未手動動過→移出帳本→backfill 補傳成功：Mouw/Anchee 05:29、[Unedited] 05:45，新 fileId、cid=001-100）。**過程教訓＝新缺口8**。
 6. **遠端 config 累計6度被清** → 本地推送一律走 `jobs/git_push.sh`（PAT 只走 `GH_PAT` env，收尾移除 remote）。
 7. tff/htf 無 offline preflight（僅月審）→ 可選：移植 preflight 骨架（低優先，單頻道風險面小）。
+8. **帳本編輯 vs in-flight run**（12-05 實證）：編輯 `done_ob.json` 前必須**無 in-flight ob run**——run 的終端 flush（trail merge＋triage）以**本地帳本覆寫**、復活已刪集（當日實證 2 次）。正確順序＝cancel→等遺澤 flush 落完→除帳→立即 dispatch（`ref=main` 的 SHA 於**派發時**解析，晚推不污染新 run）。
