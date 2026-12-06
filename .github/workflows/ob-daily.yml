@@ -53,6 +53,8 @@ jobs:
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
       - name: commit trail (channel+ledger+pit)
         if: always()
         run: |

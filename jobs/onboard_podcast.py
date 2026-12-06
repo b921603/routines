@@ -14,7 +14,7 @@ routines（預設，寫入本 repo）:
     policies/policies.json                 podcast.owners 增補
     podcast/ONBOARD-{slug}.md              上線手冊（secrets/首跑/停更）
 standalone（寫入 _onboard/{slug}/ 整棵樹）:
-    上述引擎+兩 yml + {slug}-keepalive.yml + eudic_slots.py + README.md
+    上述引擎+兩 yml + {slug}-keepalive.yml + eudic_slots.py + account_alloc.py + README.md
     （triage/preflight/sort 步驟省略——依賴 routines 的 jobs/，獨立倉另辦）
 
 生成後強制驗證：殘留 token 掃描 + pyflakes + yaml 解析 + import smoke。
@@ -471,6 +471,8 @@ def gen_standalone(T: dict) -> dict:
         "%s/.github/workflows/%s-keepalive.yml" % (base, T["slug"]): keepalive,
         "%s/podcast/eudic_slots.py" % base:
             read(os.path.join(REPO, "podcast", "eudic_slots.py")),
+        "%s/podcast/account_alloc.py" % base:
+            read(os.path.join(REPO, "podcast", "account_alloc.py")),
         "%s/README.md" % base: standalone_readme(T),
         "%s/trail/.gitkeep" % base: "",
         "%s/.gitignore" % base: "__pycache__/\n*.log\n.env\n",

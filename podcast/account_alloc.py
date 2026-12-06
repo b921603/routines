@@ -30,7 +30,8 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 API = "https://api.github.com"
-REPO_SLUG = os.environ.get("GITHUB_REPOSITORY", "b921603/routines")
+REPO_SLUG = "b921603/routines"   # 真相源固定本倉（同 eudic_slots——他倉 run 的
+                                 # GITHUB_REPOSITORY 是自身 slug，不可作真相源）
 PATH = "state/channel_accounts.json"
 POLICY_FILE = os.path.join(_REPO, "policies", "policies.json")
 
@@ -165,6 +166,17 @@ def resolve(cid, current=None, source=""):
     return current
 
 
+def record(cid, acct, source="manual", origin="manual"):
+    """直接寫一筆映射（建頻落帳／manual 改派用）。→ bool"""
+    st, sha = load()
+    if st is None:
+        log("record: state 不可讀——跳過")
+        return False
+    st["channels"][cid] = {"acct": acct, "source": source,
+                           "origin": origin, "at": time.strftime("%F %T")}
+    return save(st, sha, msg=f"alloc: {cid[:8]} → {acct} ({origin})")
+
+
 def assign_new(source=""):
     """新頻道分配政策（policies#allocation）。→ acct|str"""
     pol = policy()
@@ -276,13 +288,7 @@ def main():
             source = args[args.index("--source") + 1]
         if "--origin" in args:
             origin = args[args.index("--origin") + 1]
-        st, sha = load()
-        if st is None:
-            log("state 不可讀")
-            return 1
-        st["channels"][cid] = {"acct": acct, "source": source,
-                               "origin": origin, "at": time.strftime("%F %T")}
-        ok = save(st, sha, msg=f"alloc: {cid[:8]} → {acct} ({origin})")
+        ok = record(cid, acct, source=source, origin=origin)
         log(f"assign {cid[:8]} → {acct} ({origin}) save={'ok' if ok else 'FAIL'}")
         return 0 if ok else 1
     print(__doc__)

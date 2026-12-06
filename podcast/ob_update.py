@@ -172,6 +172,7 @@ def repair_misplaced(catalog, ledger, cid):
     reposted, stuck = 0, []
     for guid, e in sorted(bad.items(), key=lambda kv: kv[1]["num"]):
         exp_cid = channel_for_num(e["num"], cid)   # 目標區間（缺即建）
+        routed_acct(exp_cid)                       # P2：修復目標頻先對齊帳號
         exp_reg = next((x for x in (rj(OBCHS, []) or []) if x.get("cid") == exp_cid), {})
         exp_nm = exp_reg.get("name") or exp_cid
         tries[guid] = int(tries.get(guid) or 0) + 1
@@ -382,6 +383,79 @@ def login():
     log("login OK")
 
 
+# ---- P2 頻道→帳號路由（2026-12-05 機制，見 account_alloc.py / ACCOUNT-ALLOC.md）----
+_SESS_ACCT = ["main"]              # 當前 session 所屬帳號（main thread 換頻時寫入）
+_ACCT_NTFY = [False]               # fail-open 告警每 run 一次
+
+try:
+    import account_alloc as AL
+except Exception:
+    AL = None
+
+
+_MAIN_CREDS = [None, None, None]   # 首次真切換前的 main 憑證快照（user/pass/cookie）
+
+
+def ensure_acct(acct):
+    """把 session 切到機制裁決的帳號；失敗 fail-open 留當前帳（絕不擋生產線）。
+    main 憑證以「首次切換前快照」還原——切過艦後 env 已被覆寫，不能再讀 env。"""
+    if not AL or not acct or acct == _SESS_ACCT[0]:
+        return _SESS_ACCT[0]
+    if _MAIN_CREDS[0] is None:
+        _MAIN_CREDS[0] = os.environ.get("SVC_USER", "")
+        _MAIN_CREDS[1] = os.environ.get("SVC_PASS", "")
+        _MAIN_CREDS[2] = os.environ.get("PODCAST_COOKIE", "")
+    if acct == "main":
+        if not (_MAIN_CREDS[0] or _MAIN_CREDS[2]):
+            log("  ⚠ main 憑證快照空——fail-open 留當前帳")
+            return _SESS_ACCT[0]
+        env_u, env_p, env_ck = _MAIN_CREDS[0], _MAIN_CREDS[1], _MAIN_CREDS[2]
+    else:
+        key_u, key_p = AL.creds_env(acct)
+        if not os.environ.get(key_u):
+            log(f"  ⚠ acct={acct} 憑證 env {key_u} 缺——fail-open 留 {_SESS_ACCT[0]}")
+            if not _ACCT_NTFY[0]:
+                _ACCT_NTFY[0] = True
+                ntfy("OB 頻道路由 fail-open",
+                     f"缺 {key_u}——頻道仍以 {_SESS_ACCT[0]} 嘗試（會失敗重試）", 4)
+            return _SESS_ACCT[0]
+        env_u, env_p, env_ck = os.environ[key_u], os.environ.get(key_p, ""), ""
+    old_u, old_p = os.environ.get("SVC_USER", ""), os.environ.get("SVC_PASS", "")
+    old_ck = os.environ.pop("PODCAST_COOKIE", "")
+    try:
+        os.environ["SVC_USER"], os.environ["SVC_PASS"] = env_u, env_p
+        if env_ck:
+            os.environ["PODCAST_COOKIE"] = env_ck
+        else:
+            os.environ.pop("PODCAST_COOKIE", None)
+        login()
+        _SESS_ACCT[0] = acct
+        log(f"  ⇄ session → {acct}")
+        return acct
+    except Exception as ex:
+        os.environ["SVC_USER"], os.environ["SVC_PASS"] = old_u, old_p
+        if old_ck:
+            os.environ["PODCAST_COOKIE"] = old_ck
+        try:
+            login()
+        except Exception:
+            pass
+        log(f"  ⚠ login_as({acct}) 失敗 fail-open: {str(ex)[:70]}")
+        return _SESS_ACCT[0]
+
+
+def routed_acct(cid, source="ob"):
+    """解析 cid 歸屬帳並對齊 session（含未映射就地 grandfather）。→ acct"""
+    if not AL or not cid:
+        return _SESS_ACCT[0]
+    try:
+        a = AL.resolve(cid, current=_SESS_ACCT[0], source=source)
+        return ensure_acct(a or _SESS_ACCT[0])
+    except Exception as ex:
+        log(f"  resolve err: {str(ex)[:70]}")
+        return _SESS_ACCT[0]
+
+
 def ff_boot():
     if os.name == "nt":
         return "ffmpeg"                    # windows runner 自帶
@@ -500,15 +574,20 @@ def channel_id(force=False):
         if _banned_check(nm):
             log(f"  banned skip: {nm}")
             continue
+        # P2：新頻先經機制分配（存量已在上面「已存在」路徑 return）
+        _acct = AL.assign_new("ob") if AL else "main"
+        ensure_acct(_acct)
         r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
                 data={"name": nm, "thumb": "", "channelType": "",
                       "description": CH_DESC}, timeout=45)
         if r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", ""):
             log(f"channel created: {nm}")
-            have = {html.unescape(c.get("Name") or ""): c["Id"]
+            have = {html.unescape(c.get("Name") or ""): c.get("Id")
                     for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
                               .json().get("channelList", {}).get("UploadedChannels") or [])}
             if nm in have:
+                if AL and have[nm]:
+                    AL.record(have[nm], _acct, source="ob", origin="assigned")
                 wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
                 return have[nm]
         log(f"  create fail: {r.status_code} {(r.text or '')[:60]}")
@@ -963,11 +1042,14 @@ def _ch_base_name():
 
 def _create_channel_range(idx, reg):
     """按區段序建頻（12-04 編號制重構抽出）：新頻自動封面＋分組＋登記簿＋CHFILE。
-    失敗回 (None, reg)——呼叫方保留現狀續跑（非致命）。"""
+    失敗回 (None, reg)——呼叫方保留現狀續跑（非致命）。
+    P2（12-05）：建頻前經機制 assign_new（default=fleet6591；main 永不收新）。"""
     lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
     nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
     if _banned_check(nm):
         nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
+    acct = AL.assign_new("ob") if AL else "main"
+    ensure_acct(acct)                                            # 建在機制裁決的帳上
     r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
             data={"name": nm, "thumb": "", "channelType": "",
                   "description": CH_DESC}, timeout=45)
@@ -984,6 +1066,8 @@ def _create_channel_range(idx, reg):
         return None, reg
     ncid = have[nm]
     log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
+    if AL:
+        AL.record(ncid, acct, source="ob", origin="assigned")     # P2：建頻即入分配簿
     ensure_channel_cover(ncid, nm)
     ensure_ob_group(ncid)
     reg.append({"cid": ncid, "name": nm, "lo": lo, "hi": hi,
@@ -1121,7 +1205,8 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
             if eudic_slots and os.environ.get("GH_TOKEN"):
                 try:
                     sid = eudic_slots.claim("ob", media_fid, os.environ["GH_TOKEN"],
-                                            wait_min=8, ttl=300, log=log)
+                                            wait_min=8, ttl=300, log=log,
+                                            acct=_SESS_ACCT[0])
                 except Exception:
                     sid = None
             okp = True
@@ -1134,7 +1219,8 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
             finally:
                 if sid and not okp:
                     try:
-                        eudic_slots.release("ob", sid, os.environ.get("GH_TOKEN"), log=log)
+                        eudic_slots.release("ob", sid, os.environ.get("GH_TOKEN"),
+                                            log=log, acct=_SESS_ACCT[0])
                     except Exception:
                         pass
             if not okp:
@@ -1187,11 +1273,14 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
 
 def main():
     login()
+    _SESS_ACCT[0] = "main"
     cid = channel_id()
+    routed_acct(cid)                         # P2：機制裁決歸屬（存量=main→no-op）
     ensure_ob_group(cid)
     ensure_channel_cover(cid, (rj(CHFILE, {}) or {}).get("name", ""))
     # 全頻巡檢（11-28 教訓：只保 current 頻，舊頻的綁定假帳/缺封面永不自癒）
     for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid") and x.get("cid") != cid]:
+        routed_acct(_r["cid"])
         ensure_ob_group(_r["cid"])
         ensure_channel_cover(_r["cid"], _r.get("name") or "")
     order_ob_group()          # 分組排序：含較新集的 channel 在上（12-02 用戶令）
@@ -1206,6 +1295,7 @@ def main():
     have = set()                             # 跨頻道並集（輪轉後 dedup-skip 仍有效）
     for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid")] + [{"cid": cid}]:
         try:
+            routed_acct(_r["cid"])
             have |= have_titles(_r["cid"])
         except Exception:
             pass
@@ -1257,6 +1347,7 @@ def main():
             break
         g = groups[idx]
         cid = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
+        routed_acct(cid)                          # P2：換頻先對齊帳號 session
         cover = channel_cover_bytes(cid)          # 換頻重抓（logo fallback 保險）
         lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
         inr = sum(1 for gu in ledger

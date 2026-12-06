@@ -59,4 +59,6 @@
 
 詳見 **`ACCOUNT-ALLOC.md`**（政策 `policies#allocation` v5／真相源 `state/channel_accounts.json`／實作 `podcast/account_alloc.py`）。
 兩條硬約束：①新頻道由機制 `assign_new()` 決定歸屬（default=fleet6591、main 永不收新）
-②存量 grandfather 鎖原帳（跨帳號不能互傳＝歸屬即上傳歸屬）。P2＝eudic_slots 升 per-account 池（每帳+5）＋引擎 resolve/login_as 接線（待點頭）。
+②存量 grandfather 鎖原帳（跨帳號不能互傳＝歸屬即上傳歸屬）。**P2 已落地（12-05）**：
+eudic_slots v2 per-account 池（每帳+5；舊條目=main 零變動）＋ ob 引擎 routed_acct/ensure_acct
+（建頻 assign_new＋record、claim 帶 acct、main 憑證快照、fail-open）＋ FLEET6591 secrets 已寫入。
