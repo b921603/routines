@@ -52,7 +52,7 @@
 |---|---|---|
 | **P1** | 政策入 `policies#allocation`（v5）＋ `account_alloc.py`（status/backfill/assign/resolve/assign_new）＋ 種子簿（OB5→main、測試2→fleet6591）＋ `alloc-init.yml` 枚舉 tff/htf/bulwark/分組等全部存量 → grandfather | **本檔落地** |
 | **P2** | 運行時接線：`eudic_slots` v2（slot 帶 `acct`、per-account N=policy slots_per_account、無 acct 舊條目=main 池＝生產零變動）＋ ob 引擎 `routed_acct/ensure_acct`（換頻對齊 session、建頻 `assign_new`＋`record`、claim/release 帶 acct、main 憑證首次切換前快照、fail-open 不擋生產）＋ workflow `FLEET6591_SVC_USER/PASS` secrets（已寫入）＋ onboard standalone 帶 `account_alloc.py` | **✅ 12-05 已落地** |
-| **P3** | ①擴編觸發＝`assign_new` fail-open→**ntfy 告警**（艦隊滿→開新艦 SOP）✅ ②**分帳審計 CLI**＝`python3 podcast/eudic_slots.py`（per-acct 堆視圖：各帳 active/N＋條目明細，只讀）✅ ③ tff/htf 三倉副本同步（eudic_slots v2＋account_alloc）——**403 待 PAT 加倉**（fine-grained PAT 需加 tf-engine/htf-engine＋Contents RW）④遷移工具（需重傳，另案） | **部分落地** |
+| **P3** | ①擴編觸發＝`assign_new` fail-open→**ntfy 告警**（艦隊滿→開新艦 SOP）✅ ②**分帳審計 CLI**＝`python3 podcast/eudic_slots.py`（per-acct 堆視圖：各帳 active/N＋條目明細，只讀）✅ ③ tff/htf 三倉副本同步（eudic_slots v2＋account_alloc）✅ **12-06 完成**（PAT 加倉後 PUT×4 全200/201：387891cf/a1af9491/efa58776/5d5e79e8）④遷移工具（需重傳，另案） | **✅ 已落地（遷移工具另案）** |
 
 ## 6. 與既有機制的關係
 
