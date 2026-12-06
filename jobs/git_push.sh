@@ -5,6 +5,8 @@
 # 用法: GH_PAT=github_pat_... ./jobs/git_push.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# 快照還原常把 exec 位重置成 644（content 不變）→ 開跑先自癒，否則 rebase 拒髒
+chmod +x "$0" 2>/dev/null || true
 
 : "${GH_PAT:?set GH_PAT (fine-grained PAT: Contents RW + Workflows RW)}"
 URL="https://x-access-token:${GH_PAT}@github.com/b921603/routines.git"
