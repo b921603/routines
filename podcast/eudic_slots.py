@@ -139,3 +139,37 @@ def release(owner, sid, token, log=None, acct="main"):
             f"({len([s for s in state['slots'] if s.get('acct', 'main') == acct])}"
             f"/{_slots_for(acct)})")
     return ok
+
+
+def status(token=None):
+    """分帳審計視圖（2026-12-05 用戶：雙帳號槽位不共用→各帳各一堆審計）。
+    只讀不寫；過期條目本地 sweep 不落盤。→ bool ok"""
+    token = token or os.environ.get("GH_TOKEN") or os.environ.get("GH_PAT") or ""
+    if not token:
+        print("[slots] 無 token（GH_TOKEN/GH_PAT）")
+        return False
+    state, _ = _get_state(token)
+    if state is None:
+        print("[slots] state 不可讀")
+        return False
+    state = _sweep(state)
+    now = time.time()
+    by = {}
+    for s in state.get("slots", []):
+        by.setdefault(s.get("acct", "main"), []).append(s)
+    total = 0
+    for a in sorted(set(list(by) + ["main"])):
+        rows = by.get(a, [])
+        n_max = _slots_for(a)
+        total += len(rows)
+        print(f"[slots] {a}: {len(rows)}/{n_max} active")
+        for s in sorted(rows, key=lambda x: x.get("slot", 0)):
+            print(f"    #{s.get('slot')} owner={s.get('owner')} "
+                  f"media={s.get('media', '')} exp +{int(s.get('exp', 0) - now)}s")
+    print(f"[slots] total={total} active｜per-account 分堆（池互不共用，總容量=各帳和）")
+    return True
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(0 if status() else 1)

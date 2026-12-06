@@ -123,6 +123,24 @@ def save(state, sha, token=None, msg="alloc: update"):
     return False
 
 
+def _ntfy(title, body, prio=4):
+    """ntfy JSON publish（同 ob ntfy 三契約：根路徑 POST＋topic 入 body＋priority=int）。"""
+    n = os.environ.get("NTFY_URL", "")
+    if not n:
+        return
+    try:
+        import requests
+        topic = n.rstrip("/").rsplit("/", 1)[-1]
+        root = n.rstrip("/").rsplit("/", 1)[0] + "/"
+        r = requests.post(root, timeout=30,
+                          json={"topic": topic, "title": title, "message": body,
+                                "priority": int(prio), "tags": ["podcast"]})
+        if r.status_code != 200:
+            log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:60]}")
+    except Exception as ex:
+        log(f"ntfy err: {str(ex)[:60]}")
+
+
 def policy():
     try:
         with open(POLICY_FILE, encoding="utf-8") as f:
@@ -198,7 +216,10 @@ def assign_new(source=""):
             log(f"assign_new({source}) → {a}（{counts.get(a, 0)}/{cap}）")
             return a
     if pol.get("fail_open_to_main", True):
-        log(f"assign_new({source}) → 艦隊滿/無 → fail-open main（{counts.get('main', 0)} 集；需 ntfy 褩編）")
+        log(f"assign_new({source}) → 艦隊滿/無 → fail-open main（{counts.get('main', 0)} 集）")
+        _ntfy("頻道分配：艦隊滿→fail-open main",
+              f"fleet cap={cap} 已滿、無其他可用艦（各艦頻道數 {counts}）。"
+              f"新頻道暫落 main——請走擴編 SOP 開新艦（account-fleet）。", 4)
         return "main"
     raise RuntimeError("無可用帳號且 fail_open=false")
 
