@@ -210,6 +210,27 @@ def pits_report(rep):
     rep["pits"] = out
 
 
+
+def eudic_slots_drift():
+    """B1：eudic_slots.py 三倉副本 blob 比對（只讀；不覆寫任何副本）。
+    main=本倉；tff=PATROL_TFF_SLOTS（預設 ../_tff_repo/eudic_slots.py，雲端無則為 None）；
+    htf=PATROL_HTF_SLOTS_URL 經 raw GET（未設定或失敗則為 None）。"""
+    from slot_drift import compare_copies
+    here = os.path.dirname(os.path.abspath(__file__))
+    main_p = os.path.join(here, "eudic_slots.py")
+    tff_p = os.environ.get("PATROL_TFF_SLOTS") or os.path.join(here, "..", "..", "_tff_repo", "eudic_slots.py")
+    copies = {"main": open(main_p, "rb").read() if os.path.exists(main_p) else None,
+              "tff": open(tff_p, "rb").read() if os.path.exists(tff_p) else None,
+              "htf": None}
+    url = os.environ.get("PATROL_HTF_SLOTS_URL")
+    if url:
+        try:
+            r = requests.get(url, timeout=20)
+            copies["htf"] = r.content if r.status_code == 200 else None
+        except Exception:
+            copies["htf"] = None
+    return compare_copies(copies)
+
 def main():
     if os.environ.get("PATROL_WRITE") == "1":
         log("PATROL_WRITE=1 → P4.1 白名單修復尚未實裝；本版仍為只讀影子巡邏")
@@ -285,6 +306,15 @@ def main():
     rep["fleet"] = fb
     amber += famber
     pits_report(rep)
+
+    # B1：eudic_slots 三倉副本漂移（只告警，不覆寫）
+    try:
+        dr = eudic_slots_drift()
+        rep["slot_copies"] = dr
+        if dr["status"] == "drift":
+            amber.append("eudic_slots 三倉副本漂移：" + dr["message"])
+    except Exception as e:
+        rep["slot_copies"] = {"status": "error", "message": str(e)[:160]}
 
     # 上傳槽位統御視圖（帳號級 5 槽位；TTL 過期自動清除）
     try:
