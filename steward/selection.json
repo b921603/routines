@@ -1,0 +1,7 @@
+{
+  "selected_model": "gemini-4-neon",
+  "selected_at": "2026-12-07",
+  "method": "AI Studio key 可用的 generateContent 模型 49 個；依系列與輸出上限（65536）與同級候選中最新者暫定。未做實測能力比較，需用戶確認。",
+  "candidates_considered": ["gemini-4-neon","gemini-4-hydrogen","gemini-4-carbon","gemini-4-argon","gemini-3.1-pro-preview","gemini-3.8-flash","gemini-pro-latest"],
+  "key_source": "用戶提供（未寫入任何檔案）"
+}
