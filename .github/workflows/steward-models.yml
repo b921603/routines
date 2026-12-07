@@ -1,0 +1,52 @@
+name: steward-models
+
+# C（policy steward）第一步：列出 key 可用的 generateContent 模型（唯讀，不生成、不寫 policies）。
+# key 只經 secrets.GEMINI_API_KEY 注入環境，腳本不印出值。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: list usable models (read-only GET)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error, datetime
+          key = os.environ.get("GEMINI_API_KEY", "")
+          if not key:
+              raise SystemExit("GEMINI_API_KEY 未設定")
+          url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200"
+          req = urllib.request.Request(url, headers={"x-goog-api-key": key})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  data = json.loads(r.read().decode())
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f"列模型失敗 HTTP {e.code}（金鑰無效或權限不足；不輸出回應內容）")
+          models = []
+          for m in data.get("models", []):
+              if "generateContent" in m.get("supportedGenerationMethods", []):
+                  models.append({"name": m["name"].replace("models/", ""),
+                                 "display": m.get("displayName", ""),
+                                 "input_limit": m.get("inputTokenLimit"),
+                                 "version": m.get("version", "")})
+          out = {"listed_at": datetime.datetime.utcnow().isoformat() + "Z",
+                 "count": len(models), "models": sorted(models, key=lambda x: x["name"])}
+          os.makedirs("state", exist_ok=True)
+          json.dump(out, open("state/steward_models.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print(f"usable generateContent models: {len(models)}")
+          PY
+      - name: commit list
+        run: |
+          git config user.name "b921603"
+          git config user.email "b921603@users.noreply.github.com"
+          git add state/steward_models.json
+          git diff --cached --quiet || git commit -m "steward: model list (read-only)"
+          git push
