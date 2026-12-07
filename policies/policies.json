@@ -1,5 +1,12 @@
 {
  "policy_version": 5,
+ "shared_modules": {
+  "_doc": "B2 fleet-cross 同步閘：改動 main 副本的共用檔，範圍 commit 訊息須為每個 peer 附 SYNC: <peer>=synced 或 SYNC: <peer>=deferred:<理由>。gate_mode=block 紅燈阻斷；改 warn 即降級為告警。",
+  "gate_mode": "block",
+  "modules": {
+   "eudic_slots.py": {"main": "podcast/eudic_slots.py", "peers": ["tff", "htf"]}
+  }
+ },
  "allocation": {
   "grandfather_cutoff": "2026-12-05",
   "grandfather_immutable": true,

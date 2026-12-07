@@ -1,0 +1,25 @@
+name: shared-sync-gate
+
+# B2：跨倉共用檔同步閘（只讀；不替 tff/htf 寫入）。規則見 podcast/shared_sync_gate.py。
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: unit tests (offline)
+        run: python3 -m unittest tests/test_shared_sync_gate.py tests/test_slot_drift.py -v
+      - name: sync gate
+        run: python3 podcast/shared_sync_gate.py "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
