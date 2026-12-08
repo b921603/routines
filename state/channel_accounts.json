@@ -677,9 +677,15 @@
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-06 09:02:45"
+  },
+  "c13dbef1-4845-45a5-b342-6701873cd158": {
+   "acct": "fleet6591",
+   "source": "ob",
+   "origin": "assigned",
+   "at": "2026-12-08 00:10:00"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1796547765,
+ "updated": 1796688600,
  "_last_backfill": "2026-12-05 16:03:31"
 }
