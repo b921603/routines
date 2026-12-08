@@ -27,3 +27,17 @@ class TestNoKeyWithoutEnv(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSelectTextModels(unittest.TestCase):
+    def test_excludes_non_text_and_quota_models(self):
+        names = ["gemini-2.5-pro-preview-tts", "gemini-3-pro-image", "gemini-3.5-flash",
+                 "gemini-3.5-flash-lite", "gemini-3.1-pro-preview", "gemma-4-31b-it",
+                 "lyria-3.5", "gemini-3.1-pro-preview-customtools"]
+        got = g.select_text_models(names)
+        self.assertEqual(got, ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"])
+
+    def test_stable_before_preview_and_flash_first(self):
+        got = g.select_text_models(["gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.5-pro"])
+        self.assertEqual(got[0], "gemini-2.5-flash")
+        self.assertEqual(got[-1], "gemini-3.1-flash-lite-preview")

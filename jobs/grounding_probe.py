@@ -100,6 +100,22 @@ def probe_model(key, model, question):
     return rec
 
 
+EXCLUDE = re.compile(r"tts|image|transcribe|robotics|lyria|computer-use|deep-research|"
+                     r"omni|gemma|antigravity|nano-banana|customtools|-live|embedding")
+
+
+def select_text_models(models):
+    """只留文字生成的 gemini 型號，穩定版優先、flash 優先、版本新者優先。"""
+    text = [m for m in models if m.startswith("gemini") and not EXCLUDE.search(m)]
+
+    def rank(n):
+        stable = 0 if "preview" not in n else 1
+        kind = 0 if "flash" in n else 1 if "pro" in n else 2
+        ver = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)", n)[:1]] or [0.0]
+        return (stable, kind, -ver[0], n)
+    return sorted(text, key=rank)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="grounding_probe.json")
@@ -119,13 +135,14 @@ def main():
         _write(args.out, report)
         return 1
 
-    # 優先較新/較強的 flash 與 pro 型號；其餘依字典序
-    def rank(n):
-        return (0 if "pro" in n else 1 if "flash" in n else 2, n)
-    picked = sorted(models, key=rank)[: args.max_models]
+    picked = select_text_models(models)[: args.max_models]
+    report["picked"] = picked
     for m in picked:
         for q in PROBE_QUESTIONS:
-            report["results"].append(probe_model(key, m, q))
+            rec = probe_model(key, m, q)
+            report["results"].append(rec)
+            if rec.get("http") in (404, 429):  # 不可用或配額滿：跳過此模型其餘題目
+                break
 
     ok = [r for r in report["results"] if r.get("http") == 200 and r.get("grounding_chunks", 0) > 0]
     report["grounded_ok"] = sorted({r["model"] for r in ok})
