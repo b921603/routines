@@ -1,0 +1,31 @@
+name: grounding-probe
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"   # 每週一 03:17 UTC
+permissions:
+  contents: read
+concurrency:
+  group: grounding-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: offline self-test
+        run: python3 -m unittest discover -s tests -p "test_grounding*.py" -v
+      - name: probe (official Gemini API + google_search grounding)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 jobs/grounding_probe.py --out grounding_probe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grounding-probe
+          path: grounding_probe.json
+          if-no-files-found: ignore
