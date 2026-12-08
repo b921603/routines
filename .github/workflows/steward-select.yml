@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: offline tests
-        run: python3 -m unittest tests/test_steward.py -v
+        run: python3 -m unittest tests/test_steward.py tests/test_steward_fallback.py -v
       - name: freshness (official model page, read-only)
         run: python3 steward/freshness.py
       - name: probe + select
