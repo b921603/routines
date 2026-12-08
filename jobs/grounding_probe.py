@@ -78,6 +78,12 @@ def probe_model(key, model, question):
     }
     t0 = time.time()
     status, data = _req(f"{BASE}/models/{model}:generateContent", key, body)
+    # 429 採指數退避（速率限制可恢復；純配額用盡會持續 429，由報告區分）
+    for wait in (20, 45):
+        if status != 429:
+            break
+        time.sleep(wait)
+        status, data = _req(f"{BASE}/models/{model}:generateContent", key, body)
     ms = int((time.time() - t0) * 1000)
     rec = {"model": model, "question": question[:40], "http": status, "ms": ms}
     if status != 200:
@@ -119,7 +125,7 @@ def select_text_models(models):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="grounding_probe.json")
-    ap.add_argument("--max-models", type=int, default=6)
+    ap.add_argument("--max-models", type=int, default=2)
     args = ap.parse_args()
 
     key = os.environ.get("GEMINI_API_KEY", "")
@@ -141,8 +147,9 @@ def main():
         for q in PROBE_QUESTIONS:
             rec = probe_model(key, m, q)
             report["results"].append(rec)
-            if rec.get("http") in (404, 429):  # 不可用或配額滿：跳過此模型其餘題目
+            if rec.get("http") in (404, 429):  # 不可用或持續配額滿：跳過此模型其餘題目
                 break
+            time.sleep(4)  # 題與題之間間隔，避免瞬間突發
 
     ok = [r for r in report["results"] if r.get("http") == 200 and r.get("grounding_chunks", 0) > 0]
     report["grounded_ok"] = sorted({r["model"] for r in ok})
