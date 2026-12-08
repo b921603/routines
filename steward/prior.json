@@ -1,0 +1,49 @@
+{
+ "source": "https://aistudio.google.com/docs/models",
+ "fetched_at": "2026-12-08T10:07:43.314311+00:00",
+ "page_sha256": "0b3a497bc11401ab",
+ "scores": {
+  "gemini-4-carbon": 2,
+  "gemini-4-neon": 2,
+  "gemini-4-hydrogen": 1,
+  "gemini-4-live": 1,
+  "gemini-4-live-translate": 1,
+  "gemini-4-argon": 0,
+  "gemini-2.5-flash": 0,
+  "gemini-2.5-pro": 0
+ },
+ "evidence": {
+  "gemini-4-carbon": {
+   "quote": "Our strongest reasoning model, built for complex software engineering, multimodal knowledge work, scientific reasoning, and cybersecurity defense.",
+   "deprecated": false
+  },
+  "gemini-4-neon": {
+   "quote": "Frontier-level intelligence with fast end-to-end task completion across complex software engineering, knowledge work, and science workflows.",
+   "deprecated": false
+  },
+  "gemini-4-hydrogen": {
+   "quote": "Brings cutting-edge intelligence to everyone, with speed and efficiency for everyday coding and agentic workflows.",
+   "deprecated": false
+  },
+  "gemini-4-live": {
+   "quote": "Real-time multimodal audio model with fast default responses, optional configurable thinking levels, over 2,000 expressive voices, and Proactive Video.",
+   "deprecated": false
+  },
+  "gemini-4-live-translate": {
+   "quote": "Real-time speech-to-speech translation across 70+ languages, starting in under two seconds with instant voice replication or over 2,000 preset voices.",
+   "deprecated": false
+  },
+  "gemini-4-argon": {
+   "quote": "`gemini-4-argon` is [deprecated](/docs/deprecations#gemini-4-models). Effective",
+   "deprecated": true
+  },
+  "gemini-2.5-flash": {
+   "quote": "`gemini-2.5-flash` is [deprecated](/docs/deprecations#gemini-2.5-flash-models)",
+   "deprecated": true
+  },
+  "gemini-2.5-pro": {
+   "quote": "`gemini-2.5-pro` is [deprecated](/docs/deprecations#gemini-2.5-pro-models) and",
+   "deprecated": true
+  }
+ }
+}

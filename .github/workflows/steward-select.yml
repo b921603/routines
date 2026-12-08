@@ -1,0 +1,43 @@
+name: steward-select
+
+# C：每週自動（及手動）執行：蒐集官方強弱資料 → 實測候選模型 → 寫入選定結果。
+# 只寫 steward/state 與 steward/prior.json；不改 policies.json（套用需人工確認，見 steward/steward.py）。
+# 金鑰只來自 secrets.GEMINI_API_KEY（本 repo 的 Actions secret）。
+on:
+  schedule:
+    - cron: "20 3 * * 1"     # 每週一 03:20 UTC（避開 sweep 週日 13:10 與風暴窗）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: steward-select
+  cancel-in-progress: false
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: offline tests
+        run: python3 -m unittest tests/test_steward.py -v
+      - name: freshness (official model page, read-only)
+        run: python3 steward/freshness.py
+      - name: probe + select
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then echo "GEMINI_API_KEY 未設定"; exit 1; fi
+          python3 steward/model_select.py
+      - name: commit results
+        run: |
+          git config user.name "b921603"
+          git config user.email "b921603@users.noreply.github.com"
+          git add steward/prior.json steward/state/selection.json
+          git diff --cached --quiet || git commit -m "steward: weekly model selection (auto)"
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

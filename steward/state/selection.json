@@ -1,0 +1,332 @@
+{
+ "at": "2026-12-08T12:55:46.623773+00:00",
+ "selected": "gemini-3.5-flash-lite",
+ "selected_score": "14/15",
+ "top5": [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
+  "gemini-flash-lite-latest"
+ ],
+ "unavailable": [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-pro",
+  "gemini-4-argon"
+ ],
+ "quota_limited": [
+  "gemini-3-flash-preview",
+  "gemini-3.1-pro-preview",
+  "gemini-3.1-pro-preview-customtools",
+  "gemini-3.5-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-4-carbon",
+  "gemini-4-hydrogen",
+  "gemini-4-neon",
+  "gemini-flash-latest",
+  "gemini-omni-1.1-flash",
+  "gemini-omni-1.2-flash",
+  "gemini-omni-flash-preview",
+  "gemini-pro-latest"
+ ],
+ "results": [
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3.1-pro-preview",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "flaky",
+   "correct": 1,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "deadline"
+   ],
+   "name": "gemini-3.6-flash",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3.8-flash",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-4-carbon",
+   "in": 1048576,
+   "out": 32768
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-4-hydrogen",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-4-neon",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "unavailable",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP404"
+   ],
+   "name": "gemini-2.5-flash",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "unavailable",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP404"
+   ],
+   "name": "gemini-2.5-flash-lite",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "unavailable",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP404"
+   ],
+   "name": "gemini-2.5-pro",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 2,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3-flash-preview",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "ok",
+   "correct": 14,
+   "total": 15,
+   "latency_s": 5.06,
+   "errors": [],
+   "name": "gemini-3.1-flash-lite",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "ok",
+   "correct": 14,
+   "total": 15,
+   "latency_s": 5.49,
+   "errors": [],
+   "name": "gemini-3.1-flash-lite-preview",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3.1-pro-preview-customtools",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3.5-flash",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "ok",
+   "correct": 14,
+   "total": 15,
+   "latency_s": 7.09,
+   "errors": [],
+   "name": "gemini-3.5-flash-lite",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-3.7-flash",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "unavailable",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP404"
+   ],
+   "name": "gemini-4-argon",
+   "in": 1048576,
+   "out": 32768
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-flash-latest",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "ok",
+   "correct": 14,
+   "total": 15,
+   "latency_s": 9.87,
+   "errors": [],
+   "name": "gemini-flash-lite-latest",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-omni-1.1-flash",
+   "in": 131072,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-omni-1.2-flash",
+   "in": 131072,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-omni-flash-preview",
+   "in": 131072,
+   "out": 65536
+  },
+  {
+   "status": "quota",
+   "correct": 0,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "HTTP429"
+   ],
+   "name": "gemini-pro-latest",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "status": "flaky",
+   "correct": 9,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "deadline"
+   ],
+   "name": "gemma-4-26b-a4b-it",
+   "in": 262144,
+   "out": 32768
+  },
+  {
+   "status": "flaky",
+   "correct": 7,
+   "total": 15,
+   "latency_s": null,
+   "errors": [
+    "deadline"
+   ],
+   "name": "gemma-4-31b-it",
+   "in": 262144,
+   "out": 32768
+  }
+ ],
+ "unresolved_strong": [
+  "gemini-4-carbon",
+  "gemini-4-neon"
+ ],
+ "provisional": true
+}
