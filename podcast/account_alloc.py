@@ -64,26 +64,33 @@ def _api(method, url, token, payload=None, timeout=40):
 
 
 def load(token=None):
-    """→ (state|None, sha|None)；None=None = API 故障（呼叫者降級）。"""
+    """→ (state|None, sha|None)；None=None = API 故障（呼叫者降級）。
+    12-08 修：單次讀取會因平台瞬斷而整輪 fail-open（501-600 即此因）→ 有限重試＋記錄狀態碼。"""
+    import base64
     token = token or _token()
     if not token:
+        log("load: 無 token（GH_TOKEN/GH_PAT 皆空）")
         return None, None
-    try:
-        r = _api("GET", f"{API}/repos/{REPO_SLUG}/contents/{PATH}", token)
-        if r.status_code == 404:
-            return {"v": 1, "accounts": {}, "channels": {}, "updated": 0}, None
-        if r.status_code != 200:
-            return None, None
-        j = r.json()
-        import base64
-        body = json.loads(base64.b64decode(j.get("content") or "").decode() or "{}")
-        body.setdefault("v", 1)
-        body.setdefault("accounts", {})
-        body.setdefault("channels", {})
-        return body, j.get("sha")
-    except Exception as ex:
-        log(f"load err: {str(ex)[:80]}")
-        return None, None
+    last = "?"
+    for k in range(3):
+        try:
+            r = _api("GET", f"{API}/repos/{REPO_SLUG}/contents/{PATH}", token)
+            if r.status_code == 404:
+                return {"v": 1, "accounts": {}, "channels": {}, "updated": 0}, None
+            if r.status_code == 200:
+                j = r.json()
+                body = json.loads(base64.b64decode(j.get("content") or "").decode() or "{}")
+                body.setdefault("v", 1)
+                body.setdefault("accounts", {})
+                body.setdefault("channels", {})
+                return body, j.get("sha")
+            last = f"HTTP {r.status_code}"
+        except Exception as ex:
+            last = str(ex)[:80]
+        log(f"load retry{k}: {last}")
+        time.sleep(4 + 6 * k)
+    log(f"load 失敗（3 次）: {last}")
+    return None, None
 
 
 def save(state, sha, token=None, msg="alloc: update"):

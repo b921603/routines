@@ -1117,10 +1117,12 @@ def channel_for_num(num, cid):
             if idx == 0:
                 return cid
         ncid, reg = _create_channel_range(idx, reg)
-        return ncid or cid
+        # 12-08 修：建頻失敗時絕不回退到傳入的 cid（那是別的區段頻道，會把 501+ 集錯放進去）。
+        # 回 None＝呼叫方跳過該區段，下輪續建。
+        return ncid
     except Exception as ex:
-        log(f"channel_for_num err（非致命）: {str(ex)[:80]}")
-        return cid
+        log(f"channel_for_num err（非致命，該區段本輪跳過）: {str(ex)[:80]}")
+        return None
 
 
 _EPART = {}                                # per-ep 插畫快取（URL→fid；多分片共用一次上傳）
@@ -1360,7 +1362,11 @@ def main():
         if stop:
             break
         g = groups[idx]
-        cid = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
+        target = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
+        if not target:                            # 12-08 修：建頻失敗 → 跳過本區段（不錯放進他頻）
+            log(f"⏭ 區段 {idx*CH_CAP+1:03d}-{(idx+1)*CH_CAP:03d} 頻道未就緒，本輪跳過（下輪續建）")
+            continue
+        cid = target
         routed_acct(cid)                          # P2：換頻先對齊帳號 session
         cover = channel_cover_bytes(cid)          # 換頻重抓（logo fallback 保險）
         lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
