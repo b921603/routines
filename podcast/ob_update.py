@@ -575,8 +575,15 @@ def channel_id(force=False):
             log(f"  banned skip: {nm}")
             continue
         # P2：新頻先經機制分配（存量已在上面「已存在」路徑 return）
-        _acct = AL.assign_new("ob") if AL else "main"
+        _acct = AL.assign_new("ob", series=_ch_base_name()) if AL else "main"
+        if _acct is None:                       # 錨定系列無法定位帳號 → 不建頻（不 fail-open）
+            log(f"  錨定系列建頻中止：{nm}")
+            continue
         ensure_acct(_acct)
+        if AL and _SESS_ACCT[0] != _acct:       # 會話未對齊錨定帳號 → 絕不在錯帳建頻
+            log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}——中止建頻（防錯帳）")
+            ntfy("On Being 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
+            continue
         r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
                 data={"name": nm, "thumb": "", "channelType": "",
                       "description": CH_DESC}, timeout=45)
@@ -1048,8 +1055,15 @@ def _create_channel_range(idx, reg):
     nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
     if _banned_check(nm):
         nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
-    acct = AL.assign_new("ob") if AL else "main"
-    ensure_acct(acct)                                            # 建在機制裁決的帳上
+    acct = AL.assign_new("ob", series=_ch_base_name()) if AL else "main"
+    if acct is None:                                             # 錨定系列無法定位 → 不建頻
+        log(f"  錨定系列建頻中止：{nm}")
+        return None, reg
+    ensure_acct(acct)                                            # 建在機制裁決（錨定）的帳上
+    if AL and _SESS_ACCT[0] != acct:                             # 防錯帳：會話未對齊即中止
+        log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}——中止建頻")
+        ntfy("On Being 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}。未建立任何頻道。", 4)
+        return None, reg
     r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
             data={"name": nm, "thumb": "", "channelType": "",
                   "description": CH_DESC}, timeout=45)

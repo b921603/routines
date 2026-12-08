@@ -195,14 +195,45 @@ def record(cid, acct, source="manual", origin="manual"):
     return save(st, sha, msg=f"alloc: {cid[:8]} → {acct} ({origin})")
 
 
-def assign_new(source=""):
-    """新頻道分配政策（policies#allocation）。→ acct|str"""
+def series_anchor_of(series, pol=None, st=None):
+    """系列錨定帳號：policies.allocation.series_anchor（明定）優先；其次 state 內已記錄者。→ acct|None"""
+    if not series:
+        return None
+    pol = pol if pol is not None else policy()
+    hit = (pol.get("series_anchor") or {}).get(series)
+    if hit:
+        return hit
+    if st is not None:
+        return (st.get("series_anchor") or {}).get(series)
+    return None
+
+
+def assign_new(source="", series=None):
+    """新頻道分配政策（policies#allocation）。→ acct|str
+    系列錨定（12-08 用戶裁定）：同一系列的新頻道一律由錨定帳號建立，不走艦隊分配、不 fail-open 到他帳。
+    無錨定者：依一般分配決定，並把結果記入 state.series_anchor，之後固定。"""
     pol = policy()
     st, sha = load()
     if st is None:
-        # 降級：不擋生產線
+        # 降級：不擋生產線（僅限非錨定系列）
+        anchor = series_anchor_of(series, pol, None)   # 政策宣告者不依賴 state
+        if anchor:
+            log(f"state 不可讀——錨定系列 {series} 用政策宣告帳 {anchor}")
+            return anchor
         log("state 不可讀——fail-open main")
         return "main"
+    anchor = series_anchor_of(series, pol, st)
+    if anchor:
+        log(f"assign_new({source}, series={series}) → 錨定 {anchor}")
+        return anchor
+    acct = _assign_general(source, pol, st)
+    if series and acct:
+        st.setdefault("series_anchor", {})[series] = acct
+        save(st, sha, msg=f"alloc: series anchor {series[:24]} → {acct}")
+    return acct
+
+
+def _assign_general(source, pol, st):
     counts = {}
     for c in st["channels"].values():
         counts[c.get("acct", "main")] = counts.get(c.get("acct", "main"), 0) + 1

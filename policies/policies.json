@@ -14,7 +14,11 @@
   "default_new": "fleet6591",
   "fleet_cap_channels": 4,
   "fail_open_to_main": true,
-  "slots_per_account": 5
+  "slots_per_account": 5,
+  "series_anchor": {
+   "_doc": "系列錨定（12-08 用戶裁定）：同一系列的新頻道一律由錨定帳號建立；不 fail-open 到他帳。未列者依一般分配並記入 state.series_anchor 後固定。",
+   "On Being with Krista Tippett": "main"
+  }
  },
  "pacing": {
   "waf_ms": 350,
