@@ -17,7 +17,7 @@ import re
 import time
 import requests
 
-from bulwark_update import login, req, ntfy, norm, BASE, log
+from bulwark_update import login, req, ntfy, norm, SES, BASE, log
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POL_PATH = os.path.join(_REPO, "policies", "policies.json")
@@ -59,9 +59,48 @@ def _gh_headers():
 
 def _load_policies():
     try:
-        return json.load(open(POL_PATH, encoding="utf-8"))
+        with open(POL_PATH, encoding="utf-8") as f:
+            return json.load(f)
     except Exception:
         return {}
+
+
+def _load_accounts():
+    try:
+        with open(ACCTS_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def group_accounts(pol=None, accts_state=None):
+    """Map each active pit's display group name → owning Eudic account (defaults to 'main')."""
+    pol = pol if pol is not None else _load_policies()
+    accts_state = accts_state if accts_state is not None else _load_accounts()
+    p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
+    s_anch = (accts_state.get("series_anchor") or {})
+    chans = (accts_state.get("channels") or {})
+    out = {}
+    for p in ((pol.get("pipeline") or {}).get("pits") or []):
+        if p.get("status") == "paused":
+            continue
+        fam = (p.get("family") or "").strip()
+        pref = (p.get("prefix") or "").strip()
+        srch = (p.get("search") or pref).strip()
+        gname = _GROUP_ALIASES.get(srch, srch)
+        if not gname:
+            continue
+        acct = (p_anch.get(srch) or p_anch.get(pref)
+                or s_anch.get(srch) or s_anch.get(pref))
+        if not acct:
+            for c in chans.values():
+                if not isinstance(c, dict) or (c.get("source") or "").lower() == "test":
+                    continue
+                if (fam and c.get("source") == fam) or (pref and (c.get("name") or "").startswith(pref)):
+                    acct = c.get("acct")
+                    break
+        out[gname] = acct or "main"
+    return out
 
 
 def active_scope(pol=None):
@@ -279,13 +318,16 @@ def eudic_slots_drift():
     from slot_drift import compare_copies
     here = os.path.dirname(os.path.abspath(__file__))
     main_p = os.path.join(here, "eudic_slots.py")
-    copies = {"main": open(main_p, "rb").read() if os.path.exists(main_p) else None,
-              "tff": None,
-              "htf": None}
+    main_blob = None
+    if os.path.exists(main_p):
+        with open(main_p, "rb") as f:
+            main_blob = f.read()
+    copies = {"main": main_blob, "tff": None, "htf": None}
 
     tff_local = os.environ.get("PATROL_TFF_SLOTS", "").strip()
     if tff_local and os.path.exists(tff_local):
-        copies["tff"] = open(tff_local, "rb").read()
+        with open(tff_local, "rb") as f:
+            copies["tff"] = f.read()
 
     for label, env_key in (("tff", "PATROL_TFF_SLOTS_URL"), ("htf", "PATROL_HTF_SLOTS_URL")):
         if copies[label] is not None:
@@ -304,11 +346,16 @@ def slots_summary(state_dir, pol=None):
     pol = pol if pol is not None else _load_policies()
     default_cap = int((pol.get("allocation") or {}).get("slots_per_account") or 5)
     sp = os.path.join(state_dir or ".", "upload_slots.json")
-    sv = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {"slots": []}
+    if os.path.exists(sp):
+        with open(sp, encoding="utf-8") as f:
+            sv = json.load(f)
+    else:
+        sv = {"slots": []}
     accts_meta = {}
     if os.path.exists(ACCTS_PATH):
         try:
-            accts_meta = (json.load(open(ACCTS_PATH, encoding="utf-8")).get("accounts") or {})
+            with open(ACCTS_PATH, encoding="utf-8") as f:
+                accts_meta = (json.load(f).get("accounts") or {})
         except Exception:
             accts_meta = {}
 
@@ -343,19 +390,77 @@ def slots_summary(state_dir, pol=None):
     }
 
 
+def _scan_account(acct, scope):
+    """Scan matching channels (with live article pagination) and groups for one Eudic account."""
+    if acct == "main":
+        login()
+    else:
+        up = acct.upper()
+        u = os.environ.get(f"SVC_USER__{up}", "")
+        p = os.environ.get(f"SVC_PASS__{up}", "")
+        if not u:
+            return None, None
+        old_u, old_p = os.environ.get("SVC_USER", ""), os.environ.get("SVC_PASS", "")
+        old_ck = os.environ.pop("PODCAST_COOKIE", "")
+        old_hdr_ck = SES.headers.pop("Cookie", None)
+        SES.cookies.clear()
+        try:
+            os.environ["SVC_USER"], os.environ["SVC_PASS"] = u, p
+            login()
+            ships, groups = ships_and_groups(scope)
+            scanned = {}
+            for n, c in sorted(ships.items()):
+                count, nocover, titles = channel_scan(c["Id"])
+                scanned[n] = (c, count, nocover, titles, acct)
+            return scanned, groups
+        finally:
+            os.environ["SVC_USER"], os.environ["SVC_PASS"] = old_u, old_p
+            if old_ck:
+                os.environ["PODCAST_COOKIE"] = old_ck
+            if old_hdr_ck is not None:
+                SES.headers["Cookie"] = old_hdr_ck
+            SES.cookies.clear()
+
+    ships, groups = ships_and_groups(scope)
+    scanned = {}
+    for n, c in sorted(ships.items()):
+        count, nocover, titles = channel_scan(c["Id"])
+        scanned[n] = (c, count, nocover, titles, acct)
+    return scanned, groups
+
+
 def main():
     if os.environ.get("PATROL_WRITE") == "1":
         log("PATROL_WRITE=1 → P4.1 白名單修復尚未實裝；本版仍為只讀影子巡邏")
     pol = _load_policies()
+    accts_state = _load_accounts()
     scope = active_scope(pol)
-    login()
-    ships, groups = ships_and_groups(scope)
+    grp_accts = group_accounts(pol, accts_state)
+    needed_accts = ["main"] + sorted({a for a in grp_accts.values() if a and a != "main"})
+
     rep = {"at": time.strftime("%F %T"), "channels": {}, "groups": {},
            "drifts": [], "verdict": "GREEN"}
+    scanned_all, groups, unscanned_accts = {}, {}, set()
+    for acct in needed_accts:
+        try:
+            sc, gr = _scan_account(acct, scope)
+            if sc is None:
+                unscanned_accts.add(acct)
+                rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
+                continue
+            scanned_all.update(sc)
+            groups.update(gr or {})
+        except Exception as ex:
+            if acct == "main":
+                raise
+            unscanned_accts.add(acct)
+            rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
+
     st = {}
     if os.path.exists(STATE_PATH):
         try:
-            st = json.load(open(STATE_PATH, encoding="utf-8"))
+            with open(STATE_PATH, encoding="utf-8") as f:
+                st = json.load(f)
         except Exception:
             st = {}
     runs = st.get("runs") or []
@@ -366,16 +471,17 @@ def main():
     red, amber = [], []
     bul_titles = None
     bul_active = "bulwark" not in scope["paused"]
-    for n, c in sorted(ships.items()):
+    for n, (c, count, nocover, titles, acct) in sorted(scanned_all.items()):
         desc = html.unescape(c.get("Description") or "")
         thumb = c.get("Thumb") or ""
-        count, nocover, titles = channel_scan(c["Id"])
         if bul_active and n.startswith("The Bulwark Daily"):
             bul_titles = titles
         entry = {"count": count,
                  "cover_ok": bool(thumb) and "default.png" not in thumb,
                  "desc_ok": bool(desc.strip()) and not BANNED.search(desc),
                  "ep_nocover": [t for _, t in nocover[:10]]}
+        if acct != "main":
+            entry["acct"] = acct
         p = prev_ch.get(n) or {}
         if count < (p.get("count") or 0):
             d = f"{n}: 篇數 {p.get('count')}→{count}（回落）"
@@ -390,12 +496,16 @@ def main():
             red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
         rep["channels"][n] = entry
 
-    if bul_active and BUL_CID and BUL_CID not in {c["Id"] for c in ships.values()}:
+    if bul_active and BUL_CID and BUL_CID not in {c["Id"] for c, _, _, _, _ in scanned_all.values()}:
         red.append("Bulwark 頻道消失")
 
     for n in scope["groups"]:
         g = groups.get(n)
         if not g:
+            owner_acct = grp_accts.get(n, "main")
+            if owner_acct in unscanned_accts:
+                rep.setdefault("notes", []).append(f"分組 {n}（{owner_acct}）略過檢查")
+                continue
             red.append(f"分組缺失: {n}")
             continue
         members = g.get("TotalMediaCount") or 0

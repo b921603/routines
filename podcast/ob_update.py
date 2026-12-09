@@ -248,7 +248,8 @@ SES = requests.Session()
 
 def rj(p, d=None):
     try:
-        return json.load(open(p, encoding="utf-8"))
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
     except Exception:
         return d
 
@@ -256,7 +257,8 @@ def rj(p, d=None):
 def wj(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     tmp = p + ".tmp"
-    json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False)
     os.replace(tmp, p)
 
 
@@ -583,22 +585,37 @@ def channel_id(force=False):
         if _acct is None:                       # 錨定系列無法定位帳號 → 不建頻（不 fail-open）
             log(f"  錨定系列建頻中止：{nm}")
             continue
+        prev_acct = _SESS_ACCT[0]
         ensure_acct(_acct)
         if AL and _SESS_ACCT[0] != _acct:       # 會話未對齊錨定帳號 → 絕不在錯帳建頻
             log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}——中止建頻（防錯帳）")
             ntfy("On Being 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
             continue
+        if _SESS_ACCT[0] != prev_acct:
+            # 切換至目標帳號後重查既有頻道，避免 CHFILE 缺失時在艦帳重複建頻
+            have = {html.unescape(c.get("Name") or ""): c["Id"]
+                    for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                              .json().get("channelList", {}).get("UploadedChannels") or [])}
+            for existing in names:
+                if existing in have:
+                    log(f"channel found ({_acct}): {existing} → {have[existing]}")
+                    if AL and have[existing]:
+                        AL.record(have[existing], _acct, source="ob", origin="assigned",
+                                  name=existing, series=SERIES_NAME)
+                    wj(CHFILE, {"cid": have[existing], "name": existing, "at": time.strftime("%F %T")})
+                    return have[existing]
         r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
                 data={"name": nm, "thumb": "", "channelType": "",
                       "description": CH_DESC}, timeout=45)
         if r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", ""):
             log(f"channel created: {nm}")
-            have = {html.unescape(c.get("Name") or ""): c.get("Id")
+            have = {html.unescape(c.get("Name") or ""): c["Id"]
                     for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
                               .json().get("channelList", {}).get("UploadedChannels") or [])}
             if nm in have:
                 if AL and have[nm]:
-                    AL.record(have[nm], _acct, source="ob", origin="assigned")
+                    AL.record(have[nm], _acct, source="ob", origin="assigned",
+                              name=nm, series=SERIES_NAME)
                 wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
                 return have[nm]
         log(f"  create fail: {r.status_code} {(r.text or '')[:60]}")
@@ -1108,7 +1125,8 @@ def _create_channel_range(idx, reg):
     ncid = have[nm]
     log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
     if AL:
-        AL.record(ncid, acct, source="ob", origin="assigned")     # P2：建頻即入分配簿
+        AL.record(ncid, acct, source="ob", origin="assigned",
+                  name=nm, series=SERIES_NAME)     # P2：建頻即入分配簿（含 series 供去重計額）
     ensure_channel_cover(ncid, nm)
     ensure_ob_group(ncid)
     reg.append({"cid": ncid, "name": nm, "lo": lo, "hi": hi,
@@ -1264,6 +1282,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                 if okp and n == 1 and not acct_is_vip:
                     # 免費帳補排 BatchAiSubtitle（12-07 實測受理 11/11；非致命 best-effort）
                     try:
+                        time.sleep(2)
                         rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}",
                                  timeout=45)
                         tt = norm(ptitle)
@@ -1271,12 +1290,14 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                             tm = re.search(r'rl-title"[^>]*title="([^"]*)"', bx)
                             mm = re.search(r'media_id"[^>]*data="([^"]+)"', bx)
                             if tm and mm and norm(html.unescape(tm.group(1))) == tt:
-                                req("POST", f"{BASE}/ting/BatchAiSubtitle",
-                                    data={"mediaIds": [mm.group(1)], "channelId": cid},
-                                    timeout=45)
+                                br = req("POST", f"{BASE}/ting/BatchAiSubtitle",
+                                         data={"mediaIds": [mm.group(1)], "channelId": cid},
+                                         timeout=45)
+                                log(f"  BatchAiSubtitle (non-VIP {_SESS_ACCT[0]}): "
+                                    f"{br.status_code} {(br.text or '')[:80]}")
                                 break
-                    except Exception:
-                        pass
+                    except Exception as _be:
+                        log(f"  BatchAiSubtitle (non-VIP) err: {str(_be)[:60]}")
             except Exception:
                 okp = False
             finally:

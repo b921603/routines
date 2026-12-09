@@ -35,6 +35,35 @@ def _key():
     return k
 
 
+def _merge_only_results(out, prev, prior_scores):
+    """When STEWARD_ONLY probes a subset, merge with previous selection.json instead of clobbering."""
+    if not isinstance(prev, dict):
+        return out
+    by_name = {r["name"]: r for r in (prev.get("results") or []) if isinstance(r, dict) and r.get("name")}
+    for r in (out.get("results") or []):
+        if isinstance(r, dict) and r.get("name"):
+            by_name[r["name"]] = r
+    merged_results = list(by_name.values())
+    ranked_ok = sorted(
+        [r["name"] for r in merged_results if r.get("status") == "ok"],
+        key=lambda n: GS.capability_score(n, prior_scores=prior_scores),
+        reverse=True,
+    )
+    out = dict(out)
+    out["results"] = merged_results
+    out["available"] = ranked_ok
+    out["top5"] = ranked_ok[:5]
+    out["selected"] = ranked_ok[0] if ranked_ok else None
+    out["provisional"] = out["selected"] is None
+    out["unavailable"] = sorted(
+        set(prev.get("unavailable") or []) | set(out.get("unavailable") or [])
+        - set(ranked_ok)
+    )
+    out["quota_limited"] = sorted({r["name"] for r in merged_results if r.get("status") == "quota"})
+    out["flaky"] = sorted({r["name"] for r in merged_results if r.get("status") not in ("ok", "unavailable", "quota")})
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Unified strongest-available free-tier Gemini selector")
     ap.add_argument("--limit", type=int, default=None, help="Max ranked candidates to probe")
@@ -54,6 +83,15 @@ def main(argv=None):
         only=only,
         log=lambda m: print(m, flush=True),
     )
+
+    if only and os.path.exists(SEL_PATH):
+        try:
+            with open(SEL_PATH, encoding="utf-8") as f:
+                prev = json.load(f)
+            prior_scores, _ = GS.load_prior(PRIOR)
+            out = _merge_only_results(out, prev, prior_scores)
+        except Exception:
+            pass
 
     if not args.dry:
         os.makedirs(STATE, exist_ok=True)

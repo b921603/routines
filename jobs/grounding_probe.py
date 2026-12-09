@@ -86,11 +86,9 @@ def probe_model(key, model, question):
     }
     t0 = time.time()
     status, data = _req(f"{BASE}/models/{model}:generateContent", key, body)
-    # 429 採指數退避（速率限制可恢復；純配額用盡會持續 429，由報告區分）
-    for wait in (20, 45):
-        if status != 429:
-            break
-        time.sleep(wait)
+    # 400/403/404/429 快速跳過（不長睡 65s；免費層 grounding 配額為 0 時立即結算）
+    if status >= 500:
+        time.sleep(2)
         status, data = _req(f"{BASE}/models/{model}:generateContent", key, body)
     ms = int((time.time() - t0) * 1000)
     rec = {"model": model, "question": question[:40], "http": status, "ms": ms}

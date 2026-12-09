@@ -107,12 +107,13 @@
   "scope": {
    "ship_prefixes": [
     "The Tim Ferriss Show #",
-    "How To Fail"
+    "How To Fail",
+    "On Being"
    ],
    "groups": [
     "Tim Ferriss Show",
     "How To Fail With Elizabeth Day",
-    "The Bulwark Daily"
+    "On Being with Krista Tippett"
    ],
    "bulwark_l3_days": 4
   },

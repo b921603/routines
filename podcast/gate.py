@@ -31,7 +31,8 @@ def eligible_top(n=5):
     """候選 DB → 合格開坑候選（fresh＋非 major＋非 avoid＋活躍 cadence）。
     v1.1 schema（db.items=嵌套 dict）；兼容舊 flat 版。"""
     try:
-        db = json.load(open(CAND))
+        with open(CAND, encoding="utf-8") as f:
+            db = json.load(f)
     except Exception:
         return []
     raw = db.get("items") if isinstance(db, dict) else None
@@ -83,7 +84,8 @@ def _allowlist():
     if _ALCACHE:
         return _ALCACHE
     try:
-        al = json.load(open(POL, encoding="utf-8"))["pipeline"]["gate"]["llm_allowlist"]
+        with open(POL, encoding="utf-8") as f:
+            al = json.load(f)["pipeline"]["gate"]["llm_allowlist"]
         out = {
             "excl": re.compile(al["exclude_regex"], re.I),
             "subs": tuple(str(s).lower() for s in al.get("exclude_substrings", [])),
@@ -622,7 +624,8 @@ def net_decide(pits, steady, cands, pol, gs=None):
 def _emit_work_order(gs, dec, c):
     """autonomy=full：核准 → work order（自動 onboarding 引擎的合約檔）。"""
     try:
-        db = json.load(open(CAND))
+        with open(CAND, encoding="utf-8") as f:
+            db = json.load(f)
         it = (db.get("items") or {}).get(str(dec["recommend"])) or {}
         wo = {"v": 1, "at": time.time(), "itunes_id": dec["recommend"],
               "name": c["name"], "channel_name": c["name"],
@@ -630,7 +633,8 @@ def _emit_work_order(gs, dec, c):
               "median_min": c["median_min"], "eps_week": c["cadence"],
               "approved_by": "gate-net-v1", "nodes": dec.get("net"),
               "human_veto": "對話說「停更/撤銷 <名>」即停（Bulwark 先例）"}
-        json.dump(wo, open("state/pit-work-order.json", "w"), ensure_ascii=False, indent=1)
+        with open("state/pit-work-order.json", "w", encoding="utf-8") as f:
+            json.dump(wo, f, ensure_ascii=False, indent=1)
         return True
     except Exception as ex:
         log(f"work order err: {str(ex)[:80]}")
@@ -638,10 +642,19 @@ def _emit_work_order(gs, dec, c):
 
 
 def main():
-    pol = json.load(open(POL)).get("pipeline", {})
+    with open(POL, encoding="utf-8") as f:
+        pol = json.load(f).get("pipeline", {})
     autonomy = (pol.get("gate_autonomy") or "propose")
-    ps = json.load(open(PSTATE)) if os.path.exists(PSTATE) else {"runs": []}
-    gs = json.load(open(GSTATE)) if os.path.exists(GSTATE) else {}
+    if os.path.exists(PSTATE):
+        with open(PSTATE, encoding="utf-8") as f:
+            ps = json.load(f)
+    else:
+        ps = {"runs": []}
+    if os.path.exists(GSTATE):
+        with open(GSTATE, encoding="utf-8") as f:
+            gs = json.load(f)
+    else:
+        gs = {}
     runs = ps.get("runs") or []
     latest = runs[0] if runs else {}
     streak = 0
@@ -752,9 +765,11 @@ def main():
          "pits": steady, "decision": dec and {k: dec[k] for k in ("recommend", "valid")}})
     gs["log"] = gs["log"][:60]
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
-    json.dump(gs, open(GSTATE, "w"), ensure_ascii=False, indent=1)
+    with open(GSTATE, "w", encoding="utf-8") as f:
+        json.dump(gs, f, ensure_ascii=False, indent=1)
     try:
-        json.dump(TRACE, open("state/gate-llm-trace.json", "w"), ensure_ascii=False, indent=1)
+        with open("state/gate-llm-trace.json", "w", encoding="utf-8") as f:
+            json.dump(TRACE, f, ensure_ascii=False, indent=1)
     except Exception as ex:
         log(f"trace dump err: {str(ex)[:60]}")
     # 人類可讀決策過程（11-25 用戶要求：清楚看到結果怎麼出來）——patrol keep 自動 commit
@@ -798,7 +813,8 @@ def main():
             md += [f"### {t['node']}（請求模型 `{t['model']}`）", "", "```", t["prompt"][:700], "```", ""]
         md += ["", f"## 4. 近期核准日誌（autonomy={autonomy}；人類否決通道＝對話說「停更 <名>」）"]
         md += [f"- {time.strftime('%F', time.localtime(a['at']))}：{a.get('name')}（perennial {a.get('perennial')}｜v2 {a.get('score')}｜model {a.get('model')}{'｜🤖 auto' if a.get('auto') else ''}）" for a in appr] or ["（本月尚無核准）"]
-        open("state/gate-decision.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+        with open("state/gate-decision.md", "w", encoding="utf-8") as f:
+            f.write("\n".join(md) + "\n")
     except Exception as ex:
         log(f"gate trace emit err: {str(ex)[:80]}")
     print(json.dumps({"open": open_gate, "streak": streak, "active": active,

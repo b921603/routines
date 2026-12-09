@@ -88,6 +88,26 @@ class RankingTests(unittest.TestCase):
                                      _m("gemini-4-neon"), _m("gemini-4-hydrogen")])
         self.assertEqual(ranked[:3], ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen"])
 
+    def test_double_digit_minor_version_stays_below_next_major(self):
+        v39, _ = GS._parse_version("gemini-3.9-flash")
+        v310, _ = GS._parse_version("gemini-3.10-flash")
+        v40, _ = GS._parse_version("gemini-4-flash")
+        self.assertLess(v39, v310)
+        self.assertLess(v310, v40)
+        ranked = GS.rank_candidates([_m("gemini-3.10-flash"), _m("gemini-4-flash"), _m("gemini-3.9-flash")])
+        self.assertEqual(ranked, ["gemini-4-flash", "gemini-3.10-flash", "gemini-3.9-flash"])
+
+    def test_timeout_not_retried_twice(self):
+        calls = []
+
+        def fake_timeout(url, headers, body, timeout):
+            calls.append(timeout)
+            return 0, {"error": {"message": "TimeoutError"}}
+
+        res = GS.probe_model("K", "gemini-3.7-flash", http_post=fake_timeout, sleep=lambda _: None)
+        self.assertEqual(res["status"], "flaky")
+        self.assertEqual(len(calls), 1)
+
 
 class ProbeAndSelectTests(unittest.TestCase):
     def test_fast_skip_404_and_429_and_early_stop_top_k(self):
@@ -223,6 +243,36 @@ class GateAndGroundingIntegrationTests(unittest.TestCase):
             )
         self.assertEqual(src, "selection.json")
         self.assertEqual(picked, ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])
+
+    def test_grounding_probe_fast_skips_429_without_65s_sleep(self):
+        sleeps = []
+        with mock.patch.object(GP, "_req", return_value=(429, {"error_message": "quota exceeded"})), \
+             mock.patch.object(GP.time, "sleep", side_effect=lambda s: sleeps.append(s)):
+            rec = GP.probe_model("KEY", "gemini-4-hydrogen", "test question")
+        self.assertEqual(rec["http"], 429)
+        self.assertEqual(sleeps, [])
+
+    def test_model_select_only_merges_with_previous_selection(self):
+        import model_select as MS
+        prev = {
+            "selected": "gemini-4-hydrogen",
+            "top5": ["gemini-4-hydrogen", "gemini-3.6-flash"],
+            "unavailable": ["gemini-4-argon"],
+            "results": [
+                {"name": "gemini-4-hydrogen", "status": "ok"},
+                {"name": "gemini-3.6-flash", "status": "ok"},
+            ],
+        }
+        fresh = {
+            "selected": "gemini-3.5-flash",
+            "top5": ["gemini-3.5-flash"],
+            "unavailable": [],
+            "results": [{"name": "gemini-3.5-flash", "status": "ok"}],
+        }
+        merged = MS._merge_only_results(fresh, prev, {"gemini-4-hydrogen": 1})
+        self.assertEqual(merged["selected"], "gemini-4-hydrogen")
+        self.assertEqual(merged["top5"], ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash"])
+        self.assertIn("gemini-4-argon", merged["unavailable"])
 
 
 if __name__ == "__main__":

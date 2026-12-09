@@ -34,6 +34,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           PODCAST_CID: ${{ secrets.PODCAST_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}

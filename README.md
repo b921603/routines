@@ -43,7 +43,7 @@
 ## 本機驗證指令
 
 ```bash
-python3 -m pyflakes lib/gemini_selector.py steward/model_select.py podcast/ jobs/triage.py jobs/onboard_podcast.py jobs/scaffolder_selftest.py jobs/tier_oracle_selftest.py jobs/subtitle_watchdog.py jobs/grounding_probe.py
+python3 -m pyflakes lib/gemini_selector.py steward/model_select.py podcast/ob_update.py podcast/account_alloc.py podcast/patrol.py podcast/gate.py podcast/ob_face_maint.py podcast/eudic_slots.py jobs/triage.py jobs/onboard_podcast.py jobs/scaffolder_selftest.py jobs/tier_oracle_selftest.py jobs/subtitle_watchdog.py jobs/grounding_probe.py
 python3 podcast/preflight.py
 python3 -m unittest discover -s tests -v
 python3 jobs/tier_oracle_selftest.py

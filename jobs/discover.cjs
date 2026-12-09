@@ -120,12 +120,13 @@ async function main() {
     items.forEach((r, i) => {
       const name = r['im:name'] && r['im:name'].label;
       if (!name) return;
+      const genres = [(r.category && r.category.attributes && r.category.attributes.label) || '',
+                      (r['im:genre'] && r['im:genre'].label) || ''].filter(Boolean);
       cands.push({ name, artist: (r['im:artist'] && r['im:artist'].label) || '',
         url: (r.id && r.id.label) || '',
         itunes_id: (r.id && r.id.attributes && r.id.attributes['im:id']) || '',
-        genres: [(r.category && r.category.attributes && r.category.attributes.label) || '',
-                 (r['im:genre'] && r['im:genre'].label) || ''].filter(Boolean),
-        score: score(r, i, Math.max(items.length, 20)), market: mk });
+        genres,
+        score: score({ genres }, i, Math.max(items.length, 20)), market: mk });
     });
     await X.sleep(WAF);
   }

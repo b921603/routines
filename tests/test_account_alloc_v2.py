@@ -55,6 +55,46 @@ class AccountAllocV2Tests(unittest.TestCase):
         pol = {"fleet_cap_channels": 4, "fail_open_to_main": True}
         self.assertEqual(AL._assign_general("showb", pol, st), "fleet6591")
 
+    def test_fleet_series_count_no_double_count_realistic_records(self):
+        # Reproduces real assign_new + record shapes: full SERIES_NAME in series_anchor,
+        # short name or nameless slug source in channels, and explicit series field.
+        st = {
+            "accounts": {"main": {}, "fleet6591": {}},
+            "channels": {
+                "c_t1": {"acct": "fleet6591", "source": "test", "name": "ZZ5槽位實驗場"},
+                "c_1": {"acct": "fleet6591", "source": "trih", "origin": "assigned"},
+                "c_2": {"acct": "fleet6591", "source": "lex", "origin": "assigned", "name": "Lex 001-100"},
+                "c_3": {"acct": "fleet6591", "source": "phil", "origin": "assigned",
+                        "name": "PT 001-100", "series": "Philosophize This!"},
+                "c_3b": {"acct": "fleet6591", "source": "phil", "origin": "assigned",
+                         "name": "PT 101-200", "series": "Philosophize This!"},
+            },
+            "series_anchor": {
+                "The Rest Is History": "fleet6591",
+                "Lex Fridman Podcast": "fleet6591",
+                "Philosophize This!": "fleet6591",
+            },
+        }
+        counts = AL._fleet_series_counts(st)
+        self.assertEqual(counts.get("fleet6591"), 3)
+        pol = {"fleet_cap_channels": 4, "fail_open_to_main": True}
+        self.assertEqual(AL._assign_general("show4", pol, st), "fleet6591")
+
+    def test_record_persists_name_and_series(self):
+        saved = {}
+
+        def fake_save(st, sha, token=None, msg=""):
+            saved["entry"] = st["channels"]["cid-1"]
+            return True
+
+        with mock.patch.object(AL, "load", return_value=({"channels": {}, "accounts": {}}, "sha1")), \
+             mock.patch.object(AL, "save", side_effect=fake_save):
+            ok = AL.record("cid-1", "fleet6591", source="trih", origin="assigned",
+                           name="TRIH 001-100", series="The Rest Is History")
+        self.assertTrue(ok)
+        self.assertEqual(saved["entry"]["name"], "TRIH 001-100")
+        self.assertEqual(saved["entry"]["series"], "The Rest Is History")
+
     def test_save_409_merge_preserves_series_anchor(self):
         remote = {"v": 1, "accounts": {"main": {}}, "channels": {"c_remote": {"acct": "main"}},
                   "series_anchor": {"Existing": "main"}}
@@ -146,6 +186,51 @@ class ObUpdateFixesTests(unittest.TestCase):
             finally:
                 OB.OB_GANCHOR, OB.OBCHS = old_g, old_c
 
+    def test_channel_id_rechecks_target_account_after_switch_no_duplicate(self):
+        with tempfile.TemporaryDirectory() as d:
+            old_ch, old_acct = OB.CHFILE, OB._SESS_ACCT[0]
+            OB.CHFILE = os.path.join(d, "ch.json")
+            OB._SESS_ACCT[0] = "main"
+            calls = []
+
+            class R:
+                status_code = 200
+                text = '{"success":true}'
+
+                def __init__(self, j):
+                    self._j = j
+
+                def json(self):
+                    return self._j
+
+            def fake_req(m, u, **kw):
+                calls.append((m, u.split("/ting/")[1], OB._SESS_ACCT[0]))
+                if "GetPrivateChannels" in u:
+                    if OB._SESS_ACCT[0] == "main":
+                        return R({"channelList": {"UploadedChannels": []}})
+                    return R({"channelList": {"UploadedChannels": [
+                        {"Name": "On Being", "Id": "existing-fleet-cid"}
+                    ]}})
+                return R({})
+
+            def fake_ensure(a):
+                OB._SESS_ACCT[0] = a
+                return a
+
+            try:
+                with mock.patch.object(OB, "req", side_effect=fake_req), \
+                     mock.patch.object(OB, "_banned_check", return_value=False), \
+                     mock.patch.object(OB.AL, "assign_new", return_value="fleet6591"), \
+                     mock.patch.object(OB.AL, "record", return_value=True) as rec_m, \
+                     mock.patch.object(OB, "ensure_acct", side_effect=fake_ensure), \
+                     mock.patch.dict(os.environ, {"OB_CID": ""}):
+                    cid = OB.channel_id()
+                self.assertEqual(cid, "existing-fleet-cid")
+                self.assertFalse(any(c[1] == "CreatePrivateChannel" for c in calls))
+                rec_m.assert_called_once()
+            finally:
+                OB.CHFILE, OB._SESS_ACCT[0] = old_ch, old_acct
+
 
 class PatrolTriageWatchdogTests(unittest.TestCase):
     def test_patrol_active_scope_skips_paused_and_includes_ob(self):
@@ -160,6 +245,21 @@ class PatrolTriageWatchdogTests(unittest.TestCase):
         tf_wfs = [w for w, _ in scope["fleet"]["tf-engine"]]
         self.assertNotIn("tff-rotate", tf_wfs)
         self.assertGreaterEqual(PT.MAX_PAGES, 50)
+
+    def test_patrol_group_accounts_maps_fleet_shows(self):
+        pol = {
+            "allocation": {"series_anchor": {"On Being with Krista Tippett": "main"}},
+            "pipeline": {"pits": [
+                {"family": "ob", "prefix": "On Being", "search": "On Being with Krista Tippett"},
+                {"family": "trih", "prefix": "TRIH", "search": "The Rest Is History"},
+                {"family": "bulwark", "prefix": "The Bulwark Daily", "search": "The Bulwark Daily", "status": "paused"},
+            ]},
+        }
+        accts_st = {"series_anchor": {"The Rest Is History": "fleet6591"}, "channels": {}}
+        gmap = PT.group_accounts(pol, accts_st)
+        self.assertEqual(gmap["On Being with Krista Tippett"], "main")
+        self.assertEqual(gmap["The Rest Is History"], "fleet6591")
+        self.assertNotIn("The Bulwark Daily", gmap)
 
     def test_patrol_slots_summary_v2_per_acct(self):
         with tempfile.TemporaryDirectory() as d:

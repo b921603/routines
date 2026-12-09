@@ -221,14 +221,19 @@ def resolve(cid, current=None, source=""):
     return current
 
 
-def record(cid, acct, source="manual", origin="manual"):
+def record(cid, acct, source="manual", origin="manual", name=None, series=None):
     """直接寫一筆映射（建頻落帳／manual 改派用）。→ bool"""
     st, sha = load()
     if st is None:
         log("record: state 不可讀——跳過")
         return False
-    st["channels"][cid] = {"acct": acct, "source": source,
-                           "origin": origin, "at": time.strftime("%F %T")}
+    entry = {"acct": acct, "source": source,
+             "origin": origin, "at": time.strftime("%F %T")}
+    if name:
+        entry["name"] = name
+    if series:
+        entry["series"] = series
+    st["channels"][cid] = entry
     return save(st, sha, msg=f"alloc: {cid[:8]} → {acct} ({origin})")
 
 
@@ -273,27 +278,87 @@ def assign_new(source="", series=None):
     return acct
 
 
+_GENERIC_SOURCES = frozenset({"backfill", "manual", "unknown", "test", ""})
+
+
+def _match_anchor_key(acct_anchors, nm, src):
+    """Resolve a channel's short name or slug source to its canonical anchored series key."""
+    if not acct_anchors:
+        return None
+    if nm:
+        if nm in acct_anchors:
+            return nm
+        prefix_hits = [a for a in acct_anchors if a.startswith(nm + " ") or nm.startswith(a + " ")]
+        if len(prefix_hits) == 1:
+            return prefix_hits[0]
+    if src and src not in _GENERIC_SOURCES:
+        src_clean = re.sub(r"[^a-z0-9]", "", src)
+        hits = []
+        for a in acct_anchors:
+            words = re.findall(r"[a-z0-9]+", a)
+            acronym = "".join(w[0] for w in words if w)
+            compact = "".join(words)
+            if src_clean and (src_clean == acronym or compact.startswith(src_clean)):
+                hits.append(a)
+        if len(hits) == 1:
+            return hits[0]
+    return None
+
+
 def _fleet_series_counts(st):
     """Count distinct non-test podcast series per account (one podcast = one unit).
-    Excludes source=='test' channels so sandbox/test channels never exhaust fleet cap."""
+    Excludes source=='test' channels and unifies series_anchor, channel series/name,
+    and sibling source records so one show is never double-counted."""
     by_acct = {}
+    anchors_by_acct = {}
     for s_name, acct in (st.get("series_anchor") or {}).items():
         if s_name and acct:
-            by_acct.setdefault(acct, set()).add(_norm_series(s_name).lower())
+            k = _norm_series(s_name).lower()
+            if k:
+                by_acct.setdefault(acct, set()).add(k)
+                anchors_by_acct.setdefault(acct, set()).add(k)
+
+    # First pass: learn canonical series key for each (acct, non-generic source)
+    # from sibling channels that already carry explicit series or name.
+    src_to_key = {}
+    for _cid, c in (st.get("channels") or {}).items():
+        if not isinstance(c, dict) or (c.get("source") or "").lower() == "test":
+            continue
+        acct = c.get("acct", "main")
+        src = (c.get("source") or "").strip().lower()
+        if src in _GENERIC_SOURCES:
+            continue
+        ser = _norm_series(c.get("series") or "").lower()
+        nm = _norm_series(c.get("name") or "").lower()
+        if ser:
+            src_to_key[(acct, src)] = ser
+        elif nm and (acct, src) not in src_to_key:
+            matched = _match_anchor_key(anchors_by_acct.get(acct), nm, src)
+            src_to_key[(acct, src)] = matched or nm
+
     for cid, c in (st.get("channels") or {}).items():
         if not isinstance(c, dict):
             continue
         if (c.get("source") or "").lower() == "test":
             continue
         acct = c.get("acct", "main")
-        nm = _norm_series(c.get("name") or "")
+        ser = _norm_series(c.get("series") or "").lower()
+        nm = _norm_series(c.get("name") or "").lower()
         src = (c.get("source") or "").strip().lower()
-        if nm:
-            key = nm.lower()
-        elif src and src not in ("backfill", "manual", "unknown"):
-            key = f"src:{src}"
+        if ser:
+            key = ser
         else:
-            key = f"cid:{cid}"
+            matched = _match_anchor_key(anchors_by_acct.get(acct), nm, src)
+            if matched:
+                key = matched
+            elif nm:
+                key = nm
+            elif src not in _GENERIC_SOURCES and (acct, src) in src_to_key:
+                key = src_to_key[(acct, src)]
+            elif src not in _GENERIC_SOURCES:
+                key = f"src:{src}"
+            else:
+                key = f"cid:{cid}"
         by_acct.setdefault(acct, set()).add(key)
     return {acct: len(keys) for acct, keys in by_acct.items()}
 

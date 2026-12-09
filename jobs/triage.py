@@ -94,8 +94,9 @@ def main():
     dur_h = 0.0
     try:
         fmt = "%Y-%m-%dT%H:%M:%SZ"
-        dur_h = (time.mktime(time.strptime(updated, fmt))
-                 - time.mktime(time.strptime(started, fmt))) / 3600.0
+        t_start = datetime.strptime(started, fmt).replace(tzinfo=timezone.utc).timestamp()
+        t_end = datetime.strptime(updated, fmt).replace(tzinfo=timezone.utc).timestamp()
+        dur_h = (t_end - t_start) / 3600.0
     except Exception:
         pass
     if concl == "success":
@@ -110,8 +111,9 @@ def main():
     dead_steps = []
     for j in bad:
         for s in j.get("steps", []):
-            if s.get("conclusion") in ("failure", "cancelled") and s.get("number", 99) < 17:
-                dead_steps.append(f"{j['name']}::{s['name']}")
+            sname = s.get("name") or ""
+            if s.get("conclusion") in ("failure", "cancelled") and "triage" not in sname.lower():
+                dead_steps.append(f"{j['name']}::{sname}")
     log_line(f"dead steps: {dead_steps}")
 
     # ── 第 2 步：log 文本分類──
@@ -166,8 +168,9 @@ def main():
     # ── 第 4 步：head 二分（同 workflow 上一個綠 run）──
     suspects = []
     try:
-        prev = gh(f"/repos/{REPO}/actions/workflows/{run['path'].split('/')[-1]}/runs"
-                  f"?per_page=20").get("workflow_runs", [])
+        wf_file = (run.get("path") or "").split("/")[-1]
+        prev = (gh(f"/repos/{REPO}/actions/workflows/{wf_file}/runs?per_page=20").get("workflow_runs", [])
+                if wf_file else [])
         last_green = next((r_ for r_ in prev
                            if r_.get("conclusion") == "success"
                            and r_["id"] != int(RUN)), None)
@@ -189,8 +192,8 @@ def main():
             if not fn.endswith(".json"):
                 continue
             try:
-                body = open(os.path.join(tdir, fn), encoding="utf-8",
-                            errors="ignore").read()
+                with open(os.path.join(tdir, fn), encoding="utf-8", errors="ignore") as f:
+                    body = f.read()
             except Exception:
                 continue
             for mk in HYGIENE_MARKS:
@@ -214,8 +217,8 @@ def _emit(rep):
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        "trail", "triage")
     os.makedirs(out, exist_ok=True)
-    json.dump(rep, open(os.path.join(out, f"{rep.get('run')}.json"), "w"),
-              ensure_ascii=False, indent=1)
+    with open(os.path.join(out, f"{rep.get('run')}.json"), "w", encoding="utf-8") as f:
+        json.dump(rep, f, ensure_ascii=False, indent=1)
 
 if __name__ == "__main__":
     main()

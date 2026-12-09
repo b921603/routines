@@ -61,7 +61,8 @@ def load_prior(path: str = PRIOR_PATH) -> tuple[dict[str, int], set[str]]:
     if not path or not os.path.exists(path):
         return {}, set()
     try:
-        data = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
         scores = {str(k): int(v) for k, v in (data.get("scores") or {}).items()}
         dep = {
             str(k)
@@ -168,15 +169,24 @@ def _tier_bucket_and_bonus(low: str, prior_score: int) -> tuple[str, float]:
     return "default", 30.0
 
 
+def _ver_to_float(major_s: str, minor_s: str | None) -> float:
+    major = int(major_s)
+    minor = int(minor_s or 0)
+    # Keep double-digit minor versions (e.g. 3.10) strictly below major+1 (4.0)
+    if minor < 10:
+        return major + minor / 10.0
+    return major + 0.9 + min(minor - 9, 99) * 0.001
+
+
 def _parse_version(low: str) -> tuple[float | None, bool]:
     """Return (version_float_or_None, is_latest_alias)."""
     is_alias = low.endswith("-latest") or "-latest-" in low
     m = _VER_GEMINI.search(low) or _VER_GEMMA.search(low)
     if m:
-        return int(m.group(1)) + int(m.group(2) or 0) / 10.0, is_alias
+        return _ver_to_float(m.group(1), m.group(2)), is_alias
     m2 = _VER_GENERIC.search(low)
     if m2:
-        return int(m2.group(1)) + int(m2.group(2) or 0) / 10.0, is_alias
+        return _ver_to_float(m2.group(1), m2.group(2)), is_alias
     return None, is_alias
 
 
@@ -297,7 +307,7 @@ def probe_model(
     model: str,
     *,
     http_post=None,
-    timeout: int = 35,
+    timeout: int = 25,
     sleep=time.sleep,
 ) -> dict:
     """1-shot structured JSON probe. Fast-skips 400/403/404 and 429 without long sleeps."""
@@ -319,7 +329,11 @@ def probe_model(
         code, data = poster(url, headers, body, timeout)
         if code in (200, 400, 403, 404, 429):
             break
-        # Single short retry only for transient 5xx / network glitch
+        err_kind = str((data.get("error") or {}).get("message", "") if isinstance(data, dict) else "")
+        # Do not double-wait 50-72s when a congested model already hit a full read timeout
+        if code == 0 and ("Timeout" in err_kind or (time.time() - t0) >= timeout * 0.7):
+            break
+        # Single short retry only for fast transient 5xx / connection resets
         if attempt == 0:
             sleep(2.0)
 
@@ -428,7 +442,8 @@ def load_selection(path: str = SELECTION_PATH, max_age_days: float = 7.0) -> dic
     if not path or not os.path.exists(path):
         return None
     try:
-        data = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
         if not isinstance(data, dict) or not data.get("selected"):
             return None
         at = data.get("at")
