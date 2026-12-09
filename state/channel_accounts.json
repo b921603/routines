@@ -685,9 +685,15 @@
    "source": "ob",
    "origin": "assigned",
    "at": "2026-12-08 19:29:46"
+  },
+  "346652a8-a67d-4a64-bf18-96205e9980ed": {
+   "acct": "main",
+   "source": "ob",
+   "origin": "assigned",
+   "at": "2026-12-09 18:40:09"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1796758186,
+ "updated": 1796841609,
  "_last_backfill": "2026-12-05 16:03:31"
 }
