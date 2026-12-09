@@ -24,7 +24,8 @@ PATTERNS = [
     ("busy",   ("保存异常", "资源进程", "还在处理", "你已有", "处理程序")),
     ("refuse", ("更新失败", "联系客服", "上传文件路径不合法")),
     ("code",   ("NameError", "KeyError", "ValueError", "AssertionError",
-                "SyntaxError", "AttributeError", "TypeError", "UnboundLocalError")),
+                "SyntaxError", "AttributeError", "TypeError", "UnboundLocalError",
+                "ModuleNotFoundError", "ImportError")),
 ]
 HYGIENE_MARKS = ("ob-cid-", "ch0", "/tmp/", ".preflight", "gid-1",
                  "smoke", "ob-cid-1")          # 第 5 步：測試工件特徵
@@ -173,7 +174,7 @@ def main():
                 if wf_file else [])
         last_green = next((r_ for r_ in prev
                            if r_.get("conclusion") == "success"
-                           and r_["id"] != int(RUN)), None)
+                           and r_["id"] < int(RUN)), None)
         if last_green and last_green["head_sha"] != run["head_sha"]:
             rng = f"{last_green['head_sha'][:8]}..{run['head_sha'][:8]}"
             g = subprocess.run(["git", "log", "--oneline", rng],

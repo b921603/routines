@@ -295,6 +295,7 @@ class PatrolTriageWatchdogTests(unittest.TestCase):
         self.assertEqual(sent["json"]["topic"], "test-topic")
         self.assertEqual(sent["json"]["message"], "Body text")
         self.assertEqual(sent["json"]["priority"], 4)
+        self.assertEqual(TR.classify_text("ModuleNotFoundError: No module named 'requests'"), "code")
 
     def test_subtitle_watchdog_targets_001_100_and_no_hardcoded_zoloth(self):
         self.assertEqual(SW.first_bucket_cid(), "372fa0de-b091-4d19-89f8-571e3b33b546")
