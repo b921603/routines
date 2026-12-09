@@ -257,11 +257,11 @@ def _llm_call_raw(key, model, prompt, probe=False, schema=None):
            "response_mime_type": "application/json",
            "response_schema": schema or SCHEMA}
     if probe:
-        cfg = {"temperature": 0.0, "maxOutputTokens": 256,
+        cfg = {"temperature": 0.0, "maxOutputTokens": 1024,
                "response_mime_type": "application/json",
                "response_schema": schema or PROBE_SCHEMA}
     if str(model).lower().startswith("gemma"):
-        cfg = {"temperature": 0.0 if probe else 0.4, "maxOutputTokens": 256 if probe else 2048}
+        cfg = {"temperature": 0.0 if probe else 0.4, "maxOutputTokens": 1024 if probe else 2048}
     try:
         r = requests.post(
             f"{BASE}/models/{model}:generateContent",

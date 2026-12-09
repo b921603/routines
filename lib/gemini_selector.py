@@ -303,7 +303,9 @@ def probe_model(
     """1-shot structured JSON probe. Fast-skips 400/403/404 and 429 without long sleeps."""
     poster = http_post or _urllib_post
     headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
-    gen_cfg: dict = {"temperature": 0, "maxOutputTokens": 128}
+    # Give thinking models (e.g. gemini-4-hydrogen / gemini-3.5-flash) enough budget
+    # for internal thoughts + {"ok": true} without hitting MAX_TOKENS truncation.
+    gen_cfg: dict = {"temperature": 0, "maxOutputTokens": 1024}
     if not model.lower().startswith("gemma"):
         gen_cfg["responseMimeType"] = "application/json"
     body = {
