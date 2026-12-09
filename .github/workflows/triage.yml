@@ -22,32 +22,45 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install requests pyyaml
-      - name: six-step triage
+      - name: resolve target run id
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NTFY_URL: ${{ secrets.NTFY_URL }}
           TRIAGE_RUN_ID: ${{ inputs.run_id }}
           TRIAGE_REPO: ${{ inputs.repo }}
         run: |
           python3 - <<'PY'
-          import json, os, requests
-          if not os.environ.get("TRIAGE_RUN_ID"):
+          import os, requests
+          rid = (os.environ.get("TRIAGE_RUN_ID") or "").strip()
+          repo = (os.environ.get("TRIAGE_REPO") or os.environ["GITHUB_REPOSITORY"]).strip()
+          env_path = os.environ["GITHUB_ENV"]
+          if not rid:
               rs = requests.get(
-                  f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs?per_page=15",
+                  f"https://api.github.com/repos/{repo}/actions/runs?per_page=15",
                   headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]},
                   timeout=30).json().get("workflow_runs", [])
               bad = [r for r in rs if r.get("conclusion") in ("failure", "cancelled")]
               if not bad:
                   print("近期無非綠 run——無事可診")
+                  with open(env_path, "a", encoding="utf-8") as f:
+                      f.write("TRIAGE_SKIP=1\n")
                   raise SystemExit(0)
-              os.environ["TRIAGE_RUN_ID"] = str(bad[0]["id"])
+              rid = str(bad[0]["id"])
+          with open(env_path, "a", encoding="utf-8") as f:
+              f.write(f"TRIAGE_RUN_ID={rid}\n")
+          print(f"resolved TRIAGE_RUN_ID={rid}")
           PY
-          python3 jobs/triage.py
+      - name: six-step triage
+        if: env.TRIAGE_SKIP != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          TRIAGE_REPO: ${{ inputs.repo }}
+        run: python3 jobs/triage.py
       - name: commit triage report
         if: always()
         run: |

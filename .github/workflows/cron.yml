@@ -17,9 +17,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 20
           architecture: x86
@@ -39,7 +39,7 @@ jobs:
 
       - name: shift-guard (GitHub 丟班自動補班；11-27 用戶問責後固化)
         if: always()
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: shift-guard run

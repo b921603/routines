@@ -8,10 +8,6 @@ on:
         description: "修復模式：重設頻道/分組封面＋補裸圖"
         type: boolean
         default: false
-      probe:
-        description: "分組診斷（1=綁定 2=名冊）"
-        type: string
-        default: ""
 
 permissions:
   contents: write
@@ -24,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install requests pillow pyyaml
@@ -37,7 +33,6 @@ jobs:
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           DOCTOR_FIX: ${{ inputs.fix && '1' || '0' }}
-          DOCTOR_PROBE: ${{ inputs.probe }}
         run: python jobs/ob_doctor.py
       - name: commit doctor report
         if: always()

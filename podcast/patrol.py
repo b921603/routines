@@ -2,38 +2,108 @@
 # -*- coding: utf-8 -*-
 """podcast/patrol.py — P4.0 影子巡邏（READ-ONLY）。
 
-全艦審計：TFF 9＋HTF 2＋Bulwark 1 頻道＋3 分組。真相源＝平台本身。
-零寫入原則：本版不做任何修復（P4.1 白名單尚未實裝；PATROL_WRITE=1
-僅印出提醒，不會打開任何寫入路徑）。
-
-每頻道一次 pagination 全掃（sortby=0 至空頁，≤16 頁）同時產出：
-可靠計數＋全量封面缺漏＋標題集（Bulwark L3 RSS 對帳復用）。
-分組走 GetPrivateGroups（成員數/描述/封面皆可靠）。
-漂移偵測＝與上輪快照比對（篇數回落、分組掉成員）。
-狀態累積 state/patrol-state.json（保留 30 輪）。
+全艦審計（由 policies/policies.json 動態驅動）：
+- 自動涵蓋所有 active 坑位（TFF、HTF、On Being 與未來上艦節目），略過 paused 坑位
+  （如已停更的 Bulwark，不再誤報 podcast-sync 靜默或 bulwark_l3 RSS 缺集）。
+- 每頻道一次 pagination 全掃（sortby=0 至空頁，預設 MAX_PAGES=50 支援 1,000 篇）。
+- B1 跨倉比對：直接經 raw.githubusercontent.com 比對三倉 eudic_slots.py blob。
+- 槽位視圖：v2 分帳池視圖（main / fleet6591 各獨立 5 槽位）。
+- 狀態累積 state/patrol-state.json（保留 30 輪）。
 """
-import os, re, json, time, html
+import html
+import json
+import os
+import re
+import time
 import requests
 
-from bulwark_update import login, req, ntfy, norm, SES, BASE, log
+from bulwark_update import login, req, ntfy, norm, BASE, log
 
-STATE_PATH = os.environ.get("PATROL_STATE", "state/patrol-state.json")
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+POL_PATH = os.path.join(_REPO, "policies", "policies.json")
+ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
+STATE_PATH = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
 BUL_CID = os.environ.get("PODCAST_CID", "")
-SHIP_PREFIXES = ("The Tim Ferriss Show #", "How To Fail")
-GROUPS = ("Tim Ferriss Show", "How To Fail With Elizabeth Day", "The Bulwark Daily")
-MAX_PAGES = int(os.environ.get("PATROL_MAX_PAGES", "16"))
+
+MAX_PAGES = int(os.environ.get("PATROL_MAX_PAGES", "50"))
 BANNED = re.compile(r"(RSS|同步|AI ?字幕|AI ?逐字稿|逐字稿|搬运|搬運|"
                     r"uploadprivatemedia|needAISubtitle|官方同步)")
 
-# ── P4.2 Lite 艦隊心跳：公開 GitHub API 唯讀，零 token、零寫入 ──
-FLEET = {   # repo → [(workflow 名, 靜默閾值小時)]
-    "tf-engine": [("tff-sync", 36), ("tff-rotate", 36), ("tff-keepalive", 36)],
-    "htf-engine": [("htf-sync", 36), ("htf-rotate", 36), ("htf-keepalive", 36)],
-    "routines": [("housekeeping", 36), ("sweep", 9 * 24),
-                 ("podcast-sync", 36), ("patrol", 36)],
-}
 GH = "https://api.github.com"
-GH_H = {"User-Agent": "patrol", "Accept": "application/vnd.github+json"}
+
+# Group display-name aliases where Eudic group title omits leading "The "
+_GROUP_ALIASES = {
+    "The Tim Ferriss Show": "Tim Ferriss Show",
+}
+
+PIT_REPORTS = {   # pit-status/1 協議：引擎回報 → patrol 讀取
+    "tff": "https://raw.githubusercontent.com/b921603/tf-engine/main/trail/pit-status.json",
+    "htf": "https://raw.githubusercontent.com/b921603/htf-engine/main/trail/pit-status.json",
+    "bulwark": "https://raw.githubusercontent.com/b921603/routines/main/trail/bulwark-pit.json",
+    "ob": "https://raw.githubusercontent.com/b921603/routines/main/trail/ob-pit.json",
+}
+
+DEFAULT_SLOTS_URLS = {
+    "tff": "https://raw.githubusercontent.com/b921603/tf-engine/main/eudic_slots.py",
+    "htf": "https://raw.githubusercontent.com/b921603/htf-engine/main/eudic_slots.py",
+}
+
+
+def _gh_headers():
+    h = {"User-Agent": "patrol", "Accept": "application/vnd.github+json"}
+    tok = os.environ.get("GH_TOKEN") or os.environ.get("GH_PAT") or ""
+    if tok:
+        h["Authorization"] = f"Bearer {tok}"
+    return h
+
+
+def _load_policies():
+    try:
+        return json.load(open(POL_PATH, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def active_scope(pol=None):
+    """Derive active ship prefixes, groups, paused families, and fleet workflows from policies.json."""
+    pol = pol if pol is not None else _load_policies()
+    pits = ((pol.get("pipeline") or {}).get("pits") or [])
+    prefixes, groups, paused, active_routines = [], [], set(), []
+    for p in pits:
+        fam = p.get("family") or ""
+        if p.get("status") == "paused":
+            paused.add(fam)
+            continue
+        pref = p.get("prefix")
+        if pref and pref not in prefixes:
+            prefixes.append(pref)
+        srch = p.get("search") or pref
+        gname = _GROUP_ALIASES.get(srch, srch)
+        if gname and gname not in groups:
+            groups.append(gname)
+        if fam not in ("tff", "htf"):
+            active_routines.append(fam)
+    if not prefixes:
+        prefixes = ["The Tim Ferriss Show #", "How To Fail", "On Being"]
+    if not groups:
+        groups = ["Tim Ferriss Show", "How To Fail With Elizabeth Day", "On Being with Krista Tippett"]
+
+    routines_wfs = [("housekeeping", 36), ("sweep", 9 * 24), ("patrol", 36)]
+    for fam in active_routines:
+        wf_name = "podcast-sync" if fam == "bulwark" else f"{fam}-daily"
+        routines_wfs.append((wf_name, 36))
+
+    fleet = {
+        "tf-engine": [("tff-sync", 36), ("tff-keepalive", 36)],
+        "htf-engine": [("htf-sync", 36), ("htf-keepalive", 36)],
+        "routines": routines_wfs,
+    }
+    return {
+        "prefixes": tuple(prefixes),
+        "groups": tuple(groups),
+        "paused": paused,
+        "fleet": fleet,
+    }
 
 
 def _ago_h(iso):
@@ -42,19 +112,21 @@ def _ago_h(iso):
     return (time.time() - dt.timestamp()) / 3600
 
 
-def fleet_heartbeat():
+def fleet_heartbeat(fleet=None):
+    fleet = fleet or active_scope()["fleet"]
+    gh_h = _gh_headers()
     segs, amber = [], []
-    for repo, wfs in FLEET.items():
+    for repo, wfs in fleet.items():
         parts = []
         try:
             wfl = requests.get(f"{GH}/repos/b921603/{repo}/actions/workflows",
-                               headers=GH_H, timeout=30).json().get("workflows", [])
+                               headers=gh_h, timeout=30).json().get("workflows", [])
             ids = {w["name"]: w["id"] for w in wfl}
         except Exception:
             segs.append(f"{repo}: ?")
             continue
         for wf, thr in wfs:
-            tag = wf.split("-", 1)[-1]          # tff-sync → sync
+            tag = wf if repo == "routines" else wf.split("-", 1)[-1]
             wid = ids.get(wf) or ids.get(wf.replace("-", " ").title())
             if not wid:
                 parts.append(f"{tag}:?")
@@ -62,7 +134,7 @@ def fleet_heartbeat():
             try:
                 rr = requests.get(
                     f"{GH}/repos/b921603/{repo}/actions/workflows/{wid}/runs?per_page=3",
-                    headers=GH_H, timeout=30).json().get("workflow_runs", [])
+                    headers=gh_h, timeout=30).json().get("workflow_runs", [])
                 if not rr:
                     parts.append(f"{tag}:—")
                     continue
@@ -94,7 +166,7 @@ def fleet_heartbeat():
 
 
 def channel_scan(cid):
-    """→ (計數, 缺封面[(mid,title)], 標題 norm 集)。至空頁為止。"""
+    """→ (計數, 缺封面[(mid,title)], 標題 norm 集)。至空頁為止（最高 MAX_PAGES 頁）。"""
     count, nocover, titles = 0, [], set()
     for pg in range(MAX_PAGES):
         r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
@@ -107,7 +179,7 @@ def channel_scan(cid):
             z = re.search(r'class="img-zlg"[^>]*src="([^"]*)"', x)
             m = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
             mid = re.search(r'media_id"[^>]*data="([^"]+)"', x)
-            if z and "media_default.png" in z.group(1):
+            if z and ("media_default.png" in z.group(1) or "default.png" in z.group(1)):
                 nocover.append((mid.group(1) if mid else "?",
                                 html.unescape(m.group(1))[:40] if m else "?"))
             if m:
@@ -116,24 +188,29 @@ def channel_scan(cid):
     return count, nocover, titles
 
 
-def ships_and_groups():
+def ships_and_groups(scope=None):
+    scope = scope or active_scope()
+    prefixes = scope["prefixes"]
+    want_groups = set(scope["groups"])
+    bul_active = "bulwark" not in scope["paused"]
+
     r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
     ships = {}
     for c in r.json()["channelList"]["UploadedChannels"]:
         n = html.unescape(c.get("Name") or "")
-        if n.startswith(SHIP_PREFIXES) or (BUL_CID and c.get("Id") == BUL_CID):
+        if n.startswith(prefixes) or (bul_active and BUL_CID and c.get("Id") == BUL_CID):
             ships[n] = c
     g = req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false", data="", timeout=40)
     groups = {}
     for c in g.json()["channelList"]["UploadedChannels"]:
         n = html.unescape(c.get("Name") or "")
-        if n in GROUPS:
+        if n in want_groups:
             groups[n] = c
     return ships, groups
 
 
 def bulwark_l3(titles):
-    """RSS 4 天窗 vs 頻道標題集（復用 channel_scan 結果，零額外分頁）。"""
+    """RSS 4 天窗 vs 頻道標題集（僅在 bulwark 非 paused 時呼叫）。"""
     r = requests.get("https://audioboom.com/channels/5114286.rss",
                      headers={"User-Agent": "Mozilla/5.0"}, timeout=90)
     from email.utils import parsedate_to_datetime
@@ -154,94 +231,131 @@ def bulwark_l3(titles):
     return expect, missing
 
 
-PIT_REPORTS = {   # pit-status/1 協議：引擎回報 → patrol 讀取
-    "tff": "https://raw.githubusercontent.com/b921603/tf-engine/main/trail/pit-status.json",
-    "htf": "https://raw.githubusercontent.com/b921603/htf-engine/main/trail/pit-status.json",
-    "bulwark": "https://raw.githubusercontent.com/b921603/routines/main/trail/bulwark-pit.json",
-    "ob": "https://raw.githubusercontent.com/b921603/routines/main/trail/ob-pit.json",
-}
-
-
-def pits_report(rep):
+def pits_report(rep, pol=None):
     """坑位完成度：優先讀引擎 pit-status/1 回報；無回報→本地估算＋備註。"""
-    pol = {}
-    try:
-        pol = json.load(open("policies/policies.json")).get("pipeline", {})
-    except Exception:
-        pass
+    pol = (pol if pol is not None else _load_policies()).get("pipeline", {})
     out = []
     for p in pol.get("pits", []):
+        fam = p["family"]
         cnt = sum(v["count"] for k, v in rep["channels"].items()
                   if k.startswith(p["prefix"]))
-        pit = {"family": p["family"], "mode": p["mode"], "platform": cnt}
+        pit = {"family": fam, "mode": p["mode"], "platform": cnt}
         if p.get("status") == "paused":
             pit["mode"] = "paused"
             pit["pause_note"] = p.get("pause_note", "")
             out.append(pit)
             continue
-        src = PIT_REPORTS.get(p["family"])
-        if src:
-            try:
-                r = requests.get(src, timeout=30)
-                if r.status_code == 200:
-                    rr = r.json()
-                    if rr.get("protocol") == "pit-status/1":
-                        pit.update({"source": "engine",
-                                    "completion": rr.get("completion"),
-                                    "status": rr.get("status"),
-                                    "official_total": rr.get("official_total"),
-                                    "official_available": rr.get("official_available"),
-                                    "completed_eps": rr.get("completed_eps"),
-                                    "true_missing": rr.get("true_missing"),
-                                    "reported_at": rr.get("updated_at"),
-                                    "follow_lag_days": rr.get("follow_lag_days")})
-                    else:
-                        pit["source"] = "protocol-mismatch"
+        src = PIT_REPORTS.get(fam) or f"https://raw.githubusercontent.com/b921603/routines/main/trail/{fam}-pit.json"
+        try:
+            r = requests.get(src, timeout=30)
+            if r.status_code == 200:
+                rr = r.json()
+                if rr.get("protocol") == "pit-status/1":
+                    pit.update({"source": "engine",
+                                "completion": rr.get("completion"),
+                                "status": rr.get("status"),
+                                "official_total": rr.get("official_total"),
+                                "official_available": rr.get("official_available"),
+                                "completed_eps": rr.get("completed_eps"),
+                                "true_missing": rr.get("true_missing"),
+                                "reported_at": rr.get("updated_at"),
+                                "follow_lag_days": rr.get("follow_lag_days")})
                 else:
-                    pit["source"] = "report-pending"
-            except Exception:
-                pit["source"] = "report-unreachable"
-        else:
-            pit["source"] = "rolling-local"
+                    pit["source"] = "protocol-mismatch"
+            else:
+                pit["source"] = "report-pending"
+        except Exception:
+            pit["source"] = "report-unreachable"
         if "completion" not in pit and p["mode"] == "backlog":
-            # 本地估算（僅備援）：篇數含分段膨脹，僅供參考
             pit["completion_est"] = None
         out.append(pit)
     rep["pits"] = out
 
 
-
 def eudic_slots_drift():
     """B1：eudic_slots.py 三倉副本 blob 比對（只讀；不覆寫任何副本）。
-    main=本倉；tff=PATROL_TFF_SLOTS（預設 ../_tff_repo/eudic_slots.py，雲端無則為 None）；
-    htf=PATROL_HTF_SLOTS_URL 經 raw GET（未設定或失敗則為 None）。"""
+    main=本倉 podcast/eudic_slots.py；tff/htf 預設透過 raw.githubusercontent.com
+    即時讀取，支援 PATROL_TFF_SLOTS（本機檔覆寫）與 PATROL_{TFF,HTF}_SLOTS_URL。"""
     from slot_drift import compare_copies
     here = os.path.dirname(os.path.abspath(__file__))
     main_p = os.path.join(here, "eudic_slots.py")
-    tff_p = os.environ.get("PATROL_TFF_SLOTS") or os.path.join(here, "..", "..", "_tff_repo", "eudic_slots.py")
     copies = {"main": open(main_p, "rb").read() if os.path.exists(main_p) else None,
-              "tff": open(tff_p, "rb").read() if os.path.exists(tff_p) else None,
+              "tff": None,
               "htf": None}
-    url = os.environ.get("PATROL_HTF_SLOTS_URL")
-    if url:
+
+    tff_local = os.environ.get("PATROL_TFF_SLOTS", "").strip()
+    if tff_local and os.path.exists(tff_local):
+        copies["tff"] = open(tff_local, "rb").read()
+
+    for label, env_key in (("tff", "PATROL_TFF_SLOTS_URL"), ("htf", "PATROL_HTF_SLOTS_URL")):
+        if copies[label] is not None:
+            continue
+        url = os.environ.get(env_key) or DEFAULT_SLOTS_URLS[label]
         try:
             r = requests.get(url, timeout=20)
-            copies["htf"] = r.content if r.status_code == 200 else None
+            copies[label] = r.content if r.status_code == 200 else None
         except Exception:
-            copies["htf"] = None
+            copies[label] = None
     return compare_copies(copies)
+
+
+def slots_summary(state_dir, pol=None):
+    """v2 per-account slot pool summary (reads upload_slots.json + channel_accounts.json)."""
+    pol = pol if pol is not None else _load_policies()
+    default_cap = int((pol.get("allocation") or {}).get("slots_per_account") or 5)
+    sp = os.path.join(state_dir or ".", "upload_slots.json")
+    sv = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {"slots": []}
+    accts_meta = {}
+    if os.path.exists(ACCTS_PATH):
+        try:
+            accts_meta = (json.load(open(ACCTS_PATH, encoding="utf-8")).get("accounts") or {})
+        except Exception:
+            accts_meta = {}
+
+    now = time.time()
+    raw_slots = sv.get("slots", [])
+    live = [x for x in raw_slots if x.get("exp", 0) > now]
+    stale = len(raw_slots) - len(live)
+
+    by_acct = {}
+    for a, info in accts_meta.items():
+        cap_a = int((info or {}).get("slots") or default_cap)
+        by_acct[a] = {"live": 0, "cap": cap_a, "owners": []}
+    for x in live:
+        a = x.get("acct") or "main"
+        entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": []})
+        entry["live"] += 1
+        ow = x.get("owner")
+        if ow and ow not in entry["owners"]:
+            entry["owners"].append(ow)
+    for entry in by_acct.values():
+        entry["owners"].sort()
+    if not by_acct:
+        by_acct["main"] = {"live": len(live), "cap": default_cap,
+                           "owners": sorted({x.get("owner") for x in live if x.get("owner")})}
+
+    return {
+        "live": len(live),
+        "stale_swept": stale,
+        "cap": sum(v["cap"] for v in by_acct.values()),
+        "owners": sorted({x.get("owner") for x in live if x.get("owner")}),
+        "by_acct": by_acct,
+    }
+
 
 def main():
     if os.environ.get("PATROL_WRITE") == "1":
         log("PATROL_WRITE=1 → P4.1 白名單修復尚未實裝；本版仍為只讀影子巡邏")
+    pol = _load_policies()
+    scope = active_scope(pol)
     login()
-    ships, groups = ships_and_groups()
+    ships, groups = ships_and_groups(scope)
     rep = {"at": time.strftime("%F %T"), "channels": {}, "groups": {},
            "drifts": [], "verdict": "GREEN"}
     st = {}
     if os.path.exists(STATE_PATH):
         try:
-            st = json.load(open(STATE_PATH))
+            st = json.load(open(STATE_PATH, encoding="utf-8"))
         except Exception:
             st = {}
     runs = st.get("runs") or []
@@ -251,11 +365,12 @@ def main():
 
     red, amber = [], []
     bul_titles = None
+    bul_active = "bulwark" not in scope["paused"]
     for n, c in sorted(ships.items()):
         desc = html.unescape(c.get("Description") or "")
         thumb = c.get("Thumb") or ""
         count, nocover, titles = channel_scan(c["Id"])
-        if n.startswith("The Bulwark Daily"):
+        if bul_active and n.startswith("The Bulwark Daily"):
             bul_titles = titles
         entry = {"count": count,
                  "cover_ok": bool(thumb) and "default.png" not in thumb,
@@ -273,11 +388,12 @@ def main():
             amber.append(f"{n}: {len(nocover)} 篇缺封面（例：{nocover[0][1]}）")
         if count == 0 and (p.get("count") or 0) > 0:
             red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
-        # count==0 且無前例 → 基線記錄不報警（頻道結構屬各引擎財產；巡邏只盯「變化」）
         rep["channels"][n] = entry
-    if BUL_CID and BUL_CID not in {c["Id"] for c in ships.values()}:
+
+    if bul_active and BUL_CID and BUL_CID not in {c["Id"] for c in ships.values()}:
         red.append("Bulwark 頻道消失")
-    for n in GROUPS:
+
+    for n in scope["groups"]:
         g = groups.get(n)
         if not g:
             red.append(f"分組缺失: {n}")
@@ -297,15 +413,17 @@ def main():
         if not entry["cover_ok"]:
             amber.append(f"分組 {n}: 封面缺失")
         rep["groups"][n] = entry
-    if bul_titles is not None:
+
+    if bul_active and bul_titles is not None:
         expect, missing = bulwark_l3(bul_titles)
         rep["bulwark_rss"] = {"expected_4d": len(expect), "missing": missing}
         for m in missing:
             amber.append(f"Bulwark RSS 缺: {m}")
-    fb, famber = fleet_heartbeat()
+
+    fb, famber = fleet_heartbeat(scope["fleet"])
     rep["fleet"] = fb
     amber += famber
-    pits_report(rep)
+    pits_report(rep, pol)
 
     # B1：eudic_slots 三倉副本漂移（只告警，不覆寫）
     try:
@@ -316,17 +434,15 @@ def main():
     except Exception as e:
         rep["slot_copies"] = {"status": "error", "message": str(e)[:160]}
 
-    # 上傳槽位統御視圖（帳號級 5 槽位；TTL 過期自動清除）
+    # v2 per-account 上傳槽位統御視圖
     try:
-        sp = os.path.join(os.path.dirname(STATE_PATH) or ".", "upload_slots.json")
-        sv = json.load(open(sp)) if os.path.exists(sp) else {"slots": []}
-        now = time.time()
-        live = [x for x in sv.get("slots", []) if x.get("exp", 0) > now]
-        stale = len(sv.get("slots", [])) - len(live)
-        rep["slots"] = {"live": len(live), "stale_swept": stale, "cap": 5,
-                        "owners": sorted({x.get("owner") for x in live})}
-        if len(live) >= 5:
-            rep.setdefault("notes", []).append("upload slots 5/5 full — 跨源統御中（等待 TTL 釋放）")
+        sl = slots_summary(os.path.dirname(STATE_PATH) or ".", pol)
+        rep["slots"] = sl
+        for acct, info in (sl.get("by_acct") or {}).items():
+            if info["live"] >= info["cap"]:
+                rep.setdefault("notes", []).append(
+                    f"upload slots [{acct}] {info['live']}/{info['cap']} full — 跨源統御中"
+                )
     except Exception:
         rep["slots"] = {"live": None, "err": "read fail"}
 
@@ -336,7 +452,8 @@ def main():
                                         "drifts", "fleet", "pits", "slots")})
     st["runs"] = runs[:30]
     os.makedirs(os.path.dirname(STATE_PATH) or ".", exist_ok=True)
-    json.dump(st, open(STATE_PATH, "w"), ensure_ascii=False, indent=1)
+    with open(STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False, indent=1)
 
     print(json.dumps(rep, ensure_ascii=False, indent=1))
     lines = [f"verdict={rep['verdict']}｜頻道 {len(rep['channels'])}｜分組 {len(rep['groups'])}"]

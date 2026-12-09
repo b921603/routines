@@ -58,8 +58,10 @@
    "History",
    "Science",
    "Society & Culture",
-   "News",
-   "Comedy"
+   "Philosophy",
+   "Arts",
+   "Documentary",
+   "Religion & Spirituality"
   ]
  },
  "notify": {
@@ -77,13 +79,18 @@
   "channel_capacity": 100,
   "owners": {
    "The Tim Ferriss Show": {
-    "repo": "tff-sync",
+    "repo": "tf-engine",
     "writer": "tfs_engine",
     "patrol": "read-only"
    },
    "How To Fail": {
-    "repo": "htf engine",
+    "repo": "htf-engine",
     "writer": "htf_engine",
+    "patrol": "read-only"
+   },
+   "On Being with Krista Tippett": {
+    "repo": "routines",
+    "writer": "podcast/ob_update.py",
     "patrol": "read-only"
    },
    "The Bulwark Daily": {
@@ -133,26 +140,18 @@
   },
   "gate": {
    "llm_allowlist": {
-    "note": "2026-12-04 用戶核可升格（原 gate.py 硬編碼 EXCL/TIER）：模型選用政策的人類簽核面，碼只讀",
-    "exclude_regex": "(image|banana|tts|transcribe|audio|live|embed|aqa|robotics|genie|lyria|research|antigravity|computer-use|streaming|realtime|decision|customtools|vision|video|voice|music|omni)",
-    "exclude_substrings": ["-exp"],
-    "tier_score": [["flash-lite", 100], ["lite", 100], ["pro", 300], ["flash", 200]],
-    "default_tier": 150,
-    "preview_penalty": 50
+    "note": "模態過濾白名單規則（非文字推理模態一律排除）；強弱排序與免費層實測見 lib/gemini_selector.py",
+    "exclude_regex": "(image|banana|tts|transcribe|audio|live|embed|aqa|robotics|genie|lyria|research|antigravity|computer-use|streaming|realtime|decision|customtools|vision|video|voice|music|omni|veo|imagen|chirp|learnlm)",
+    "exclude_substrings": ["-exp"]
    },
-   "tier_oracle": {
-    "note": "2026-12-04 用戶裁 (a) v1 全建＋run3 修正：live list API 的 description 對新代模型＝名稱回聲（零定位語，活體實證）→ L1 改為 description 訊號優先、無訊號時用 LLM 自身知識＋era_hint 補窗。era_hint 每代由人/steward 維護（era 知識在政策面、機制在碼）。L3=3 題階梯併入 probe（零增量）；L1 任何失敗→降級 legacy name-score。碼只讀 fail-loud。",
-    "era_hint": "2026-12 現行階層：Gemini 4 Argon/Carbon＝頂端；Neon＝中上；Hydrogen＝主力均衡；3.8/3.6 Flash＝上代均衡主力；3.5/3.1 Flash-Lite＝輕量高吞吐；3.1 Pro（preview）＝上代頂端；2.5 系＝已退代。gemma＝非 Gemini 主力評審線→mid。",
-    "rubric": "對每顆模型判層 top|mid|lite，規則依序：(1) displayName+description 出現 strongest / most intelligent / SOTA / flagship / state-of-the-art / frontier-class / hardest / best in the world → top；(2) fastest / lowest-cost / cost-efficient / high-throughput / smallest / workhorse → lite；(3) balances / previous generation / legacy / between X and Y → mid；(4) description 常是名稱回聲（無訊號）——此時改用你對 Gemini 產品線的既有知識＋era_hint 判層；(5) 仍無任何訊號 → mid。同顆有衝突時 top 訊號優先。只回陣列，每項 {model, tier, signal}。",
-    "ladder_questions": [
-      {"q": "9.11 和 9.9 哪個數字比較大？只回一個字母：A=9.11，B=9.9", "a": "B", "level": "easy"},
-      {"q": "一隻鴨有 2 條腿，5 隻鴨總共幾條腿？只回數字", "a": "10", "level": "easy"},
-      {"q": "水結成冰之後體積會變大還是變小？只回一個字：大 或 小", "a": "大", "level": "medium"}
-    ],
-    "cache_ttl_days": 7
+   "model_selector": {
+    "note": "2026-12-09 統一重設計（取代舊 Tier Oracle L1/L3/era_hint）：標準＝免費層可用，可用的當中最強的那個。由 lib/gemini_selector.py 統一驅動 steward/model_select.py、podcast/gate.py、jobs/grounding_probe.py。",
+    "strategy": "strongest_available_free_tier",
+    "selection_state": "steward/state/selection.json",
+    "cache_ttl_days": 7,
+    "top_k": 3
    },
    "mode": "llm_auto",
-   "llm": "gemini-2.0-flash",
    "llm_scope": "僅在政策額度內挑選候選與給理由；額度/上限/政策變更永遠人類",
    "always_human": [
     "policy_number_change",

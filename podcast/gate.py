@@ -12,14 +12,19 @@
 自動上艦（2026-12-04 用戶改裁全權自動化，人類握事後否決權）；propose 模式仍人類觸發。
 無 GEMINI_API_KEY → 自動退回人類 gate（ntfy 附完整決策包）。
 """
-import os, json, time, re, hashlib
+import os, sys, json, time, re
 import requests
 from bulwark_update import ntfy, log
 
-POL = "policies/policies.json"
-PSTATE = os.environ.get("PATROL_STATE", "state/patrol-state.json")
-GSTATE = "state/gate-state.json"
-CAND = "state/candidates.json"
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.path.join(_REPO, "lib") not in sys.path:
+    sys.path.insert(0, os.path.join(_REPO, "lib"))
+import gemini_selector as GS  # noqa: E402
+
+POL = os.path.join(_REPO, "policies", "policies.json")
+PSTATE = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
+GSTATE = os.path.join(_REPO, "state", "gate-state.json")
+CAND = os.path.join(_REPO, "state", "candidates.json")
 
 
 def eligible_top(n=5):
@@ -64,374 +69,129 @@ def eligible_top(n=5):
     return out[:n]
 
 
-# —— 動態模型選擇（零硬編碼：名字一律來自 Models API 實查）——
-# P1 政策升格（2026-12-04 用戶核可）：黑名單/評分表原為本檔硬編碼常數，
-# 現移至 policies.json → pipeline.gate.llm_allowlist（人類簽核面；碼只讀，
-# 缺/壞欄位＝政策漂移 → 拒用隱形默認直接 die）。模態關鍵詞不是型號名
-# （模態穩定；型號代號會被下架）；家族由名字派生：pro=旗艦 flash=均衡 lite=輕量
-VER = re.compile(r"gemini-(\d+)(?:\.(\d+))?")
-BASE = "https://generativelanguage.googleapis.com/v1beta"
+# —— 動態模型選擇（統一委託 lib/gemini_selector.py：「免費層可用，可用的當中最強的那個」）——
+# 零硬編碼型號：名冊一律來自 Models API；先讀 steward/state/selection.json（週更強弱實測），
+# 缺失／過期／失敗時即時由強到弱單發 1-shot JSON 探測，400/403/404/429 快速跳過。
+BASE = GS.BASE
 LLM_BUDGET_MONTHLY = 60          # 額度保險絲（數字在代碼；日常 ≤31 次/月）
+LLM_MODEL_TTL_DAYS = 7           # 快取效期：7 天內沿用，過期重查
 _ALCACHE: dict = {}
 
 
 def _allowlist():
-    """讀模型選用政策（fail loud）。回 {excl, subs, tier, default, preview}。"""
+    """讀 policies.json 的模態排除規則（若缺檔則退回 gemini_selector 預設）。"""
     if _ALCACHE:
         return _ALCACHE
     try:
-        al = json.load(open(POL, encoding="utf-8"))["pipeline"]["gate"][
-            "llm_allowlist"]
+        al = json.load(open(POL, encoding="utf-8"))["pipeline"]["gate"]["llm_allowlist"]
         out = {
             "excl": re.compile(al["exclude_regex"], re.I),
-            "subs": [s.lower() for s in al["exclude_substrings"]],
-            "tier": [(str(p), int(s)) for p, s in al["tier_score"]],
-            "default": int(al["default_tier"]),
-            "preview": int(al["preview_penalty"]),
+            "subs": tuple(str(s).lower() for s in al.get("exclude_substrings", [])),
         }
-    except Exception as ex:                                  # noqa: BLE001
-        raise SystemExit(
-            "gate: policies.json pipeline.gate.llm_allowlist 讀取失敗——"
-            "模型選用政策已升格到 policies（隱形默認不復存在），"
-            "補齊欄位後再跑: %r" % ex)
+    except Exception:
+        out = {"excl": GS.DEFAULT_EXCLUDE_RE, "subs": GS.DEFAULT_EXCLUDE_SUBS}
     _ALCACHE.update(out)
     return out
+
+
 # 現實語境（事實層，供 LLM 決策；不含政策數字——數字只能由代碼執行）
 FLEET_CONTEXT = (
     "既有坑位語義：TFF＝英語學習主坑（起點錨定、劇集長壽命）；"
-    "HTF＝失敗美學／情感共鳴（名人訪談）；Bulwark＝時事評論（日更、法律 major 風源）。"
-    "用戶優先級：比賽展示第一、完成度債優先清償、維護預算保守。"
-    "平台現實：歐路免費帳號每頻道資源上限小、上傳帶寬有限→新坑日更成本高，"
-    "週更/長錄製節目優於日更（Bulwark 類時事坑除外，已有專線）。"
+    "HTF＝失敗美學／情感共鳴（名人訪談）；On Being＝慢訪談長青原型（雋永核心）；"
+    "Bulwark＝已停更時事坑（不再擴張時事線）。"
+    "用戶優先級：雋永價值第一、完成度債優先清償、維護預算保守。"
+    "平台現實：歐路每帳號 5 併發槽位、上傳帶寬有限→新坑日更成本高，"
+    "週更/長錄製長青節目優於日更。"
 )
 
-
-# —— Tier oracle v1（2026-12-04 用戶裁 (a)：L1＋L3＋指紋＋對帳＋policies）——
-# 三保：①L1 任何失敗→降級 legacy name-score（流程永不中斷，下週期自動重試）
-#       ②L3 評分＝代碼比對（無 LLM 裁判）③宣稱vs行為對帳→ntfy 一次/指紋。
-_BAND_RANK = {"top": 0, "mid": 1, "lite": 2}
-ORACLE_LABELS = ("top", "mid", "lite")
-ORACLE_SCHEMA = {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-    "model": {"type": "STRING"}, "tier": {"type": "STRING"},
-    "signal": {"type": "STRING"}},
-    "required": ["model", "tier"]}}
 PROBE_SCHEMA = {"type": "OBJECT", "properties": {
     "ok": {"type": "BOOLEAN"}, "model": {"type": "STRING"}}}
 
 
-def _tier_cfg():
-    """讀 pipeline.gate.tier_oracle（fail-loud：政策已升格，隱形默認不復存在）。"""
-    try:
-        cfg = json.load(open(POL, encoding="utf-8"))["pipeline"]["gate"][
-            "tier_oracle"]
-        qs = cfg["ladder_questions"]
-        assert isinstance(qs, list) and qs, "ladder_questions 空"
-        for q in qs:
-            assert q.get("q") and q.get("a"), "題目缺 q/a"
-        assert str(cfg.get("rubric", "")).strip(), "rubric 空"
-        assert str(cfg.get("era_hint", "")).strip(), "era_hint 空"
-        return {"rubric": str(cfg["rubric"]),
-                "era_hint": str(cfg["era_hint"]), "qs": qs,
-                "ttl": float(cfg.get("cache_ttl_days", 7))}
-    except Exception as ex:                                  # noqa: BLE001
-        raise SystemExit(
-            "gate: policies pipeline.gate.tier_oracle 讀取失敗——"
-            "tier oracle 政策已升格（fail-loud，隱形默認不復存在）: %r" % ex)
-
-
-def _fingerprint(models):
-    """名冊指紋：roster 一變 → tier 快取作廢、新模型必被評。"""
-    names = sorted(
-        (m.get("name") or "").replace("models/", "")
-        for m in (models or [])
-        if "generateContent" in (m.get("supportedGenerationMethods") or []))
-    return hashlib.sha1(",".join(names).encode()).hexdigest()[:12]
-
-
-def _grade(qs, answers):
-    """L3 評分：代碼比對（空白/大小寫正規化）——確定性、零 LLM 裁判。"""
-    if not qs:
-        return None
-    n = 0
-    for i, q in enumerate(qs):
-        a = (answers or [])[i] if i < len(answers) else ""
-        if str(a).strip().lower() == str(q["a"]).strip().lower():
-            n += 1
-    return n
-
-
-def _tier_by_description(models, key, parser, fp, gs):
-    """L1：一次批次解析全名冊 description 定位語 → {name: top|mid|lite}。
-    驗證四連：JSON／覆蓋率／標籤枚舉／退化——不過關重試一次，再敗=None（降級）。
-    成功才寫快取（防投毒）；L1 呼叫誠實計入月預算。"""
-    cfg = _tier_cfg()
-    # roster＝選型候選（_rank_models 同濾）——模態道（tts/image/omni…）不進
-    # L1：它們永遠不會被選型，分層只會稀釋解析注意力（活體 run1 教訓）
-    cand = _rank_models(models)              # 與選型同濾（一次）
-    by_id = {(m.get("name") or "").replace("models/", ""): m
-             for m in (models or [])}
-    roster = [{"model": n,
-               "displayName": (by_id.get(n) or {}).get("displayName") or "",
-               "description": ((by_id.get(n) or {}).get("description")
-                               or "")[:400]}
-              for n in cand]
-    if not roster:
-        return None
-    n_desc = sum(1 for r in roster if r["description"].strip())
-    log("tier oracle L1 roster: %d candidates, %d with description"
-        % (len(roster), n_desc))
-    prompt = ("你是模型分層解析器（今天是 %s）。依 rubric 對 roster "
-              "每顆模型判層 top|mid|lite，必須涵蓋每一顆；每項附 "
-              "signal＝你引用的依據（description 關鍵詞，或 knowledge/"
-              "era_hint——都沒有才填 none）。\nrubric: %s\nera_hint: %s\n"
-              "roster: %s" % (time.strftime("%Y-%m-%d"), cfg["rubric"],
-                              cfg["era_hint"],
-                              json.dumps(roster, ensure_ascii=False)))
-    ym = time.strftime("%Y-%m")
-    for _attempt in range(2):                 # 解析級重試一次
-        ok, res = _llm_call(key, parser, prompt, node="tier_oracle",
-                            schema=ORACLE_SCHEMA)
-        b = gs.get("llm_calls") or {}
-        if b.get("ym") != ym:
-            b = {"ym": ym, "n": 0}
-        b["n"] += 1
-        gs["llm_calls"] = b                   # L1 是真呼叫 → 誠實計數
-        if not ok:
-            continue
-        try:
-            items = json.loads(_strip_fences(res))
-            out = {str(it.get("model", "")).replace("models/", ""):
-                   str(it.get("tier", "")).lower().strip()
-                   for it in items if isinstance(it, dict)}
-        except Exception:                                          # noqa: BLE001
-            continue
-        names = [r["model"] for r in roster]
-        if not all(n in out for n in names):
-            continue                              # 覆蓋率：缺欄=解析失敗
-        if any(out[n] not in ORACLE_LABELS for n in names):
-            continue                              # 枚舉：非法標籤
-        if len(set(out[n] for n in names)) == 1:
-            continue                              # 退化：全同層=沒解析
-        gs["tier_map"], gs["tier_fp"], gs["tier_model"] = out, fp, parser
-        n_none = sum(1 for it in items if isinstance(it, dict)
-                     and str(it.get("signal", "")).strip().lower() == "none")
-        log("tier oracle L1: %d labels by %s (fp=%s, no-signal=%d)"
-            % (len(out), parser, fp, n_none))
-        return out
-    log("tier oracle L1 failed twice → 降級 legacy（下 discovery 週期重試）")
-    return None
-
-
-def _oracle_parser(key, gs, models, ranked, ignore_prev=False):
-    """L1 解析器選型（三層降級，回答「該用哪顆 model」）：
-    ①上代選型仍在名冊→直接用（L1 失敗即降級，不另起選型）
-    ②否則 legacy 前3名先 probe→首活者用（活=夠格解析行銷文案，不以強度為標準）
-    ③皆無→None＝L1 放棄。回 (parser, pre_lived, pre_dead)。
-    ignore_prev=True＝同週期自癒重試（prev 解析失敗後換人，跳過 prev）。"""
-    ids = {(m.get("name") or "").replace("models/", "")
-           for m in (models or [])
-           if "generateContent" in (m.get("supportedGenerationMethods") or [])}
-    prev = gs.get("llm_model")
-    if prev and prev in ids and not ignore_prev:
-        return prev, [], set()
-    qs = _tier_cfg()["qs"]
-    lived, dead = [], set()
-    for cand in ranked[:3]:
-        if ignore_prev and cand == prev:
-            continue                          # 自癒：不再信 prev
-        ok, err, sc = _probe_ok(key, cand, qs)
-        if ok:
-            lived.append((cand, sc))
-            return cand, lived, dead
-        if err.startswith(("http400", "http404", "blocked")):
-            dead.add(cand)
-        # 瞬時：單發不退避（walk 的 4 輪機制負責重試）
-    return None, lived, dead
-
-
-def _recon_check(tiers, scored, fp, gs):
-    """對帳：Google 宣稱 top 卻行為墊底、且非 top 行為領先（決定性差距≥2/3）
-    → ntfy 一次/指紋。行為優先於宣稱。"""
-    if not tiers:
-        return
-    top_low = [(c, s) for c, s in scored
-               if tiers.get(c) == "top" and s is not None and s <= 1]
-    non_top_high = [(c, s) for c, s in scored
-                    if tiers.get(c) != "top" and s is not None and s >= 2]
-    if top_low and non_top_high:
-        if gs.get("tier_recon_fp") == fp:
-            return
-        gs["tier_recon_fp"] = fp
-        ntfy("tier oracle 對帳異常（行為優先）",
-             "宣稱 top 但階梯分低：%s；非 top 卻高分：%s\n"
-             "已按行為重排；若持續請查 L1 rubric 或題目。"
-             % (top_low[:2], non_top_high[:2]), 3)
-
-
-def _rank_models(models, tiers=None):
-    """評分排序（legacy 分數＝同層 tie-break）；tiers 給定 → 層優先複合序。
-    tiers=None ＝ L1 全滅降級路徑，與舊版完全同序。"""
+def _rank_models(models):
+    """委託 lib/gemini_selector.rank_candidates：依能力由強到弱排序（無 [:10] 截斷）。"""
     al = _allowlist()
-    items = []
-    for m in models or []:
-        if "generateContent" not in (m.get("supportedGenerationMethods") or []):
-            continue
-        name = (m.get("name") or "").replace("models/", "")
-        low = name.lower()
-        disp = (m.get("displayName") or "").lower()
-        if al["excl"].search(low) or al["excl"].search(disp) \
-                or any(s in low for s in al["subs"]):
-            continue
-        v = VER.search(low)
-        ver = (int(v.group(1)) + int(v.group(2) or 0) / 10.0) if v else 0.0
-        tier = al["default"]                    # 未標家族（如代號款）
-        for pat, sc in al["tier"]:
-            if pat in low:
-                tier = sc
-                break
-        if "preview" in low:
-            tier -= al["preview"]               # preview 穩定性懲罰
-        band = (tiers or {}).get(name) if tiers else None
-        items.append((round(ver * 1000 + tier, 1), name, band))
-    items.sort(key=lambda x: -x[0])             # legacy 序
-    if tiers:
-        items.sort(key=lambda x: _BAND_RANK.get(x[2] or "mid", 1))  # 穩定：層優先
-    return [n for _, n, _ in items]
+    prior_scores, deprecated = GS.load_prior()
+    return GS.rank_candidates(
+        models,
+        prior_scores=prior_scores,
+        deprecated=deprecated,
+        exclude_re=al["excl"],
+        exclude_subs=al["subs"],
+    )
 
 
-def _probe_ok(key, model, qs=None):
-    """實彈探測＋L3 階梯（同一支呼叫＝零增量成本）：驗證能出結構化 JSON。
-    回 (ok, err, score)：score=None（未帶題/失敗）；帶題時 score=代碼比對
-    對題數 0..len(qs)（確定性、無 LLM 裁判）。
-    err 前綴 http400/404/blocked＝永久性（跳過）；429/5xx＝瞬時（可再試）。"""
-    prompt = "回覆 JSON：{\"ok\": true, \"model\": \"你的型號\"}"
-    schema = None
-    if qs:
-        qlines = "\n".join("  %d) %s" % (i + 1, q["q"])
-                           for i, q in enumerate(qs))
-        prompt = ("回答下列問題（每題只回簡短答案）。回覆 JSON："
-                  "{\"ok\": true, \"model\": \"你的型號\", "
-                  "\"answers\": [\"第一題答案\", \"第二題答案\"]}\n" + qlines)
-        schema = {"type": "OBJECT", "properties": {
-            "ok": {"type": "BOOLEAN"}, "model": {"type": "STRING"},
-            "answers": {"type": "ARRAY", "items": {"type": "STRING"}}},
-            "required": ["ok", "model", "answers"]}
+def _probe_ok(key, model):
+    """1-shot 結構化 JSON 探測：驗證免費層可用且能回 {"ok": true}。"""
+    prompt = '回覆 JSON：{"ok": true, "model": "你的型號"}'
     ok, res = _llm_call(key, model, prompt, probe=True, node="model_probe",
-                        schema=schema)
+                        schema=PROBE_SCHEMA)
     if ok:
         try:
-            j = json.loads(res)
+            j = json.loads(_strip_fences(res))
         except Exception:
-            return False, "exc:badjson", None
-        if j.get("ok") is not True:
-            return False, "ok:false", None
-        return True, "", (_grade(qs, j.get("answers")) if qs else None)
-    return False, res, None
+            return False, "exc:badjson"
+        if not isinstance(j, dict) or j.get("ok") is not True:
+            return False, "ok:false"
+        return True, ""
+    return False, res
 
 
-LLM_MODEL_TTL_DAYS = 7            # 模型快取效期：AI 迭代 3-4 週/代 → 7 天必重查名冊
-
-
-def _llm_model(key, gs):
-    """發現鏈 v2（tier oracle）：快取→實查→L1 分層（指紋快取/三層降級）→
-    層優先複合排序→探測（L3 階梯併入同一支呼叫；同層仲裁＋對帳錨點）→選型。
-    探測：瞬時（429/5xx）退避重試；結構性失效（400/404/攔截）出局。
-    L1 任何失敗→legacy name-score 降級（流程不中斷）；全滅回 None（上層降級人類決策包）。"""
+def _llm_model(key, gs, *, skip=None, force_live=False):
+    """統一選型鏈：
+    1) gs 快取未過期且不在 skip → 直接沿用
+    2) GET /v1beta/models 取得活體名冊並由強到弱排序（0 配額）
+    3) 若 steward/state/selection.json 在 7 天效期內且其可用鏈有型號仍在活體名冊
+       且不在 skip → 依強弱優先採用（免重掃 429 模型）
+    4) 否則對完整排序表（無 [:10] 截斷）做單發 1-shot 探測，400/403/404/429 快跳，
+       首個通過者即為當前免費層最強可用模型。"""
+    skip_set = set(skip or ())
     c = gs.get("llm_model")
     at = gs.get("llm_model_at") or 0
     fresh = (time.time() - at) < LLM_MODEL_TTL_DAYS * 86400
-    if c and fresh:
+    if c and fresh and not force_live and c not in skip_set:
         return c
     try:
-        r = requests.get(f"{BASE}/models?key={key}&pageSize=200", timeout=30)
+        r = requests.get(
+            f"{BASE}/models?pageSize=200",
+            headers={"x-goog-api-key": key, "Accept": "application/json"},
+            timeout=30,
+        )
         if r.status_code != 200:
             log(f"llm listing http{r.status_code}")
             return None
         models = r.json().get("models") or []
-        fp = _fingerprint(models)
-        tiers, pre_lived, pre_dead = None, [], set()
-        if gs.get("tier_fp") == fp and gs.get("tier_map"):
-            tiers = gs["tier_map"]                     # 快取命中 → 0 次 L1
-        else:
-            ranked0 = _rank_models(models)
-            parser, pre_lived, pre_dead = _oracle_parser(key, gs, models,
-                                                         ranked0)
-            if parser:
-                tiers = _tier_by_description(models, key, parser, fp, gs)
-                if tiers is None and parser == gs.get("llm_model"):
-                    # 同週期自癒：prev 解析失敗 → 換人（跳過 prev）重試一次，
-                    # 不等 7 天 TTL（用戶問「這步出錯怎麼跑」的場內修正）
-                    p2, l2, d2 = _oracle_parser(key, gs, models, ranked0,
-                                                ignore_prev=True)
-                    if p2:
-                        pre_lived, pre_dead = l2, d2
-                        tiers = _tier_by_description(models, key, p2, fp, gs)
-        ranked = _rank_models(models, tiers)
-        qs = _tier_cfg()["qs"] if tiers else None       # 無層→不帶題（=舊行為）
-        log("llm discovery: %d candidates: %s fp=%s tiers=%s"
-            % (len(ranked), ranked[:5], fp,
-               "on" if tiers else "OFF→legacy"))
-        dead = set(pre_dead)
-        # 分數一致性：無層時全員 None（否則 bootstrap 帶題分 vs walk 無題分
-        # 會讓選型偏向 bootstrap 生命體，破壞 legacy 等價）
-        lives = [(lc, sc if qs else None) for lc, sc in pre_lived]
-
-        def brank(cd):
-            return _BAND_RANK.get((tiers or {}).get(cd, "mid"), 1)
-
-        for round_ in range(4):   # 免費額度高峰暫拒——多輪長退避等恢復
-            transient = []
-            for cand in ranked[:10]:
-                if cand in dead or any(cand == lc for lc, _ in lives):
-                    continue
-                if lives and brank(cand) > brank(lives[0][0]):
-                    break                   # 已有更優層活模型：劣後不探（省 call）
-                ok, err, sc = _probe_ok(key, cand, qs)
-                if ok:
-                    lives.append((cand, sc))
-                    if len(lives) >= (2 if tiers else 1):
-                        break               # 有層→同層仲裁有對照即止；無層→首活即止（=舊行為）
-                elif err.startswith(("http400", "http404", "blocked")):
-                    dead.add(cand)          # 永久：下架/tier 不符/攔截
-                else:
-                    transient.append((cand, err[:50]))  # 瞬時：過載/超時
-            if lives:
-                break
-            if not transient:
-                break
-            log(f"llm probe round{round_} transient: {transient[:3]} — backoff 40s")
-            time.sleep(40)
-        if not lives:
-            log("llm probe exhausted (all dead or overloaded)")
+        ranked = _rank_models(models)
+        ranked_set = set(ranked)
+        log(f"llm discovery: {len(ranked)} candidates: {ranked[:6]}")
+        if not ranked:
             return None
-        # 對帳錨點：補探一顆非首活層候選（單發）→ 宣稱vs行為才可比
-        if tiers:
-            anchor = next((cd for cd in ranked[:10]
-                           if brank(cd) != brank(lives[0][0])
-                           and cd not in dead
-                           and not any(cd == lc for lc, _ in lives)), None)
-            if anchor:
-                ok, err, sc = _probe_ok(key, anchor, qs)
-                if ok:
-                    lives.append((anchor, sc))
-                elif err.startswith(("http400", "http404", "blocked")):
-                    dead.add(anchor)
-        _recon_check(tiers, [(lc, sc) for lc, sc in lives if sc is not None],
-                     fp, gs)
-        # 選型：層優先 → L3 分數（None=-1）→ legacy 位置
-        best = min(lives, key=lambda ls: (
-            brank(ls[0]),
-            -(ls[1] if ls[1] is not None else -1),
-            ranked.index(ls[0]) if ls[0] in ranked else 99))
-        gs["llm_model"], gs["llm_model_at"] = best[0], time.time()
-        if tiers:
-            gs["tier_scores"] = dict(lives)
-        log("llm model selected: %s (l3=%s band=%s)"
-            % (best[0], best[1], (tiers or {}).get(best[0], "n/a")))
-        return best[0]
+
+        # 優先讀取 steward/state/selection.json（週更最強可用清單）
+        if not force_live:
+            chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS)
+                     if m in ranked_set and m not in skip_set]
+            if chain:
+                picked = chain[0]
+                gs["llm_model"], gs["llm_model_at"] = picked, time.time()
+                log(f"llm model selected from selection.json: {picked}")
+                return picked
+
+        # 即時由強到弱 1-shot 探測（400/403/404/429 立即快跳，無長睡，無 [:10] 截斷）
+        for cand in ranked:
+            if cand in skip_set:
+                continue
+            ok, err = _probe_ok(key, cand)
+            if ok:
+                gs["llm_model"], gs["llm_model_at"] = cand, time.time()
+                log(f"llm model selected (live probe): {cand}")
+                return cand
+            log(f"  probe skip {cand}: {err[:60]}")
+        log("llm probe exhausted (no free-tier available model)")
+        return None
     except Exception as ex:
         log(f"llm discovery err: {str(ex)[:90]}")
-    return None
+        return None
 
 
 def _llm_budget_ok(gs):
@@ -497,13 +257,15 @@ def _llm_call_raw(key, model, prompt, probe=False, schema=None):
            "response_mime_type": "application/json",
            "response_schema": schema or SCHEMA}
     if probe:
-        # v1：probe 可攜階梯 schema（L3 併入同一支呼叫＝零增量）
-        cfg = {"temperature": 0.0, "maxOutputTokens": 2000,
+        cfg = {"temperature": 0.0, "maxOutputTokens": 256,
                "response_mime_type": "application/json",
                "response_schema": schema or PROBE_SCHEMA}
+    if str(model).lower().startswith("gemma"):
+        cfg = {"temperature": 0.0 if probe else 0.4, "maxOutputTokens": 256 if probe else 2048}
     try:
         r = requests.post(
-            f"{BASE}/models/{model}:generateContent?key={key}",
+            f"{BASE}/models/{model}:generateContent",
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
             json={"contents": [{"parts": [{"text": prompt}]}],
                   "generationConfig": cfg},
             timeout=60)
@@ -525,7 +287,8 @@ def _llm_call_raw(key, model, prompt, probe=False, schema=None):
                                         "BLOCKLIST", "SPII") or not parts:
             return False, f"blocked:{cand.get('finishReason')}"
         _LAST_MV[0] = j.get("modelVersion") or ""
-        return True, (parts[0].get("text") or "").strip()
+        non_thought = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        return True, (non_thought or (parts[0].get("text") or "").strip())
     except Exception as ex:
         return False, f"exc:{str(ex)[:80]}"
 
@@ -596,15 +359,17 @@ def llm_decide(pits, steady, cands, pol, gs=None):
     gs["llm_calls"] = calls
     txt = None
     transient = 0
-    for attempt in range(6):  # 退避重試鏈（含模型滑落；503 過載窗需更長冷卻）
+    failed_models = set()
+    for attempt in range(6):  # 退避重試鏈（含模型滑落；404/429 快速切換次強可用）
         ok, res = _llm_call(key, model, prompt, node="decision")
         if ok:
             txt = res
             break
         log(f"llm call attempt{attempt} [{model}]: {res[:90]}")
         if res.startswith("http404") or res.startswith("http400:models/"):
+            failed_models.add(model)
             gs.pop("llm_model", None)          # 模型下架/tier 收回→重發現→續鏈
-            model = _llm_model(key, gs)
+            model = _llm_model(key, gs, skip=failed_models, force_live=True)
             if not model:
                 return None
             continue
@@ -612,11 +377,12 @@ def llm_decide(pits, steady, cands, pol, gs=None):
             gs["llm_key_dead"] = time.time()   # key 被吊銷——上層發 ntfy 告警
             return None
         if res.startswith("http429") or res.startswith("http5") or res.startswith("exc:Read"):
-            transient += 1                     # 瞬時過載
-            time.sleep(8 * (attempt + 1))      # 503 過載窗：加長退避
-            if transient >= 2:                 # 連續過載→換模型（可能是 tier 額度）
+            transient += 1                     # 瞬時過載／免費層配額滿
+            time.sleep(8 * (attempt + 1))
+            if transient >= 2 or res.startswith("http429"):
+                failed_models.add(model)
                 gs.pop("llm_model", None)
-                model = _llm_model(key, gs)
+                model = _llm_model(key, gs, skip=failed_models, force_live=True)
                 if not model:
                     return None
                 transient = 0

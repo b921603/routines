@@ -23,6 +23,7 @@ P2 運行時契約（引擎側）：resolve(cid) → creds_env(acct) → login_a
 """
 import json
 import os
+import re
 import sys
 import time
 
@@ -33,7 +34,9 @@ API = "https://api.github.com"
 REPO_SLUG = "b921603/routines"   # 真相源固定本倉（同 eudic_slots——他倉 run 的
                                  # GITHUB_REPOSITORY 是自身 slug，不可作真相源）
 PATH = "state/channel_accounts.json"
+LOCAL_STATE_FILE = os.path.join(_REPO, "state", "channel_accounts.json")
 POLICY_FILE = os.path.join(_REPO, "policies", "policies.json")
+_BUCKET_RE = re.compile(r"\s*#?\d{3,4}-\d{3,4}\s*$")
 
 _DEFAULT_POLICY = {
     "grandfather_cutoff": "2026-12-05",
@@ -117,9 +120,11 @@ def save(state, sha, token=None, msg="alloc: update"):
                 st2, sha2 = load(token)
                 if st2 is None:
                     return False
-                # 合併：遠端新頻道保留 + 本地本次變更（以本地 channels 為準覆蓋同鍵）
+                # 合併：遠端新頻道保留 + 本地本次變更（同步保留 series_anchor）
                 st2["channels"].update(state.get("channels", {}))
                 st2["accounts"].update(state.get("accounts", {}))
+                if state.get("series_anchor"):
+                    st2.setdefault("series_anchor", {}).update(state["series_anchor"])
                 state, sha = st2, sha2
                 continue
             log(f"save http {r.status_code}: {(r.text or '')[:100]}")
@@ -167,6 +172,31 @@ def creds_env(acct):
     return f"SVC_USER__{up}", f"SVC_PASS__{up}"
 
 
+def is_vip(acct, st=None):
+    """Return whether `acct` has Eudic VIP (supports uploadprivatemedia needAISubtitle=true).
+    Reads `accounts[acct].vip` from provided state or local state/channel_accounts.json;
+    defaults to (acct == 'main') when unspecified."""
+    acct = acct or "main"
+    src = st
+    if src is None and os.path.exists(LOCAL_STATE_FILE):
+        try:
+            with open(LOCAL_STATE_FILE, encoding="utf-8") as f:
+                src = json.load(f)
+        except Exception:
+            src = None
+    if isinstance(src, dict):
+        info = (src.get("accounts") or {}).get(acct)
+        if isinstance(info, dict) and "vip" in info:
+            return bool(info["vip"])
+    return acct == "main"
+
+
+def _norm_series(name):
+    if not name:
+        return ""
+    return _BUCKET_RE.sub("", str(name)).strip()
+
+
 def resolve(cid, current=None, source=""):
     """映射查詢；未映射且帶 current → 就地 grandfather（self-heal）。→ acct|None"""
     if not cid:
@@ -206,12 +236,15 @@ def series_anchor_of(series, pol=None, st=None):
     """系列錨定帳號：policies.allocation.series_anchor（明定）優先；其次 state 內已記錄者。→ acct|None"""
     if not series:
         return None
+    normed = _norm_series(series)
     pol = pol if pol is not None else policy()
-    hit = (pol.get("series_anchor") or {}).get(series)
+    p_anch = pol.get("series_anchor") or {}
+    hit = p_anch.get(series) or (p_anch.get(normed) if normed else None)
     if hit:
         return hit
     if st is not None:
-        return (st.get("series_anchor") or {}).get(series)
+        s_anch = st.get("series_anchor") or {}
+        return s_anch.get(series) or (s_anch.get(normed) if normed else None)
     return None
 
 
@@ -240,23 +273,46 @@ def assign_new(source="", series=None):
     return acct
 
 
+def _fleet_series_counts(st):
+    """Count distinct non-test podcast series per account (one podcast = one unit).
+    Excludes source=='test' channels so sandbox/test channels never exhaust fleet cap."""
+    by_acct = {}
+    for s_name, acct in (st.get("series_anchor") or {}).items():
+        if s_name and acct:
+            by_acct.setdefault(acct, set()).add(_norm_series(s_name).lower())
+    for cid, c in (st.get("channels") or {}).items():
+        if not isinstance(c, dict):
+            continue
+        if (c.get("source") or "").lower() == "test":
+            continue
+        acct = c.get("acct", "main")
+        nm = _norm_series(c.get("name") or "")
+        src = (c.get("source") or "").strip().lower()
+        if nm:
+            key = nm.lower()
+        elif src and src not in ("backfill", "manual", "unknown"):
+            key = f"src:{src}"
+        else:
+            key = f"cid:{cid}"
+        by_acct.setdefault(acct, set()).add(key)
+    return {acct: len(keys) for acct, keys in by_acct.items()}
+
+
 def _assign_general(source, pol, st):
-    counts = {}
-    for c in st["channels"].values():
-        counts[c.get("acct", "main")] = counts.get(c.get("acct", "main"), 0) + 1
-    # 軍艦候選：非 main、啟用中、未達 cap
+    counts = _fleet_series_counts(st)
+    # 軍艦候選：非 main、啟用中、未達 cap（以不同節目系列計，排除 test 頻道）
     cap = int(pol.get("fleet_cap_channels") or 4)
     fleets = [a for a in st.get("accounts", {})
               if a != "main" and not st["accounts"][a].get("disabled")]
     fleets.sort(key=lambda a: (counts.get(a, 0), a))
     for a in fleets:
         if counts.get(a, 0) < cap:
-            log(f"assign_new({source}) → {a}（{counts.get(a, 0)}/{cap}）")
+            log(f"assign_new({source}) → {a}（{counts.get(a, 0)}/{cap} 系列）")
             return a
     if pol.get("fail_open_to_main", True):
-        log(f"assign_new({source}) → 艦隊滿/無 → fail-open main（{counts.get('main', 0)} 集）")
+        log(f"assign_new({source}) → 艦隊滿/無 → fail-open main（{counts.get('main', 0)} 系列）")
         _ntfy("頻道分配：艦隊滿→fail-open main",
-              f"fleet cap={cap} 已滿、無其他可用艦（各艦頻道數 {counts}）。"
+              f"fleet cap={cap} 已滿、無其他可用艦（各艦系列數 {counts}）。"
               f"新頻道暫落 main——請走擴編 SOP 開新艦（account-fleet）。", 4)
         return "main"
     raise RuntimeError("無可用帳號且 fail_open=false")

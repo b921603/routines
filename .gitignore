@@ -2,3 +2,5 @@ node_modules/
 *.log
 .env
 __pycache__/
+*.pyc
+*Token*.txt

@@ -3,62 +3,60 @@
 > 用途：機制修改後，沿表核對所有載體（script / workflow / 回歸閘）一併更新。
 > 維護約定：新機制入庫時**同 commit**補列本表；閘門＝該機制的回歸測試必須先綠才准上。
 
-## 1. OB（本倉 routines）
+## 1. OB 與中樞控制面（本倉 `routines`）
 
 | 機制 | 真身（改這裡） | 載體 workflow | 回歸閘 |
 |---|---|---|---|
-| 頻道編號制路由 `channel_for_num`（12-04 根治：ep N→(N-1)//100 區間，取代計數式） | `podcast/ob_update.py` | ob-daily、ob-backfill（引擎 step） | preflight **T13** |
-| 錯位自癒 `repair_misplaced`（偵測→重貼/轉移→驗證→mark 後寫解除；上限3＋ntfy） | `podcast/ob_update.py` | 同上（選集前跑） | preflight **T15** |
-| 批次刪除/轉移（UI 合約：`DeletePriveteMedia`/`MoveMedia2NewChannel`，`mediaIds[]`） | `jobs/ob_batchfix.py` | **ob-batchfix.yml**（workflow_dispatch 一次性/例行） | smoke＋preflight（12-05 補） |
-| 頻道內集序（拖曳排序：標題 ISO 日期降冪，用戶 11-27） | `jobs/ob_sort.py`（`OrderPriveteMedia`） | ob-backfill 收尾 step＋**ob-sort.yml** | smoke＋preflight（12-05 補） |
-| 分組內頻道序（hi 降冪＝新集在上，用戶 12-02） | `podcast/ob_update.py` → `order_ob_group()` | 每輪引擎 run-start＋建新頻當下 | preflight T8 |
-| 帳本/pit/heal（kill-safe 每集落帳；done=catalog∩ledger） | `podcast/ob_update.py` | ob-daily、ob-backfill＋trail commit | preflight 相關 |
-| 封面 SOP（頻道/各集/生成封面三線） | `podcast/ob_face_maint.py`、`covers.py` | face-maint.yml、引擎內建 | preflight **T10–T12** |
-| 上傳鏈（兩步式/退避/風暴窗/預算/槽位） | `podcast/ob_update.py`、`eudic_slots.py` | 引擎內建 | preflight **T3–T7** |
-| 部署前回歸（六輪迭代炸點固化 T0–T15） | `podcast/preflight.py` | **ob-daily／ob-backfill／ob-batchfix／ob-sort** 均為 deploy-gating step | 自身即閘 |
-| 失敗診斷六步 SOP＋ntfy | `jobs/triage.py` | ob* 失敗步、triage.yml | — |
-| LLM 政策（allowlist／tier_oracle／era_hint） | `policies/policies.json`（碼 fail-loud 不搬回常數） | patrol、gate 調用 | tier-oracle-selftest.yml、K1–K6 |
-| 跨倉巡邏（pit 對帳＋workflow roster＋ntfy） | `podcast/patrol.py` | patrol.yml | — |
+| 頻道編號制路由 `channel_for_num`＋規範 `SERIES_NAME`（ep N→(N-1)//100 區間，4 位數 `901-1000` 安全剝離） | `podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`（皆含 TCP BBR） | `preflight.py` **T13**、`tests/test_ob_routing_fix.py`、`tests/test_account_alloc_v2.py` |
+| 一節目一帳號與 VIP 保護（`series_anchor`、`vip` 標記、非 VIP 帳 `ai_sub=False`＋`BatchAiSubtitle`、409 合併保錨、排除 `test` 按系列計額） | `podcast/account_alloc.py`、`state/channel_accounts.json`、`podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`、`alloc-init.yml` | `tests/test_series_anchor.py`、`tests/test_account_alloc_v2.py` |
+| 錯位自癒 `repair_misplaced`（偵測→重貼→驗證→mark 後寫解除；上限 3＋ntfy） | `podcast/ob_update.py` | 同上（選集前跑） | `preflight.py` **T15** |
+| 批次刪除/轉移（`DeletePriveteMedia` / `MoveMedia2NewChannel`） | `jobs/ob_batchfix.py` | `ob-batchfix.yml`（手動） | smoke＋preflight |
+| 頻道內集序（標題 ISO 日期降冪） | `jobs/ob_sort.py`（`OrderPriveteMedia`） | `ob-backfill.yml` 收尾 step＋`ob-sort.yml` | smoke＋preflight |
+| 分組內頻道序（hi 降冪；先查 `GetPrivateChannelInfos` 差異比對防無害 no-op 假警告） | `podcast/ob_update.py` → `order_ob_group()` | 每輪引擎 run-start＋建新頻當下 | `preflight.py` T8、`tests/test_account_alloc_v2.py` |
+| 帳本/pit/heal（kill-safe 每集落帳；done=catalog∩ledger） | `podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`＋trail commit | `preflight.py` |
+| 封面 SOP（頻道/各集/生成封面；`_THUMB` 60s TTL；切帳清空 `_THUMB`/`_EPART`；內容優先文案） | `podcast/ob_face_maint.py`、`podcast/covers.py`、`podcast/ob_update.py` | `face-maint.yml`、引擎內建 | `preflight.py` **T7 / T10–T12**、`tests/test_account_alloc_v2.py` |
+| 上傳鏈（兩步式/退避/風暴窗/預算/v2 分帳槽位＋TCP BBR） | `podcast/ob_update.py`、`podcast/eudic_slots.py` | 引擎內建 | `preflight.py` **T3–T7** |
+| 部署前回歸（六輪迭代炸點固化 T0–T15） | `podcast/preflight.py` | `ob-daily`／`ob-backfill`／`ob-batchfix`／`ob-sort` 均為 deploy-gating step | 自身即閘 |
+| 失敗診斷六步 SOP＋ntfy（12h 視窗過濾、`GITHUB_ENV` 傳遞 `TRIAGE_RUN_ID`） | `jobs/triage.py` | `ob-*` 失敗步、`triage.yml` | `preflight.py` T14、`tests/test_account_alloc_v2.py` |
+| 統一免費層最強模型選型（「免費層可用，可用的當中最強的那個」：動態清單→能力排序→1-shot JSON 探測→快跳 400/403/404/429→滿 3 顆早停） | `lib/gemini_selector.py`、`steward/model_select.py`、`podcast/gate.py`、`jobs/grounding_probe.py`、`policies/policies.json` | `steward-select.yml`、`patrol.yml`（gate 步含 `NTFY_URL`）、`grounding-probe.yml` | `tier-oracle-selftest.yml`、`tests/test_gemini_selector.py`、`tests/test_steward_fallback.py` |
+| 跨倉巡邏（動態讀 `policies.json` 納管 OB 與所有 active 坑位、略過 paused Bulwark、`MAX_PAGES=50`、B1 raw 比對三倉 `eudic_slots.py`、v2 分帳槽位視圖） | `podcast/patrol.py`、`podcast/slot_drift.py` | `patrol.yml` | `tests/test_slot_drift.py`、`tests/test_account_alloc_v2.py` |
+| B2 跨倉共用檔同步閘（`push main` + `pull_request` + `workflow_dispatch`） | `podcast/shared_sync_gate.py` | `shared-sync-gate.yml` | `tests/test_shared_sync_gate.py` |
 
 ## 2. 生成船（fleet，P1/P2 機制）
 
 | 機制 | 真身 | 載體 | 閘 |
 |---|---|---|---|
-| 模板＝`ob_update.py`＋`ob-daily.yml`＋`ob-backfill.yml`（token 變換生成他船） | `jobs/onboard_podcast.py`（transform_engine/transform_yml/verify） | onboard.yml（海選→work order→生成→first_run 全自動） | scaffolder_selftest |
-| 全艦重生（修一次全艦生效） | `jobs/fleet_upgrade.py`（sidecar `podcast/{slug}_onboard.json` 為配置真相源） | **fleet-upgrade.yml**：手動 apply（confirm=upgrade＋dry_run=false 雙閘）；**12-05 起模板 push→自動 dry-run＋ntfy 警報** | 金絲雀＝scaffolder_selftest（綠燈才動） |
-| 派發制（conductor 管轄資格＝sidecar 存在；停更船不可復活） | `jobs/fleet_conductor.py` | fleet-conductor.yml | E2E 47285786633 |
+| 模板＝`ob_update.py`＋`ob-daily.yml`＋`ob-backfill.yml`（含 TCP BBR、`SERIES_NAME`、`policies.json` 同步寫入 `podcast.owners` 與 `pipeline.pits`） | `jobs/onboard_podcast.py` | `onboard.yml` | `scaffolder_selftest.py`（沙箱含 `account_alloc.py`） |
+| 全艦重生（修一次全艦生效） | `jobs/fleet_upgrade.py`（sidecar `podcast/{slug}_onboard.json`） | `fleet-upgrade.yml`（push 自動 dry-run＋雙閘手動 apply） | 金絲雀＝`scaffolder_selftest.py` |
+| 派發制（conductor 管轄資格＝sidecar 存在；停更船不可復活） | `jobs/fleet_conductor.py` | `fleet-conductor.yml` | E2E 47285786633 |
 
-## 3. 他倉（**不吃 ob 模板**——機制修改不會自動過去）
+## 3. 他倉（獨立引擎，共用 `eudic_slots.py`）
 
-| 倉 | 引擎 | 特有機制 | 回歸 |
+| 倉 | 引擎與頻道拓樸 | 特有機制 | 回歸與同步 |
 |---|---|---|---|
-| `tf-engine` | `tfs_engine.py`（**單頻道制**→編號錯位類 bug 不適用） | sync／**rotate＝封面 LRU 重貼（防平台 fid GC，每時）**／keepalive／dedup／月度 fidelity audit | audit.yml（月） |
-| `htf-engine` | `htf_engine.py`（單頻道） | 同上＋`OrderPriveteMedia` 集序＋probe1–4 | audit.yml（月） |
-| 跨倉共用 | `eudic_slots.py`（**三倉各一份＝漂移風險**）、`pit_report.py`（tf/htf 各一） | — | ⚠ 無同步閘（見 §5-3） |
-| 監控面 | 本倉 `patrol.py` 读两仓 raw pit＋workflow roster | patrol.yml | — |
+| `tf-engine` | `tfs_engine.py`（**9 頻道** `#001-100` … `#801-900`，`main` 存量帳，16k 單聲道全鏈一致） | `sync`（TCP BBR、`/tmp/tfs_audio` 暫存清檔、`todo=0` 快速跳過 9 頻全掃）／`dedup-patrol`（Layer-3 縮窄、動態讀 `routines` active 頻道並跳過非 `main` 帳）／`pit_report.py`（catalog ∪ live RSS，誠實排除目錄內遺失集）／`keepalive`／月度全分頁活體 `audit`；`tff-rotate` 轉手動安全閥 | `audit.yml`（月）、`pit-status/1`、B1/B2 |
+| `htf-engine` | `htf_engine.py`（**2 頻道**：主頻道＋`How To Fail - Specials`，`main` 存量帳） | `sync`（TCP BBR、`/tmp/htf_audio` 暫存清檔、無上傳跳過重排）／`subsync`／`pit_report.py`／`keepalive`（rebase retry）／月度全分頁活體 `audit`（雙頻道）；`htf-rotate` 轉手動安全閥 | `audit.yml`（月）、`pit-status/1`、B1/B2 |
+| 跨倉共用 | `eudic_slots.py`（三倉各一份，已由 B1 raw 比對＋B2 push/PR 同步閘守衛；兩獨立倉未用的過期 `account_alloc.py` 副本已刪除） | — | `patrol.yml`（B1）、`shared-sync-gate.yml`（B2） |
 
 ## 4. GA（GitHub Actions 層共識）
 
-- **零產出＝exit 1**（success conclusion 不得掩蓋零產出，11-25 教訓）——ob 全敗路徑已守；新引擎照抄。
-- **keepalive 心跳**：獨立倉 >60 天無活動 GA 停排程 → onboard 生成的 keepalive commit 必留。
-- **ONBOARD_TOKEN**：`.github/workflows/*` 檔 GITHUB_TOKEN 禁推 → 推 workflow 必用 ONBOARD_TOKEN。
-- **dispatch ref=main 必先 push**（先 push 再 dispatch，否則跑舊碼——三次教訓）。
+- **零產出＝exit 1**（success conclusion 不得掩蓋零產出）——ob 全敗路徑已守；新引擎照抄。
+- **keepalive 心跳**：獨立倉 >60 天無活動 GA 停排程 → keepalive commit 必留（且須 `git pull --rebase` 重試防競態）。
+- **ONBOARD_TOKEN**：`.github/workflows/*` 檔 `GITHUB_TOKEN` 禁推 → 推 workflow 必用 `ONBOARD_TOKEN`。
+- **dispatch `ref=main` 必先 push**（先 push 再 dispatch，否則跑舊碼）。
+- **Node 24 Actions**：三倉全面升級至 `checkout@v6`、`setup-python@v6`、`setup-node@v6`、`cache@v5`、`upload-artifact@v6`。
 
-## 5. 已知缺口（12-05 審計，優化路線）
+## 5. 歷史缺口閉環紀錄
 
-1. ~~fleet-upgrade 無自動觸發~~ ✅ 已修（push 模板路徑→自動 dry-run＋ntfy；apply 仍雙閘手動）。
-2. ~~ob-batchfix／ob-sort 無 smoke 閘~~ ✅ 已修（pyflakes＋entrypoints＋preflight）。
-3. **`eudic_slots.py` 三倉副本漂移**：待建跨倉 diff 閘（patrol 擴展：raw 比對三倉 blob，漂移→ntfy）。
-4. **fleet-upgrade 現無目標**（sidecar=0；tff/htf 明確排除）→ 他倉機制同步需另立 `fleet-cross`（PAT 已可見兩倉）或把真正共用的邏輯沉澱進 `engine_kit.py` 後各倉引入。
-5. ~~帳實不符3集~~ ✅ 已閉環（12-05 用戶證實未手動動過→移出帳本→backfill 補傳成功：Mouw/Anchee 05:29、[Unedited] 05:45，新 fileId、cid=001-100）。**過程教訓＝新缺口8**。
-6. **遠端 config 累計6度被清** → 本地推送一律走 `jobs/git_push.sh`（PAT 只走 `GH_PAT` env，收尾移除 remote）。
-7. tff/htf 無 offline preflight（僅月審）→ 可選：移植 preflight 骨架（低優先，單頻道風險面小）。
-8. **帳本編輯 vs in-flight run**（12-05 實證）：編輯 `done_ob.json` 前必須**無 in-flight ob run**——run 的終端 flush（trail merge＋triage）以**本地帳本覆寫**、復活已刪集（當日實證 2 次）。正確順序＝cancel→等遺澤 flush 落完→除帳→立即 dispatch（`ref=main` 的 SHA 於**派發時**解析，晚推不污染新 run）。
+1. ~~fleet-upgrade 無自動觸發~~ ✅ 已修。
+2. ~~ob-batchfix／ob-sort 無 smoke 閘~~ ✅ 已修。
+3. ~~`eudic_slots.py` 三倉副本漂移缺實測閘~~ ✅ 已修（2026-12-09：B1 `patrol.py` 改抓 `raw.githubusercontent.com` 3/3 比對；B2 `shared-sync-gate.yml` 補 `push main` 與 `workflow_dispatch`；刪除 `tf-engine`/`htf-engine` 未使用的 `account_alloc.py` 死副本）。
+4. ~~`tf-engine`／`htf-engine` 音訊暫存擠爆 `actions/cache` 與 `rotate` 搶佔 600s 轉碼槽位~~ ✅ 已修（2026-12-09：音訊改 `/tmp/*_audio` 並於單集清檔、停用每小時 rotate 排程、純編輯 POST 預設不佔槽位）。
+5. ~~`scaffolder_selftest` 漏 `account_alloc.py`、`triage.py` 缺 `subprocess`/無內文、`ob-*` 無 TCP BBR~~ ✅ 已修（2026-12-09）。
+6. ~~`gate.py` 與 `steward/model_select.py` 割裂、免費層 429 長睡與死模型殘留~~ ✅ 已修（2026-12-09：統一收斂至 `lib/gemini_selector.py`）。
+7. **帳本編輯 vs in-flight run（永久硬規則）**：編輯 `trail/done_ob.json`、`trail/ob-pit.json`、`state/upload_slots.json` 或派發 `ob-*` 前，必須確認**無 in-flight `ob-*` run**；對 `routines/main` 推任何非 trail commit 前必先 `git pull --rebase`。
 
-## 6. 頻道→帳號分配（2026-12-05）
+## 6. 頻道→帳號分配
 
 詳見 **`ACCOUNT-ALLOC.md`**（政策 `policies#allocation` v5／真相源 `state/channel_accounts.json`／實作 `podcast/account_alloc.py`）。
-兩條硬約束：①新頻道由機制 `assign_new()` 決定歸屬（default=fleet6591、main 永不收新）
-②存量 grandfather 鎖原帳（跨帳號不能互傳＝歸屬即上傳歸屬）。**P2 已落地（12-05）**：
-eudic_slots v2 per-account 池（每帳+5；舊條目=main 零變動）＋ ob 引擎 routed_acct/ensure_acct
-（建頻 assign_new＋record、claim 帶 acct、main 憑證快照、fail-open）＋ FLEET6591 secrets 已寫入。
+兩條硬約束：①同一 Podcast 全系列固定落於同一帳號（`series_anchor`＋規範 `SERIES_NAME`）；②存量 `grandfather` 鎖 `main`，新節目依艦隊空餘系列額度分配並依帳號 `vip` 標記安全處理 `needAISubtitle`。

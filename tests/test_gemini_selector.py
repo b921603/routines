@@ -1,0 +1,229 @@
+"""Offline tests for unified Gemini model selector (lib/gemini_selector.py),
+steward/model_select.py, podcast/gate.py, and jobs/grounding_probe.py.
+Run: python3 -m unittest tests/test_gemini_selector.py -v
+"""
+import datetime
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _sub in ("lib", "podcast", "steward", "jobs"):
+    _p = os.path.join(_ROOT, _sub)
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import gemini_selector as GS  # noqa: E402
+import gate  # noqa: E402
+import grounding_probe as GP  # noqa: E402
+
+
+def _m(name, methods=("generateContent",), disp=""):
+    return {"name": f"models/{name}", "displayName": disp or name,
+            "supportedGenerationMethods": list(methods)}
+
+
+REALISTIC_ROSTER = [
+    _m("gemini-4-argon"),
+    _m("gemini-4-carbon"),
+    _m("gemini-4-neon"),
+    _m("gemini-4-hydrogen"),
+    _m("gemini-4-live"),
+    _m("gemini-3.8-flash"),
+    _m("gemini-3.7-flash"),
+    _m("gemini-3.6-flash"),
+    _m("gemini-3.5-flash"),
+    _m("gemini-3.5-flash-lite"),
+    _m("gemini-3.1-pro-preview"),
+    _m("gemini-3.1-pro-preview-customtools"),
+    _m("gemini-3.1-flash-lite"),
+    _m("gemini-3.1-flash-lite-preview"),
+    _m("gemini-3-flash-preview"),
+    _m("gemini-flash-lite-latest"),
+    _m("gemini-pro-latest"),
+    _m("gemini-2.5-pro"),
+    _m("gemini-2.5-flash"),
+    _m("gemini-2.5-flash-preview-tts"),
+    _m("gemini-3-pro-image"),
+    _m("gemini-omni-1.2-flash"),
+    _m("gemma-4-31b-it"),
+    _m("gemma-4-26b-a4b-it"),
+    _m("gemma-3-12b-it"),
+    _m("text-embedding-004", methods=("embedContent",)),
+    _m("lyria-3.5"),
+]
+
+
+class RankingTests(unittest.TestCase):
+    def test_modality_filtering_and_deprecated_drop(self):
+        prior_scores = {"gemini-4-carbon": 2, "gemini-4-neon": 2, "gemini-4-hydrogen": 1}
+        deprecated = {"gemini-4-argon", "gemini-2.5-pro", "gemini-2.5-flash"}
+        ranked = GS.rank_candidates(REALISTIC_ROSTER, prior_scores=prior_scores, deprecated=deprecated)
+        # Non-text & deprecated excluded
+        for bad in ("gemini-4-argon", "gemini-4-live", "gemini-3.1-pro-preview-customtools",
+                    "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-preview-tts",
+                    "gemini-3-pro-image", "gemini-omni-1.2-flash", "text-embedding-004", "lyria-3.5"):
+            self.assertNotIn(bad, ranked)
+        # Strongest-first capability order (NO [:10] cutoff!)
+        self.assertEqual(ranked[0], "gemini-4-carbon")
+        self.assertEqual(ranked[1], "gemini-4-neon")
+        self.assertEqual(ranked[2], "gemini-4-hydrogen")
+        self.assertLess(ranked.index("gemini-3.8-flash"), ranked.index("gemini-3.5-flash"))
+        self.assertLess(ranked.index("gemini-3.1-pro-preview"), ranked.index("gemini-3.5-flash-lite"))
+        self.assertLess(ranked.index("gemini-3.5-flash-lite"), ranked.index("gemini-3.1-flash-lite"))
+        self.assertLess(ranked.index("gemini-3.1-flash-lite"), ranked.index("gemini-3.1-flash-lite-preview"))
+        # Gemini > Gemma, and Gemma dense 31b > MoE 26b-a4b > 12b
+        self.assertLess(ranked.index("gemini-3.1-flash-lite-preview"), ranked.index("gemma-4-31b-it"))
+        self.assertLess(ranked.index("gemma-4-31b-it"), ranked.index("gemma-4-26b-a4b-it"))
+        self.assertLess(ranked.index("gemma-4-26b-a4b-it"), ranked.index("gemma-3-12b-it"))
+        # More than 10 candidates preserved (no [:10] truncation!)
+        self.assertGreater(len(ranked), 12)
+
+    def test_no_argon_alphabetical_bias_without_prior(self):
+        # Even without prior.json, carbon/neon/hydrogen rank ahead of unclassified argon
+        ranked = GS.rank_candidates([_m("gemini-4-argon"), _m("gemini-4-carbon"),
+                                     _m("gemini-4-neon"), _m("gemini-4-hydrogen")])
+        self.assertEqual(ranked[:3], ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen"])
+
+
+class ProbeAndSelectTests(unittest.TestCase):
+    def test_fast_skip_404_and_429_and_early_stop_top_k(self):
+        sleeps = []
+        probed = []
+        available = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemma-4-31b-it"}
+        dead = {"gemini-4-argon", "gemini-3.6-flash"}
+
+        def fake_get(url, headers, timeout):
+            self.assertEqual(headers.get("x-goog-api-key"), "TEST_KEY")
+            return 200, {"models": REALISTIC_ROSTER}
+
+        def fake_post(url, headers, body, timeout):
+            model = url.split("/models/")[1].split(":")[0]
+            probed.append(model)
+            if model in dead:
+                return 404, {"error": {"message": "not found"}}
+            if model in available:
+                # Simulate thinking part before real JSON output
+                return 200, {"modelVersion": model + "-001", "candidates": [
+                    {"finishReason": "STOP", "content": {"parts": [
+                        {"thought": True, "text": "thinking..."},
+                        {"text": '{"ok": true}'},
+                    ]}}
+                ]}
+            return 429, {"error": {"message": "quota exceeded"}}
+
+        with tempfile.TemporaryDirectory() as d:
+            prior_file = os.path.join(d, "prior.json")
+            with open(prior_file, "w", encoding="utf-8") as f:
+                json.dump({"scores": {"gemini-4-carbon": 2},
+                           "evidence": {"gemini-4-argon": {"deprecated": True}}}, f)
+            out = GS.select_best(
+                "TEST_KEY", top_k=3, pace_s=0.1, prior_path=prior_file,
+                http_get=fake_get, http_post=fake_post,
+                sleep=lambda s: sleeps.append(s),
+            )
+
+        self.assertEqual(out["selector_version"], 2)
+        self.assertEqual(out["selected"], "gemini-3.5-flash-lite")
+        self.assertEqual(out["top5"], [
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-3.1-flash-lite-preview",
+        ])
+        self.assertFalse(out["provisional"])
+        # Stopped early before probing Gemma models!
+        self.assertNotIn("gemma-4-31b-it", probed)
+        # Never slept 65s on 429!
+        self.assertTrue(all(s < 5 for s in sleeps), sleeps)
+        self.assertIn("gemini-4-carbon", out["quota_limited"])
+        self.assertIn("gemini-3.6-flash", out["unavailable"])
+        self.assertIn("gemini-4-argon", out["unavailable"])
+
+    def test_bad_json_rejected_and_gemma_omits_json_mime(self):
+        seen_bodies = {}
+
+        def fake_post(url, headers, body, timeout):
+            model = url.split("/models/")[1].split(":")[0]
+            seen_bodies[model] = body
+            if model == "gemini-3.5-flash-lite":
+                return 200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "not json"}]}}]}
+            return 200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '```json\n{"ok": true}\n```'}]}}]}
+
+        r_bad = GS.probe_model("K", "gemini-3.5-flash-lite", http_post=fake_post, sleep=lambda _: None)
+        self.assertEqual(r_bad["status"], "bad_output")
+        self.assertEqual(seen_bodies["gemini-3.5-flash-lite"]["generationConfig"].get("responseMimeType"), "application/json")
+
+        r_gemma = GS.probe_model("K", "gemma-4-31b-it", http_post=fake_post, sleep=lambda _: None)
+        self.assertEqual(r_gemma["status"], "ok")
+        self.assertNotIn("responseMimeType", seen_bodies["gemma-4-31b-it"]["generationConfig"])
+
+    def test_selection_ttl_and_gemini_only_filter(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "selection.json")
+            fresh_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"at": fresh_at, "selected": "gemma-4-31b-it",
+                           "top5": ["gemma-4-31b-it", "gemini-3.5-flash-lite"],
+                           "unavailable": []}, f)
+            self.assertEqual(GS.selection_chain(p, gemini_only=False),
+                             ["gemma-4-31b-it", "gemini-3.5-flash-lite"])
+            self.assertEqual(GS.selection_chain(p, gemini_only=True),
+                             ["gemini-3.5-flash-lite"])
+            # Stale selection (> 7 days) returns empty
+            old_at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=10)).isoformat()
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"at": old_at, "selected": "gemini-3.5-flash-lite", "top5": ["gemini-3.5-flash-lite"]}, f)
+            self.assertEqual(GS.selection_chain(p, max_age_days=7), [])
+
+
+class GateAndGroundingIntegrationTests(unittest.TestCase):
+    def test_gate_uses_fresh_selection_json_without_wasted_probes(self):
+        class Resp:
+            status_code = 200
+            def json(self):
+                return {"models": [_m("gemini-4-carbon"), _m("gemini-3.5-flash-lite")]}
+
+        with mock.patch.object(gate.requests, "get", return_value=Resp()), \
+             mock.patch.object(gate.GS, "selection_chain", return_value=["gemini-3.5-flash-lite"]), \
+             mock.patch.object(gate, "_probe_ok") as probe_mock:
+            gs = {}
+            picked = gate._llm_model("KEY", gs)
+        self.assertEqual(picked, "gemini-3.5-flash-lite")
+        probe_mock.assert_not_called()
+
+    def test_gate_fallback_skips_429_and_picks_next_available(self):
+        class Resp:
+            status_code = 200
+            def json(self):
+                return {"models": [_m("gemini-4-carbon"), _m("gemini-3.8-flash"), _m("gemini-3.5-flash-lite")]}
+
+        probed = []
+
+        def fake_probe(key, model):
+            probed.append(model)
+            if model == "gemini-3.5-flash-lite":
+                return True, ""
+            return False, "http429"
+
+        with mock.patch.object(gate.requests, "get", return_value=Resp()), \
+             mock.patch.object(gate.GS, "selection_chain", return_value=[]), \
+             mock.patch.object(gate, "_probe_ok", side_effect=fake_probe):
+            gs = {}
+            picked = gate._llm_model("KEY", gs)
+        self.assertEqual(picked, "gemini-3.5-flash-lite")
+        self.assertEqual(probed, ["gemini-4-carbon", "gemini-3.8-flash", "gemini-3.5-flash-lite"])
+
+    def test_grounding_probe_uses_selection_json_gemini_models(self):
+        with mock.patch.object(GP._GS, "selection_chain", return_value=["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]):
+            picked, src = GP.pick_grounding_models(
+                "KEY", ["gemini-4-carbon", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], max_models=2
+            )
+        self.assertEqual(src, "selection.json")
+        self.assertEqual(picked, ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])
+
+
+if __name__ == "__main__":
+    unittest.main()

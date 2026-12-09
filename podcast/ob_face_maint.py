@@ -25,13 +25,13 @@ TFF_DESC = """一個把自己當實驗室的人，拆解世界頂尖表現者的
 
 Tim Ferriss——《4小時工作週》作者、Newsweek 筆下「世界上最強的人體小白鼠」——每週深訪一位頂尖人物：投資人、運動員、科學家、廚師、軍人。問他們怎麼訓練、怎麼決策、怎麼從失敗裡爬起來，然後親身逐項試給你看。
 
-完整收錄，逐集附逐字稿字幕：邊聽邊跟，複習時直接跳到想重聽的那一段。近千集，不必按順序——挑你佩服的人開始。"""
+完整收錄，邊聽邊跟，複習時直接跳到想重聽的那一段。近千集，不必按順序——挑你佩服的人開始。"""
 
 OB_DESC = """動盪的年代，怎樣活得清醒而溫柔？
 
 每週一場慢訪談：詩人、科學家、神學家、社會運動者，圍繞信仰、科學、修復與意義長談。Krista Tippett 主持超過二十年，從 Mary Oliver 到這個時代最安靜也最重要的聲音。
 
-完整存檔，逐集附逐字稿字幕：邊聽邊跟，複習時直接跳到想重聽的那一段。持續更新中。
+完整存檔，邊聽邊跟，複習時直接跳到想重聽的那一段。持續更新中。
 
 不必從第一集聽起——挑一個你此刻需要的問題進場就好。"""
 
@@ -39,7 +39,7 @@ HTF_DESC = """失敗不是意外，只是沒人教過你怎麼失敗。
 
 每週請一位來賓，聊聊他們人生裡那幾次「搞砸了」——以及後來是怎麼站起來的。演員、作家、老闆、藝術家，還有把公司弄倒又重新再來一次的人。
 
-完整收錄，逐集附逐字稿字幕：邊聽邊跟，複習時也能直接跳到想重聽的那一段。持續更新中。
+完整收錄，邊聽邊跟，複習時也能直接跳到想重聽的那一段。持續更新中。
 
 想聽哪一種失敗，就從哪一集開始。"""
 
@@ -100,7 +100,7 @@ def set_group_desc(grps, gid_prefix, desc, tag, get_fid=None):
             log(f"  [{tag}] group {gid_prefix} 不在清單——跳過")
             return
         cur = (grp.get("Description") or "").strip()
-        if desc.strip()[:24] in cur:
+        if cur == desc.strip():
             log(f"  [{tag}] 簡介已是新版——跳過")
             return
         gid = grp["Id"]
@@ -130,7 +130,7 @@ def set_group_desc(grps, gid_prefix, desc, tag, get_fid=None):
                             data="", timeout=40).json() \
                     .get("channelList", {}).get("UploadedChannels", [])
                 after = next((c for c in g2 if c.get("Id") == gid), {})
-                okc = desc.strip()[:16] in (after.get("Description") or "")
+                okc = (after.get("Description") or "").strip() == desc.strip()
                 log(f"  [{tag}] verify: {'✓ 已寫入' if okc else '✗ 未見生效'}")
                 if okc:
                     return True

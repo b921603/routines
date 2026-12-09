@@ -1,9 +1,13 @@
 name: shared-sync-gate
 
 # B2：跨倉共用檔同步閘（只讀；不替 tff/htf 寫入）。規則見 podcast/shared_sync_gate.py。
+# 2026-12-09 修正：同時在 push main、pull_request、workflow_dispatch 生效。
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,13 +17,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: unit tests (offline)
         run: python3 -m unittest tests/test_shared_sync_gate.py tests/test_slot_drift.py -v
       - name: sync gate
-        run: python3 podcast/shared_sync_gate.py "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE" ] && [ -n "$PR_HEAD" ]; then
+            BASE="$PR_BASE"
+            HEAD="$PR_HEAD"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            BASE="$PUSH_BEFORE"
+            HEAD="$HEAD_SHA"
+          else
+            BASE="$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)"
+            HEAD="$(git rev-parse HEAD)"
+          fi
+          echo "Checking shared-sync-gate: $BASE..$HEAD"
+          python3 podcast/shared_sync_gate.py "$BASE" "$HEAD"

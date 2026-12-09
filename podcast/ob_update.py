@@ -20,6 +20,7 @@ BASE = "https://my.eudic.net"
 FEED = "https://feeds.simplecast.com/AuAxH_Bf"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
+SERIES_NAME = "On Being with Krista Tippett"   # 規範系列全名（series_anchor 鍵；scaffolder 自動替換為新節目全名）
 CH_NAME = "On Being"            # 平台 IsBannedWords 拒全名（iter-3 實錘）→ 短名（節目通用名）
 CH_NAME_CANDS = ["On Being with Krista Tippett", "On Being", "On Being 慢訪談", "On Being Podcast"]
 CH_DESC = ("Krista Tippett 的慢訪談：詩人、科學家、神學家在這裡談意識、愛、時間與失落。"
@@ -430,7 +431,10 @@ def ensure_acct(acct):
             os.environ.pop("PODCAST_COOKIE", None)
         login()
         _SESS_ACCT[0] = acct
-        log(f"  ⇄ session → {acct}")
+        _THUMB["fid"] = ""
+        _THUMB["ts"] = 0.0
+        _EPART.clear()
+        log(f"  ⇄ session → {acct}（已清 thumb/epart 快取）")
         return acct
     except Exception as ex:
         os.environ["SVC_USER"], os.environ["SVC_PASS"] = old_u, old_p
@@ -574,8 +578,8 @@ def channel_id(force=False):
         if _banned_check(nm):
             log(f"  banned skip: {nm}")
             continue
-        # P2：新頻先經機制分配（存量已在上面「已存在」路徑 return）
-        _acct = AL.assign_new("ob", series=_ch_base_name()) if AL else "main"
+        # P2：新頻先經機制分配（使用規範 SERIES_NAME，避免短名／4位數區段名失配 series_anchor）
+        _acct = AL.assign_new("ob", series=SERIES_NAME) if AL else "main"
         if _acct is None:                       # 錨定系列無法定位帳號 → 不建頻（不 fail-open）
             log(f"  錨定系列建頻中止：{nm}")
             continue
@@ -662,15 +666,18 @@ def upload_thumb(img):
     return None
 
 
-_THUMB = {"fid": ""}
+_THUMB = {"fid": "", "ts": 0.0}
+_THUMB_TTL_S = 60.0
 
 
 def thumb_fid(img):
-    """頻道封面每 run 只上傳一次（tfs 72h-cache 的 per-run 版）——逐集重傳＝浪費＋孤兒 thumb 檔。"""
+    """頻道封面快取（~60s TTL 防歐路 ~80s fid GC；切帳號時 ensure_acct 自動清空）。"""
     if not img:
         return ""
-    if not _THUMB["fid"]:
+    now = time.time()
+    if not _THUMB.get("fid") or (now - (_THUMB.get("ts") or 0.0)) > _THUMB_TTL_S:
         _THUMB["fid"] = upload_thumb(img) or ""
+        _THUMB["ts"] = now if _THUMB["fid"] else 0.0
     return _THUMB["fid"]
 
 
@@ -845,7 +852,7 @@ def ensure_ob_group(cid):
         if not grp:
             r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
                     data={"name": OB_GROUP, "thumb": "", "channelType": "3",
-                          "description": "On Being with Krista Tippett 全集搬運分組"}, timeout=40)
+                          "description": CH_DESC}, timeout=40)
             log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
@@ -941,6 +948,26 @@ def order_ob_group():
         reg = {r.get("cid"): r for r in (rj(OBCHS, []) or []) if r.get("cid")}
         desired = sorted(members, key=lambda c: (reg.get(c) or {}).get("hi") or 0,
                          reverse=True)
+        # 差異比對：先讀 GetPrivateChannelInfos 確認現有排序；一致則跳過，消除無害 no-op 假警告
+        try:
+            got = []
+            for pg in range(3):
+                gr = req("GET", f"{BASE}/ting/GetPrivateChannelInfos"
+                                f"?page={pg}&groupId={gid}", timeout=40)
+                xs = re.split(r'<div class="dragBox"', gr.text or "")[1:]
+                if not xs:
+                    break
+                for x in xs:
+                    mm = re.search(r'media_id"[^>]*data="([^"]+)"', x)
+                    if mm:
+                        got.append(mm.group(1))
+                if len(xs) < 20:
+                    break
+            if got and got == desired:
+                log(f"  group order ok ({len(got)} members, newest first — skip POST)")
+                return
+        except Exception:
+            pass
         url = f"{BASE}/ting/OrderUserGroupChannels"
         short = [c[:8] for c in desired]
 
@@ -1041,21 +1068,21 @@ def ensure_channel_cover(cid, name):
 
 
 def _ch_base_name():
-    """頻道命名基底＝現在的頻道名剝掉既有「001-100」區段後綴（用戶改名後跟隨）。"""
+    """頻道命名基底＝現在的頻道名剝掉既有「001-100」或「901-1000」區段後綴（用戶改名後跟隨）。"""
     saved = rj(CHFILE, {}) or {}
     nm = saved.get("name") or "On Being"
-    return re.sub(r"\s*\d{3}-\d{3}\s*$", "", nm).strip() or nm
+    return re.sub(r"\s*\d{3,4}-\d{3,4}\s*$", "", nm).strip() or nm
 
 
 def _create_channel_range(idx, reg):
     """按區段序建頻（12-04 編號制重構抽出）：新頻自動封面＋分組＋登記簿＋CHFILE。
     失敗回 (None, reg)——呼叫方保留現狀續跑（非致命）。
-    P2（12-05）：建頻前經機制 assign_new（default=fleet6591；main 永不收新）。"""
+    P2（12-05）：建頻前經機制 assign_new（以規範 SERIES_NAME 查 series_anchor，同節目同帳號）。"""
     lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
     nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
     if _banned_check(nm):
         nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
-    acct = AL.assign_new("ob", series=_ch_base_name()) if AL else "main"
+    acct = AL.assign_new("ob", series=SERIES_NAME) if AL else "main"
     if acct is None:                                             # 錨定系列無法定位 → 不建頻
         log(f"  錨定系列建頻中止：{nm}")
         return None, reg
@@ -1227,9 +1254,29 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                     sid = None
             okp = True
             try:
-                # >60min 集（分段 n>1）平台拒 AI 字幕→自動 false
+                # >60min 集（分段 n>1）或非 VIP 帳號（如 fleet6591）→ needAISubtitle=false
+                # （12-08 實證：免費帳在 uploadprivatemedia 送 true 會炸 HTTP 500）
+                acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
+                               if (AL and hasattr(AL, "is_vip"))
+                               else (_SESS_ACCT[0] == "main"))
                 okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
-                           ai_sub=(n == 1))
+                           ai_sub=(n == 1 and acct_is_vip))
+                if okp and n == 1 and not acct_is_vip:
+                    # 免費帳補排 BatchAiSubtitle（12-07 實測受理 11/11；非致命 best-effort）
+                    try:
+                        rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}",
+                                 timeout=45)
+                        tt = norm(ptitle)
+                        for bx in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
+                            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', bx)
+                            mm = re.search(r'media_id"[^>]*data="([^"]+)"', bx)
+                            if tm and mm and norm(html.unescape(tm.group(1))) == tt:
+                                req("POST", f"{BASE}/ting/BatchAiSubtitle",
+                                    data={"mediaIds": [mm.group(1)], "channelId": cid},
+                                    timeout=45)
+                                break
+                    except Exception:
+                        pass
             except Exception:
                 okp = False
             finally:

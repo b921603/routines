@@ -3,6 +3,7 @@
  "accounts": {
   "main": {
    "slots": 5,
+   "vip": true,
    "role": "grandfather",
    "env": [
     "SVC_USER",
@@ -12,6 +13,7 @@
   },
   "fleet6591": {
    "slots": 5,
+   "vip": false,
    "role": "worker",
    "env": [
     "SVC_USER__FLEET6591",

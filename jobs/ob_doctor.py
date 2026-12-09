@@ -114,12 +114,6 @@ def force_group_thumb(grp):
 
 
 def main():
-    _p = os.environ.get("DOCTOR_PROBE", "")
-    if _p:
-        import importlib
-        log(f"=== PROBE 模式 {_p}：分組診斷 ===")
-        importlib.import_module(f"ob_bindprobe{_p}").main()
-        return
     log(f"=== OB 封面體檢（fix={FIX}）===")
     OB.login()
     rep = {"at": time.strftime("%F %T"), "fix": FIX,

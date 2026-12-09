@@ -245,7 +245,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: heartbeat commit
         run: |
           set -euo pipefail
@@ -356,17 +356,45 @@ def policies_add(T: dict) -> str:
              % (json.dumps(T["name"], ensure_ascii=False),
                 json.dumps(writer), trailing))
     new_txt = txt[:ins] + entry + txt[ins:]
+    # 同步註冊到 pipeline.pits（讓 gate.py 與 patrol.py 立即納管 WIP 與補庫債）
+    pits = (data.get("pipeline") or {}).get("pits") or []
+    if not any((p or {}).get("family") == T["slug"] for p in pits):
+        pli = new_txt.find('"pipeline"')
+        pti = new_txt.find('"pits": [', pli) if pli >= 0 else -1
+        if pti >= 0:
+            pins = pti + len('"pits": [')
+            k = pins
+            while k < len(new_txt) and new_txt[k] in " \n\r\t":
+                k += 1
+            ptrail = "" if new_txt[k:k + 1] == "]" else ","
+            pit_entry = (
+                '\n   {\n'
+                '    "family": %s,\n'
+                '    "prefix": %s,\n'
+                '    "mode": "backlog",\n'
+                '    "search": %s,\n'
+                '    "status_report": "pit-status/1"\n'
+                '   }%s'
+                % (json.dumps(T["slug"], ensure_ascii=False),
+                   json.dumps(T["short"], ensure_ascii=False),
+                   json.dumps(T["name"], ensure_ascii=False),
+                   ptrail)
+            )
+            new_txt = new_txt[:pins] + pit_entry + new_txt[pins:]
     json.loads(new_txt)  # 手術後必須仍是合法 JSON
     write(path, new_txt)
-    return "policies/policies.json (+1 owner: %s)" % T["name"]
+    return "policies/policies.json (+1 owner & pit: %s)" % T["name"]
 
 
 # ── 驗證 ──────────────────────────────────────────────────────────────────
 def verify(T: dict, files: dict) -> None:
     problems = []
+    shared_verbatim = {"eudic_slots.py", "account_alloc.py"}
     for rel, content in files.items():
         if not rel.endswith((".py", ".yml")):
             continue
+        if os.path.basename(rel) in shared_verbatim:
+            continue  # 共用函式庫原樣複製進 standalone，不適用 ob 模板殘留掃描
         for tok in FORBIDDEN:
             if tok in content:
                 problems.append("%s: 殘留 %r" % (rel, tok))

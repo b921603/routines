@@ -44,6 +44,7 @@ def read(path: str) -> str:
 def build_sandbox(tmp: str) -> None:
     """複製生成器所需的最小輸入進沙箱（REPO 由 __file__ 推導＝沙箱根）。"""
     for rel in ("podcast/ob_update.py", "podcast/eudic_slots.py",
+                "podcast/account_alloc.py",
                 ".github/workflows/ob-daily.yml",
                 ".github/workflows/ob-backfill.yml",
                 "policies/policies.json", "jobs/onboard_podcast.py"):
@@ -79,7 +80,7 @@ def main() -> int:
         rc2 = run_gen(tmp, "standalone")
         check(rc2 == 0, "standalone 生成+verify rc=0")
 
-        if rc1 != 0:
+        if rc1 != 0 or rc2 != 0:
             print("FAIL: 生成失敗，中止後續斷言")
             return 1
 
@@ -126,6 +127,10 @@ def main() -> int:
         check("sort channel" not in backf, "無 sort 步")
         check("triage+notify" in daily and "triage+notify" in backf,
               "routines 保留 triage")
+        check("tcp_bbr" in daily and "tcp_bbr" in backf,
+              "生成 yml 繼承 TCP BBR")
+        check('SERIES_NAME = "Canary Fixture"' in eng,
+              "引擎帶規範 SERIES_NAME（series_anchor 對齊）")
         sa_daily = read(os.path.join(tmp, "_onboard", "canary",
                                      ".github", "workflows",
                                      "canary-daily.yml"))
@@ -146,6 +151,10 @@ def main() -> int:
               "owners 含新節目")
         check(pol["podcast"]["owners"]["Canary Fixture"]["writer"]
               == "podcast/canary_update.py", "writer 指向生成引擎")
+        pit = next((p for p in pol["pipeline"]["pits"]
+                    if p.get("family") == "canary"), None)
+        check(bool(pit) and pit.get("search") == "Canary Fixture",
+              "pipeline.pits 同步註冊新節目")
 
         print("== 殘留掃描獨立複驗（不信任生成器自驗）==")
         bad = []

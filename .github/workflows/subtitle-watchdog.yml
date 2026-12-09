@@ -1,8 +1,6 @@
 name: subtitle-watchdog
-# Volf/Zoloth 字幕管線追蹤到癒（2h 一次，結案後每輪秒退）
+# Volf/Zoloth 字幕管線手動驗證（2026-12-09 停用 2h 排程；修正 001-100 頻道查表與動態 zmid 後改手動複驗）
 on:
-  schedule:
-    - cron: "23 */2 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install requests pyyaml pillow

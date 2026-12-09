@@ -13,8 +13,15 @@ import ob_face_maint as FM
 STATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                      "trail", "sub_watch.json")
 VOLF_MID = "0a12fb2f-156d-49b9-8137-e4bd7ba25925"
-ZOLOTH_MID = "4bbac3f3-6467-47f9-9011-468186ebb173"
+FIRST_BUCKET_CID = "372fa0de-b091-4d19-89f8-571e3b33b546"  # On Being 001-100（Volf & Zoloth 所在區段）
 RETRIG_GAP = 4 * 3600
+
+
+def first_bucket_cid():
+    """Look up On Being 001-100 channel cid from trail/ob_channels.json (never OB.channel_id() which tracks latest bucket)."""
+    reg = OB.rj(OB.OBCHS, []) or []
+    hit = next((r.get("cid") for r in reg if r.get("cid") and r.get("lo") == 1), None)
+    return hit or FIRST_BUCKET_CID
 
 
 def log(m):
@@ -30,9 +37,11 @@ def edit(cid, mid):
 
 
 def badge(cid, mid):
-    for pg in range(8):
+    for pg in range(15):
         rr = OB.req("GET", f"{OB.BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
                     timeout=45)
+        if "dragBox" not in (rr.text or ""):
+            break
         for b in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
             if mid in b:
                 bm = re.search(r'<span class="badge[^"]*">([^<]*)</span>',
@@ -77,7 +86,8 @@ def retrigger(cid, mid, info):
 
 def main():
     OB.login()
-    cid = OB.channel_id()
+    cid = first_bucket_cid()
+    log(f"target channel (001-100): {cid}")
     st = OB.rj(STATE, {}) or {}
     now = time.time()
     report = []
@@ -111,7 +121,7 @@ def main():
 
     # ── Zoloth（依標題動態查找——壞媒體舊 mid 已刪，重傳後 mid 變新）──
     zmid = None
-    for pg in range(6):
+    for pg in range(15):
         rr = OB.req("GET", f"{OB.BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
                     timeout=45)
         for b in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
@@ -132,19 +142,19 @@ def main():
     lrc = bool((info.get("lrc") or "").strip())
     bd = badge(cid, zmid)
     if lrc:
-        log(f"Zoloth: lrc ✓ badge={bd}——結案（未顯示旗標應隨之解除）")
-        st["zoloth"] = {"state": "done", "at": time.strftime("%F %T")}
+        log(f"Zoloth: mid={zmid} lrc ✓ badge={bd}——結案（未顯示旗標應隨之解除）")
+        st["zoloth"] = {"state": "done", "mid": zmid, "at": time.strftime("%F %T")}
     else:
         last = st.get("zoloth_last_trigger", 0)
         if now - last < RETRIG_GAP:
-            log(f"Zoloth: lrc ✗（限流中——上次觸發 {int((now-last)/60)}min 前）")
+            log(f"Zoloth: mid={zmid} lrc ✗（限流中——上次觸發 {int((now-last)/60)}min 前）")
         else:
-            log(f"Zoloth: lrc ✗ badge={bd}——重觸發 AI 字幕")
-            ok = retrigger(cid, ZOLOTH_MID, info)
+            log(f"Zoloth: mid={zmid} lrc ✗ badge={bd}——重觸發 AI 字幕")
+            ok = retrigger(cid, zmid, info)
             st["zoloth_last_trigger"] = now
             log(f"  觸發: {'已送出' if ok else '未確認（異步）'}")
             report.append("Zoloth 重觸發")
-        st["zoloth"] = {"state": "waiting-subtitle", "at": time.strftime("%F %T")}
+        st["zoloth"] = {"state": "waiting-subtitle", "mid": zmid, "at": time.strftime("%F %T")}
 
     OB.wj(STATE, st)
     if report:

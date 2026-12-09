@@ -23,6 +23,14 @@ import time
 import urllib.error
 import urllib.request
 
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.path.join(_REPO, "lib") not in sys.path:
+    sys.path.insert(0, os.path.join(_REPO, "lib"))
+try:
+    import gemini_selector as _GS
+except Exception:
+    _GS = None
+
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 PROBE_QUESTIONS = [
@@ -122,6 +130,25 @@ def select_text_models(models):
     return sorted(text, key=rank)
 
 
+def pick_grounding_models(key, models, max_models=2):
+    """Prefer confirmed free-tier Gemini models from steward/state/selection.json;
+    fall back to live selector (or select_text_models) when selection is absent."""
+    avail_set = set(models or [])
+    if _GS is not None:
+        chain = [m for m in _GS.selection_chain(gemini_only=True) if m in avail_set]
+        if chain:
+            return chain[:max_models], "selection.json"
+        try:
+            sel = _GS.select_best(key, top_k=max_models)
+            live = [m for m in (sel.get("available") or [])
+                    if m.lower().startswith("gemini") and m in avail_set]
+            if live:
+                return live[:max_models], "live-selector"
+        except Exception:
+            pass
+    return select_text_models(models)[:max_models], "fallback-name-rank"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="grounding_probe.json")
@@ -141,8 +168,9 @@ def main():
         _write(args.out, report)
         return 1
 
-    picked = select_text_models(models)[: args.max_models]
+    picked, pick_src = pick_grounding_models(key, models, max_models=args.max_models)
     report["picked"] = picked
+    report["pick_source"] = pick_src
     for m in picked:
         for q in PROBE_QUESTIONS:
             rec = probe_model(key, m, q)
@@ -154,8 +182,8 @@ def main():
     ok = [r for r in report["results"] if r.get("http") == 200 and r.get("grounding_chunks", 0) > 0]
     report["grounded_ok"] = sorted({r["model"] for r in ok})
     _write(args.out, report)
-    print(json.dumps({"list_models_http": st, "tested": len(picked),
-                      "grounded_ok": report["grounded_ok"]}, ensure_ascii=False))
+    print(json.dumps({"list_models_http": st, "pick_source": pick_src, "picked": picked,
+                      "tested": len(picked), "grounded_ok": report["grounded_ok"]}, ensure_ascii=False))
     return 0
 
 

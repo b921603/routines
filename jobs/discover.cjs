@@ -10,6 +10,10 @@ const DB = require('../lib/candidates.cjs');
 
 const P = X.readPolicies();
 const D = (P.discovery || {});
+const GENRE_BONUS = Array.from(new Set([
+  ...(D.genre_bonus || []),
+  ...((P.pipeline && P.pipeline.genre_bonus) || []),
+]));
 const WAF = P.pacing && P.pacing.waf_ms || 350;
 
 function isojwk(d) {
@@ -50,7 +54,7 @@ function score(entry, rank, total) {
   // rank weight (higher rank = hotter), genre bonus, longevity proxy via chart presence
   const rankScore = Math.round(((total - rank) / total) * 6);
   const genres = (entry.genres || []).map(norm);
-  const bonus = (D.genre_bonus || []).filter((g) => genres.includes(norm(g))).length;
+  const bonus = GENRE_BONUS.filter((g) => genres.includes(norm(g))).length;
   return Math.min(10, rankScore + bonus * 1.5);
 }
 

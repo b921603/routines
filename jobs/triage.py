@@ -7,7 +7,8 @@
 分類：storm｜busy｜refuse｜code｜honesty｜timeout｜ghost（丟火/空log）｜clean｜unknown
 第 6 步裁量事項（API 語義、修法設計）不在本件——本件只做機械分類＋舉證。
 """
-import os, re, sys, json, time
+import os, re, sys, json, time, subprocess
+from datetime import datetime, timezone
 import requests
 
 API = "https://api.github.com"
@@ -61,10 +62,17 @@ def ntfy(title, body, prio=3):
     if not NTFY:
         return
     try:
-        requests.post("https://ntfy.sh/", timeout=20,
-                      data=json.dumps({"topic": NTFY, "title": title,
-                                       "priority": prio, "tags": ["mag"]}),
-                      )
+        if "://" in NTFY:
+            topic = NTFY.rstrip("/").rsplit("/", 1)[-1]
+            root = NTFY.rstrip("/").rsplit("/", 1)[0] + "/"
+        else:
+            topic = NTFY.strip("/")
+            root = "https://ntfy.sh/"
+        requests.post(
+            root, timeout=20,
+            json={"topic": topic, "title": title, "message": body,
+                  "priority": int(prio), "tags": ["mag"]},
+        )
     except Exception as ex:
         log_line(f"ntfy err: {str(ex)[:60]}")
 
@@ -136,11 +144,19 @@ def main():
     # ── 第 3 步：跨艦對照＋帳本新鮮度──
     fleet = []
     try:
-        rs = gh(f"/repos/{REPO}/actions/runs?per_page=10").get("workflow_runs", [])
+        rs = gh(f"/repos/{REPO}/actions/runs?per_page=20").get("workflow_runs", [])
         cut = time.time() - 12 * 3600
         for r_ in rs:
-            if r_.get("conclusion") in ("failure", "cancelled") and r_["id"] != int(RUN):
-                fleet.append(f"{r_['name']}:{r_['conclusion']}")
+            if r_.get("conclusion") not in ("failure", "cancelled") or r_["id"] == int(RUN):
+                continue
+            created = r_.get("created_at") or ""
+            try:
+                ts = datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+                if ts < cut:
+                    continue
+            except Exception:
+                pass
+            fleet.append(f"{r_['name']}:{r_['conclusion']}")
     except Exception:
         pass
     same_window = len(fleet) > 0
