@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: python3 -m pip install -q requests
       - name: offline tests
         run: python3 -m unittest tests/test_steward.py tests/test_steward_fallback.py tests/test_gemini_selector.py -v
       - name: freshness (official model page, read-only)
