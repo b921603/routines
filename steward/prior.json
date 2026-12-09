@@ -1,7 +1,7 @@
 {
  "source": "https://aistudio.google.com/docs/models",
- "fetched_at": "2026-12-09T17:41:32.425686+00:00",
- "page_sha256": "e7be85088458bbcf",
+ "fetched_at": "2026-12-09T18:08:26.954055+00:00",
+ "page_sha256": "d6f008ea51e587bf",
  "scores": {
   "gemini-4-carbon": 2,
   "gemini-4-neon": 2,
