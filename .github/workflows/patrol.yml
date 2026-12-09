@@ -61,10 +61,19 @@ jobs:
           for f in state/patrol-state.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --cached --quiet || git commit -m "patrol state"
-          if git pull --rebase origin main; then
-            git push origin main
-          else
-            git rebase --abort 2>/dev/null || true
-            echo "rebase conflict — skip push (retry next patrol)"
+          if ! git diff --cached --quiet; then
+            git commit -m "patrol state"
+            pushed=0
+            for i in 1 2 3; do
+              if git pull --rebase origin main && git push origin main; then
+                pushed=1
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "rebase/push failed after 3 retries"
+              exit 1
+            fi
           fi
