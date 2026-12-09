@@ -1,332 +1,164 @@
 {
- "at": "2026-12-08T12:55:46.623773+00:00",
- "selected": "gemini-3.5-flash-lite",
- "selected_score": "14/15",
+ "selector_version": 2,
+ "at": "2026-12-09T17:39:21.726053+00:00",
+ "selected": "gemini-3.6-flash",
  "top5": [
+  "gemini-3.6-flash",
   "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-3.1-flash-lite-preview",
+  "gemini-flash-lite-latest"
+ ],
+ "available": [
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
   "gemini-flash-lite-latest"
  ],
  "unavailable": [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-pro",
   "gemini-4-argon"
  ],
  "quota_limited": [
-  "gemini-3-flash-preview",
   "gemini-3.1-pro-preview",
-  "gemini-3.1-pro-preview-customtools",
+  "gemini-4-carbon",
+  "gemini-4-neon",
+  "gemini-pro-latest"
+ ],
+ "flaky": [
   "gemini-3.5-flash",
   "gemini-3.7-flash",
   "gemini-3.8-flash",
-  "gemini-4-carbon",
   "gemini-4-hydrogen",
-  "gemini-4-neon",
-  "gemini-flash-latest",
-  "gemini-omni-1.1-flash",
-  "gemini-omni-1.2-flash",
-  "gemini-omni-flash-preview",
-  "gemini-pro-latest"
+  "gemini-flash-latest"
  ],
+ "candidates_ranked": [
+  "gemini-4-carbon",
+  "gemini-4-neon",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.1-pro-preview",
+  "gemini-3.5-flash",
+  "gemini-pro-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3-flash-preview",
+  "gemini-2.5-pro",
+  "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it"
+ ],
+ "provisional": false,
  "results": [
   {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3.1-pro-preview",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "flaky",
-   "correct": 1,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "deadline"
-   ],
-   "name": "gemini-3.6-flash",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3.8-flash",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
    "name": "gemini-4-carbon",
+   "status": "quota",
+   "http": 429,
+   "latency_s": 0.11,
+   "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/g",
    "in": 1048576,
    "out": 32768
   },
   {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-4-hydrogen",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
    "name": "gemini-4-neon",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "unavailable",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP404"
-   ],
-   "name": "gemini-2.5-flash",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "unavailable",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP404"
-   ],
-   "name": "gemini-2.5-flash-lite",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "unavailable",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP404"
-   ],
-   "name": "gemini-2.5-pro",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
    "status": "quota",
-   "correct": 2,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3-flash-preview",
+   "http": 429,
+   "latency_s": 0.11,
+   "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/g",
    "in": 1048576,
    "out": 65536
   },
   {
-   "status": "ok",
-   "correct": 14,
-   "total": 15,
-   "latency_s": 5.06,
-   "errors": [],
-   "name": "gemini-3.1-flash-lite",
+   "name": "gemini-4-hydrogen",
+   "status": "flaky",
+   "http": 200,
+   "latency_s": 2.81,
+   "error": "blocked:MAX_TOKENS",
    "in": 1048576,
    "out": 65536
   },
   {
-   "status": "ok",
-   "correct": 14,
-   "total": 15,
-   "latency_s": 5.49,
-   "errors": [],
-   "name": "gemini-3.1-flash-lite-preview",
+   "name": "gemini-3.8-flash",
+   "status": "flaky",
+   "http": 0,
+   "latency_s": 72.11,
+   "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
   {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3.1-pro-preview-customtools",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3.5-flash",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "ok",
-   "correct": 14,
-   "total": 15,
-   "latency_s": 7.09,
-   "errors": [],
-   "name": "gemini-3.5-flash-lite",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-3.7-flash",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "status": "unavailable",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP404"
-   ],
-   "name": "gemini-4-argon",
-   "in": 1048576,
-   "out": 32768
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
    "name": "gemini-flash-latest",
+   "status": "flaky",
+   "http": 0,
+   "latency_s": 72.09,
+   "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
   {
+   "name": "gemini-3.7-flash",
+   "status": "flaky",
+   "http": 0,
+   "latency_s": 72.12,
+   "error": "TimeoutError",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "name": "gemini-3.6-flash",
    "status": "ok",
-   "correct": 14,
-   "total": 15,
-   "latency_s": 9.87,
-   "errors": [],
-   "name": "gemini-flash-lite-latest",
+   "http": 200,
+   "latency_s": 17.13,
+   "model_version": "gemini-3.6-flash",
    "in": 1048576,
    "out": 65536
   },
   {
+   "name": "gemini-3.1-pro-preview",
    "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-omni-1.1-flash",
-   "in": 131072,
+   "http": 429,
+   "latency_s": 0.1,
+   "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/g",
+   "in": 1048576,
    "out": 65536
   },
   {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-omni-1.2-flash",
-   "in": 131072,
+   "name": "gemini-3.5-flash",
+   "status": "bad_output",
+   "http": 200,
+   "latency_s": 13.36,
+   "error": "bad_json:{\"ok\":",
+   "in": 1048576,
    "out": 65536
   },
   {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
-   "name": "gemini-omni-flash-preview",
-   "in": 131072,
-   "out": 65536
-  },
-  {
-   "status": "quota",
-   "correct": 0,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "HTTP429"
-   ],
    "name": "gemini-pro-latest",
+   "status": "quota",
+   "http": 429,
+   "latency_s": 0.1,
+   "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/g",
    "in": 1048576,
    "out": 65536
   },
   {
-   "status": "flaky",
-   "correct": 9,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "deadline"
-   ],
-   "name": "gemma-4-26b-a4b-it",
-   "in": 262144,
-   "out": 32768
+   "name": "gemini-3.5-flash-lite",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 1.9,
+   "model_version": "gemini-3.5-flash-lite",
+   "in": 1048576,
+   "out": 65536
   },
   {
-   "status": "flaky",
-   "correct": 7,
-   "total": 15,
-   "latency_s": null,
-   "errors": [
-    "deadline"
-   ],
-   "name": "gemma-4-31b-it",
-   "in": 262144,
-   "out": 32768
+   "name": "gemini-flash-lite-latest",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 0.56,
+   "model_version": "gemini-3.5-flash-lite",
+   "in": 1048576,
+   "out": 65536
   }
- ],
- "unresolved_strong": [
-  "gemini-4-carbon",
-  "gemini-4-neon"
- ],
- "provisional": true
+ ]
 }
