@@ -1001,6 +1001,37 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-10 09:57:23",
+   "open": false,
+   "streak": 3,
+   "active": 3,
+   "wip": 4,
+   "budget_used": 0,
+   "pits": [
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused（用戶裁示 11-25）——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 0.632 （缺 363｜lag 0.0d）｜streak 3/7"
+    }
+   ],
+   "decision": null
   }
  ],
  "llm_model_at": 1796396837.8980153,
