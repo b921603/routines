@@ -205,22 +205,26 @@ async function opReward(sess, portal, tag) {
   return out;
 }
 
-async function opCheckin(sess, portal, tag) {
+async function opCheckin(sess, portal, tag, opts = {}) {
   const { u, cred } = sess;
-  const shape = await X.lockShape(u, cred);
+  const callFn = opts.callPortal || callPortal;
+  const postOk = opts.postOk !== undefined ? opts.postOk : POST_OK;
+  const day = opts.day || X.logicalDay();
+  const shape = opts.shape || await X.lockShape(u, cred);
   if (!shape) { console.log(`[${tag}] lockShape 全滅`); return null; }
   const probe = '/api/v3/user/checkin?timezone=8';
-  const st = await callPortal(portal, 'GET', probe, null, X.hdrs(u, probe, cred, shape));
+  const st = await callFn(portal, 'GET', probe, null, X.hdrs(u, probe, cred, shape));
   console.log(`[${tag}] checkin GET ${st.code}: ${st.text.slice(0, 500)}`);
-  const res = { get_code: st.code, get_body: X.jparse(st.text) };
+  const res = { logical_day: day, get_code: st.code, get_body: X.jparse(st.text) };
   if (st.code !== 200) return res;
-  const data = res.get_body && res.get_body.data;
-  // data 可能是 false（未簽）或 {checkin_date...} 物件
-  const checked = !(data === false || data === 'false' || data === null);
+  // Real API returns flat JSON { ischeckin, checkin_date, ... } (safe fallback for .data wrapper)
+  const parsed = X.parseCheckinStatus(res.get_body, day);
+  const checked = parsed.checked;
   res.checked_in_today = checked;
-  if (!checked && POST_OK) {
-    await X.sleep(800);
-    const p = await callPortal(portal, 'POST', '/api/v3/user/checkin',
+  res.checkin_date = parsed.checkinDate;
+  if (!checked && postOk) {
+    await X.sleep(opts.sleepMs !== undefined ? opts.sleepMs : 800);
+    const p = await callFn(portal, 'POST', '/api/v3/user/checkin',
       { timezone: 8 }, X.hdrs(u, '/api/v3/user/checkin', cred, shape));
     console.log(`[${tag}] checkin POST ${p.code}: ${p.text.slice(0, 600)}`);
     res.post_code = p.code;
@@ -268,4 +272,8 @@ async function main() {
   await X.notify(`Ting ${MODE}: ${brief}`, '');
 }
 
-main().catch((e) => { console.error('FATAL', e); process.exit(1); });
+if (require.main === module) {
+  main().catch((e) => { console.error('FATAL', e); process.exit(1); });
+}
+
+module.exports = { opCheckin, logicalDay: X.logicalDay, parseCheckinStatus: X.parseCheckinStatus };

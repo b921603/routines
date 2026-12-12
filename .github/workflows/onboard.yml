@@ -123,10 +123,6 @@ jobs:
               git config $scope --unset-all "$key" 2>/dev/null || true
             done
           done
-          echo "debug: ONB_TOKEN prefix=${ONB_TOKEN:0:16}…"
-          echo "debug: extraheader residue:"
-          git config --list --show-origin 2>/dev/null | grep -i extraheader || echo "  (none in config files)"
-          env | grep -i 'GIT_CONFIG' || echo "  (no GIT_CONFIG env)"
           BASIC=$(printf 'x-access-token:%s' "$ONB_TOKEN" | base64 -w0)
           PUSH_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           pushed=0

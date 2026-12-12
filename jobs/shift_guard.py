@@ -15,6 +15,12 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 import requests
 
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+import ntfy as _NTFY  # noqa: E402
+
 API = "https://api.github.com"
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -59,14 +65,17 @@ def main():
            json={"ref": "main"})
     ok = r.status_code == 204
     log(f"丟班偵測（{age_h:.1f}h 無班）→ 補班 dispatch: HTTP {r.status_code} {'✓' if ok else '✗'}")
-    if NTFY:
-        try:
-            requests.post("https://ntfy.sh/", timeout=20,
-                          data=json.dumps({"topic": NTFY, "title": "ob drain 丟班守衛",
-                                           "priority": 3, "tags": ["alarm_clock"],
-                                           "message": f"偵測 {age_h:.1f}h 無班（GitHub 丟班）→ 已自動補班。"}))
-        except Exception:
-            pass
+    url = NTFY or os.environ.get("NTFY_URL", "")
+    if url:
+        _NTFY.send(
+            "ob drain 丟班守衛",
+            f"偵測 {age_h:.1f}h 無班（GitHub 丟班）→ 已自動補班。",
+            prio=3,
+            tags=["alarm_clock"],
+            url=url,
+            log=log,
+            timeout=20,
+        )
     sys.exit(0 if ok else 1)
 
 

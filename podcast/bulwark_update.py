@@ -13,7 +13,7 @@ v2（11-25 用戶裁示：Bulwark 升級全集型）：
 可補完性邊界：audioboom feed 截斷 500 集——全集=feed 視窗全集，窗外不可得。
 憑證：全部走環境變數（GitHub Secrets）——SVC_USER/SVC_PASS/PODCAST_CID/NTFY_URL。
 """
-import os, re, io, json, time, html, subprocess
+import os, re, io, json, time, html, subprocess, sys
 from email.utils import parsedate_to_datetime
 import requests
 
@@ -27,6 +27,10 @@ CID = os.environ.get("PODCAST_CID", "")
 BACKFILL = os.environ.get("PODCAST_BACKFILL", "") == "1"
 BACKFILL_MAX = int(os.environ.get("PODCAST_BACKFILL_MAX", "12"))
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+import ntfy as _NTFY  # noqa: E402
 TRAIL = os.path.join(_REPO, "trail")
 LEDGER = os.path.join(TRAIL, "done_bulwark.json")
 PIT = os.path.join(TRAIL, "bulwark-pit.json")
@@ -66,13 +70,8 @@ def retry(fn, tries=6, pause=8):
 
 
 def ntfy(title, body, prio=3):
-    if not NTFY:
-        return
-    try:
-        SES.post(NTFY, data=body.encode(), timeout=30,
-                 headers={"Title": title, "Priority": str(prio), "Tags": "podcast"})
-    except Exception as ex:
-        log(f"ntfy err: {str(ex)[:60]}")
+    url = os.environ.get("NTFY_URL", "") or NTFY
+    _NTFY.send(title, body, prio=prio, tags=["podcast"], url=url, log=log)
 
 
 def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None):

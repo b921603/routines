@@ -16,8 +16,8 @@ on:
         required: false
         default: "1"
   schedule:
-    # 每日 00:40 台北時間簽到（聽力當日累積後結算）
-    - cron: "40 16 * * *"
+    # 每日 03:45 台北時間簽到（安全越過歐路 03:00 TPE 換日線，錯峰 cron.yml 03:15）
+    - cron: "45 19 * * *"
 
 permissions:
   contents: write

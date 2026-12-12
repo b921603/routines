@@ -30,8 +30,9 @@ import urllib.request
 
 _JOBS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_JOBS)
-sys.path.insert(0, _JOBS)
-sys.path.insert(0, os.path.join(_REPO, "podcast"))
+for _p in (_JOBS, os.path.join(_REPO, "lib"), os.path.join(_REPO, "podcast")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 try:
     from onboard_podcast import SLUG_RE, RESERVED          # slug 規則單一來源
@@ -41,14 +42,15 @@ except Exception:                                          # noqa: BLE001
                 "account", "fleet", "face", "patrol", "onboard", "keepalive",
                 "daily", "backfill", "sync"}
 
-try:
-    from bulwark_update import ntfy, log                   # gate 同款通知
-except Exception:                                          # noqa: BLE001
-    def ntfy(title, body, prio=3):
-        print("[ntfy p%d] %s: %s" % (prio, title, body))
+import ntfy as _NTFY  # noqa: E402
 
-    def log(msg):
-        print(msg)
+
+def log(msg):
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def ntfy(title, body, prio=3):
+    _NTFY.send(title, body, prio=prio, tags=["podcast"], log=log)
 
 
 WO_DEFAULT = os.path.join(_REPO, "state", "pit-work-order.json")
@@ -136,7 +138,7 @@ def main() -> int:
     payload = {"ref": "main",
                "inputs": {"slug": slug, "show_name": name, "rss": rss,
                           "short_name": "", "mode": "routines",
-                          "first_run": True}}
+                          "first_run": "true"}}
 
     if dry:
         print("auto_onboard: DRY-RUN dispatch payload:")

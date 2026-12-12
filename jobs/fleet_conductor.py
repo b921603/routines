@@ -30,16 +30,19 @@ import urllib.request
 
 _JOBS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_JOBS)
-sys.path.insert(0, _JOBS)
+for _p in (_JOBS, os.path.join(_REPO, "lib")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-try:
-    from bulwark_update import ntfy, log
-except Exception:                                          # noqa: BLE001
-    def ntfy(title, body, prio=3):
-        print("[ntfy p%d] %s: %s" % (prio, title, body))
+import ntfy as _NTFY  # noqa: E402
 
-    def log(msg):
-        print(msg)
+
+def log(msg):
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def ntfy(title, body, prio=3):
+    _NTFY.send(title, body, prio=prio, tags=["podcast"], log=log)
 
 STATE = os.path.join(_REPO, "state", "conductor-state.json")
 K_BASE = 2

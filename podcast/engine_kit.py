@@ -16,12 +16,16 @@
 範本例化 + preflight 範本測試——機制沿襲由結構保證，不靠記憶。
 ob_update/tfs_engine 維持獨立戰錘（作戰中不重構）；兩者未來採納 kit 模組為機會性遷移。
 """
-import os, re, io, json, time, html, subprocess
+import os, re, io, json, time, html, subprocess, sys
 import requests
 from dataclasses import dataclass, field
 
 BASE = "https://my.eudic.net"
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+import ntfy as _NTFY  # noqa: E402
 TRAIL = os.path.join(_REPO, "trail")
 AUD = os.path.join(_REPO, "state", "kit_audio")
 
@@ -109,12 +113,7 @@ def ntfy(title, body, prio=3):
     if not n:
         log(f"[ntfy#?] {title}")
         return
-    try:
-        requests.post(n, data=body.encode("utf-8"),
-                      headers={"Title": title, "Priority": str(prio),
-                               "Tags": "podcast"}, timeout=30)
-    except Exception as ex:
-        log(f"ntfy err: {str(ex)[:60]}")
+    _NTFY.send(title, body, prio=prio, tags=["podcast"], url=n, log=log)
 
 
 def login():

@@ -56,8 +56,9 @@ def render(T: dict) -> dict:
                              T, "backfill", standalone=False)
     sc = dict(T.get("sidecar") or {})
     sc.update({"v": 1, "slug": T["slug"], "name": T["name"],
-               "short": T["short"], "rss": T["rss"], "mode": "routines",
-               "slot": T["slot"], "sha": T["sha"]})
+               "short": T["short"], "rss": T["rss"],
+               "desc": T.get("desc") or sc.get("desc") or "",
+               "mode": "routines", "slot": T["slot"], "sha": T["sha"]})
     return {
         "podcast/%s_update.py" % T["slug"]: eng,
         ".github/workflows/%s-daily.yml" % T["slug"]: daily,
@@ -91,8 +92,8 @@ def main() -> int:
         T = {"slug": slug, "slugu": slug.upper(),
              "name": sc.get("name") or slug, "short": sc.get("short") or slug,
              "short_l": (sc.get("short") or slug).lower(),
-             "rss": sc.get("rss") or "", "mode": "routines",
-             "sha": sha, "slot": int(sc.get("slot") or 1),
+             "rss": sc.get("rss") or "", "desc": sc.get("desc") or "",
+             "mode": "routines", "sha": sha, "slot": int(sc.get("slot") or 1),
              "sidecar": sc}
         files = render(T)
         # 與磁碟現況 diff

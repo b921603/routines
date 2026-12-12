@@ -67,9 +67,14 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           python3 - <<'PY'
-          import json, requests, os
-          msg = {"topic": os.environ["NTFY_URL"], "title": "podcast backfill failed",
-                 "priority": 4, "tags": ["rotating_light"],
-                 "message": f"backfill run {os.environ.get('RUN_ID','?')} 失敗——查 log。"}
-          requests.post("https://ntfy.sh/", data=json.dumps(msg), timeout=20)
+          import os, sys
+          sys.path.insert(0, "lib")
+          import ntfy
+          ntfy.send(
+              "podcast backfill failed",
+              f"backfill run {os.environ.get('RUN_ID', '?')} 失敗——查 log。",
+              prio=4,
+              tags=["rotating_light"],
+              timeout=20,
+          )
           PY

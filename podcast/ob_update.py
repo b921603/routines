@@ -31,6 +31,13 @@ DAYS_WINDOW = 4
 BACKFILL = os.environ.get("OB_BACKFILL", "") == "1"
 BACKFILL_MAX = int(os.environ.get("OB_BACKFILL_MAX", "24"))
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+try:
+    import ntfy as _NTFY
+except Exception:
+    _NTFY = None
 TRAIL = os.path.join(_REPO, "trail")
 LEDGER = os.path.join(TRAIL, "done_ob.json")
 PIT = os.path.join(TRAIL, "ob-pit.json")
@@ -288,22 +295,29 @@ def retry_backoff(fn, pauses=(20, 45, 90, 180, 300)):
 
 
 def ntfy(title, body, prio=3):
-    n = os.environ.get("NTFY_URL", "")
+    if _NTFY is not None:
+        _NTFY.send(title, body, prio=prio, tags=["podcast"], log=log)
+        return
+    # Standalone fallback — uses requests.post directly, NEVER authenticated SES
+    n = os.environ.get("NTFY_URL", "").strip()
     if not n:
         return
     try:
-        # ntfy JSON publish 三契約（11-27 沙盒十形狀矩陣實證）：
-        # ①必須 POST 到「根路徑」＋topic 入 body——topic-URL 的 JSON POST 被整包當
-        #   raw message body（title 全丟）
-        # ②priority 必須是 int——字串 "3" 讓 Go unmarshal 整包炸 40024「body must
-        #   be valid JSON」（誤導性報錯；json=/data 形狀皆無罪，真兇是型別）
-        # ③標題/本文任意 Unicode（header 版 latin-1 炸中文——P4 中文警報曾全數靜默失敗）
-        # 回應狀態必記錄（400 曾被靜默吞掉＝通知無聲消失，16:32Z 實證）。
-        topic = n.rstrip("/").rsplit("/", 1)[-1]
-        root = n.rstrip("/").rsplit("/", 1)[0] + "/"
-        r = SES.post(root, timeout=30,
-                     json={"topic": topic, "title": title, "message": body,
-                           "priority": int(prio), "tags": ["podcast"]})
+        if "://" in n:
+            scheme, rest = n.split("://", 1)
+            rest = rest.rstrip("/")
+            if "/" not in rest:
+                return
+            prefix, topic = rest.rsplit("/", 1)
+            root = f"{scheme}://{prefix}/"
+        else:
+            root, topic = "https://ntfy.sh/", n.strip("/")
+            if not topic or "/" in topic:
+                return
+        r = requests.post(root, timeout=30,
+                          json={"topic": topic, "title": str(title),
+                                "message": str(body), "priority": int(prio),
+                                "tags": ["podcast"]})
         if r.status_code != 200:
             log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:80]}")
     except Exception as ex:
@@ -852,6 +866,59 @@ def _find_ob_group(gl):
 OB_GANCHOR = os.path.join(TRAIL, "ob_group.json")   # 分組錨定（真 gid；11-28 雙組事件教訓）
 
 
+def ensure_group_cover(gid, grp=None, pre_fid=""):
+    """分組封面補設（冪等）：缺封面或 default.png 時上傳 RSS 頻道插畫並更新分組。
+    避免新節目建組後隔日 patrol 報 AMBER（分組封面缺失）。"""
+    try:
+        if grp is None:
+            gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                      data="", timeout=40).json()
+                  .get("channelList", {}).get("UploadedChannels") or [])
+            grp = next((c for c in gl if c.get("Id") == gid), None)
+        if not grp:
+            return False
+        cur = grp.get("Thumb") or grp.get("ThumbUrl") or ""
+        if cur and "default.png" not in cur:
+            log("  group cover: 已有（跳過）")
+            return True
+        fid = pre_fid
+        if not fid:
+            art = feed_channel_art()
+            if not art:
+                log("  group cover: RSS 無頻道插畫——維持預設")
+                return False
+            fid = upload_thumb(art)
+            if not fid:
+                log("  group cover: 上傳失敗（下輪再試）")
+                return False
+        nm0 = grp.get("Name") or OB_GROUP
+        ct0 = grp.get("ChannelType") or "2"
+        de0 = html.unescape(grp.get("Description") or CH_DESC)
+        ok = False
+        for key in ("channelId", "id"):
+            r2 = req("POST", f"{BASE}/ting/UpdatePrivateChannel?itemtype=7",
+                     data={key: gid, "name": nm0, "thumb": fid,
+                           "channelType": ct0, "description": de0},
+                     timeout=60)
+            g2 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                      data="", timeout=40).json()
+                  .get("channelList", {}).get("UploadedChannels") or [])
+            after = next((c for c in g2 if c.get("Id") == gid), {})
+            th = after.get("Thumb") or after.get("ThumbUrl") or ""
+            good = (r2.status_code == 200
+                    and '"success":false' not in (r2.text or "")
+                    and bool(th) and "default.png" not in th)
+            log(f"  group cover[{key}]: {r2.status_code} {(r2.text or '')[:44]}"
+                f" | thumb after={th[:40] or 'EMPTY'}")
+            if good:
+                ok = True
+                break
+        return ok
+    except Exception as ex:
+        log(f"  group cover err（非致命）: {str(ex)[:80]}")
+        return False
+
+
 def ensure_ob_group(cid):
     """tfs ensure_group 繼承（繼承審計缺口 F，11-26 用戶點名）：ob 頻道綁進分組。
     Eudic 分組＝ChannelType-2 頻道實體（CreatePrivateChannel?itemtype=7 →
@@ -866,9 +933,16 @@ def ensure_ob_group(cid):
         grp = next((c for c in gl if c.get("Id") == anchor), None) if anchor else None
         if not grp:
             grp = _find_ob_group(gl)
+        created_fid = ""
         if not grp:
+            try:
+                art = feed_channel_art()
+                if art:
+                    created_fid = upload_thumb(art) or ""
+            except Exception as ex:
+                log(f"  group art err（非致命）: {str(ex)[:60]}")
             r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
-                    data={"name": OB_GROUP, "thumb": "", "channelType": "3",
+                    data={"name": OB_GROUP, "thumb": created_fid, "channelType": "3",
                           "description": CH_DESC}, timeout=40)
             log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
@@ -879,6 +953,7 @@ def ensure_ob_group(cid):
                 log("  group create failed — skip (retry next run)")
                 return
         gid = grp["Id"]
+        ensure_group_cover(gid, grp=grp, pre_fid=created_fid)
         # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
         # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=ob_binds.json）。
         _g = rj(OB_GANCHOR, {}) or {}

@@ -29,6 +29,13 @@ import time
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+try:
+    import ntfy as _NTFY
+except Exception:
+    _NTFY = None
 
 API = "https://api.github.com"
 REPO_SLUG = "b921603/routines"   # 真相源固定本倉（同 eudic_slots——他倉 run 的
@@ -136,17 +143,30 @@ def save(state, sha, token=None, msg="alloc: update"):
 
 
 def _ntfy(title, body, prio=4):
-    """ntfy JSON publish（同 ob ntfy 三契約：根路徑 POST＋topic 入 body＋priority=int）。"""
-    n = os.environ.get("NTFY_URL", "")
+    """ntfy JSON publish（統一委派 lib/ntfy.py；無 lib 時獨立 requests.post 降級）。"""
+    if _NTFY is not None:
+        _NTFY.send(title, body, prio=prio, tags=["podcast"], log=log)
+        return
+    n = os.environ.get("NTFY_URL", "").strip()
     if not n:
         return
     try:
         import requests
-        topic = n.rstrip("/").rsplit("/", 1)[-1]
-        root = n.rstrip("/").rsplit("/", 1)[0] + "/"
+        if "://" in n:
+            scheme, rest = n.split("://", 1)
+            rest = rest.rstrip("/")
+            if "/" not in rest:
+                return
+            prefix, topic = rest.rsplit("/", 1)
+            root = f"{scheme}://{prefix}/"
+        else:
+            root, topic = "https://ntfy.sh/", n.strip("/")
+            if not topic or "/" in topic:
+                return
         r = requests.post(root, timeout=30,
-                          json={"topic": topic, "title": title, "message": body,
-                                "priority": int(prio), "tags": ["podcast"]})
+                          json={"topic": topic, "title": str(title),
+                                "message": str(body), "priority": int(prio),
+                                "tags": ["podcast"]})
         if r.status_code != 200:
             log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:60]}")
     except Exception as ex:

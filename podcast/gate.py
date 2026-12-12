@@ -720,9 +720,11 @@ def main():
             ntfy("gate: OPEN 但零合格候選",
                  "海選→裁決鏈路疑似故障（sweep 停擺/DB schema/覆蓋 probe 全剔）。請查 sweep 與 candidates.json。", 4)
             gs["empty_eligible_notified"] = True
-    # LLM 決策（僅 OPEN＋本月未決時；無 key → 決策包留給人類）
+    # 清理歷史殘留旗標：月預算統一由上方 30 天滑動窗 len(appr) < budget 控制（移除永不重置的 month_decided 死鎖）
+    gs.pop("month_decided", None)
+    # LLM 決策（僅 OPEN 且有合格候選時；無 key → 決策包留給人類）
     dec = None
-    if open_gate and not gs.get("month_decided") and top:
+    if open_gate and top:
         dec = net_decide(pits, steady, top, pol, gs)
         if dec and dec["valid"] and dec["recommend"]:
             c = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
@@ -732,7 +734,6 @@ def main():
                  "model": dec.get("model"),            # 決策日誌：基座型號（回看迴路用）
                  "perennial": c.get("perennial"),      # 決策當下的雋永分（對照 90 天後實績）
                  "score": c.get("score"), "auto": autonomy == "full"})
-            gs["month_decided"] = True
             if autonomy == "full" and _emit_work_order(gs, dec, c):
                 ntfy(f"gate: 全權核准開坑 {c['name']}",
                      f"裁決網絡（{dec.get('model')}）：\n{dec['reasons']}\n風險：{dec['risks']}\n"
@@ -763,7 +764,7 @@ def main():
         {"at": time.strftime("%F %T"), "open": open_gate, "streak": streak,
          "active": active, "wip": wip, "budget_used": len(appr),
          "pits": steady, "decision": dec and {k: dec[k] for k in ("recommend", "valid")}})
-    gs["log"] = gs["log"][:60]
+    gs["log"] = gs["log"][-60:]
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
     with open(GSTATE, "w", encoding="utf-8") as f:
         json.dump(gs, f, ensure_ascii=False, indent=1)
@@ -797,7 +798,7 @@ def main():
                        f"- **N3 紅隊**：{json.dumps(net.get('redteam'), ensure_ascii=False)[:300]}",
                        f"- **N4 審美**：{net.get('taste')}"]
         elif open_gate:
-            md.append("- OPEN 但無 LLM 決策（key 缺／額度盡／本月已決）——ntfy 已附人類決策包")
+            md.append("- OPEN 但無 LLM 決策（key 缺／額度盡）——ntfy 已附人類決策包")
         else:
             md.append("- HOLD：未進入決策層（先清坑位債＋patrol 連綠）")
         md += ["", "## 3.2 LLM 節點明細（每節點 output＋請求模型＋伺服器回聲版本）",

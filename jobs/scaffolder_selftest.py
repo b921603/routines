@@ -44,7 +44,7 @@ def read(path: str) -> str:
 def build_sandbox(tmp: str) -> None:
     """複製生成器所需的最小輸入進沙箱（REPO 由 __file__ 推導＝沙箱根）。"""
     for rel in ("podcast/ob_update.py", "podcast/eudic_slots.py",
-                "podcast/account_alloc.py",
+                "podcast/account_alloc.py", "lib/ntfy.py",
                 ".github/workflows/ob-daily.yml",
                 ".github/workflows/ob-backfill.yml",
                 "policies/policies.json", "jobs/onboard_podcast.py"):
@@ -139,6 +139,16 @@ def main() -> int:
                                           ".github", "workflows",
                                           "canary-keepalive.yml")),
               "standalone 含 keepalive")
+        check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
+                                          "lib", "ntfy.py")),
+              "standalone 含 lib/ntfy.py")
+        check("SES.post" not in eng, "生成引擎絕不透過 SES.post 傳送 ntfy")
+        check("Krista Tippett" not in eng, "生成引擎 CH_DESC 已替換（無 Krista Tippett 殘留）")
+        m_cands = re.search(r"^CH_NAME_CANDS = (\[[^\n]+\])", eng, re.M)
+        m_desc = re.search(r'^CH_DESC = ("(?:\\.|[^"\\])*")', eng, re.M)
+        cands_ok = bool(m_cands) and all("搬運" not in x for x in json.loads(m_cands.group(1)))
+        desc_ok = bool(m_desc) and "搬運" not in json.loads(m_desc.group(1))
+        check(cands_ok and desc_ok, "生成引擎候選名與簡介不含 patrol 禁語「搬運」")
 
         print("== 手冊格式回歸（昨日 format bug 金絲雀）==")
         check("{name}" not in doc and "{slug}" not in doc and "{sha}" not in doc,

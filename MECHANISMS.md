@@ -20,6 +20,8 @@
 | 失敗診斷六步 SOP＋ntfy（12h 視窗過濾、`GITHUB_ENV` 傳遞 `TRIAGE_RUN_ID`） | `jobs/triage.py` | `ob-*` 失敗步、`triage.yml` | `preflight.py` T14、`tests/test_account_alloc_v2.py` |
 | 統一免費層最強模型選型（「免費層可用，可用的當中最強的那個」：動態清單→能力排序→1-shot JSON 探測→快跳 400/403/404/429→滿 3 顆早停） | `lib/gemini_selector.py`、`steward/model_select.py`、`podcast/gate.py`、`jobs/grounding_probe.py`、`policies/policies.json` | `steward-select.yml`、`patrol.yml`（gate 步含 `NTFY_URL`）、`grounding-probe.yml` | `tier-oracle-selftest.yml`、`tests/test_gemini_selector.py`、`tests/test_steward_fallback.py` |
 | 跨倉巡邏（動態讀 `policies.json` 納管 OB 與所有 active 坑位、略過 paused Bulwark、`MAX_PAGES=50`、B1 raw 比對三倉 `eudic_slots.py`、v2 分帳槽位視圖） | `podcast/patrol.py`、`podcast/slot_drift.py` | `patrol.yml` | `tests/test_slot_drift.py`、`tests/test_account_alloc_v2.py` |
+| 全艦獨立 `ntfy` 推送（獨立 `requests.post` 絕不重用 `SES` 杜絕 Cookie 外洩＋JSON 三契約＋Unicode/emoji 安全） | `lib/ntfy.py`（全倉 8 處統一委派） | 全艦工作流（含 `podcast-backfill.yml`） | `tests/test_phase_a_fixes.py`、`jobs/scaffolder_selftest.py` |
+| 每日打卡 03:00 TPE 換日線＋扁平 JSON 判定（`logicalDay` +5h 偏移、409 必經 GET 核對、`ting_ops` 讀扁平 `ischeckin`/`checkin_date`、`cron.yml` 03:15 TPE＋rebase push 重試） | `lib/eudic.cjs`、`jobs/index.cjs`、`jobs/ting_ops.cjs` | `cron.yml`、`ting-ops.yml` | `tests/test_checkin_logic.cjs`、`tests/test_phase_a_fixes.py` |
 | B2 跨倉共用檔同步閘（`push main` + `pull_request` + `workflow_dispatch`） | `podcast/shared_sync_gate.py` | `shared-sync-gate.yml` | `tests/test_shared_sync_gate.py` |
 
 ## 2. 生成船（fleet，P1/P2 機制）

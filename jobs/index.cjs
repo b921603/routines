@@ -10,8 +10,9 @@ const ROUNDS = Number(process.env.HKG_ROUNDS || P.pacing.rounds || 4);
 const PAUSE = Number(process.env.HKG_PAUSE || P.pacing.round_pause_s || 90);
 const UNIT_RETRIES = Number(process.env.HKG_UNIT_RETRIES || P.pacing.unit_retry || 3);
 
-function todayKey() {
-  return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+function todayKey(nowMs = Date.now()) {
+  // Eudic server rolls over at 03:00 TPE (19:00 UTC)
+  return X.logicalDay(nowMs);
 }
 function statePath() { return path.join(__dirname, '..', 'logs', 'state.json'); }
 function readState() {
@@ -24,28 +25,59 @@ function writeState(st) {
   } catch (_) { /* silent */ }
 }
 
-async function markUnit(id, cred, shape) {
+async function probeUnitChecked(u, cred, shape, day) {
+  const probe = X.E.visit + '?' + X.E.kZone + '=' + X.E.zone;
+  const gr = await X.call('GET', probe, null, X.hdrs(u, probe, cred, shape));
+  if (gr.code !== 200) return { ok: false, getCode: gr.code, checked: false, checkinDate: null };
+  const parsed = X.parseCheckinStatus(X.jparse(gr.text), day);
+  return { ok: true, getCode: gr.code, checked: parsed.checked, checkinDate: parsed.checkinDate };
+}
+
+async function markUnit(id, cred, shape, day = todayKey()) {
   const u = X.unit(id);
   let code = 0;
   for (let k = 0; k < UNIT_RETRIES; k++) {
     try {
+      // 1) Pre-check GET status so already-checked-in units skip redundant POST,
+      //    while stale previous-day check-ins still proceed to POST.
+      try {
+        const pre = await probeUnitChecked(u, cred, shape, day);
+        if (pre.ok && pre.checked) {
+          console.log(`${id} already checked in for ${day}`);
+          return { code: 200, ok: true, already: true, checkinDate: pre.checkinDate };
+        }
+      } catch (ge) {
+        console.log(`${id} pre-check GET error:`, String(ge).slice(0, 80));
+      }
+
+      // 2) Submit POST check-in
       const r = await X.call('POST', X.E.visit, { [X.E.kZone]: Number(X.E.zone) },
         X.hdrs(u, X.E.visit, cred, shape));
       code = r.code;
-      if (code === 200 || code === 409) {
-        const j = X.jparse(r.text);
-        const day = j && j.data && j.data.checkin_date;
-        if (day) console.log(`${id} marked ${day}`);
-        return code;
+      if (code === 200) {
+        const parsed = X.parseCheckinStatus(X.jparse(r.text), day);
+        if (parsed.checkinDate) console.log(`${id} marked ${parsed.checkinDate}`);
+        return { code: 200, ok: true, checkinDate: parsed.checkinDate };
       }
-      console.log(`${id} try${k + 1} -> ${code}`);
+      if (code === 409) {
+        // NEVER blindly trust 409 — around 00:00-02:59 TPE or clock skew, 409 can
+        // belong to yesterday! Verify via GET that checkin_date === logical day.
+        const postGet = await probeUnitChecked(u, cred, shape, day);
+        if (postGet.ok && postGet.checked) {
+          console.log(`${id} confirmed 409 for ${day}`);
+          return { code: 409, ok: true, checkinDate: postGet.checkinDate };
+        }
+        console.log(`${id} try${k + 1} -> 409 NOT confirmed for ${day} (server checkin_date=${postGet.checkinDate || 'none'})`);
+      } else {
+        console.log(`${id} try${k + 1} -> ${code}`);
+      }
     } catch (e) { console.log(`${id} try${k + 1} error:`, String(e).slice(0, 100)); }
     await X.sleep(5000 * (k + 1));
   }
-  return code;
+  return { code, ok: false, checkinDate: null };
 }
 
-async function fullAttempt(user, pass) {
+async function fullAttempt(user, pass, day = todayKey()) {
   const s = await X.login(user, pass, 'a');
   if (!s) return { ok: false, codes: {} };
   const shape = await X.lockShape(s.u, s.cred);
@@ -54,11 +86,10 @@ async function fullAttempt(user, pass) {
   const codes = {};
   let allOk = true;
   for (const id of ['a', 'b', 'c', 'd']) {
-    const code = await markUnit(id, s.cred, shape);
-    codes[id] = code;
-    const ok = code === 200 || code === 409;
-    console.log(`${id}: ${ok ? 'done' : 'skip'} (${code})`);
-    if (!ok) allOk = false;
+    const res = await markUnit(id, s.cred, shape, day);
+    codes[id] = res.code;
+    console.log(`${id}: ${res.ok ? 'done' : 'skip'} (${res.code})`);
+    if (!res.ok) allOk = false;
     await X.sleep(700);
   }
   return { ok: allOk, codes };
@@ -76,7 +107,7 @@ async function run() {
   let last = { ok: false, codes: {} };
   for (let r = 1; r <= ROUNDS; r++) {
     console.log(`— round ${r}/${ROUNDS} —`);
-    try { last = await fullAttempt(user, pass); }
+    try { last = await fullAttempt(user, pass, day); }
     catch (e) { console.log('round error:', String(e).slice(0, 160)); }
     if (last.ok) break;
     if (r < ROUNDS) await X.sleep(PAUSE * 1000);
@@ -94,4 +125,8 @@ async function run() {
   }
 }
 
-run().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });
+if (require.main === module) {
+  run().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });
+}
+
+module.exports = { todayKey, markUnit, fullAttempt, probeUnitChecked, parseCheckinStatus: X.parseCheckinStatus };

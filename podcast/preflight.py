@@ -215,26 +215,32 @@ def t7_thumb_cache():
 
 
 def t8_group_and_parts():
-    """缺口 F/G：分組綁定（itemtype=7 → AddChannelsToPrivateGroup）＋per-part ledger。"""
+    """缺口 F/G：分組綁定（itemtype=7 帶封面 → AddChannelsToPrivateGroup）＋per-part ledger。"""
     ob = _load_ob()
     ob.time.sleep = lambda *_: None
     ob._last_req[0] = 0.0
     hits = []
+    create_thumbs = []
 
     def fake(m, u, **kw):
         hits.append(u)
-        import json as _j
+        if "UploadTingFile" in u:
+            return _RR(json.dumps({"success": True, "fileId": "grp-fid-1"}))
         if "GetPrivateGroups" in u:
-            return _RR({"channelList": {"UploadedChannels": []}} if len(hits) < 3
+            return _RR({"channelList": {"UploadedChannels": []}} if not create_thumbs
                        else {"channelList": {"UploadedChannels": [
-                           {"Id": "gid-1", "Name": "On Being", "TotalMediaCount": 0}]}})
+                           {"Id": "gid-1", "Name": "On Being", "TotalMediaCount": 0,
+                            "Thumb": "https://static.eudic.net/grp-fid-1.jpg"}]}})
         if "CreatePrivateChannel" in u and "itemtype=7" in u:
+            create_thumbs.append((kw.get("data") or {}).get("thumb", ""))
             return _RR('{"success":true}')
         if "AddChannelsToPrivateGroup" in u:
             return _RR('{"success":true}')
         return _RR("{}")
 
     ob.req = fake
+    old_art = ob.feed_channel_art
+    ob.feed_channel_art = lambda: b"\xff\xd8fake-art"
     # 11-27 根因修復：stub 必須在呼叫「之前」。舊版在 ensure 之後才把 BINDS 導到
     # 暫存→假 cid "ob-cid-1" 寫進真 trail/ob_binds.json →（commit step git add trail/
     # 放寬後）入 repo →之後每個 checkout 帶毒→「已綁—skip」→應綁定頻道斷言失敗
@@ -250,16 +256,20 @@ def t8_group_and_parts():
     # 12-03 漏網：OB_GANCHOR 未重導 → fixture gid-1 "On Being" 寫進真 trail/ob_group.json
     # （preflight 全綠但帶毒 checkout；靠 backfill E4 六秒自癒才沒出事）
     ob.OB_GANCHOR = _os.path.join(_d, "ob_group.json")
-    ob.ensure_ob_group("ob-cid-1")
-    assert any("itemtype=7" in u for u in hits), "應建分組（itemtype=7）"
-    assert any("AddChannelsToPrivateGroup" in u for u in hits), "應綁定頻道"
-    # per-part：mark→load roundtrip＋resume 語義
-    ob.parts_mark("g-1", 2, "t", "c", "mid-9")
-    assert ("g-1", 2) in ob.parts_marked()
-    assert ("g-1", 1) not in ob.parts_marked()
-    ob.PARTS, ob.BINDS, ob.CHFILE, ob.OBCHS = old_parts, old_binds, old_chf, old_obchs
-    ob.OB_GANCHOR = old_ganchor
-    ob.req = ob._orig_req
+    try:
+        ob.ensure_ob_group("ob-cid-1")
+        assert any("itemtype=7" in u for u in hits), "應建分組（itemtype=7）"
+        assert create_thumbs == ["grp-fid-1"], f"建分組應上傳並帶非空封面 fid: {create_thumbs}"
+        assert any("AddChannelsToPrivateGroup" in u for u in hits), "應綁定頻道"
+        # per-part：mark→load roundtrip＋resume 語義
+        ob.parts_mark("g-1", 2, "t", "c", "mid-9")
+        assert ("g-1", 2) in ob.parts_marked()
+        assert ("g-1", 1) not in ob.parts_marked()
+    finally:
+        ob.PARTS, ob.BINDS, ob.CHFILE, ob.OBCHS = old_parts, old_binds, old_chf, old_obchs
+        ob.OB_GANCHOR = old_ganchor
+        ob.feed_channel_art = old_art
+        ob.req = ob._orig_req
 
 
 def t14_triage_classifier():

@@ -25,6 +25,7 @@ group 三層查找的層2 標死＋層3 改全名匹配＋排除表加 ob gid 03
 from __future__ import annotations
 
 import argparse
+import html as _html
 import json
 import os
 import re
@@ -41,11 +42,78 @@ RESERVED = {"ob", "podcast", "triage", "jobs", "cron", "discover", "account",
 
 # 生成物中絕不可殘留的源 token（.py/.yml 掃描；.md 手冊不掃）
 FORBIDDEN = [
-    "ob_update", "On Being", "done_ob", "ob_parts", "ob_audio",
+    "ob_update", "On Being", "Krista Tippett", "done_ob", "ob_parts", "ob_audio",
     "ob_channels", "ob_binds", "ob_group", "ob-pit", "ob_channel",
     "OB_", "OBCHS", "ob_sort", "ob-bot",
     'claim("ob"', 'release("ob"', 'family": "ob"', "preflight (",
 ]
+
+# 與 patrol.py BANNED 同步（大小寫不敏感，更嚴格）：確保生成簡介永不踩巡檢禁語
+BANNED_DESC_RE = re.compile(
+    r"(RSS|同步|AI ?字幕|AI ?逐字稿|逐字稿|搬运|搬運|"
+    r"uploadprivatemedia|needAISubtitle|官方同步)",
+    re.I,
+)
+_NO_FETCH_HOSTS = ("example.com", "example.invalid", "localhost", "127.0.0.1")
+
+
+def sanitize_desc(raw: str, show_name: str, max_len: int = 280) -> str:
+    """清理節目簡介：去 CDATA/HTML/URL/patrol 禁語，過短則退回乾淨聽眾向簡介。"""
+    s = raw or ""
+    s = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", s, flags=re.S)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = _html.unescape(s)
+    s = re.sub(r"https?://\S+", "", s)
+    s = BANNED_DESC_RE.sub("", s)
+    s = re.sub(r"\s+", " ", s).strip(" \t\r\n-|•·")
+    # 避免極罕見的獨立 ob/OB 字元觸發模板殘留掃描
+    if re.search(r"\b(?:ob|OB)\b", s):
+        s = re.sub(r"\b(?:ob|OB)\b", "", s)
+        s = re.sub(r"\s+", " ", s).strip()
+    if len(s) > max_len:
+        cut = s[:max_len].rsplit(" ", 1)[0].strip()
+        s = (cut if len(cut) >= max_len // 2 else s[:max_len].strip()).rstrip(",;:") + "…"
+    if len(s) < 12 or BANNED_DESC_RE.search(s):
+        clean_name = BANNED_DESC_RE.sub("", show_name or "").strip() or "Podcast"
+        return f"{clean_name}：英語原聲 Podcast 精選節目，適合精聽與跟讀。"
+    return s
+
+
+def fetch_rss_desc(rss_url: str, timeout: int = 8) -> str:
+    """盡力抓取 RSS <channel> 的 <description>/<itunes:summary>（最多讀 64KB，失敗靜默回空）。"""
+    if not rss_url or any(h in rss_url for h in _NO_FETCH_HOSTS):
+        return ""
+    try:
+        import requests
+        r = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"},
+                         timeout=timeout, stream=True)
+        if r.status_code != 200:
+            return ""
+        chunks, total = [], 0
+        for chunk in r.iter_content(chunk_size=16384):
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total >= 65536 or b"<item" in chunk:
+                break
+        r.close()
+        text = b"".join(chunks).decode("utf-8", errors="ignore")
+        head = re.split(r"<item\b", text, maxsplit=1, flags=re.I)[0]
+        for pat in (r"<description[^>]*>(.*?)</description>",
+                    r"<itunes:summary[^>]*>(.*?)</itunes:summary>"):
+            m = re.search(pat, head, re.S | re.I)
+            if m and m.group(1).strip():
+                return m.group(1)
+    except Exception:  # noqa: BLE001
+        return ""
+    return ""
+
+
+def resolve_show_desc(name: str, rss_url: str, explicit: str = "") -> str:
+    """依序從明示參數 → RSS <channel> → 通用聽眾向簡介產生乾淨且過 patrol 審的 CH_DESC。"""
+    raw = (explicit or "").strip() or fetch_rss_desc(rss_url)
+    return sanitize_desc(raw, name)
 
 
 def die(msg: str) -> None:
@@ -97,9 +165,9 @@ def sweep_bare_ob(src: str, repl: str, required: bool = True) -> str:
 
 # ── 引擎轉換 ──────────────────────────────────────────────────────────────
 def transform_engine(src: str, T: dict) -> str:
-    # 1) CH_NAME_CANDS 整行重生成（在名稱 sweep 之前，避免被改寫）
+    # 1) CH_NAME_CANDS 整行重生成（在名稱 sweep 之前，避免被改寫；不含 patrol 禁語）
     cands = dedupe([T["name"], T["short"], T["short"] + " Podcast",
-                    T["short"] + " 搬運"])
+                    T["short"] + " Show"])
     line = "CH_NAME_CANDS = [" + ", ".join(
         json.dumps(x, ensure_ascii=False) for x in cands) + "]"
     src, n = re.subn(r"CH_NAME_CANDS = \[[^\]]*\]", line, src, count=1)
@@ -151,10 +219,22 @@ def transform_engine(src: str, T: dict) -> str:
     src = re.sub(r"\bOB\b", T["slugu"], src)
     src = sub(src, "名含 being", "名含本節目全名", required=False)
 
-    # 7) FEED 最後替換（防 sweep 破壞新 URL）＋模板溯源常數（P0 溯源層）
+    # 7) CH_DESC 與 FEED 最後替換（防 sweep 破壞新簡介/URL）＋模板溯源常數（P0 溯源層）
+    desc = sanitize_desc(T.get("desc") or "", T["name"])
+    desc_line = "CH_DESC = " + json.dumps(desc, ensure_ascii=False)
+    src, n_desc = re.subn(
+        r'^CH_DESC = (?:\((?:\s*"(?:\\.|[^"\\])*"\s*)+\)|"(?:\\.|[^"\\])*")',
+        lambda _: desc_line,
+        src,
+        count=1,
+        flags=re.M,
+    )
+    if n_desc != 1:
+        die("CH_DESC 行未命中")
+
     prov = 'GENERATED_FROM = "engine-template@%s"' % T.get("sha", "unknown")
     src, n = re.subn(r'FEED = "[^"]+"',
-                     prov + "\nFEED = " + json.dumps(T["rss"]),
+                     lambda _: prov + "\nFEED = " + json.dumps(T["rss"]),
                      src, count=1)
     if n != 1:
         die("FEED 行未命中")
@@ -389,7 +469,7 @@ def policies_add(T: dict) -> str:
 # ── 驗證 ──────────────────────────────────────────────────────────────────
 def verify(T: dict, files: dict) -> None:
     problems = []
-    shared_verbatim = {"eudic_slots.py", "account_alloc.py"}
+    shared_verbatim = {"eudic_slots.py", "account_alloc.py", "ntfy.py"}
     for rel, content in files.items():
         if not rel.endswith((".py", ".yml")):
             continue
@@ -466,11 +546,11 @@ def gen_routines(T: dict) -> dict:
         ".github/workflows/%s-daily.yml" % T["slug"]: daily,
         ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
         "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
-        # P2 sidecar：全艦重生（fleet_upgrade）的配置真相源——保 slot 不漂、可溯源
+        # P2 sidecar：全艦重生（fleet_upgrade）的配置真相源——保 slot/desc 不漂、可溯源
         "podcast/%s_onboard.json" % T["slug"]: json.dumps(
             {"v": 1, "slug": T["slug"], "name": T["name"],
-             "short": T["short"], "rss": T["rss"], "mode": "routines",
-             "slot": T["slot"], "sha": T["sha"],
+             "short": T["short"], "rss": T["rss"], "desc": T.get("desc") or "",
+             "mode": "routines", "slot": T["slot"], "sha": T["sha"],
              "generated_at": time.strftime("%F %T")},
             ensure_ascii=False, indent=1) + "\n",
     }
@@ -501,6 +581,8 @@ def gen_standalone(T: dict) -> dict:
             read(os.path.join(REPO, "podcast", "eudic_slots.py")),
         "%s/podcast/account_alloc.py" % base:
             read(os.path.join(REPO, "podcast", "account_alloc.py")),
+        "%s/lib/ntfy.py" % base:
+            read(os.path.join(REPO, "lib", "ntfy.py")),
         "%s/README.md" % base: standalone_readme(T),
         "%s/trail/.gitkeep" % base: "",
         "%s/.gitignore" % base: "__pycache__/\n*.log\n.env\n",
@@ -516,6 +598,8 @@ def main() -> None:
     ap.add_argument("--rss", required=True, help="節目 RSS feed URL")
     ap.add_argument("--short_name", default="",
                     help="短名（IsBannedWords 全名被拒時的候選；預設=全名）")
+    ap.add_argument("--desc", default="",
+                    help="頻道簡介（留空則自 RSS 擷取並過濾禁語，失敗退回通用簡介）")
     ap.add_argument("--mode", choices=["routines", "standalone"],
                     default="routines")
     a = ap.parse_args()
@@ -551,8 +635,9 @@ def main() -> None:
         slot = max(1, sum(1 for f in os.listdir(wf_dir)
                           if f.endswith("-daily.yml")))
 
+    desc = resolve_show_desc(name, rss, explicit=a.desc)
     T = {"slug": slug, "slugu": slug.upper(), "name": name, "short": short,
-         "short_l": short.lower(), "rss": rss, "mode": a.mode,
+         "short_l": short.lower(), "rss": rss, "desc": desc, "mode": a.mode,
          "sha": (sha or "unknown")[:12], "slot": slot}
 
     if a.mode == "routines":

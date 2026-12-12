@@ -11,6 +11,12 @@ import os, re, sys, json, time, subprocess
 from datetime import datetime, timezone
 import requests
 
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = os.path.join(_REPO, "lib")
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+import ntfy as _NTFY  # noqa: E402
+
 API = "https://api.github.com"
 REPO = os.environ.get("TRIAGE_REPO") or os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("TRIAGE_TOKEN", "")
@@ -60,22 +66,8 @@ def evidence_lines(txt, cls, n=3):
     return out
 
 def ntfy(title, body, prio=3):
-    if not NTFY:
-        return
-    try:
-        if "://" in NTFY:
-            topic = NTFY.rstrip("/").rsplit("/", 1)[-1]
-            root = NTFY.rstrip("/").rsplit("/", 1)[0] + "/"
-        else:
-            topic = NTFY.strip("/")
-            root = "https://ntfy.sh/"
-        requests.post(
-            root, timeout=20,
-            json={"topic": topic, "title": title, "message": body,
-                  "priority": int(prio), "tags": ["mag"]},
-        )
-    except Exception as ex:
-        log_line(f"ntfy err: {str(ex)[:60]}")
+    url = NTFY or os.environ.get("NTFY_URL", "")
+    _NTFY.send(title, body, prio=prio, tags=["mag"], url=url, log=log_line, timeout=20)
 
 def main():
     if not (REPO and TOKEN and RUN):
