@@ -142,6 +142,18 @@ def main() -> int:
         check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
                                           "lib", "ntfy.py")),
               "standalone 含 lib/ntfy.py")
+        # 驗證 standalone 引擎確實載入自身的 _onboard/canary/lib/ntfy.py（而非 _NTFY=None 或誤吃母倉）
+        sa_root = os.path.join(tmp, "_onboard", "canary")
+        sa_chk = subprocess.run(
+            [sys.executable, "-c",
+             "import os, sys; sys.path.insert(0, os.path.join(os.getcwd(), 'podcast')); "
+             "import canary_update as m; "
+             "assert m._NTFY is not None; "
+             "p = os.path.abspath(m._NTFY.__file__); "
+             "assert p.startswith(os.path.abspath(os.getcwd())), p"],
+            cwd=sa_root, capture_output=True, text=True, timeout=30)
+        check(sa_chk.returncode == 0,
+              "standalone 引擎載入自身打包的 lib/ntfy.py（非 None）")
         check("SES.post" not in eng, "生成引擎絕不透過 SES.post 傳送 ntfy")
         check("Krista Tippett" not in eng, "生成引擎 CH_DESC 已替換（無 Krista Tippett 殘留）")
         m_cands = re.search(r"^CH_NAME_CANDS = (\[[^\n]+\])", eng, re.M)

@@ -7,7 +7,7 @@ GitHub schedule 高載會直接丟班（11-26 丟 4 班、11-27 丟 07:30 班實
 → 自動 dispatch 補班＋ntfy；否則靜默（班表健康）。
 防重：已有 queued/in_progress 的 ob-backfill run → 不補。
 """
-import os, sys, time, json
+import os, sys, time, json, calendar
 # Windows runner（cron.yml runs-on windows-latest）主控台預設 cp1252——
 # 中文 log 會 UnicodeEncodeError（#36/#37 兩炸點：ob-pit.json 讀入＋stdout 寫出）
 if hasattr(sys.stdout, "reconfigure"):
@@ -52,7 +52,7 @@ def main():
     live = [r for r in runs if r["status"] in ("queued", "in_progress", "pending")]
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     last_started = max((r.get("run_started_at") or r["created_at"]) for r in runs)
-    age_h = (time.time() - time.mktime(time.strptime(last_started, fmt))) / 3600.0
+    age_h = (time.time() - calendar.timegm(time.strptime(last_started, fmt))) / 3600.0
     log(f"last run started {last_started}（{age_h:.1f}h 前）｜live runs: {len(live)}")
     if live:
         log("已有班在動/排隊——不補")

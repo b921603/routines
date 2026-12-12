@@ -78,6 +78,15 @@ class PhaseANtfyTests(unittest.TestCase):
         self.assertEqual(NTFY.split_ntfy_url("https://ntfy.sh"), ("", ""))
         self.assertEqual(NTFY.split_ntfy_url(""), ("", ""))
         self.assertEqual(NTFY.split_ntfy_url("bad/nested"), ("", ""))
+        self.assertEqual(NTFY.split_ntfy_url("ftp://ntfy.sh/my-topic"), ("", ""))
+        self.assertEqual(
+            NTFY.split_ntfy_url("https://ntfy.sh/my-topic?poll=1#frag"),
+            ("https://ntfy.sh/", "my-topic"),
+        )
+        # Bool priority must default to 3, not coerce True->1 / False->1
+        self.assertEqual(NTFY._normalize_prio(True), 3)
+        self.assertEqual(NTFY._normalize_prio(False), 3)
+        self.assertEqual(NTFY._normalize_prio("not-a-num"), 3)
 
     def test_send_3contract_unicode_and_error_handling(self):
         captured = []
@@ -171,17 +180,24 @@ class PhaseANtfyTests(unittest.TestCase):
                     TR.ntfy("TR 診斷", "內容 G", 4)
                 finally:
                     TR.NTFY = old_tr
-                # Also verify ob_update standalone fallback (when _NTFY is None)
+                # Also verify ob_update & account_alloc standalone fallbacks (when _NTFY is None)
                 with mock.patch.object(OB, "_NTFY", None):
-                    OB.ntfy("Standalone 中文 🛰", "無 lib 降級", 3)
+                    OB.ntfy("Standalone 中文 🛰", "無 lib 降級", 99)
+                with mock.patch.object(AL, "_NTFY", None), \
+                     mock.patch.dict(os.environ, {"NTFY_URL": "https://ntfy.sh/fleet-topic?poll=1"}):
+                    AL._ntfy("Standalone AL", "降級 query", True)
 
-            self.assertEqual(len(sent), 8)
+            self.assertEqual(len(sent), 9)
             for url, payload, kw in sent:
                 self.assertEqual(url, "https://ntfy.sh/")
                 self.assertEqual(payload["topic"], "fleet-topic")
                 self.assertIs(type(payload["priority"]), int)
+                self.assertTrue(1 <= payload["priority"] <= 5)
                 self.assertNotIn("EudicWebSession", json.dumps(payload))
                 self.assertNotIn("headers", kw)
+            # Standalone fallback priority clamping & bool guard
+            self.assertEqual(sent[-2][1]["priority"], 5)
+            self.assertEqual(sent[-1][1]["priority"], 3)
         finally:
             for ses, old in ((OB.SES, old_ob_ck), (BW.SES, old_bw_ck), (EK.SES, old_ek_ck)):
                 if old is None:
@@ -222,6 +238,27 @@ class PhaseANtfyTests(unittest.TestCase):
             self.assertEqual(sent[0][1]["tags"], ["alarm_clock"])
         finally:
             SG.NTFY = old_ntfy
+
+    def test_shift_guard_uses_utc_timegm_not_local_mktime(self):
+        # A run started 1 hour ago UTC must NEVER be miscalculated as stale
+        now_utc = time.time()
+        recent = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_utc - 3600))
+        calls = []
+
+        def fake_gh(path, method="GET", **kw):
+            calls.append(method)
+            return _Resp(200, json_data={
+                "workflow_runs": [{
+                    "status": "completed",
+                    "run_started_at": recent,
+                    "created_at": recent,
+                }]
+            })
+
+        with mock.patch.object(SG, "gh", side_effect=fake_gh), \
+             mock.patch.object(SG.os.path, "exists", return_value=False):
+            SG.main()
+        self.assertEqual(calls, ["GET"], "1h-old UTC run must not trigger backfill dispatch")
 
 
 class PhaseAWorkflowSecurityTests(unittest.TestCase):
@@ -376,6 +413,69 @@ class PhaseAAutoOnboardLandmineTests(unittest.TestCase):
             got = ONB.resolve_show_desc("Science Talk", "https://feeds.realshow.org/rss.xml")
         self.assertEqual(got, "Conversations on science, art & philosophy.")
 
+        # Standard RSS 2.0 HTML-escaped tags (&lt;p&gt;...&lt;/p&gt;) and double-escaped tags must be stripped
+        escaped = (
+            '&lt;p&gt;Welcome to &lt;em&gt;The Rest Is History&lt;/em&gt;! '
+            '&amp;lt;b&amp;gt;Bold&amp;lt;/b&amp;gt; '
+            '&lt;a href="https://example.org/join"&gt;Join us&lt;/a&gt; '
+            'with "quotes" and C:\\path.&lt;/p&gt;'
+        )
+        clean_esc = ONB.sanitize_desc(escaped, "The Rest Is History")
+        self.assertNotIn("<p>", clean_esc)
+        self.assertNotIn("<em>", clean_esc)
+        self.assertNotIn("<b>", clean_esc)
+        self.assertNotIn("<a", clean_esc)
+        self.assertNotIn("https://", clean_esc)
+        self.assertIn("Welcome to The Rest Is History!", clean_esc)
+        self.assertIn("Join us", clean_esc)
+
+        # RSS description containing FORBIDDEN tokens (e.g. "On Being", "Krista Tippett") must not trip residue scan
+        tricky = 'Conversations inspired by On Being and Krista Tippett with "quotes" & C:\\ref about science.'
+        clean_tricky = ONB.sanitize_desc(tricky, "Soul Science")
+        for tok in ONB.FORBIDDEN:
+            self.assertNotIn(tok, clean_tricky)
+        self.assertIn("science", clean_tricky)
+
+        # Empty CDATA <description> must fall through to <itunes:summary>, and stream must close on non-200
+        rss_empty_desc = (
+            b"<rss><channel><title>Rome</title>"
+            b"<description><![CDATA[   ]]></description>"
+            b"<itunes:summary>Deep dives into ancient Rome &amp; Mediterranean history.</itunes:summary>"
+            b"<ITEM><description>Ignored item</description></ITEM></channel></rss>"
+        )
+        closed = []
+
+        class _Stream2:
+            def __init__(self, status, payload):
+                self.status_code = status
+                self._payload = payload
+            def iter_content(self, chunk_size=16384):
+                yield self._payload
+            def close(self):
+                closed.append(self.status_code)
+
+        with mock.patch("requests.get", return_value=_Stream2(200, rss_empty_desc)):
+            got2 = ONB.resolve_show_desc("Rome Pod", "https://feeds.rome.org/rss.xml")
+        self.assertEqual(got2, "Deep dives into ancient Rome & Mediterranean history.")
+
+        with mock.patch("requests.get", return_value=_Stream2(503, b"err")):
+            got_err = ONB.fetch_rss_desc("https://feeds.rome.org/rss.xml")
+        self.assertEqual(got_err, "")
+        self.assertEqual(closed, [200, 503])
+
+        # transform_engine with quotes/backslashes/forbidden tokens in desc produces valid Python with zero residue
+        tpl = open(os.path.join(_ROOT, "podcast", "ob_update.py"), encoding="utf-8").read()
+        T_tricky = {
+            "slug": "soul_sci", "slugu": "SOUL_SCI",
+            "name": "Soul Science", "short": "Soul Science",
+            "short_l": "soul science", "rss": "https://feeds.realshow.org/rss.xml",
+            "desc": tricky, "sha": "abc1234", "slot": 1,
+        }
+        eng_tricky = ONB.transform_engine(tpl, T_tricky)
+        compile(eng_tricky, "soul_sci_update.py", "exec")
+        for tok in ONB.FORBIDDEN:
+            self.assertNotIn(tok, eng_tricky)
+
         # transform_engine replaces CH_DESC, strips Krista Tippett, removes "搬運"
         tpl = open(os.path.join(_ROOT, "podcast", "ob_update.py"), encoding="utf-8").read()
         T = {
@@ -458,6 +558,76 @@ class PhaseAAutoOnboardLandmineTests(unittest.TestCase):
                 self.assertTrue(ok)
                 m_req.assert_not_called()
                 m_art2.assert_not_called()
+
+                # 3) CreatePrivateChannel rejects non-empty thumb -> fallback thumb="" + ensure_group_cover patches
+                st3 = {"created": False, "patched": False}
+                c3, u3 = [], []
+                up_idx = [0]
+
+                def fake_req_fallback(method, url, **kw):
+                    if "UploadTingFile" in url:
+                        up_idx[0] += 1
+                        return _Resp(200, json_data={"success": True, "fileId": f"fid-{up_idx[0]}"})
+                    if "CreatePrivateChannel" in url and "itemtype=7" in url:
+                        d_in = kw.get("data") or {}
+                        c3.append(d_in.get("thumb", ""))
+                        if d_in.get("thumb"):
+                            return _Resp(200, '{"success":false,"error":"上传文件路径不合法"}')
+                        st3["created"] = True
+                        return _Resp(200, '{"success":true}')
+                    if "UpdatePrivateChannel" in url and "itemtype=7" in url:
+                        u3.append((kw.get("data") or {}).get("thumb", ""))
+                        st3["patched"] = True
+                        return _Resp(200, '{"success":true}')
+                    if "GetPrivateGroups" in url:
+                        if not st3["created"]:
+                            return _Resp(200, json_data={"channelList": {"UploadedChannels": []}})
+                        th = "https://static.eudic.net/fid-2.jpg" if st3["patched"] else ""
+                        return _Resp(200, json_data={"channelList": {"UploadedChannels": [{
+                            "Id": "gid-fb", "Name": OB.OB_GROUP,
+                            "ChannelType": "2", "TotalMediaCount": 0,
+                            "Thumb": th, "Description": OB.CH_DESC,
+                        }]}})
+                    return _Resp(200, '{"success":true}')
+
+                OB.OB_GANCHOR = os.path.join(d, "ob_group_fb.json")
+                OB.BINDS = os.path.join(d, "ob_binds_fb.json")
+                with mock.patch.object(OB, "req", side_effect=fake_req_fallback), \
+                     mock.patch.object(OB, "feed_channel_art", return_value=b"\xff\xd8jpg-bytes"), \
+                     mock.patch.object(OB.time, "sleep"):
+                    OB.ensure_ob_group("cid-fb")
+                self.assertEqual(c3, ["fid-1", ""], "must retry create with empty thumb if thumb rejected")
+                self.assertEqual(u3, ["fid-2"], "ensure_group_cover must upload fresh fid and patch")
+
+                # 4) Pre-uploaded fid consumed by CreatePrivateChannel -> ensure_group_cover re-uploads fresh fid
+                u4 = []
+                patched4 = [False]
+
+                def fake_req_consumed(method, url, **kw):
+                    if "UploadTingFile" in url:
+                        return _Resp(200, json_data={"success": True, "fileId": "fid-fresh"})
+                    if "UpdatePrivateChannel" in url and "itemtype=7" in url:
+                        th_in = (kw.get("data") or {}).get("thumb", "")
+                        u4.append(th_in)
+                        if th_in == "fid-stale":
+                            return _Resp(200, '{"success":false,"error":"上传文件路径不合法"}')
+                        patched4[0] = True
+                        return _Resp(200, '{"success":true}')
+                    if "GetPrivateGroups" in url:
+                        th = "https://static.eudic.net/fid-fresh.jpg" if patched4[0] else ""
+                        return _Resp(200, json_data={"channelList": {"UploadedChannels": [{
+                            "Id": "gid-c", "Name": OB.OB_GROUP, "Thumb": th,
+                        }]}})
+                    return _Resp(200, '{"success":true}')
+
+                with mock.patch.object(OB, "req", side_effect=fake_req_consumed), \
+                     mock.patch.object(OB, "feed_channel_art", return_value=b"\xff\xd8jpg-bytes"):
+                    ok4 = OB.ensure_group_cover("gid-c", grp={
+                        "Id": "gid-c", "Name": OB.OB_GROUP, "Thumb": "",
+                    }, pre_fid="fid-stale")
+                self.assertTrue(ok4)
+                self.assertIn("fid-stale", u4)
+                self.assertEqual(u4[-1], "fid-fresh")
             finally:
                 OB.OB_GANCHOR, OB.BINDS = old_g, old_b
 

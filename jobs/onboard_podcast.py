@@ -57,53 +57,81 @@ BANNED_DESC_RE = re.compile(
 _NO_FETCH_HOSTS = ("example.com", "example.invalid", "localhost", "127.0.0.1")
 
 
+def _strip_forbidden(text: str) -> str:
+    """移除任何會觸發 scaffolder 殘留掃描（FORBIDDEN / bare ob|OB）的字串。"""
+    s = text or ""
+    for tok in FORBIDDEN:
+        if tok in s:
+            s = s.replace(tok, " ")
+    s = re.sub(r"\b(?:ob|OB)\b", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def sanitize_desc(raw: str, show_name: str, max_len: int = 280) -> str:
-    """清理節目簡介：去 CDATA/HTML/URL/patrol 禁語，過短則退回乾淨聽眾向簡介。"""
+    """清理節目簡介：去 CDATA/HTML（含逸出標籤）/URL/patrol 禁語/模板殘留詞，過短則退回乾淨聽眾向簡介。"""
     s = raw or ""
     s = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", s, flags=re.S)
+    # 標準 RSS 2.0 常以 HTML entity 逸出標籤（&lt;p&gt;...&lt;/p&gt;），甚至雙重逸出——先反逸出再去標籤
+    for _ in range(2):
+        unesc = _html.unescape(s)
+        if unesc == s:
+            break
+        s = unesc
     s = re.sub(r"<[^>]+>", " ", s)
     s = _html.unescape(s)
     s = re.sub(r"https?://\S+", "", s)
     s = BANNED_DESC_RE.sub("", s)
-    s = re.sub(r"\s+", " ", s).strip(" \t\r\n-|•·")
-    # 避免極罕見的獨立 ob/OB 字元觸發模板殘留掃描
-    if re.search(r"\b(?:ob|OB)\b", s):
-        s = re.sub(r"\b(?:ob|OB)\b", "", s)
-        s = re.sub(r"\s+", " ", s).strip()
+    s = _strip_forbidden(s)
+    s = re.sub(r"\s+", " ", s)
+    s = re.sub(r"\s+([,.!?;:])", r"\1", s).strip(" \t\r\n-|•·")
     if len(s) > max_len:
         cut = s[:max_len].rsplit(" ", 1)[0].strip()
         s = (cut if len(cut) >= max_len // 2 else s[:max_len].strip()).rstrip(",;:") + "…"
-    if len(s) < 12 or BANNED_DESC_RE.search(s):
-        clean_name = BANNED_DESC_RE.sub("", show_name or "").strip() or "Podcast"
+    has_forbidden = any(tok in s for tok in FORBIDDEN) or bool(re.search(r"\b(?:ob|OB)\b", s))
+    if len(s) < 12 or BANNED_DESC_RE.search(s) or has_forbidden:
+        clean_name = _strip_forbidden(BANNED_DESC_RE.sub("", show_name or "")) or "Podcast"
         return f"{clean_name}：英語原聲 Podcast 精選節目，適合精聽與跟讀。"
     return s
 
 
+def _has_text_content(fragment: str) -> bool:
+    """判斷 RSS XML 片段去除 CDATA/HTML 標籤與空白後是否仍有實質文字。"""
+    s = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", fragment or "", flags=re.S)
+    s = _html.unescape(s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    return bool(s.strip())
+
+
 def fetch_rss_desc(rss_url: str, timeout: int = 8) -> str:
-    """盡力抓取 RSS <channel> 的 <description>/<itunes:summary>（最多讀 64KB，失敗靜默回空）。"""
+    """盡力抓取 RSS <channel> 的 <description>/<itunes:summary>/<subtitle>（最多讀 64KB，失敗靜默回空）。"""
     if not rss_url or any(h in rss_url for h in _NO_FETCH_HOSTS):
         return ""
     try:
         import requests
         r = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"},
                          timeout=timeout, stream=True)
-        if r.status_code != 200:
-            return ""
-        chunks, total = [], 0
-        for chunk in r.iter_content(chunk_size=16384):
-            if not chunk:
-                break
-            chunks.append(chunk)
-            total += len(chunk)
-            if total >= 65536 or b"<item" in chunk:
-                break
-        r.close()
+        try:
+            if r.status_code != 200:
+                return ""
+            chunks, total = [], 0
+            for chunk in r.iter_content(chunk_size=16384):
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+                if total >= 65536 or b"<item" in chunk.lower():
+                    break
+        finally:
+            close_fn = getattr(r, "close", None)
+            if callable(close_fn):
+                close_fn()
         text = b"".join(chunks).decode("utf-8", errors="ignore")
-        head = re.split(r"<item\b", text, maxsplit=1, flags=re.I)[0]
+        head = re.split(r"<(?:item|entry)\b", text, maxsplit=1, flags=re.I)[0]
         for pat in (r"<description[^>]*>(.*?)</description>",
-                    r"<itunes:summary[^>]*>(.*?)</itunes:summary>"):
+                    r"<itunes:summary[^>]*>(.*?)</itunes:summary>",
+                    r"<subtitle[^>]*>(.*?)</subtitle>"):
             m = re.search(pat, head, re.S | re.I)
-            if m and m.group(1).strip():
+            if m and _has_text_content(m.group(1)):
                 return m.group(1)
     except Exception:  # noqa: BLE001
         return ""

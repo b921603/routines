@@ -28,9 +28,9 @@ function writeState(st) {
 async function probeUnitChecked(u, cred, shape, day) {
   const probe = X.E.visit + '?' + X.E.kZone + '=' + X.E.zone;
   const gr = await X.call('GET', probe, null, X.hdrs(u, probe, cred, shape));
-  if (gr.code !== 200) return { ok: false, getCode: gr.code, checked: false, checkinDate: null };
+  if (gr.code !== 200) return { ok: false, getCode: gr.code, checked: false, checkinDate: null, hasFields: false };
   const parsed = X.parseCheckinStatus(X.jparse(gr.text), day);
-  return { ok: true, getCode: gr.code, checked: parsed.checked, checkinDate: parsed.checkinDate };
+  return { ok: true, getCode: gr.code, checked: parsed.checked, checkinDate: parsed.checkinDate, hasFields: parsed.hasFields };
 }
 
 async function markUnit(id, cred, shape, day = todayKey()) {
@@ -55,11 +55,38 @@ async function markUnit(id, cred, shape, day = todayKey()) {
         X.hdrs(u, X.E.visit, cred, shape));
       code = r.code;
       if (code === 200) {
-        const parsed = X.parseCheckinStatus(X.jparse(r.text), day);
-        if (parsed.checkinDate) console.log(`${id} marked ${parsed.checkinDate}`);
-        return { code: 200, ok: true, checkinDate: parsed.checkinDate };
-      }
-      if (code === 409) {
+        const j = X.jparse(r.text);
+        const parsed = X.parseCheckinStatus(j, day);
+        if (parsed.checked) {
+          if (parsed.checkinDate) console.log(`${id} marked ${parsed.checkinDate}`);
+          return { code: 200, ok: true, checkinDate: parsed.checkinDate };
+        }
+        if (parsed.hasFields) {
+          // Server explicitly returned ischeckin=false or a non-matching checkin_date (e.g. yesterday)
+          console.log(`${id} try${k + 1} -> 200 NOT confirmed for ${day} (ischeckin=${parsed.isCheckin}, checkin_date=${parsed.checkinDate || 'none'})`);
+        } else if (j && ((typeof j.status === 'number' && j.status >= 400) ||
+                         (typeof j.code === 'number' && j.code >= 400))) {
+          console.log(`${id} try${k + 1} -> 200 error payload (${j.status || j.code})`);
+        } else {
+          // Opaque 200 response (no checkin_date/ischeckin in POST body): confirm via GET
+          let postGet = { ok: false, checked: false, checkinDate: null, hasFields: false };
+          try {
+            postGet = await probeUnitChecked(u, cred, shape, day);
+          } catch (ge2) {
+            console.log(`${id} post-200 GET error:`, String(ge2).slice(0, 80));
+          }
+          if (postGet.ok && postGet.checked) {
+            console.log(`${id} marked ${postGet.checkinDate} (GET-verified)`);
+            return { code: 200, ok: true, checkinDate: postGet.checkinDate };
+          }
+          if (postGet.ok && postGet.hasFields && !postGet.checked) {
+            console.log(`${id} try${k + 1} -> 200 opaque body rejected by GET (checkin_date=${postGet.checkinDate || 'none'})`);
+          } else {
+            console.log(`${id} marked (HTTP 200, GET verify unavailable)`);
+            return { code: 200, ok: true, checkinDate: null };
+          }
+        }
+      } else if (code === 409) {
         // NEVER blindly trust 409 — around 00:00-02:59 TPE or clock skew, 409 can
         // belong to yesterday! Verify via GET that checkin_date === logical day.
         const postGet = await probeUnitChecked(u, cred, shape, day);

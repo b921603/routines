@@ -303,21 +303,32 @@ def ntfy(title, body, prio=3):
     if not n:
         return
     try:
+        from urllib.parse import urlsplit
         if "://" in n:
-            scheme, rest = n.split("://", 1)
-            rest = rest.rstrip("/")
-            if "/" not in rest:
+            parts = urlsplit(n)
+            if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
                 return
-            prefix, topic = rest.rsplit("/", 1)
-            root = f"{scheme}://{prefix}/"
+            path_clean = (parts.path or "").strip("/")
+            if not path_clean:
+                return
+            if "/" in path_clean:
+                prefix, topic = path_clean.rsplit("/", 1)
+                root = f"{parts.scheme.lower()}://{parts.netloc}/{prefix}/"
+            else:
+                topic = path_clean
+                root = f"{parts.scheme.lower()}://{parts.netloc}/"
         else:
             root, topic = "https://ntfy.sh/", n.strip("/")
             if not topic or "/" in topic:
                 return
+        try:
+            p = 3 if isinstance(prio, bool) else max(1, min(5, int(prio)))
+        except (TypeError, ValueError):
+            p = 3
         r = requests.post(root, timeout=30,
-                          json={"topic": topic, "title": str(title),
-                                "message": str(body), "priority": int(prio),
-                                "tags": ["podcast"]})
+                          json={"topic": topic, "title": "" if title is None else str(title),
+                                "message": "" if body is None else str(body),
+                                "priority": p, "tags": ["podcast"]})
         if r.status_code != 200:
             log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:80]}")
     except Exception as ex:
@@ -881,39 +892,43 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
         if cur and "default.png" not in cur:
             log("  group cover: 已有（跳過）")
             return True
-        fid = pre_fid
-        if not fid:
-            art = feed_channel_art()
-            if not art:
-                log("  group cover: RSS 無頻道插畫——維持預設")
-                return False
-            fid = upload_thumb(art)
-            if not fid:
-                log("  group cover: 上傳失敗（下輪再試）")
-                return False
         nm0 = grp.get("Name") or OB_GROUP
-        ct0 = grp.get("ChannelType") or "2"
+        _ct = grp.get("ChannelType")
+        ct0 = str(_ct) if _ct is not None and str(_ct) != "" else "2"
         de0 = html.unescape(grp.get("Description") or CH_DESC)
-        ok = False
-        for key in ("channelId", "id"):
-            r2 = req("POST", f"{BASE}/ting/UpdatePrivateChannel?itemtype=7",
-                     data={key: gid, "name": nm0, "thumb": fid,
-                           "channelType": ct0, "description": de0},
-                     timeout=60)
-            g2 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
-                      data="", timeout=40).json()
-                  .get("channelList", {}).get("UploadedChannels") or [])
-            after = next((c for c in g2 if c.get("Id") == gid), {})
-            th = after.get("Thumb") or after.get("ThumbUrl") or ""
-            good = (r2.status_code == 200
-                    and '"success":false' not in (r2.text or "")
-                    and bool(th) and "default.png" not in th)
-            log(f"  group cover[{key}]: {r2.status_code} {(r2.text or '')[:44]}"
-                f" | thumb after={th[:40] or 'EMPTY'}")
-            if good:
-                ok = True
-                break
-        return ok
+
+        def _try_update(fid_val):
+            for key in ("channelId", "id"):
+                r2 = req("POST", f"{BASE}/ting/UpdatePrivateChannel?itemtype=7",
+                         data={key: gid, "name": nm0, "thumb": fid_val,
+                               "channelType": ct0, "description": de0},
+                         timeout=60)
+                g2 = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                          data="", timeout=40).json()
+                      .get("channelList", {}).get("UploadedChannels") or [])
+                after = next((c for c in g2 if c.get("Id") == gid), {})
+                th = after.get("Thumb") or after.get("ThumbUrl") or ""
+                good = (r2.status_code == 200
+                        and '"success":false' not in (r2.text or "").replace(" ", "")
+                        and bool(th) and "default.png" not in th)
+                log(f"  group cover[{key}]: {r2.status_code} {(r2.text or '')[:44]}"
+                    f" | thumb after={th[:40] or 'EMPTY'}")
+                if good:
+                    return True
+            return False
+
+        if pre_fid and _try_update(pre_fid):
+            return True
+        # 若無 pre_fid，或 CreatePrivateChannel 已消耗/過期 pre_fid → 補傳一張新 fid 重試
+        art = feed_channel_art()
+        if not art:
+            log("  group cover: RSS 無頻道插畫——維持預設")
+            return False
+        fid = upload_thumb(art)
+        if not fid:
+            log("  group cover: 上傳失敗（下輪再試）")
+            return False
+        return _try_update(fid)
     except Exception as ex:
         log(f"  group cover err（非致命）: {str(ex)[:80]}")
         return False
@@ -945,6 +960,15 @@ def ensure_ob_group(cid):
                     data={"name": OB_GROUP, "thumb": created_fid, "channelType": "3",
                           "description": CH_DESC}, timeout=40)
             log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
+            create_bad = (r.status_code != 200
+                          or '"success":false' in (r.text or "").replace(" ", ""))
+            if create_bad and created_fid:
+                log("  group create with thumb rejected — fallback thumb='' + ensure_group_cover")
+                r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
+                        data={"name": OB_GROUP, "thumb": "", "channelType": "3",
+                              "description": CH_DESC}, timeout=40)
+                log(f"  group create(fallback): {r.status_code} {(r.text or '')[:60]}")
+                created_fid = ""
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
                   .get("channelList", {}).get("UploadedChannels", []))

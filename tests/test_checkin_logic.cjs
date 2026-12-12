@@ -165,6 +165,114 @@ async function run() {
     }
   });
 
+  await test('index.cjs markUnit proceeds to POST when pre-check GET returns HTTP 500 or times out', async () => {
+    const origCall = X.call;
+    const origSleep = X.sleep;
+    X.sleep = async () => {};
+    try {
+      // Case A: pre-check GET 500 -> POST 200 confirmed for today
+      const callsA = [];
+      X.call = async (method) => {
+        callsA.push(method);
+        if (method === 'GET') return { code: 500, text: '{"status":500}' };
+        return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-12' }) };
+      };
+      const resA = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(resA.ok, true);
+      assert.strictEqual(resA.code, 200);
+      assert.deepStrictEqual(callsA, ['GET', 'POST']);
+
+      // Case B: pre-check GET throws timeout -> POST 200 confirmed for today
+      const callsB = [];
+      X.call = async (method) => {
+        callsB.push(method);
+        if (method === 'GET') throw new Error('timeout');
+        return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-12' }) };
+      };
+      const resB = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(resB.ok, true);
+      assert.strictEqual(resB.code, 200);
+      assert.deepStrictEqual(callsB, ['GET', 'POST']);
+    } finally {
+      X.call = origCall;
+      X.sleep = origSleep;
+    }
+  });
+
+  await test('index.cjs markUnit rejects POST 200 with stale yesterday checkin_date or ischeckin=false', async () => {
+    const origCall = X.call;
+    const origSleep = X.sleep;
+    X.sleep = async () => {};
+    try {
+      // Stale yesterday checkin_date on HTTP 200 MUST NOT falsely lock out today
+      X.call = async (method) => {
+        if (method === 'GET') return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-11' }) };
+        return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-11' }) };
+      };
+      const res1 = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(res1.ok, false, 'POST 200 with yesterday checkin_date MUST be rejected');
+
+      // Explicit ischeckin=false on HTTP 200 MUST be rejected
+      X.call = async (method) => {
+        if (method === 'GET') return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-11' }) };
+        return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-12' }) };
+      };
+      const res2 = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(res2.ok, false, 'POST 200 with ischeckin=false MUST be rejected');
+
+      // HTTP 200 with error status payload MUST be rejected
+      X.call = async (method) => {
+        if (method === 'GET') return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-11' }) };
+        return { code: 200, text: JSON.stringify({ status: 500, message: 'busy' }) };
+      };
+      const res3 = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(res3.ok, false, 'POST 200 with status=500 MUST be rejected');
+    } finally {
+      X.call = origCall;
+      X.sleep = origSleep;
+    }
+  });
+
+  await test('index.cjs markUnit verifies opaque POST 200 via GET & rejects unverified 409 on GET failure', async () => {
+    const origCall = X.call;
+    const origSleep = X.sleep;
+    X.sleep = async () => {};
+    try {
+      // Opaque POST 200 {} confirmed by follow-up GET -> ok=true
+      let g1 = 0;
+      X.call = async (method) => {
+        if (method === 'GET') {
+          g1++;
+          if (g1 === 1) return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-11' }) };
+          return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-12' }) };
+        }
+        return { code: 200, text: '{}' };
+      };
+      const resOk = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(resOk.ok, true);
+      assert.strictEqual(resOk.checkinDate, '2026-12-12');
+
+      // Opaque POST 200 {} contradicted by follow-up GET (still yesterday) -> ok=false
+      X.call = async (method) => {
+        if (method === 'GET') return { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-11' }) };
+        return { code: 200, text: '{}' };
+      };
+      const resBad = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(resBad.ok, false);
+
+      // POST 409 when follow-up GET returns 500 -> MUST NOT falsely accept 409
+      X.call = async (method) => {
+        if (method === 'GET') return { code: 500, text: '{}' };
+        return { code: 409, text: '{}' };
+      };
+      const res409Fail = await idx.markUnit('a', { user: 'u', token: 't' }, { vip: true, first: 0, launch: 1 }, '2026-12-12');
+      assert.strictEqual(res409Fail.ok, false);
+    } finally {
+      X.call = origCall;
+      X.sleep = origSleep;
+    }
+  });
+
   await test('ting_ops.cjs opCheckin POSTs on flat JSON ischeckin=false (fixes permanent skip bug)', async () => {
     const calls = [];
     const sess = { u: X.unit('a'), cred: { user: 'U1', token: 'T1' } };

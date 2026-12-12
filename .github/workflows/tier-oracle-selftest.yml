@@ -6,11 +6,24 @@ on:
   push:
     paths:
       - "lib/gemini_selector.py"
+      - "lib/ntfy.py"
+      - "lib/eudic.cjs"
       - "steward/model_select.py"
       - "podcast/gate.py"
+      - "podcast/ob_update.py"
+      - "podcast/bulwark_update.py"
+      - "podcast/engine_kit.py"
+      - "podcast/account_alloc.py"
       - "policies/policies.json"
       - "jobs/tier_oracle_selftest.py"
-      - "tests/test_gemini_selector.py"
+      - "jobs/onboard_podcast.py"
+      - "jobs/auto_onboard.py"
+      - "jobs/shift_guard.py"
+      - "jobs/fleet_conductor.py"
+      - "jobs/triage.py"
+      - "jobs/index.cjs"
+      - "jobs/ting_ops.cjs"
+      - "tests/**"
   schedule:
     - cron: "40 12 * * 2"   # 週二 12:40Z（錯峰既有窗口）
   workflow_dispatch:
@@ -31,12 +44,22 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
       - run: python3 -m pip install -q pyflakes requests pyyaml
       - name: lint
-        run: python3 -m pyflakes lib/gemini_selector.py steward/model_select.py podcast/gate.py jobs/tier_oracle_selftest.py jobs/scaffolder_selftest.py
+        run: python3 -m pyflakes lib/gemini_selector.py lib/ntfy.py steward/model_select.py podcast/gate.py jobs/tier_oracle_selftest.py jobs/scaffolder_selftest.py jobs/shift_guard.py tests/test_phase_a_fixes.py
       - name: unified model selector + gate selftest
         run: python3 jobs/tier_oracle_selftest.py
-      - name: unit tests (offline)
+      - name: unit tests (offline Python)
         run: python3 -m unittest discover -s tests -v
+      - name: unit tests (offline Node check-in)
+        run: |
+          node --check lib/eudic.cjs
+          node --check jobs/index.cjs
+          node --check jobs/ting_ops.cjs
+          node --check tests/test_checkin_logic.cjs
+          node tests/test_checkin_logic.cjs
       - name: scaffolder regression (policies 同源)
         run: python3 jobs/scaffolder_selftest.py

@@ -151,22 +151,33 @@ def _ntfy(title, body, prio=4):
     if not n:
         return
     try:
+        from urllib.parse import urlsplit
         import requests
         if "://" in n:
-            scheme, rest = n.split("://", 1)
-            rest = rest.rstrip("/")
-            if "/" not in rest:
+            parts = urlsplit(n)
+            if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
                 return
-            prefix, topic = rest.rsplit("/", 1)
-            root = f"{scheme}://{prefix}/"
+            path_clean = (parts.path or "").strip("/")
+            if not path_clean:
+                return
+            if "/" in path_clean:
+                prefix, topic = path_clean.rsplit("/", 1)
+                root = f"{parts.scheme.lower()}://{parts.netloc}/{prefix}/"
+            else:
+                topic = path_clean
+                root = f"{parts.scheme.lower()}://{parts.netloc}/"
         else:
             root, topic = "https://ntfy.sh/", n.strip("/")
             if not topic or "/" in topic:
                 return
+        try:
+            p = 3 if isinstance(prio, bool) else max(1, min(5, int(prio)))
+        except (TypeError, ValueError):
+            p = 3
         r = requests.post(root, timeout=30,
-                          json={"topic": topic, "title": str(title),
-                                "message": str(body), "priority": int(prio),
-                                "tags": ["podcast"]})
+                          json={"topic": topic, "title": "" if title is None else str(title),
+                                "message": "" if body is None else str(body),
+                                "priority": p, "tags": ["podcast"]})
         if r.status_code != 200:
             log(f"ntfy HTTP {r.status_code}: {(r.text or '')[:60]}")
     except Exception as ex:

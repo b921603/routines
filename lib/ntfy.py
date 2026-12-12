@@ -31,17 +31,17 @@ def split_ntfy_url(raw: str) -> tuple[str, str]:
         return "", ""
     if "://" in s:
         parts = urlsplit(s)
-        if not parts.scheme or not parts.netloc:
+        if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
             return "", ""
         path_clean = (parts.path or "").strip("/")
         if not path_clean:
             return "", ""
         if "/" in path_clean:
             prefix, topic = path_clean.rsplit("/", 1)
-            root = f"{parts.scheme}://{parts.netloc}/{prefix}/"
+            root = f"{parts.scheme.lower()}://{parts.netloc}/{prefix}/"
         else:
             topic = path_clean
-            root = f"{parts.scheme}://{parts.netloc}/"
+            root = f"{parts.scheme.lower()}://{parts.netloc}/"
         return root, topic
     topic = s.strip("/")
     if not topic or "/" in topic:
@@ -50,6 +50,8 @@ def split_ntfy_url(raw: str) -> tuple[str, str]:
 
 
 def _normalize_prio(prio) -> int:
+    if isinstance(prio, bool):
+        return 3
     try:
         p = int(prio)
     except (TypeError, ValueError):
