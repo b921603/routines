@@ -1,23 +1,23 @@
 {
- "at": "2026-12-11T08:13:31.530Z",
+ "at": "2026-12-12T08:26:58.035Z",
  "mode": "checkin",
  "results": {
   "a": {
    "get_code": 200,
    "get_body": {
-    "count": 441,
-    "continuous": 1,
-    "goldcount": 14015,
+    "count": 442,
+    "continuous": 2,
+    "goldcount": 14025,
     "ischeckin": true,
-    "checkin_date": "2026-12-11",
+    "checkin_date": "2026-12-12",
     "checkins": [
+     "2026-12-12",
      "2026-12-11",
      "2026-12-09",
      "2026-12-08",
      "2026-12-07",
      "2026-12-06",
-     "2026-12-05",
-     "2026-12-04"
+     "2026-12-05"
     ],
     "tip_items": [
      {
@@ -28,7 +28,7 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 11 天",
+      "title": "继续打卡 10 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
       "image_url_thumbnail": "http://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
@@ -43,20 +43,20 @@
   "b": {
    "get_code": 200,
    "get_body": {
-    "count": 459,
-    "continuous": 34,
-    "goldcount": 16570,
+    "count": 460,
+    "continuous": 35,
+    "goldcount": 17180,
     "ischeckin": true,
-    "checkin_date": "2026-12-11",
+    "checkin_date": "2026-12-12",
     "checkins": [
+     "2026-12-12",
      "2026-12-11",
      "2026-12-10",
      "2026-12-09",
      "2026-12-08",
      "2026-12-07",
      "2026-12-06",
-     "2026-12-05",
-     "2026-12-04"
+     "2026-12-05"
     ],
     "tip_items": [
      {
@@ -67,7 +67,7 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 10 天",
+      "title": "继续打卡 9 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
