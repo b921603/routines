@@ -1,24 +1,24 @@
 {
- "at": "2026-12-12T13:02:00.834Z",
+ "at": "2026-12-13T00:59:06.145Z",
  "mode": "checkin",
  "results": {
   "a": {
-   "logical_day": "2026-12-12",
+   "logical_day": "2026-12-13",
    "get_code": 200,
    "get_body": {
-    "count": 442,
-    "continuous": 2,
-    "goldcount": 14025,
+    "count": 443,
+    "continuous": 3,
+    "goldcount": 14035,
     "ischeckin": true,
-    "checkin_date": "2026-12-12",
+    "checkin_date": "2026-12-13",
     "checkins": [
+     "2026-12-13",
      "2026-12-12",
      "2026-12-11",
      "2026-12-09",
      "2026-12-08",
      "2026-12-07",
-     "2026-12-06",
-     "2026-12-05"
+     "2026-12-06"
     ],
     "tip_items": [
      {
@@ -29,7 +29,7 @@
       "source_url": "https://dict.eudic.net/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 10 天",
+      "title": "继续打卡 9 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
@@ -40,26 +40,26 @@
     "checkin_reward_config": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-12"
+   "checkin_date": "2026-12-13"
   },
   "b": {
-   "logical_day": "2026-12-12",
+   "logical_day": "2026-12-13",
    "get_code": 200,
    "get_body": {
-    "count": 460,
-    "continuous": 35,
-    "goldcount": 17180,
+    "count": 461,
+    "continuous": 36,
+    "goldcount": 17190,
     "ischeckin": true,
-    "checkin_date": "2026-12-12",
+    "checkin_date": "2026-12-13",
     "checkins": [
+     "2026-12-13",
      "2026-12-12",
      "2026-12-11",
      "2026-12-10",
      "2026-12-09",
      "2026-12-08",
      "2026-12-07",
-     "2026-12-06",
-     "2026-12-05"
+     "2026-12-06"
     ],
     "tip_items": [
      {
@@ -70,10 +70,10 @@
       "source_url": "https://www.esdict.cn/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 9 天",
+      "title": "继续打卡 8 天",
       "item_action": 43,
       "excerpt": "可获得 12月挑战 徽章",
-      "image_url_thumbnail": "http://static.frdic.com/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
+      "image_url_thumbnail": "https://static-eu.frdic.com/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
       "source_url": null
      }
     ],
@@ -81,7 +81,7 @@
     "checkin_reward_config": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-12"
+   "checkin_date": "2026-12-13"
   }
  }
 }
