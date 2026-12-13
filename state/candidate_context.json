@@ -1,0 +1,2428 @@
+{
+ "v": 1,
+ "updated_at": "2026-12-13T16:26:30Z",
+ "items": {
+  "1537788786": {
+   "itunes_id": 1537788786,
+   "name": "The Rest Is History",
+   "artist": "Goalhanger",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://feeds.megaphone.fm/GLT4787413333",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/12/e4/4e/12e44e6e-f250-0621-75c4-668fda6c48a3/mza_9347628783012573828.jpg/600x600bb.jpg",
+   "apple_track_count": 1033,
+   "rss_items": 749,
+   "rss_vs_apple_ratio": 0.725,
+   "rss_truncated_suspect": false,
+   "full_description": "Take a deep dive into History’s biggest moments with Tom Holland & Dominic Sandbrook. Explore the stories of History’s most brutal rulers, deadly battles, and world-changing events. From the rise and fall of the Roman Empire, the Nazi conquest of Europe, and Hitler’s evil master plan for world domination, to the French Revolution, the sinking of the Titanic, or the Norman Conquest of England in 1066, Tom and Dominic bring the past to life with gripping storytelling and expert analysis, as they unpack the high-drama moments that shaped our world. Join The Rest Is History Club: Unlock the full experience of the show – with exclusive bonus episodes, ad-free listening, early access to every series and live show tickets, a members-only newsletter, discounted books from the show, and access to our private Discord chatroom. Sign up directly at therestishistory.com. For more Goalhanger Podcasts, head to www.goalhanger.com.",
+   "author": "Goalhanger",
+   "itunes_type": "episodic",
+   "oldest_pub": "2020-10-28",
+   "newest_pub": "2026-12-10",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "730. Watergate: The Most Disastrous Burglary In History (Part 2)",
+     "pub": "2026-12-10",
+     "min": 77.5,
+     "desc": "Who were the characters at the heart of the Watergate scandal? How was the second attempt to break-into the Democrat headquarters discovered? Who were the burglars caught red-handed? And, how was the scandal gradually exposed in the wake of Nixon’s greatest vi"
+    },
+    {
+     "title": "The Vietnam War: How America Walked Into Disaster (Part 1)",
+     "pub": "2026-12-09",
+     "min": 62.4,
+     "desc": "How did Richard Nixon’s background as supply officer in the Pacific theatre influence the start of his political career and his term as Vice President under Dwight D. Eisenhower? What was his secret plan to end the Vietnam War and did it ever even exist? And, "
+    },
+    {
+     "title": "729. Watergate: The Rise of Richard Nixon (Part 1)",
+     "pub": "2026-12-07",
+     "min": 108.1,
+     "desc": "Where did Richard Nixon come from and what impact did this have on his Presidency? How did the approaching election and the paranoia of Nixon’s White House inspire the mad schemes that culminated in the Watergate scandal? And, how did the early attempts to bre"
+    },
+    {
+     "title": "728. Age of Extinction: The Strangest Creature of All Time (Part 2)",
+     "pub": "2026-12-03",
+     "min": 70.3,
+     "desc": "Where did dodos originate and live? How did they thrive for so long before being tragically wiped out? And, what did the decline of the dodo teach the Victorians about the reality of extinctions, evolution, and the survival of humanity…? Join Tom and Dominic a"
+    },
+    {
+     "title": "363. Sixties Fashion: The Teenage Revolution (Part 1)",
+     "pub": "2023-08-27",
+     "min": 50.4,
+     "desc": "The Sixties is one of the only moments in history when Britain could claim to be the epicentre of world fashion, and in this episode Tom and Dominic delve into this cultural boom, from the boxy, militaristic styles of the 1940s, when fabrics, designs and even "
+    },
+    {
+     "title": "362. The Taj Mahal: Love and Death",
+     "pub": "2023-08-23",
+     "min": 48.9,
+     "desc": "“The mutual affection and harmony between the two had reached a degree never seen between a husband and wife…” The Taj Mahal, built by the Mughal Emperor Shah Jahan as a mausoleum for his wife Mumtaz Mahal, tells the story of the imperial power and strength of"
+    },
+    {
+     "title": "1. Greatness",
+     "pub": "2020-11-02",
+     "min": 32.9,
+     "desc": "How did certain people come to be called ‘the Great’? Is the notion of great men and women outmoded? Can anyone today be reckoned ‘great’? Historians Tom Holland and Dominic Sandbrook take a wide ranging stroll through the annals of time, from Nero to Nixon, w"
+    },
+    {
+     "title": "Trailer",
+     "pub": "2020-10-28",
+     "min": 4.8,
+     "desc": "Hosted by historians Tom Holland and Dominic Sandbrook, The Rest is History dives deep into history's most dramatic moments and fascinating figures - exploring the stories of great empires, epic battles, and world-changing events. From the rise and fall of the"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The charge of the Light Brigade",
+     "summary": "I think you gentlemen missed the chance to make a important sartorial point during your podcast. While covering in vivid detail the glorious uniforms of the various brigades involved in the Crimean War on the British side, and making an oblique reference to the buttoned up sweate"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Sam Rayburn",
+     "summary": "Back in the day I felt Sam was really the “star” of Watergate. Thanks for another great view of our Greek Tragedy."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Used to enjoy, but veering into glib",
+     "summary": "Is it really necessary to joke about being doused with agent orange in the Vietnam episode? That joking tone can sometimes turn mean spirited which puts this listener off."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Well Researched and Funny",
+     "summary": "The Crimean War series got me hooked with tales of Lord Cardigan, the black bottle, widing to war on Wonald, and the legendary Squire. There is some deep research here with great asides that help paint a full picture of the people and times. There is plenty of humor in a way that"
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Cynical Brits",
+     "summary": "The Watergate episode was typical Nixon through a psychological lens, and thus nothing new. Especially irritating was the cynical dismissals of Macgruder and Colson’s conversions. Tells me you spent about as much time researching as you did on the Nixon accent."
+    }
+   ],
+   "wikipedia": {
+    "title": "The Rest Is History (podcast)",
+    "description": "History podcast hosted by Dominic Sandbrook and Tom Holland",
+    "extract": "The Rest Is History is a history podcast hosted by historians Dominic Sandbrook and Tom Holland.",
+    "url": "https://en.wikipedia.org/wiki/The_Rest_Is_History_(podcast)"
+   },
+   "topics": [
+    "history",
+    "technology",
+    "arts_literature",
+    "documentary_narrative"
+   ],
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "technology",
+    "history",
+    "arts_literature",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "technology"
+   ],
+   "complementary_topics": [
+    "history",
+    "arts_literature",
+    "documentary_narrative"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature, documentary_narrative；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature, documentary_narrative",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.279,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "覆蓋率 28% < 70% (209/749)",
+   "est_backfill_days": 2.5
+  },
+  "1520403988": {
+   "itunes_id": 1520403988,
+   "name": "The Ancients",
+   "artist": "History Hit",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://access.acast.com/rss/f2925f7a-eb08-471a-9958-387cb5ee6353",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/6c/94/31/6c943113-5484-a41d-5cb7-bf606ff289ef/mza_6401313720037127611.jpeg/600x600bb.jpg",
+   "apple_track_count": 798,
+   "rss_items": 683,
+   "rss_vs_apple_ratio": 0.856,
+   "rss_truncated_suspect": false,
+   "full_description": "A podcast for all ancient history fans! The Ancients is dedicated to discussing our distant past. Featuring interviews with historians and archaeologists, each episode covers a specific theme from antiquity. From Neolithic Britain to the Fall of Rome. Hosted by Tristan Hughes. New episodes every Sunday and Thursday. From History Hit, the world's best history channel and creators of award-winning podcasts Dan Snow's History Hit, Gone Medieval, and Betwixt the Sheets. History Hit is part of Little Dot Studios, a Certified B Corp™ Sign up to History Hit for hundreds of hours of original documentaries, with a new release every week and ad-free podcasts. Sign up at https://www.historyhit.com/subscribe . Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "History Hit",
+   "itunes_type": "episodic",
+   "oldest_pub": "2020-06-24",
+   "newest_pub": "2026-12-13",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "The Greek Tragedies: Explained",
+     "pub": "2026-12-13",
+     "min": 66.4,
+     "desc": "Murderous kings, vengeful queens and gods who play with human lives - there is no doubting that the Greek tragedies are packed with drama. Written in fifth-century Athens, these plays helped invent a theatrical tradition that would go on to inspire some of the"
+    },
+    {
+     "title": "The Boomerang",
+     "pub": "2026-12-10",
+     "min": 49.1,
+     "desc": "Forget the iconic returning toy we're all familiar with - for millennia, the boomerang was the ultimate ancient multi-tool. Tristan Hughes is joined by Aboriginal cultural educator Paul Craft-Burragun, better known as Uncle Boomerang, to uncover the extraordin"
+    },
+    {
+     "title": "Mary, Mother of Jesus",
+     "pub": "2026-12-06",
+     "min": 47.4,
+     "desc": "Mary is one of the most famous women in history, revered by billions as the mother of Jesus. But beyond the religious iconography and centuries of devotion, who was the woman herself? What can we really know about her life in the ancient world? Tristan Hughes "
+    },
+    {
+     "title": "The Three Kingdoms of Korea",
+     "pub": "2026-12-03",
+     "min": 51.5,
+     "desc": "Three kingdoms. One peninsula. And centuries of fierce rivalry. Across ancient Korea, rival rulers fought for supremacy, forging powerful states that would shape the future of East Asia. From the mountainous northern stronghold of Goguryeo to the kingdoms of B"
+    },
+    {
+     "title": "The Roman Legionary",
+     "pub": "2023-09-14",
+     "min": 66.5,
+     "desc": "When you picture ancient Roman Soldiers, an image of battle-hardened warriors equipped with iron breastplates, large rectangular shields and mighty helmets will no doubt come to mind. Immortalised in cinematic classics like 'Gladiator' or HBO Period Dramas - t"
+    },
+    {
+     "title": "Liangzhu: Cradle of Chinese Civilisation?",
+     "pub": "2023-09-10",
+     "min": 44.1,
+     "desc": "Where do you begin to understand the origins of Chinese civilization? Located near the Yangtze River, the treasures of the Liangzhu culture can be found, a civilisation that dates back to the Neolithic. Today, Tristan Hughes is joined by Dr. Yijie Zhuang from "
+    },
+    {
+     "title": "Fall of the Western Roman Empire",
+     "pub": "2020-06-26",
+     "min": 62.4,
+     "desc": "In the late 4th century and early 5th centuries two massive largely-Germanic confederations arrived on Roman borders, having been uprooted from their homelands by the Huns. These were the Goths and the Vandals. Both peoples would become prime enemies of the Ro"
+    },
+    {
+     "title": "Plague of Athens",
+     "pub": "2020-06-24",
+     "min": 35.6,
+     "desc": "Plague in the ancient world was nothing unusual. Bouts of illness were common occurrences, but we do have accounts of some exceptional outbreaks: epidemics that brought powerful empires and city-states to their knees. One of the most infamous occurred in 430 B"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Fascinating",
+     "summary": "Fascinating history. But wow is Kershaw boring."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Hit Job on the Mother of Jesus",
+     "summary": "Shocking that an academic would use the Protoevangelium of James as an historical source. This gnostic piece of fantasy was written 200 years after Mary’s birth. The Isis icon comparison is absurd…the use of the Madonna and Child image was hundreds of years after the peak of Isis"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "A deep dive into ancient history",
+     "summary": "The Ancients covers a wide variety of topics and eras via interviews of excellent scholars who have interesting, and sometimes controversial, points of view. It's one of my go-to podcasts and I'm rarely disappointed. It seems to get better and better as time passes."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "ASTOUNDING",
+     "summary": "Thank you for this fascinating, interesting, entertaining and imaginative podcast—-it is perfect. Great hosts, great guests, and all highly intelligent . A brilliant listen!"
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Quality is dropping off",
+     "summary": "Variable audio quality, meandering interviews, sorely lacking editing, producing and compelling narrative."
+    }
+   ],
+   "wikipedia": {
+    "title": "Defense of the Ancients",
+    "description": "2003 video game",
+    "extract": "Defense of the Ancients (DotA) is a multiplayer online battle arena (MOBA) mod for the video game Warcraft III: Reign of Chaos (2002) and its expansion, The Frozen Throne (2003). The objective of the game is for each team to destroy their opponents' Ancient, a heavily guarded structure at the opposing corner of the map. Players use powerful units known as heroes, and are assisted by allied teammates and AI-controlled fighters. As in role-playing games, players level up their heroes and use gold to buy equipment during the game.",
+    "url": "https://en.wikipedia.org/wiki/Defense_of_the_Ancients"
+   },
+   "topics": [
+    "history",
+    "technology",
+    "interview_biography"
+   ],
+   "fleet_diversity_score": 6.9,
+   "user_affinity_tags": [
+    "technology",
+    "interview_biography",
+    "history"
+   ],
+   "overlap_topics": [
+    "technology",
+    "interview_biography"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, interview_biography；契合用戶歷史偏好：technology, interview_biography, history",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.262,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "覆蓋率 26% < 70% (179/683)",
+   "est_backfill_days": 1.1
+  },
+  "928350893": {
+   "itunes_id": 928350893,
+   "name": "Mamamia Out Loud",
+   "artist": "Mamamia Podcasts",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/fb1f46f6-b3d6-4068-8ab5-a44f016e5066/7f09e143-5892-47cc-a7e2-a4e4015c8eee/podcast.rss",
+   "genres": [
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/f5/0f/b9/f50fb90b-69db-d127-2714-f236461130ae/mza_4169683199864382337.jpg/600x600bb.jpg",
+   "apple_track_count": 2052,
+   "rss_items": 1623,
+   "rss_vs_apple_ratio": 0.791,
+   "rss_truncated_suspect": false,
+   "full_description": "Australia's #1 podcast for women is where inquisitive minds come for great conversation — with an occasional side serve of chaos. Covering news, pop culture, and big ideas, plus the small stuff that matters, Mamamia Out Loud features a rotating panel of hosts, including Mia Freedman, Jessie Stephens, Holly Wainwright, Clare Stephens, Amelia Lester, and Em Vernem. It's your daily dose of conversation that feels like catching up with your funniest and sharpest friends in the group chat. It’s conversation at its most addictive.",
+   "author": "Mamamia Podcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2015-01-22",
+   "newest_pub": "2026-12-10",
+   "span_years": 11,
+   "sampled_episodes": [
+    {
+     "title": "A ‘Decide Once’ List & The Affair We’d All Forgiven",
+     "pub": "2026-12-10",
+     "min": 51.3,
+     "desc": "Holly Wainwright has found a two-word contender for word of the year. It's called 'decide once', and she wants to know if it can fix more than what's for dinner on a Thursday. Plus, the 'Couples TikToks' dividing the internet. What happens when a husband start"
+    },
+    {
+     "title": "FREE SUBS TASTER: Jessie’s Feedback On Mia’s Nana Era",
+     "pub": "2026-12-10",
+     "min": 2.2,
+     "desc": "Outlouders, enjoy this free taster of Mia Freedman, Jessie Stephens & Holly Wainwright on our subscriber-only episode. You can listen to the full conversation here: SUBS: Jessie’s Feedback On Mia’s Nana Era What happens when you become a grandmother and have n"
+    },
+    {
+     "title": "‘Pilates Puss’ & The Biggest ‘Blowhard’ In Hollywood",
+     "pub": "2026-12-09",
+     "min": 45.1,
+     "desc": "We now know, one 100% certainty, the real reason why Prince Harry and Meghan Duchess moved back to Britain. And the audio evidence is all here. Also, a multi-millionaire is picking a fight with The Trillionaire and Holly, Em and Jessie can't agree about stones"
+    },
+    {
+     "title": "You’re Not Going To Get A Pregnancy Announcement & ‘Bonnet Gate’",
+     "pub": "2026-12-07",
+     "min": 43.8,
+     "desc": "Almost a year on from the Bondi terrorist attack, Holly Wainwright, Jessie Stephens and Amelia Lester reflect on last night's Hannukah memorial. They talk about the people still living with what happened that night, including the young man who ran back towards"
+    },
+    {
+     "title": "The Best Gossip Story In The World Right Now",
+     "pub": "2022-05-13",
+     "min": 43.5,
+     "desc": "Want more Mamamia Out Loud? Subscribe to Mamamia for unlimited access to Out Loud, five days a week. There's a new kind of man that straight women are being warned to stay away from. Enter, 'The Podcast Bro,' but have we been too quick to judge? Plus, Holly is"
+    },
+    {
+     "title": "Johnny Depp's Army & An 'Imperfect' Victim",
+     "pub": "2022-05-11",
+     "min": 33.4,
+     "desc": "Want more Mamamia Out Loud? Subscribe to Mamamia for unlimited access to Out Loud, five days a week. The Johnny Depp/Amber Heard defamation case is the first 'Trial by TikTok' the world has seen. As #JusticeForJohnny videos continue to attract billions of view"
+    },
+    {
+     "title": "Sam Armytage: The Swimsuit Edition",
+     "pub": "2015-01-29",
+     "min": 34.3,
+     "desc": "Tony Abbott cocked up this knighthood all on his own, so why is his chief of staff Peta Credlin getting all the heat? Sam Armytage poses in a swimsuit and we ask: was it empowering, predictable, or insulting? In defence of oversized, beige..."
+    },
+    {
+     "title": "Obsessions, confessions, and hard questions",
+     "pub": "2015-01-22",
+     "min": 39.7,
+     "desc": "Should the Martin Place hostages get paid? Why don't we care as much about the Bali 9 as we did about Schapelle? It's the return of Mamamia Out Loud for 2015 and with awards season unfolding we're rolled out the red carpet on topics big and..."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Comfort listen",
+     "summary": "I have been listening for 10 years, love the podcast regardless of topics it’s my comfort listen."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love!",
+     "summary": "Found this pod a few months ago and now I look forward to it every MWF. The topics are relevant, the women are intelligent and have interesting perspectives and aren’t afraid to (respectfully) disagree with each other. I love their book and tv show recommendations. I live in Cali"
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Still love the show but having some issues with it",
+     "summary": "I sadly feel that in the last year or two the topics have gotten more boring. This spring I struggled to finish eps. I find random internet lists and personalities categories and similar fluff topics to be quite dull. Additionally the dynamic of the boss/company owner being on th"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Sadly irrelevant",
+     "summary": "Mia doesn’t really have any insight on financial/cost of living as she grew up in obscene generational wealth via her father (that Jessie is now a part of). Mia’s dad owns a YACHT, folks. PS the constant mispronunciation of words is embarrassing. How do you get to 50 and not know"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Wow, way to ruin a great podcast",
+     "summary": "I listen regularly from the states. Today’s topic regarding the concert derailed what could have been a great episode and unfortunately, my ability to listen to this podcast further. Even her co-hosts were struggling to bring the conversation back to reality. Apologetics for what"
+    }
+   ],
+   "wikipedia": {
+    "title": "Mamamia (website)",
+    "description": "Australian news, opinion and lifestyle website",
+    "extract": "Mamamia is an Australian news, opinion and lifestyle publisher targeted at women. It was created in 2007 by former magazine-editor Mia Freedman as an online blog. The website has since expanded, growing into an online hub for women's news and opinion across many subjects, with over 100 different contributors creating content for the publisher.",
+    "url": "https://en.wikipedia.org/wiki/Mamamia_(website)"
+   },
+   "topics": [
+    "psychology",
+    "technology",
+    "society_culture",
+    "interview_biography"
+   ],
+   "fleet_diversity_score": 3.0,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "interview_biography",
+    "psychology"
+   ],
+   "overlap_topics": [
+    "psychology",
+    "technology",
+    "society_culture",
+    "interview_biography"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "與現役艦隊重疊：psychology, technology, society_culture, interview_biography；契合用戶歷史偏好：society_culture, technology, interview_biography, psychology",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.245,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "覆蓋率 25% < 70% (398/1623)",
+   "est_backfill_days": 2.7
+  },
+  "1042631089": {
+   "itunes_id": 1042631089,
+   "name": "Dan Snow's History Hit",
+   "artist": "History Hit",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://access.acast.com/rss/c939f8d1-c4bc-478e-8bb9-e5343f9a7ab5",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/0c/d7/01/0cd701da-de4f-9a76-b8bc-eaf886cacb51/mza_5440014230451480464.jpeg/600x600bb.jpg",
+   "apple_track_count": 1684,
+   "rss_items": 1572,
+   "rss_vs_apple_ratio": 0.933,
+   "rss_truncated_suspect": false,
+   "full_description": "Historian and broadcaster Dan Snow explores the how and why behind the greatest monuments, battles, heroes, villains and events that have shaped our world. From the Colosseum in Rome to the Great Wall of China, from the battlefield of Waterloo to the tomb of Tutankhamun, he goes to where history happened, speaking to world-leading experts and deploying his signature storytelling to make sense of the world we live in today by looking at where we've come from. New episodes on Mondays and Thursdays with bonus subscriber only episodes every other Friday. You can get in touch with us at ds.hh@historyhit.com A podcast by History Hit, the world's best history channel and creators of award-winning podcasts The Ancients, Gone Medieval, and Betwixt the Sheets . History Hit is part of Little Dot Studios, a Certified B Corp™ Sign up to History Hit for hundreds of hours of original documentaries, with a new release every week and ad-free podcasts. Sign up at https://www.historyhit.com/subscribe . Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "History Hit",
+   "itunes_type": "episodic",
+   "oldest_pub": "2020-01-01",
+   "newest_pub": "2026-12-10",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "The Viking Invasion of Ireland",
+     "pub": "2026-12-10",
+     "min": 33.7,
+     "desc": "Dan Snow's History Hit podcast is going on tour in Spring 2027! More info and tickets at www.fane.co.uk/dan-snow. In 795 AD, Viking longships appeared off the coast of Ireland, heralding the beginning of centuries of raids, conquest and alliances that would tr"
+    },
+    {
+     "title": "Dutch Armada: The Last Invasion of England",
+     "pub": "2026-12-07",
+     "min": 55.6,
+     "desc": "Dan Snow's History Hit podcast is going on tour in Spring 2027! More info and tickets at www.fane.co.uk/dan-snow. History remembers 1688 as the ‘Glorious Revolution’; a polite, bloodless invitation for Protestant dual monarchs to overthrow the Catholic king of"
+    },
+    {
+     "title": "Athelstan: The First King of England",
+     "pub": "2026-12-03",
+     "min": 41.2,
+     "desc": "Dan Snow's History Hit podcast is going on tour in Spring 2027! More info and tickets at www.fane.co.uk/dan-snow . Who was the first true King of England? It wasn’t William the Conqueror, and it wasn’t Alfred the Great. More than a century before the Battle of"
+    },
+    {
+     "title": "The Maritime Silk Road",
+     "pub": "2026-11-30",
+     "min": 49.3,
+     "desc": "Centuries before European explorers sailed around the globe, a vast network of sea routes connected China to India, Arabia and Africa. Along these ocean highways travelled priceless treasures, powerful empires, feared pirates and extraordinary adventurers. Fro"
+    },
+    {
+     "title": "The Death of Alexander the Great Explained",
+     "pub": "2022-06-29",
+     "min": 64.9,
+     "desc": "Alexander the Great’s untimely death at Babylon in 323 BC triggered an unprecedented crisis across his continent-spanning empire. Within a couple of days, the very chamber in which he died witnessed a gore-soaked showdown between his previously united commande"
+    },
+    {
+     "title": "The Man Who Escaped Auschwitz",
+     "pub": "2022-06-28",
+     "min": 32.6,
+     "desc": "In April 1944 nineteen-year-old Rudolf Vrba and fellow inmate, Fred Wetzler broke out of Auschwitz. Under electrified fences and past armed watchtowers, evading thousands of SS men and slavering dogs, they trekked across marshlands, mountains and rivers to fre"
+    },
+    {
+     "title": "Geordies: A History",
+     "pub": "2020-01-03",
+     "min": 23.4,
+     "desc": "'Northumbrian patriot' Dan Jackson, who has just written a book on the history of Northeast England and its people, comes on the podcast to talk about his native Northumberland. Hosted on Acast. See acast.com/privacy for more information."
+    },
+    {
+     "title": "The Crusaders' Last Battle for the Holy Land",
+     "pub": "2020-01-01",
+     "min": 30.5,
+     "desc": "Roger Crowley is the author of the new book, Accursed Tower: The Crusaders' Last Battle for the Holy Land. The city of Acre, powerfully fortified and richly provisioned, was the last crusader stronghold. When it fell in 1291, two hundred years of Christian cru"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The October Revolution",
+     "summary": "Listening to this episode put so much of the angst about Russia today into context. It also filled in most of the holes I had about this period of history. Great show!"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "AI ads 🤮",
+     "summary": "Very unfortunate Dan seems to have no issue with doing several AI ads, really kills the vibe"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Obsessed",
+     "summary": "I am obsessed with this show. So interesting, so educational, and so entertaining. Keep doing what you’re doing, Dan. This Yank is here for it!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great podcast among the greats",
+     "summary": "In a time rife with exceptional history podcasts, Dan's stands out among the best. My only wish is that there was something in the episode titles to delineate an episode as being part of a specific series. Sometimes you learn that a fantastic episode is part of a wider series and"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "William the Marshall",
+     "summary": "Thank you, Dan. It was a great episode to listen to."
+    }
+   ],
+   "wikipedia": {
+    "title": "Dan Snow",
+    "description": "British historian and television presenter (born 1978)",
+    "extract": "Daniel Robert Snow is a British-Canadian historian, author and television presenter. He is known for his work on BBC history programmes, including Battlefield Britain and 20th Century Battlefields, and for presenting on major national events such as Trooping the Colour and the Lord Mayor's Show. Snow is the founder of History Hit, a digital history network encompassing podcasts, online video, and a streaming service. Appointed MBE in 2019 for services to history, he has also presented numerous history documentaries for Channel 5 and took part in the Endurance22 expedition that located Sir Erne",
+    "url": "https://en.wikipedia.org/wiki/Dan_Snow"
+   },
+   "topics": [
+    "history",
+    "science",
+    "technology",
+    "documentary_narrative"
+   ],
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "technology",
+    "science",
+    "history",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "technology"
+   ],
+   "complementary_topics": [
+    "history",
+    "science",
+    "documentary_narrative"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, science, documentary_narrative；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, science, history, documentary_narrative",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.134,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "覆蓋率 13% < 70% (210/1572)",
+   "est_backfill_days": 2.6
+  },
+  "1579040306": {
+   "itunes_id": 1579040306,
+   "name": "Short History Of...",
+   "artist": "NOISER",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://feeds.megaphone.fm/NSR8236478683",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts112/v4/57/9e/e8/579ee81e-be15-4b29-1d13-26abd9296e88/mza_9274260941010613844.jpeg/600x600bb.jpg",
+   "apple_track_count": 313,
+   "rss_items": 294,
+   "rss_vs_apple_ratio": 0.939,
+   "rss_truncated_suspect": false,
+   "full_description": "History is full of the extraordinary. Each week, we'll transport you back in time to witness history's most incredible moments and remarkable people. New episodes Mondays, or a week early for Noiser+ subscribers. With Noiser+ you'll also get ad-free listening and exclusive content on shows across the Noiser podcast network. Click the subscription banner at the top of the feed to get started or head to noiser.com/subscriptions ⁠A Short History of Ancient Rome⁠ - the debut book from the Noiser Network is out now! Discover the epic rise and fall of Rome like never before. Pick up your copy now at your local bookstore or visit ⁠⁠noiser.com/books⁠⁠ to learn more. For advertising enquiries, email info@adelicious.fm No part of this podcast may be used or reproduced in any manner for the purpose of training artificial intelligence technologies or systems. In accordance with Article 4(3) of the DSM Directive 2019/790, Noiser Ltd expressly reserves this work from the text and data mining exception.",
+   "author": "NOISER",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-07-27",
+   "newest_pub": "2026-12-07",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "The Great Escape",
+     "pub": "2026-12-07",
+     "min": 52.8,
+     "desc": "In March 1944, after months of hard work and planning, a number of Allied prisoners of war managed to escape through a tunnel from a camp named Stalag Luft 3, in what is now Poland. Thanks to the 1963 film The Great Escape, their story has been mythologised in"
+    },
+    {
+     "title": "London Bridge",
+     "pub": "2026-11-30",
+     "min": 53.6,
+     "desc": "Though it may lack the grandeur of Tower Bridge with its picture-postcard Neo-Gothic stylings, London Bridge was the first of what are now 35 bridges across the River Thames in London. Its first iteration created by the Romans, it has been rebuilt in different"
+    },
+    {
+     "title": "The Swinging Sixties",
+     "pub": "2026-11-23",
+     "min": 55.4,
+     "desc": "The Swinging Sixties. Even today, the phrase conjures a vivid image of mini-skirts and mop-top haircuts, pop music and psychedelia. A world populated by fashion models, photographers and rock stars. It was a brief moment when London seemed to become the centre"
+    },
+    {
+     "title": "The Boer Wars",
+     "pub": "2026-11-16",
+     "min": 58.9,
+     "desc": "At the dawn of the twentieth century, the might of the British Empire stretched across the globe, confident, expansive, and seemingly unstoppable. But in the vast interior of southern Africa, that confidence was about to be tested. There, the people of the ind"
+    },
+    {
+     "title": "Martin Luther King Jr",
+     "pub": "2024-05-26",
+     "min": 65.2,
+     "desc": "A pivotal figure in the American civil rights movement, Martin Luther King Jr played a crucial role in challenging racial discrimination in the United States. Believed to have been one of America’s greatest ever orators, his speeches inspired millions, and gal"
+    },
+    {
+     "title": "Mahatma Gandhi",
+     "pub": "2024-05-19",
+     "min": 60.9,
+     "desc": "Raised in India, and trained in London as a lawyer, Mahatma Gandhi went on to lead a life that was anything but ordinary. He campaigned against unjust laws in South Africa, led the movement against British rule in India, and changed the entire nature of protes"
+    },
+    {
+     "title": "The Gladiators",
+     "pub": "2021-08-08",
+     "min": 48.4,
+     "desc": "In the first-ever episode of Short History Of… we take a trip back in time to Ancient Rome, to discover the bizarre and barbaric world of the gladiators. But who were these mysterious warriors? And how much truth lies behind the legends? Take your seat in the "
+    },
+    {
+     "title": "Trailer: Short History Of...",
+     "pub": "2021-07-27",
+     "min": 2.0,
+     "desc": "Each week, Short History Of... gives you a front-row seat as history’s most extraordinary moments play out right before you. You’ll be up close with the gladiators and the Mongols, unearthing the Terracotta Army, setting sail in Blackbeard’s pirate ship, watch"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Incredible podcast",
+     "summary": "One of my very favorite. I listen immediately."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Awesome",
+     "summary": "For real for real love this podcast!! Five stars"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Peasants’ Revolt of 1381",
+     "summary": "Not sure if you are aware that the latest episode Peasants’ Revolt of 1381 audio is actually of the Empire State Building audio."
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "AI advetisements",
+     "summary": "Starting episodes with advertisements that AI data centers doesn’t effect communities or our water when we’re literally living these dystopian days with construction, diesel generators and pipelines going to Eagle Creek irritates me more than I’ve ever enjoyed short history of po"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Pauses are annoying",
+     "summary": "The pauses that occur are too long and annoying. Maybe the pause is meant to be for effect, but they are too long such that I think it's stopped playing: and it doesn't really offer dramatic effect either IMO. Seems all the channels feed off of each other. same topics occur etc."
+    }
+   ],
+   "wikipedia": {
+    "title": "The Rest Is History (podcast)",
+    "description": "History podcast hosted by Dominic Sandbrook and Tom Holland",
+    "extract": "The Rest Is History is a history podcast hosted by historians Dominic Sandbrook and Tom Holland.",
+    "url": "https://en.wikipedia.org/wiki/The_Rest_Is_History_(podcast)"
+   },
+   "topics": [
+    "history",
+    "technology",
+    "arts_literature"
+   ],
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "technology",
+    "history",
+    "arts_literature"
+   ],
+   "overlap_topics": [
+    "technology"
+   ],
+   "complementary_topics": [
+    "history",
+    "arts_literature"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.32,
+   "coverage_stale_days": 6,
+   "coverage_gap_summary": "覆蓋率 32% < 70% (94/294)",
+   "est_backfill_days": 0.5
+  },
+  "1779133177": {
+   "itunes_id": 1779133177,
+   "name": "Sleepy History",
+   "artist": "Slumber Studios",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://feeds.megaphone.fm/sleepyhistory",
+   "genres": [
+    "History",
+    "Society & Culture",
+    "Documentary"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/09/40/e9/0940e9b3-42ff-bdc2-807b-cdd888503f75/mza_10975884687951750557.jpg/600x600bb.jpg",
+   "apple_track_count": 165,
+   "rss_items": 154,
+   "rss_vs_apple_ratio": 0.933,
+   "rss_truncated_suspect": false,
+   "full_description": "Explore history's most intriguing stories, people, places, events, and mysteries, delivered in a supremely calming atmosphere. If you struggle to fall asleep and you have a curious mind, Sleepy History is the perfect bedtime companion. Our stories will gently grasp your attention, pulling your mind away from any racing thoughts, making room for the soothing music and calming narration to guide you into a peaceful sleep. Sleepy History is a production of Slumber Studios. To learn more, visit www.slumberstudios.com.",
+   "author": "Slumber Studios",
+   "itunes_type": "episodic",
+   "oldest_pub": "2024-11-15",
+   "newest_pub": "2026-12-10",
+   "span_years": 2,
+   "sampled_episodes": [
+    {
+     "title": "The Reformation: How Did One Monk Split the Church in Two?",
+     "pub": "2026-12-10",
+     "min": 51.8,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Jessika Gossl Written By: Jo Steer Learn how the actions of the German monk Martin Luther led to a fracturing in the Catholic church and had widespread ramifications for the future of Europe as "
+    },
+    {
+     "title": "Christmas Trees: The Pagan Roots of a Modern Tradition",
+     "pub": "2026-12-08",
+     "min": 47.3,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Heather Foster Written By: Alexandra Turney Find out how evergreens came to play a central role in festive celebrations, as we explore the fascinating history of Christmas trees, including some "
+    },
+    {
+     "title": "Pearl Harbor: Why Did Japan Attack the United States at Pearl Harbor?",
+     "pub": "2026-12-06",
+     "min": 48.0,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Simon Mattacks Written By: John Brooks Trace Japan’s road to war with the United States and their ultimate decision to launch a surprise attack on Pearl Harbor, Hawai’i on December 7, 1941. Incl"
+    },
+    {
+     "title": "The Fall of Rome: Why the Greatest Empire in History Collapsed",
+     "pub": "2026-12-03",
+     "min": 54.9,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Arif Hodzic Written By: Alexandra Turney Find out how a complex web of causes led to the collapse of the Western Roman Empire - an event that we’re still trying to make sense of today. Includes "
+    },
+    {
+     "title": "Wine",
+     "pub": "2026-04-30",
+     "min": 51.6,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Heather Foster Written By: Alicia Steffann Wine has flowed quietly through the story of human life, a companion to harvests, gatherings, and quiet reflection. From ancient vineyards tended benea"
+    },
+    {
+     "title": "Iran",
+     "pub": "2026-04-26",
+     "min": 54.5,
+     "desc": "✨Sleepy History is written and narrated by humans. ✨ Narrated By: Simon Mattacks Written By: Alexandra Turney Iran’s story stretches across thousands of years, where ancient empires once rose beneath vast desert skies and along fertile plains. From the grandeu"
+    },
+    {
+     "title": "The Silk Road",
+     "pub": "2024-11-17",
+     "min": 51.7,
+     "desc": "For centuries, a vast and vibrant trade route connected the East and West. Its stories contain legendary names, like Marco Polo. Not only did it spread rare goods across the world, but ideas and belief systems too. It was known as \"The Silk Road.\" Explore the "
+    },
+    {
+     "title": "El Dorado",
+     "pub": "2024-11-15",
+     "min": 50.1,
+     "desc": "Enchanting stories about a lost city of gold captured the imaginations of European explorers, leading many across the globe in search of this legendary place. It was called \"El Dorado.\" Explore the history, legends, and myths surrounding El Dorado tonight, as "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Episode ideas",
+     "summary": "I’d really like something about ice cream, and something about arts and crafts!!!🍦🍨🧵🧶"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Episode ideas",
+     "summary": "I really like true crime. I like the sleepy history’s! True crime + sleepy history? Heck yeah! Can you do one about Jennifer pan?"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Cool",
+     "summary": "AWESOMEEEEEE👍👍😎😎😎😎✍️✍️✍️ it helps me sleep"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Not loving new episodes",
+     "summary": "I really loved this show when it was more calming and pleasant topics - history of pumpkin spice, sandwiches, knitting, etc. These new topics have been so depressing - how can one peacefully fall asleep to the history of Jack the Ripper? Would love if you went back to similar top"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing.",
+     "summary": "This podcast is my new go to for relaxing. I don’t only listen when going to bed. The information in the podcast is interesting and engaging."
+    }
+   ],
+   "wikipedia": {
+    "title": "Kid Dakota",
+    "description": "American indie rock band",
+    "extract": "Kid Dakota is the musical moniker of Darren Jackson, sometimes accompanied live or in the studio by various band members.",
+    "url": "https://en.wikipedia.org/wiki/Kid_Dakota"
+   },
+   "topics": [
+    "history",
+    "psychology",
+    "society_culture",
+    "arts_literature",
+    "documentary_narrative",
+    "health_longevity"
+   ],
+   "fleet_diversity_score": 7.8,
+   "user_affinity_tags": [
+    "society_culture",
+    "history",
+    "arts_literature",
+    "health_longevity",
+    "psychology"
+   ],
+   "overlap_topics": [
+    "psychology",
+    "society_culture",
+    "health_longevity"
+   ],
+   "complementary_topics": [
+    "history",
+    "arts_literature",
+    "documentary_narrative"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature, documentary_narrative；與現役艦隊重疊：psychology, society_culture, health_longevity；契合用戶歷史偏好：society_culture, history, arts_literature, health_longevity",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.3
+  },
+  "1484511465": {
+   "itunes_id": 1484511465,
+   "name": "Cautionary Tales with Tim Harford",
+   "artist": "Pushkin Industries",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/c0ae8c6e-22f0-4e9b-ac1c-ae390037ac53/7f5a4714-6b10-4ccf-a424-ae390037ac70/podcast.rss",
+   "genres": [
+    "History",
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts122/v4/06/02/84/06028448-771b-33bc-aa09-6f8ff5403845/mza_10542795652437011877.jpg/600x600bb.jpg",
+   "apple_track_count": 282,
+   "rss_items": 243,
+   "rss_vs_apple_ratio": 0.862,
+   "rss_truncated_suspect": false,
+   "full_description": "We tell our children unsettling fairy tales to teach them valuable lessons, but these Cautionary Tales are for the education of the grown ups – and they are all true. Tim Harford (Financial Times, BBC, author of “The Data Detective”) brings you stories of awful human error, tragic catastrophes, and hilarious fiascos. They'll delight you, scare you, but also make you wiser. New episodes every Friday.",
+   "author": "Pushkin Industries",
+   "itunes_type": "episodic",
+   "oldest_pub": "2019-10-22",
+   "newest_pub": "2026-12-11",
+   "span_years": 7,
+   "sampled_episodes": [
+    {
+     "title": "The Drop of Paint that Sank a Submarine",
+     "pub": "2026-12-11",
+     "min": 44.8,
+     "desc": "Brand new submarine HMS Thetis is the pride of the British Navy. In 1939, she sets out for a test dive with 103 men on board. But a tiny flaw in her construction has gone unnoticed, and the crew of Thetis is soon racing against time to stop that flaw from spir"
+    },
+    {
+     "title": "The Definitely Real Diaries of Fadolph Hitler - with Andrew Hunter Murray",
+     "pub": "2026-12-04",
+     "min": 43.0,
+     "desc": "In 1983 Germany's biggest news magazine, Stern, announced it had the scoop of the century: it had discovered the private diaries of Adolf Hitler. Authenticated by an eminent historian, the diaries would cast new light on the inner thoughts of one of history's "
+    },
+    {
+     "title": "The Billion-Dollar Needle and the Toxic Haystack",
+     "pub": "2026-11-27",
+     "min": 40.9,
+     "desc": "James Howells was one of the first people in the world to begin mining the cryptocurrency Bitcoin. He amassed 8,000 then-worthless Bitcoins, before moving on to other projects. Years later, he discovers his Bitcoin are worth millions of dollars and rising. But"
+    },
+    {
+     "title": "Vasa: History's Least Successful Warship",
+     "pub": "2026-11-20",
+     "min": 36.3,
+     "desc": "Vasa was supposed to be the jewel of Sweden's navy. King Gustav Adolph commissioned the mighty warship in 1625, as a symbol of his bold military ambitions. Vasa would go down in history for her astonishing maiden voyage, though not in the way anyone had hoped."
+    },
+    {
+     "title": "Embracing the Escape Fire (with Adam Grant)",
+     "pub": "2024-08-02",
+     "min": 36.9,
+     "desc": "Cautionary Conversation: Steve Jobs hated his phone so much that he smashed it against a wall. He also referred to mobile carriers as \"orifices\". Yet he went on to invent the world's most popular smartphone. Why did he change his mind? Tim Harford and organiza"
+    },
+    {
+     "title": "Cautionary Tales Presents Vultures from Lost Hills: Dark Canyon",
+     "pub": "2024-07-25",
+     "min": 37.2,
+     "desc": "The disappearance and death of Mitrice Richardson remains Malibu, CA’s most baffling unsolved case. It’s been nearly 14 years since her remains were discovered in a remote canyon, and still, no one has been held accountable for her demise. To this day, her dea"
+    },
+    {
+     "title": "DANGER: Rocks Ahead!",
+     "pub": "2019-11-15",
+     "min": 35.2,
+     "desc": "Torrey Canyon was one of the biggest and best ships in the world - but its captain and crew still needlessly steered it towards a deadly reef known as The Seven Stones. This course seemed like utter madness, but the thinking that resulted in such a risky manoe"
+    },
+    {
+     "title": "Introducing: Cautionary Tales",
+     "pub": "2019-10-22",
+     "min": 3.0,
+     "desc": "Coming November 15 from Tim Harford and Pushkin Industries, Cautionary Tales relates a true story of a time when something did not go according to plan. Some of these true stories are tragic, some are comic, but like the great fables and parables, each of them"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "omg T Harford!",
+     "summary": "Best! The hitler diaries story!! 🤣 Brutal."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wow",
+     "summary": "It’s so weird seeing all these really negative reviews. As if shenanigans under the bridge were afoot!. Such a riddle! 3 in fact."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "A wonderful podcast",
+     "summary": "Well researched, well written, and very entertaining, this is a great podcast. I’m more than happy to support it on Patreon."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Always interesting",
+     "summary": "I turn to this podcast for a great, tightly-woven narrative read well with good voice acting. The cherry on top is the lessons taught by these stories. The first year had the best stories, but the podcast continues interesting."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Used to be great but the ads are now out of control",
+     "summary": "Always smart and interesting but I’m so tired of the ad slurry every eight minutes. Good while it lasted."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology",
+    "society_culture"
+   ],
+   "fleet_diversity_score": 6.9,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "history"
+   ],
+   "overlap_topics": [
+    "technology",
+    "society_culture"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, society_culture；契合用戶歷史偏好：society_culture, technology, history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.4
+  },
+  "151485663": {
+   "itunes_id": 151485663,
+   "name": "Ideas",
+   "artist": "CBC",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.cbc.ca/podcasting/includes/ideas.xml",
+   "genres": [
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/94/fe/a5/94fea51f-9e41-b60f-b5f2-3549407ef6fc/mza_4140352385670983274.jpg/600x600bb.jpg",
+   "apple_track_count": 246,
+   "rss_items": 246,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "IDEAS is a place for people who like to think. If you value deep conversation and unexpected reveals, this show is for you. From the roots and rise of authoritarianism to near-death experiences to the history of toilets, no topic is off-limits. Hosted by Nahlah Ayed, weâre home to immersive documentaries and fascinating interviews with some of the most consequential thinkers of our time. With an award-winning team, our podcast has proud roots in its 60-year history with CBC Radio, exploring the IDEAS that make us who we are. New episodes drop Monday through Friday at 5pm ET.",
+   "author": "CBC",
+   "itunes_type": "episodic",
+   "oldest_pub": "2025-04-17",
+   "newest_pub": "2026-12-11",
+   "span_years": 1,
+   "sampled_episodes": [
+    {
+     "title": "An apocalyptic retelling of the Christmas story",
+     "pub": "2026-12-11",
+     "min": 54.1,
+     "desc": "The nativity story that Christians believe is that God took the form of a baby named Jesus who was born to save the world and bring about an enduring peace. So what happened? Did we miss it? And what happens next? These are questions Trappist monk Thomas Merto"
+    },
+    {
+     "title": "Why a professor is skewering the university â faithfully",
+     "pub": "2026-12-10",
+     "min": 54.1,
+     "desc": "The campus novel is often a sepia-tinted look back at the writerâs nostalgia-distorted time at an elite university, where the promising lives of privileged students are punctuated by encounters with brilliantly eccentric professors, all the while drifting th"
+    },
+    {
+     "title": "Believe it or not, romance novels are more popular than ever",
+     "pub": "2026-12-09",
+     "min": 54.1,
+     "desc": "Heated Rivalry, Love is Blind or Boyfriend on Demand all underline the global appetite for passionate swooning. But letâs not forget the source for all of it: the romance novel. It may have a reputation problem but sales in 2023 reached 39 million copies or "
+    },
+    {
+     "title": "Can art ease pressure on health-care systems? Part 2",
+     "pub": "2026-12-08",
+     "min": 54.1,
+     "desc": "Hospitals are underfunded, and health care professionals are burning out. But one creative solution that could ease the soaring costs and help patients recover is being tried out in the UK, Netherlands and Canada: the arts. In some cases, doctors are now presc"
+    },
+    {
+     "title": "The 33,000 Horsepower Gamechanger | The Greatest Numbers of All Time",
+     "pub": "2026-06-25",
+     "min": 54.1,
+     "desc": "There is nothing random about featuring 33,000 in our number series. It's very powerful. So much so, that the number put millions of horses out of work. Inventor James Watt used â33,000 foot-pounds a minute\" to measure the capabilities of a horse when trying"
+    },
+    {
+     "title": "27 Club Lore | The Greatest Numbers of All Time",
+     "pub": "2026-06-24",
+     "min": 54.1,
+     "desc": "Twenty-seven can be a pivotal and tumultuous age. Itâs held up as the year of peak performance in many sports and it's also seen as a cursed age for pop and rock stars, exemplified by the so-called 27 Club. Artists like Jimi Hendrix, Janis Joplin, Kurt Cobai"
+    },
+    {
+     "title": "The 'dangerous' promise of a techno-utopian future",
+     "pub": "2025-12-15",
+     "min": 54.1,
+     "desc": "Tech billionaires are on a mission to make the stories of science fiction a reality: space colonization, human/machine bio organisms, and living forever in a state of unhindered bliss. This version of a far future utopia may come of as a \"billionaire boys and "
+    },
+    {
+     "title": "New to IDEAS? Start here",
+     "pub": "2025-04-17",
+     "min": 2.4,
+     "desc": "IDEAS is a place for people who like to think. We value curiosity and deep conversation. And we work hard to bring you the ideas that shape and re-shape our world. No topic is off-limits. New episodes drop Monday through Friday at 5 pm ET."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazingly, diverse, fantastically topical",
+     "summary": "Best podcast ever"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "What a find!",
+     "summary": "This podcast presents ideas that encourage me to puzzle things through using the strength of my own mind. The 2025 Massey Lectures were wonderful that way. They are worth scrolling back to find! Don’t miss this podcast! Enjoy!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Feels like home",
+     "summary": "I’ve been living in the United States for 5 years now, and Ideas still features highly in my day. Not only does it keep me informed on topics and goings on back home, it’s a nostalgic and grounding experience every day that helps me feel closer to home. I couldn’t imagine my days"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The Original",
+     "summary": "For me my first and best radio show. Ideas put the idea in my head that I want to listen to radio over watching television. It hits all nerves and sensations most days."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Excellent listen!",
+     "summary": "I just listened to yet another fascinating episode of the Ideas podcast. This was on the revival of gospel and it being taught at a Canadian university. I spent 20 years living in the south and was absolutely fascinated by some of the cool info shared about the music, the origins"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology",
+    "society_culture",
+    "interview_biography",
+    "health_longevity",
+    "spirituality_religion"
+   ],
+   "fleet_diversity_score": 5.2,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "interview_biography",
+    "history",
+    "health_longevity"
+   ],
+   "overlap_topics": [
+    "technology",
+    "society_culture",
+    "interview_biography",
+    "health_longevity",
+    "spirituality_religion"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, society_culture, interview_biography, health_longevity, spirituality_religion；契合用戶歷史偏好：society_culture, technology, interview_biography, history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.4
+  },
+  "1521870190": {
+   "itunes_id": 1521870190,
+   "name": "Everything Everywhere Daily: History, Science, Geography & More",
+   "artist": "Gary Arndt",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://feeds.megaphone.fm/ADV3162807280",
+   "genres": [
+    "History",
+    "Education"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/86/4d/63/864d633a-c967-63c5-1049-cd4ee58cc25f/mza_13853411904170903695.jpg/600x600bb.jpg",
+   "apple_track_count": 2000,
+   "rss_items": 2351,
+   "rss_vs_apple_ratio": 1.175,
+   "rss_truncated_suspect": false,
+   "full_description": "Everything Everywhere Daily is a daily podcast that explores a wide range of topics in history, science, geography, and culture, delivering concise, engaging explanations designed to make complex subjects accessible and interesting to a broad audience. Every day, Everything Everywhere Daily explores fascinating subjects from world history, geography, science, culture, and current events, giving you clear, concise explanations designed to help you learn something new in just minutes. Whether it’s the rise and fall of empires, the mysteries of ancient civilizations, the stories behind famous people, or the science that shapes our world, each episode breaks down complex ideas into accessible, entertaining insights. This educational podcast covers a wide range of topics, including world history, historical events, geography, countries of the world, science and technology, space exploration, economics, politics, and cultural traditions. Episodes dive into everything from the Roman Empire, World War II, and the Age of Exploration to black holes, quantum physics, climate science, and global trade. If you enjoy learning about how the world works and why history matters, this podcast is designed for you. Perfect for curious minds, students, lifelong learners, and fans of educational content, Everything Everywhere Daily delivers daily knowledge in an easy-to-understand, fun-to-listen-to format. Each episode is carefully researched and crafted to provide accurate, reliable information w",
+   "author": "Gary Arndt",
+   "itunes_type": "episodic",
+   "oldest_pub": "2020-07-01",
+   "newest_pub": "2026-12-13",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "The Origin of Words and Phrases: Common Idioms II",
+     "pub": "2026-12-13",
+     "min": 15.0,
+     "desc": "Before I let the cat out of the bag, I should warn you that you might have to bite the bullet for this episode. I promise not to read you the riot act, and you don't need to go cold turkey. In fact, before you kick the bucket, you might want to go out and pain"
+    },
+    {
+     "title": "The Great Northern War",
+     "pub": "2026-12-12",
+     "min": 15.1,
+     "desc": "At the dawn of the 18th century, one of Europe’s most powerful empires was ruled by a teenage king. Seeing an opportunity, his neighbors formed an alliance to dismantle his empire and divide its territories among themselves. What they expected to be a relative"
+    },
+    {
+     "title": "All About Wales",
+     "pub": "2026-12-11",
+     "min": 16.1,
+     "desc": "On the western edge of one of Europe’s largest islands lies a country whose history stretches back thousands of years. Its people speak one of Europe’s oldest surviving languages, resisted conquest for centuries, and eventually established a dynasty that ruled"
+    },
+    {
+     "title": "All About Whales",
+     "pub": "2026-12-10",
+     "min": 15.4,
+     "desc": "Tens of millions of years ago, a group of mammals abandoned life on land and returned to the sea. Over time, they underwent one of the most remarkable evolutionary transformations in the history of life on Earth. Some developed the ability to navigate in total"
+    },
+    {
+     "title": "How Blockchains Work",
+     "pub": "2023-09-26",
+     "min": 14.5,
+     "desc": "One of the biggest innovations in computing over the last several years has been the blockchain. There have been a host of companies that have hyped products using a blockchain. Blockchains are the basis of all cryptocurrencies and non-fungible tokens. Despite"
+    },
+    {
+     "title": "Introduction to Rocks and Minerals",
+     "pub": "2023-09-25",
+     "min": 13.7,
+     "desc": "Under your feet and all around you are rocks and minerals. Many times in your life, you have probably picked up a rock and looked at it. You might have climbed over rocks and mountains and never given a single thought as to what they consist of or what they ev"
+    },
+    {
+     "title": "President Tyler's Grandsons",
+     "pub": "2020-07-02",
+     "min": 6.8,
+     "desc": "How a man born 230 years ago still has living grandchildren in the year 2020. Learn more about your ad choices. Visit megaphone.fm/adchoices"
+    },
+    {
+     "title": "The Empire That Never Existed",
+     "pub": "2020-07-01",
+     "min": 10.3,
+     "desc": "The Byzantine Empire was one of the greatest empires in world history, yet at no point was there ever an empire which went by that name. Learn more about your ad choices. Visit megaphone.fm/adchoices"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The perfect serving for any meal.",
+     "summary": "Today I finished the final unplayed episode and proudly joined the completionist club. As such I am fully qualified to pronounce that EED is the defect serving for any appetite. As an appetizer: In about 15 minutes I learn something I didn't know I wanted to know. It's the perfec"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great show. 5 star easily.",
+     "summary": "It’s just good. Everyday, I learn something new at a level where I have a good idea of the topic, but I am still curious. I have constantly used the facts I learn on this show to help at school and impress all my friends. I think it’s safe to say that I have opened a brand new ch"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "One of the Best",
+     "summary": "Great podcast one of the Best"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Peak 🌠",
+     "summary": "Awesome podcast :3 This has helped me get better grades in class and just getting random knowledge. Overall great podcast and I love all the different topics XD thanks Gary."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Absolute gem",
+     "summary": "Thoroughly interesting and enjoyable. Every episode presents an opportunity to either learn something new, refresh something I forgot or delve deeper than what I already knew. Perfect length, cadence and depth of information to give general knowledge about a subject and potential"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science",
+    "technology",
+    "society_culture",
+    "arts_literature"
+   ],
+   "fleet_diversity_score": 9.2,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "science",
+    "history",
+    "arts_literature"
+   ],
+   "overlap_topics": [
+    "technology",
+    "society_culture"
+   ],
+   "complementary_topics": [
+    "history",
+    "science",
+    "arts_literature"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, science, arts_literature；與現役艦隊重疊：technology, society_culture；契合用戶歷史偏好：society_culture, technology, science, history",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.202,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (476/2351)",
+   "est_backfill_days": 3.9
+  },
+  "1564113746": {
+   "itunes_id": 1564113746,
+   "name": "Gone Medieval",
+   "artist": "History Hit",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://access.acast.com/rss/11c1773b-6d50-4dbb-b543-483046bdc241",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/18/62/70/18627080-b4ef-27c7-096e-2f3bbb562de5/mza_655839232776231048.jpeg/600x600bb.jpg",
+   "apple_track_count": 591,
+   "rss_items": 584,
+   "rss_vs_apple_ratio": 0.988,
+   "rss_truncated_suspect": false,
+   "full_description": "From long-lost Viking ships to kings buried in unexpected places; from murders and power politics, to myths, religion, the lives of ordinary people: Gone Medieval is History Hit’s podcast dedicated to the middle ages, in Europe and far beyond. New episodes every Tuesday and Friday. A podcast by History Hit, the world's best history channel and creators of award-winning podcasts Dan Snow's History Hit, The Ancients, and Betwixt the Sheets. History Hit is part of Little Dot Studios, a Certified B Corp™ Sign up to History Hit for hundreds of hours of original documentaries, with a new release every week and ad-free podcasts. Sign up at https://www.historyhit.com/subscribe . Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "History Hit",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-04-21",
+   "newest_pub": "2026-12-11",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "Who’s To Blame For The Anarchy?",
+     "pub": "2026-12-11",
+     "min": 78.2,
+     "desc": "How did a drunken shipwreck plunge England into nineteen years of civil war? When Henry I’s only legitimate son drowned in the White Ship disaster, his throne passed to his daughter and all-round most-qualified ruler Empress Matilda, until her cousin Stephen s"
+    },
+    {
+     "title": "How Syria Captivated Medieval England",
+     "pub": "2026-12-08",
+     "min": 59.7,
+     "desc": "What did the medieval English find so irresistible about the riches of Syria? How did exotic imports shape the way they understood the wider world? From silks, spices and jewels to religious ideas, art and literature, Syria exerted a remarkable influence on th"
+    },
+    {
+     "title": "Who Were The Medieval Mayans?",
+     "pub": "2026-12-04",
+     "min": 68.4,
+     "desc": "How did a civilisation build sprawling rainforest megacities without metal tools or the wheel? While Europe navigated the Early Middle Ages, the Maya were pioneering advanced astronomy, complex mathematics, and timekeeping far more accurate than their European"
+    },
+    {
+     "title": "Medieval Guilds: 700 years of Goldsmiths' Company",
+     "pub": "2026-12-01",
+     "min": 41.3,
+     "desc": "What secrets lie hidden in a vault beneath the City of London, in illuminated 14th century manuscripts? Matt Lewis steps inside Goldsmiths' Hall to uncover 700 years of history. Joined by Head of Library & Archives Eleni Bide, he discovers records of street br"
+    },
+    {
+     "title": "Medieval Ireland: Death & Politics",
+     "pub": "2024-03-01",
+     "min": 26.8,
+     "desc": "Court records of naked, murderous monks, tavern brawls, robberies gone wrong, tragic accidents and criminal gangs reveal how the English in medieval Ireland governed and politicised death. In this episode of Gone Medieval, Matt Lewis meets Dr. Joanna MacGugan,"
+    },
+    {
+     "title": "The Real Braveheart",
+     "pub": "2024-02-27",
+     "min": 33.3,
+     "desc": "This episode contains strong language, graphic scenes of torture and sexual content The chances are, when we think of William Wallace, we think of Mel Gibson in Braveheart , charging down a hill in a kilt with his face painted blue. Maybe we're fascinated in W"
+    },
+    {
+     "title": "The Rise of Henry VII",
+     "pub": "2021-05-18",
+     "min": 43.6,
+     "desc": "Henry VII has been an unbudging figure in British history since taking the throne in 1485. Nathen Amin has been researching this king, and here, in conversation with Matt Lewis, he explores Henry VII's rise to power, how it was shaped by his personality and ho"
+    },
+    {
+     "title": "Introducing: Gone Medieval",
+     "pub": "2021-04-21",
+     "min": 2.9,
+     "desc": "From long-lost viking ships to kings buried in unexpected places; from murders and power politics, to myths, religion, the lives of ordinary people: Gone Medieval is the new podcast from History Hit dedicated to the middle ages, in Europe and far beyond. Hoste"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing",
+     "summary": "I absolutely love this show and listen to it every day! The hosts are great and I don’t get why so many of the reviews are anti Dr Janega. At this point it’s just become something that people do because others are doing it.I think the choice in background music is superb and the "
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Wish I could enjoy it",
+     "summary": "Unfortunately, this show is a huge miss from History Hit. I can’t stand the hosts and their use of “yas bestie” type discussions and, ultimately, their horrid history. Really hope History Hit replaces the hosts."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The best…",
+     "summary": "I love this pod. Always interesting topics with interesting guests. If you don’t mind overtly liberal and feminist viewpoints from Eleanor or Matt “Yeah Yeah” Lewis’s kind agreeability.. you’ll love this. It’s one of my go-tos. Keep it up!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Henry IV and V, Richard II & III…amazing!!",
+     "summary": "Absolutely LOVED these 2 episodes with Eleanor and Matt joined by Shakespearean expert Emma. Hanging on every word, so much insight. Can’t wait to go back and watch a few of these films and read the plays. Well done, History Hit!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Fun Amongst the Castles, Intrigue, Wars, and Religious Strife",
+     "summary": "Matt and Dr. J provide informative and entertaining pictures of the Middle Ages, combining expert guests, extensive research and humor to edutain us about the “greatest millennium ever.”"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "spirituality_religion"
+   ],
+   "fleet_diversity_score": 8.0,
+   "user_affinity_tags": [
+    "history",
+    "spirituality_religion"
+   ],
+   "overlap_topics": [
+    "spirituality_religion"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：spirituality_religion；契合用戶歷史偏好：history, spirituality_religion",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1
+  },
+  "1612090432": {
+   "itunes_id": 1612090432,
+   "name": "Betwixt The Sheets: The History of Sex, Scandal & Society",
+   "artist": "History Hit",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://access.acast.com/rss/6215faef4b795a5d1ffd3b62",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/6e/83/1d/6e831de5-d755-4690-e3a3-abd35aea927c/mza_13013337437888793957.jpeg/600x600bb.jpg",
+   "apple_track_count": 506,
+   "rss_items": 482,
+   "rss_vs_apple_ratio": 0.953,
+   "rss_truncated_suspect": false,
+   "full_description": "Join sex historian Dr Kate Lister on Betwixt the Sheets as she gets intimate with the stories that would make your history teacher blush. What were the Victorians really like behind closed (bedroom) doors? How did the Black Death favour women in medieval England? And what was Caesar like in the sack? Join Kate as she bed-hops around different time periods; from ancient civilisations, to the middle ages, to renaissance and early modern...right up to now. You’ll laugh, you’ll wince, and you’ll ask yourself how much has actually changed. Betwixt the Sheets: The History of Sex, Scandal & Society - a podcast from History Hit. History Hit is part of Little Dot Studios, a Certified B Corp™ Sign up to History Hit for hundreds of hours of original documentaries, with a new release every week and ad-free podcasts. Sign up at https://www.historyhit.com/subscribe . Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "History Hit",
+   "itunes_type": "episodic",
+   "oldest_pub": "2022-03-22",
+   "newest_pub": "2026-12-11",
+   "span_years": 4,
+   "sampled_episodes": [
+    {
+     "title": "How the Victorians F*cked up Arthurian Legends",
+     "pub": "2026-12-11",
+     "min": 42.1,
+     "desc": "Knights in shining armour and damsels in distress. Is this the 'truth' of Arthurian legends? Or is this another part of history that the Victorians have meddled with? (Spoiler - of course it is) Kate is joined by Inga Bryden for this episode to find out which "
+    },
+    {
+     "title": "Sex Lives of Saints",
+     "pub": "2026-12-08",
+     "min": 48.1,
+     "desc": "Just how pure and innocent do you have to be to be a saint? Kate Bottley (of Songs of Praise, Gogglebox and radio fame) joins our Kate for this episode to talk about what a saint is, what naughty things they got up to, and how she became a vicar? Kate's new bo"
+    },
+    {
+     "title": "How the Victorians F*cked up Ancient Egypt",
+     "pub": "2026-12-04",
+     "min": 38.3,
+     "desc": "The Victorians had a total free-for-all when it came to Egypt. When they weren't stealing ancient artefacts and hosting mummy unwrapping parties back in England, they were projecting their own fears and morals on what Ancient Egypt stood for. So how did they m"
+    },
+    {
+     "title": "Was Mary Magdalene A Sex Worker?",
+     "pub": "2026-12-01",
+     "min": 51.5,
+     "desc": "The bible might be the last place you would expect to find a sex worker. But if you believe the gossip - and one pope in particular - Mary Magdalene was one. So what do we know about the second most famous woman from the bible? What evidence is there of her li"
+    },
+    {
+     "title": "Renaissance Beauty: Snails, Cat Poo & Fatal Make-Up",
+     "pub": "2024-08-20",
+     "min": 44.7,
+     "desc": "Why did Renaissance women say the Lord's prayer while removing pubic hair? If you're like us you definitely want to know the answer to this, and so much more about beauty culture during the Italian Renaissance between the 15th and 17th centuries. Joining Kate "
+    },
+    {
+     "title": "Sex Work in 18th Century Paris",
+     "pub": "2024-08-16",
+     "min": 42.3,
+     "desc": "Paris was a wild place in the 18th century. It was the Age of the Enlightenment, cafe culture was exploding along with the world of ballet and opera, and there's the small matter of the Revolution in 1789. Before that kicked off, though, there were estimated t"
+    },
+    {
+     "title": "Medieval Sex",
+     "pub": "2022-04-19",
+     "min": 42.9,
+     "desc": "*WARNING this episode includes explicit language and adult themes* What were your medieval ancestors getting up to in the bedroom? Join sex historian Kate Lister, Betwixt the Sheets, to find out. Medievalist and George Michael super-fan Dr Eleanor Janega is on"
+    },
+    {
+     "title": "INTRODUCING Betwixt the Sheets: The History of Sex, Scandal & Society",
+     "pub": "2022-03-22",
+     "min": 1.7,
+     "desc": "Why did kings and queens have spectators on their wedding night? Who had the very first boob job? And did our ancestors have their unmentionables pierced? Join historian, Kate Lister, Betwixt the Sheets as she unashamedly roots around the topics which seem to "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Interesting and Engaging",
+     "summary": "So much of history has been fed to us as dry facts with a very male point of view. This podcast is refreshing because of the diversity of topics covered and a strong female perspective providing the context of contemporaneous life and society. I would love to see les files du roi"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "yes please",
+     "summary": "i love this podcast so much. i would love if Kate brought on more** international historians to talk about sex histories & related topics from outside Europe & 'the West' generally. she's got the real sensitivity required for nuanced conversations & we need more media bringing th"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Obnoxious Number of Commercials",
+     "summary": "I might otherwise listen, but the number of commercial breaks is irritable to the extent that it's just not worth the effort."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love it - Fairy Changeling Comment",
+     "summary": "I’d like to push back on what you said about people really believing that their babies were stolen by fairies. So maybe they did believe, but I would think that that is more of a result of mental illness than of pre-existing belief. Many of these women probably suffered from post"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Excellent and Perceptive",
+     "summary": "The title of this podcast is not one that would normally attract me. But I caught an episode title and gave it a chance. I was pleasantly surprised. It’s not full of sexual content or description, instead it’s more about the character descriptions of various people, and their sex"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology",
+    "society_culture"
+   ],
+   "fleet_diversity_score": 6.9,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "history"
+   ],
+   "overlap_topics": [
+    "technology",
+    "society_culture"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, society_culture；契合用戶歷史偏好：society_culture, technology, history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.8
+  },
+  "335549005": {
+   "itunes_id": 335549005,
+   "name": "The Great Detectives of Old Time Radio| Daily Mystery Dramas",
+   "artist": "Adam Graham|Old Time Radio Detective Host",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://rss.pdrl.fm/997ffb/www.spreaker.com/show/4607052/episodes/feed",
+   "genres": [
+    "Performing Arts",
+    "Arts",
+    "Fiction",
+    "Drama"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/26/43/5b/26435b06-55f7-5c54-d60b-fb9c650b5ac0/mza_4306229530643535494.jpg/600x600bb.jpg",
+   "apple_track_count": 1000,
+   "rss_items": 1000,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Are you ready for a mystery? Get ready to unleash your inner sleuth. Every day Monday-Saturday, we feature a different detective audio drama from the Golden Age of Radio. Our current mystery-solving line-up of radio detectives includes The Adventures of the Falcon, Charlie Chan, Broadway's My Beat, Yours Truly Johnny Dollar, and Dragnet. Whether you want to listen to a mystery before going to sleep or enjoy some drama while driving, or just feel nostalgia for old-school radio fiction, we have you covered with six audio dramas every week. Podcast Award finalist Host Adam Graham has been your guide through dozens of old-time radio detective series since 2009. He provides insightful commentary and humor after each episode and responds to listener questions and feedback. You can subscribe to the Great Detectives of Old Time Radio from your favorite podcast app or by visiting our website at http://www.greatdetectives.net . We are currently in our fifteenth season of provided suspenseful mystery dramas. Our podcast feed captures the last 1,000 episodes we've released including all of seasons thirteen and fourteen, and part of season twelve. We have created two archive feeds: Volume 1, which features our first three seasons and Volume 2 , which features seasons four-six, and Volume 3 which will feature Seasons Seven through Nine. Our feed includes old time radio recorded in Los Angeles, New York, Chicago and also Australia. The current actors featured in our old time radio detective",
+   "author": "Adam Graham|Old Time Radio Detective Host",
+   "itunes_type": "episodic",
+   "oldest_pub": "2024-01-13",
+   "newest_pub": "2026-12-13",
+   "span_years": 2,
+   "sampled_episodes": [
+    {
+     "title": "Casey. Crime Photographer: The Santa of Bums Boulevard (Encore) (EP5125e)",
+     "pub": "2026-12-13",
+     "min": 43.9,
+     "desc": "A man who gives new dollar bills to homeless men in the worst part of town is mugged on Christmas Day. Original Air Date: December 25, 1947 Originating in New York Starring Staats Cotsworth as Casey,. Jan Miner, and John Gibson Support the show monthly atÂ htt"
+    },
+    {
+     "title": "Counterspy: The Murdered Confessor (A0148)",
+     "pub": "2026-12-12",
+     "min": 34.6,
+     "desc": "Today's Adventure: A diplomat who escapes from behind the Iron Curtain is assassinated upon his arrival in Washington, D.C., before he can reveal vital information to American officials. David Harding and Harry Peters must bring those responsible to justice an"
+    },
+    {
+     "title": "Yours Truly Johnny Dollar: The Bayou Body Matter (EP5125)",
+     "pub": "2026-12-11",
+     "min": 31.4,
+     "desc": "Today's Mystery: Just three days after purchasing a $50,000 life insurance policy, a wealthy Florida retiree is found dead in a bayou. Johnny Dollar flies to Sarasota to investigate and learns that the policy's beneficiary is a former burlesque dancer rather t"
+    },
+    {
+     "title": "Dragnet: The Big Shot (EP5124)",
+     "pub": "2026-12-10",
+     "min": 34.2,
+     "desc": "Todays Mystery: A nightclub manager is shot and killed during a robbery. Sergeant Joe Friday and Officer Frank Smith suspect that the two robbers had inside information and begin investigating the nightclub's current and former employees. Original Radio Broadc"
+    },
+    {
+     "title": "Charlie Chan: The Second Bullet/Conversation with Ah Sing (EP4744)",
+     "pub": "2025-07-01",
+     "min": 33.1,
+     "desc": "Today's Mystery:Charlie Chan wants to have a conversation with Ah Sing while other guests and staff continue to evade him. Original Radio Broadcast Date: 1935 or 1936 Originating from Los Angeles Starring: Walter Connolly as Inspector Charlie Chan Thank you to"
+    },
+    {
+     "title": "The Falcon: The Case of the Silent Butler (EP4743)",
+     "pub": "2025-06-30",
+     "min": 35.5,
+     "desc": "Today's Mystery:Mike goes to Lisbon on a tip that a woman working at the US embassy is a spy. Original Radio Broadcast Date: August 24, 1952 Originating from New York Starring: Les Damon as The Falcon; Mandel Kramer; Bryna Raeburn Support the show monthly at p"
+    },
+    {
+     "title": "The Falcon: The Case of the Larcenous Lark (EP4287)",
+     "pub": "2024-01-15",
+     "min": 29.6,
+     "desc": "Today's Mystery:A song writer, whose business manager is embezzling from him, is murdered. Original Radio Broadcast Date: August 23, 1950 Originating from New York Starring: Les Damon as the Falcon; Ralph Bell; Larry Haines Support the show monthly at patreon."
+    },
+    {
+     "title": "Dragnet: The Big Bar (TV Soundtrack) (EP4286)",
+     "pub": "2024-01-13",
+     "min": 36.6,
+     "desc": "Today's Mystery:Friday and Smith look for a man who has committed a series of bar robberies and killed several of the victims. Original Television Broadcast Date: October 8, 1954 based on a Radio Play from November 10, 1949 Originating from HollywoodStarring: "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Improved but just one annoying thing.",
+     "summary": "Updated this review. Ads are now in an appropriate place. I hate you might also like suggestions automatically downloaded and added that are not the same type of show. Is there any way to turn that off? I almost want to unsubscribe so I don’t get the you might also like. I would "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "JUST DONT COMMENT",
+     "summary": "It’s a great show. It’s nice to hear the old time radio. ALSO for the people that were clearly never taught. “If you can’t say anything nice, don’t say anything at all. “You can leave a review without having to share your opinion on somebody’s voice. If you fast forward, it, then"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wouldn’t Miss It",
+     "summary": "Took me awhile to adapt my listening to the host’s unique voice, but now I always appreciate the extensive background he presents for each episode. I like most of the old time shows I get to listen to here with just a couple of exceptions, but that’s my personal taste and has wit"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Great content not a great host",
+     "summary": "While I enjoy the content of this podcast I spend more time using the fast forward button to avoid the “host” (tormentor would be a better word.) seems to consider himself an expert on old time radio shows and while some of the information he shares is interesting. His voice is s"
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "I’m a Fan, mostly",
+     "summary": "I really enjoy Dragnet, Johnny Dollar, Broadway is My Beat, and, sometimes,The Big Story. Unfortunately, the sound quality of The Saint and Counterspy is so poor they are unlistenable in my car for my morning commute. They are muffled with almost no presence, like the sound is be"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology",
+    "arts_literature",
+    "interview_biography",
+    "health_longevity"
+   ],
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "technology",
+    "interview_biography",
+    "history",
+    "arts_literature",
+    "health_longevity"
+   ],
+   "overlap_topics": [
+    "technology",
+    "interview_biography",
+    "health_longevity"
+   ],
+   "complementary_topics": [
+    "history",
+    "arts_literature"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology, interview_biography, health_longevity；契合用戶歷史偏好：technology, interview_biography, history, arts_literature",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.7
+  },
+  "283605519": {
+   "itunes_id": 283605519,
+   "name": "Stuff You Missed in History Class",
+   "artist": "iHeartPodcasts",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/cfb428ef-eafc-44d0-9d09-ae2701747e6f/fb626e1f-112c-4246-a40d-ae2701747e7d/podcast.rss",
+   "genres": [
+    "History",
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/91/6b/89/916b8925-278d-0d3f-4968-ce8112e372be/mza_11125061227071811319.jpg/600x600bb.jpg",
+   "apple_track_count": 2010,
+   "rss_items": 2815,
+   "rss_vs_apple_ratio": 1.4,
+   "rss_truncated_suspect": false,
+   "full_description": "Join Holly and Tracy as they bring you the greatest and strangest Stuff You Missed In History Class in this podcast by iHeartRadio.",
+   "author": "iHeartPodcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2008-06-09",
+   "newest_pub": "2026-12-12",
+   "span_years": 18,
+   "sampled_episodes": [
+    {
+     "title": "SYMHC Classics: Rudolph the Red-nosed Reindeer",
+     "pub": "2026-12-12",
+     "min": 38.5,
+     "desc": "This 2020 Christmas episode covers the creation of the sweet little reindeer that was picked on by his peers, and becomes the hero who saves Christmas. But Rudolph is unique in that he became part of Christmas tradition almost the moment he was introduced in 1"
+    },
+    {
+     "title": "Behind the Scenes Minis: Grace and Complication",
+     "pub": "2026-12-11",
+     "min": 13.2,
+     "desc": "Tracy talks about the good fortune of having Zitkala-Ša's writings to share as part of telling her life story. She and Holly also discuss the different ways people talk about difficult topics depending on audience. See omnystudio.com/listener for privacy infor"
+    },
+    {
+     "title": "Zitkala-Ša, or Gertrude Simmons Bonnin, Part 2",
+     "pub": "2026-12-09",
+     "min": 41.2,
+     "desc": "Part 2 of Zitkala-Ša's story begins just after her marriage to Raymond Bonnin, as she started to use her writing to criticize the federal boarding school program for Indigenous students."
+    },
+    {
+     "title": "Zitkala-Ša, or Gertrude Simmons Bonnin, Part 1",
+     "pub": "2026-12-07",
+     "min": 38.0,
+     "desc": "Zitkala-Ša was an important 20th-century reformer and advocate for the rights of Indigenous people in the U.S. This first part of her story covers her early life, education, and work at Carlisle Indian Industrial School."
+    },
+    {
+     "title": "Behind the Scenes Minis: Annie and Rinderpest",
+     "pub": "2020-04-10",
+     "min": 12.5,
+     "desc": "Holly and Tracy talk about Annie Londonderry's cavalier relationship with the truth and the challenges of travel with the wrong clothes and bike. Then talk turns to a strange paper that Tracy read while researching rinderpest. Learn more about your ad-choices "
+    },
+    {
+     "title": "The End of Rinderpest",
+     "pub": "2020-04-08",
+     "min": 35.4,
+     "desc": "The declaration that rinderpest had been eradicated was less than 10 years, but rinderpest’s history goes back much farther than that. And the process of eradicating the disease really illustrates how it took a coordinated, international effort to do it. Learn"
+    },
+    {
+     "title": "The Elizabeth Bathory Episode: Was a Hungarian countess the world's most prolific serial killer?",
+     "pub": "2008-06-25",
+     "min": 3.5,
+     "desc": "Prolific serial killers are reigned in by some specific parameters. Learn more about Elizabeth Bathory and why she was known as \"Bloody Mary\"."
+    },
+    {
+     "title": "Did Genghis Khan really kill 1,748,000 people in one hour?",
+     "pub": "2008-06-09",
+     "min": 3.7,
+     "desc": "Genghis Khan has more death attributed to him than any other person in history. Learn about Genghis Kahn and the siege Genghis Khan conducted on Nishapur."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Really great but…",
+     "summary": "This is a really great show but, WHY THERE SO MANY ADS! STOP HAVING SO MANY ADS! LITERALLY A THIRD OF THE SHOW IS ADS!"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Annoying hosts",
+     "summary": "The premise is great, but these are two of the most annoying women I've ever heard. Please dump the current hosts and I'll start downloading on a regular basis."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Great Topics, Terrible Hosts.",
+     "summary": "This podcast is just like listening to a sorority girl and her jock friend flirt and stumble through quasi-history lessons and trying to compel more people to traffic their site...Actually, it's just like that."
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Bruh",
+     "summary": "Why so many commercial breaks?! >xO"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Ads",
+     "summary": "Love the show, have for a long time, but I agree with other reviewers that there’s too many ads. I understand that ad revenue is how the show gets made, but it’s no longer worth it for me."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "society_culture"
+   ],
+   "fleet_diversity_score": 7.0,
+   "user_affinity_tags": [
+    "society_culture",
+    "history"
+   ],
+   "overlap_topics": [
+    "society_culture"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：society_culture；契合用戶歷史偏好：society_culture, history",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.124,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "覆蓋率 12% < 70% (350/2815)",
+   "est_backfill_days": 4.7
+  },
+  "995159486": {
+   "itunes_id": 995159486,
+   "name": "No Filter",
+   "artist": "Mamamia Podcasts",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/e2603404-71ae-4e84-8bf7-a499005a57f4/2dca47ed-7358-40cf-9444-a4de0029d8aa/podcast.rss",
+   "genres": [
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/f9/a8/3e/f9a83e06-afcc-2ca4-2d98-b52225af88be/mza_15787467385200610348.jpg/600x600bb.jpg",
+   "apple_track_count": 790,
+   "rss_items": 747,
+   "rss_vs_apple_ratio": 0.946,
+   "rss_truncated_suspect": false,
+   "full_description": "Riveting stories. Fascinating lives. Australia’s #1 interview podcast, with Kate Langbroek.",
+   "author": "Mamamia Podcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2015-05-05",
+   "newest_pub": "2026-12-04",
+   "span_years": 11,
+   "sampled_episodes": [
+    {
+     "title": "Erin Holland Did 20 Rounds Of IVF. She Told Her Husband He Could Leave",
+     "pub": "2026-12-04",
+     "min": 56.2,
+     "desc": "Erin Holland grew up in Cairns as the girl her brother called the Bogan Princess. At 17 she moved to Sydney to study classical voice at the Conservatorium of Music, determined to make it on Broadway. She came close more than once, until one casting team told h"
+    },
+    {
+     "title": "Mia's Audio Memoir Prologue | Birthday",
+     "pub": "2026-12-03",
+     "min": 16.1,
+     "desc": "It's Mia Freedman's 50th birthday and she's sitting on damp grass, shivering with three friends and a puppy who just threw up three cupcakes. She's already cried three times today and it's only 4.30 in the afternoon. That night she tries to explain to her husb"
+    },
+    {
+     "title": "Mia Freedman On Losing Herself In The Life She Built",
+     "pub": "2026-11-27",
+     "min": 49.9,
+     "desc": "On her 50th birthday, sitting in a Sydney park in the middle of lockdown, Mia Freedman realised she didn't recognise the woman she'd become. She'd spent decades holding everyone else together: her kids, her husband, her parents and the company she built. Somew"
+    },
+    {
+     "title": "Julia Baird Asked 64 Men To Write One Very Honest Letter",
+     "pub": "2026-11-20",
+     "min": 42.7,
+     "desc": "Want to listen before everyone else? Mamamia subscribers get exclusive early access to No Filter from 6am every Saturday, a full two days before regular listeners. Click here to subscribe now . Mothers of boys are scared. Between the manosphere, the steady str"
+    },
+    {
+     "title": "The Episode We Were Nearly Harassed Into Cancelling",
+     "pub": "2021-06-27",
+     "min": 51.4,
+     "desc": "This interview nearly didn’t happen, and it’s really important that you know why. A few weeks ago, Mia had her first Covid-19 vaccination and marked the occasion with a selfie she posted on Instagram. She mentioned how excited she was to be vaccinated, the won"
+    },
+    {
+     "title": "Camilla Franks Is Living For Two People",
+     "pub": "2021-06-20",
+     "min": 50.1,
+     "desc": "Camilla Franks founded the luxury, bohemian fashion-label in 2004 as an outsider to the fashion industry. Fast forward 18 years and everyone from Oprah to Beyonce to Kylie Jenner wears her clothes. She’s a big deal. And she’s also been through a heck of a lot."
+    },
+    {
+     "title": "David Koch",
+     "pub": "2015-05-12",
+     "min": 25.1,
+     "desc": "As the co-host of the Seven Network’s morning TV show Sunrise, millions of Australians wake up with Kochie every day. He informs people, challenges people, and sometimes pisses people off. Sometimes I am one of those people. 14 years..."
+    },
+    {
+     "title": "Robin Bailey",
+     "pub": "2015-05-05",
+     "min": 30.1,
+     "desc": "\"I just had no idea how traumatic was going to be. And what the fallout was going to be for everyone around us.\" Brisbane radio presenter Robin Bailey seemingly had it all. A husband, three beautiful kids and a successful career in radio and..."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Justin Cullen",
+     "summary": "This lady proves herself a disappointment. A privileged person in every way. A high flying privileged woman in a very superficial profession. And still complains for unfortunately not being able to conceive a female offspring. And oh the selective denial of science that gender is"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love it!",
+     "summary": "So glad I found your show!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Rosie",
+     "summary": "I do enjoy a lot of pod casts but I don’t do a lot reviews. This episode with Rosie was so thoughtfully done with great respect and not salacious as most people would be given the celebrity Rosie has had over the years. Thank you and I’m looking forward into a deep dive of past a"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Interrupting guests",
+     "summary": "Kate, please don’t interrupt the guests. You can guide an interview without interrupting folks."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Non linear",
+     "summary": "I wanted to like this podcast, but Kate doesn’t guide her guests into telling a linear story, gets boring to listen to."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "technology",
+    "society_culture",
+    "interview_biography"
+   ],
+   "fleet_diversity_score": 3.3,
+   "user_affinity_tags": [
+    "society_culture",
+    "technology",
+    "interview_biography"
+   ],
+   "overlap_topics": [
+    "technology",
+    "society_culture",
+    "interview_biography"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "與現役艦隊重疊：technology, society_culture, interview_biography；契合用戶歷史偏好：society_culture, technology, interview_biography",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.197,
+   "coverage_stale_days": 6,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (147/747)",
+   "est_backfill_days": 1.2
+  },
+  "256580326": {
+   "itunes_id": 256580326,
+   "name": "HistoryExtra podcast",
+   "artist": "HistoryExtra",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://feeds.megaphone.fm/GLT5697813216",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/14/49/57/1449577c-a92b-616c-233b-cb32c106f68b/mza_8534184238404570521.jpeg/600x600bb.jpg",
+   "apple_track_count": 2060,
+   "rss_items": 2717,
+   "rss_vs_apple_ratio": 1.319,
+   "rss_truncated_suspect": false,
+   "full_description": "The HistoryExtra podcast brings you gripping stories from the past and fascinating historical conversations with the world's leading historical experts. GET MORE WITH MEMBERSHIP Become a HistoryExtra podcast member and unlock access to The Full Story podcast, plus enjoy ad-free listening, early access to other podcast episodes, and a member-exclusive newsletter. ⁠⁠⁠ Sign up here ⁠⁠⁠ EXPLORE MORE For more fascinating stories from the past, head to HistoryExtra, the home of ‘History’s Greatest’ podcasts. Find out more at ⁠⁠historyextra.com/podcast⁠⁠. GET IN TOUCH We'd love to know what you think about the podcast, so leave us a review and let us know the topics you think we should be covering. Or, follow us on ⁠Facebook⁠, ⁠X⁠, ⁠Instagram⁠ or ⁠YouTube⁠ to keep in touch.",
+   "author": "HistoryExtra",
+   "itunes_type": "episodic",
+   "oldest_pub": "2007-06-01",
+   "newest_pub": "2026-12-11",
+   "span_years": 19,
+   "sampled_episodes": [
+    {
+     "title": "An impossible murder? What an 1805 case tells us about Georgian London",
+     "pub": "2026-12-11",
+     "min": 35.5,
+     "desc": "On a rainy evening by London's docklands in 1805, shipbreaker Isaac Blight was snoozing peacefully by his fireside, when suddenly a shot rang out from the darkness. The bullet hit Isaac directly in the stomach – and he would not survive. But who fired the pist"
+    },
+    {
+     "title": "How communism changed the world – and why its story isn't over",
+     "pub": "2026-12-09",
+     "min": 49.0,
+     "desc": "Communism is popularly associated with Karl Marx, the Russian Revolution and the People’s Republic of China. But what if its roots stretch back to prehistoric hunter-gatherers? Danny Bird speaks to journalist and author Paul Mason about his book Reds: A Global"
+    },
+    {
+     "title": "How to survive in Henry VIII’s court",
+     "pub": "2026-12-08",
+     "min": 40.6,
+     "desc": "Flatter the king, change your beliefs, and never get too attached to anyone: according to Tracy Borman, Chief Historian at Historic Royal Palaces, that’s how you survived in the snake pit of Henry VIII’s court. Speaking to Kev Lochun, Tracy revisits a toxic en"
+    },
+    {
+     "title": "How the humble bookshop changed the world",
+     "pub": "2026-12-07",
+     "min": 31.6,
+     "desc": "Despite years of doom-mongering, how is the humble bookshop still going strong? Andrew Pettegree takes Isabel King through the turbulent history of bookselling – from ancient Rome to the digital age – exploring class divides, censorship and the looming threat "
+    },
+    {
+     "title": "The Black Death | 6. how the pandemic transformed societies",
+     "pub": "2022-06-02",
+     "min": 43.6,
+     "desc": "In the final episode of our series on the Black Death, Professor Mark Bailey and Dr Claire Kennan discuss the medieval pandemic’s dramatic social, political and economic impact. Speaking to Ellie Cawthorne, they use England as a case study to explore how it re"
+    },
+    {
+     "title": "Fairy queens & giantesses: pagan goddesses in Christian Europe",
+     "pub": "2022-06-01",
+     "min": 38.9,
+     "desc": "Although medieval Europe was firmly Christian, pagan deities still loomed large in the popular imagination. Rhiannon Davies spoke to Ronald Hutton about four of these divine figures: the powerful and protective Mother Earth; the glamorous fairy queen; a night-"
+    },
+    {
+     "title": "History Extra podcast - July 2007",
+     "pub": "2007-07-01",
+     "min": 21.6,
+     "desc": "Professor Gary Sheffield describes the political talents of the Duke of Wellington. Hosted on Acast. See acast.com/privacy for more information. Learn more about your ad choices. Visit podcastchoices.com/adchoices"
+    },
+    {
+     "title": "History Extra podcast - June 2007",
+     "pub": "2007-06-01",
+     "min": 21.3,
+     "desc": "Professor Ian Kershaw discusses the major decisions and turning points of the Second World War. Hosted on Acast. See acast.com/privacy for more information. Learn more about your ad choices. Visit podcastchoices.com/adchoices"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Vanilla",
+     "summary": "Just listened to the episode on Vanilla. Excellent!! I will tell you that I make my own vanilla. I have a quart that has been extracting for almost 5 years. It’s wonderful!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "History Extra Podcast",
+     "summary": "Thanks for the great work of your hosts and guests. I have listened for years, most recently as a subcriber."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "My Sleeping Pill",
+     "summary": "I subscribe to avoid the jarring commercials breaks because I use this podcast to put me to sleep with lulling voices going on about topics that don’t agitate. BUT …My complaint is that the sound engineers don’t seem to bother about consistency in volume. The voices are often at "
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "No thanks",
+     "summary": "This show I thought would show an unbiased perspective of history, but it shows a leftist propagandized perspective. The “Catholic” on the interveiw is not representative of most Catholics we do not “update” our beliefs we have certain teachings that can’t be changed"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Dr. Working",
+     "summary": "has an annoying verbal tic, up talk, she seems to ask questions when a simple declarative speech is called for. I stopped listening."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology",
+    "arts_literature",
+    "interview_biography"
+   ],
+   "fleet_diversity_score": 9.1,
+   "user_affinity_tags": [
+    "technology",
+    "interview_biography",
+    "history",
+    "arts_literature"
+   ],
+   "overlap_topics": [
+    "technology",
+    "interview_biography"
+   ],
+   "complementary_topics": [
+    "history",
+    "arts_literature"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology, interview_biography；契合用戶歷史偏好：technology, interview_biography, history, arts_literature",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 4.5
+  },
+  "1313596069": {
+   "itunes_id": 1313596069,
+   "name": "American History Tellers",
+   "artist": "Audible Original",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://rss.art19.com/american-history-tellers",
+   "genres": [
+    "History",
+    "Kids & Family",
+    "Education for Kids"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/93/37/d8/9337d89a-95d3-8df3-c08a-15408017e408/mza_18105168834619059515.jpeg/600x600bb.jpg",
+   "apple_track_count": 520,
+   "rss_items": 509,
+   "rss_vs_apple_ratio": 0.979,
+   "rss_truncated_suspect": false,
+   "full_description": "The Cold War, Prohibition, the Gold Rush, the Space Race. Every part of your life - the words you speak, the ideas you share - can be traced to our history, but how well do you really know the stories that made America? We'll take you to the events, the times and the people that shaped our nation. And we'll show you how our history affected them, their families and affects you today. Hosted by Lindsay Graham. From Wondery, the network behind American Scandal, Tides of History, American Innovations and more. Audible subscribers can listen to all episodes of American History Tellers ad-free right now. Join Audible today by downloading the Audible app.",
+   "author": "Audible Original",
+   "itunes_type": "serial",
+   "oldest_pub": "2017-12-13",
+   "newest_pub": "2026-12-09",
+   "span_years": 9,
+   "sampled_episodes": [
+    {
+     "title": "Cuban Missile Crisis | On the Brink | 3",
+     "pub": "2026-12-09",
+     "min": 38.8,
+     "desc": "On October 27th 1962, the Cuban Missile Crisis entered its most dangerous phase. As President John F. Kennedy and Soviet Premier Nikita Khrushchev struggled to reach an agreement, a series of confrontations threatened to trigger the very war both leaders were "
+    },
+    {
+     "title": "Cuban Missile Crisis | Exposed | 2",
+     "pub": "2026-12-02",
+     "min": 35.8,
+     "desc": "On October 16th 1962, President John F. Kennedy discovered that the Soviet Union had secretly placed nuclear missiles in Cuba. As Americans anxiously grappled with the possibility of nuclear armageddon, military leaders pushed for air strikes and a possible in"
+    },
+    {
+     "title": "Cuban Missile Crisis | Too Close to Home | 1",
+     "pub": "2026-11-25",
+     "min": 37.8,
+     "desc": "In 1962, President John F. Kennedy was the face of America and a young, untested politician on the international stage. Soviet Premier Nikita Khrushchev saw an opportunity. By secretly sending nuclear missiles to Cuba, he hoped to protect Fidel Castro’s revolu"
+    },
+    {
+     "title": "LISTEN NOW: My Mom's Murder Season 2",
+     "pub": "2026-11-23",
+     "min": 10.9,
+     "desc": "Season 2 of My Mom’s Murder continues Lauren Malloy’s relentless real-time investigation into the 1993 death of her mother Lori Malloy.After two years waiting for DNA results from her mother's exhumed remains, Lauren Malloy finally gets the call — but the answ"
+    },
+    {
+     "title": "Presidential Assassinations | Anarchist at the Exposition | 2",
+     "pub": "2022-12-14",
+     "min": 36.6,
+     "desc": "In September 1901, President William McKinley visited the Pan-American Exposition in Buffalo, New York to deliver a speech celebrating American achievements at home and abroad. But waiting in the crowd in Buffalo was an embittered Polish-American laborer seeki"
+    },
+    {
+     "title": "Presidential Assassinations | Murder for Spoils | 1",
+     "pub": "2022-12-07",
+     "min": 41.4,
+     "desc": "On April 14th, 1865, John Wilkes Booth shot President Abraham Lincoln at Ford’s Theatre in Washington, D.C. Lincoln died hours later, shocking the war-torn nation and becoming the first President to be assassinated in office. But he would not be the last.Sixte"
+    },
+    {
+     "title": "The Cold War - An Ideological War | 1",
+     "pub": "2018-01-03",
+     "min": 38.6,
+     "desc": "For nearly 50 years, the United States and Soviet Union waged a global war of ideas fueled by politics, intrigue, and nuclear weapons. But how did the polarized ideologies of these two global powers threaten the existence of the entire world?This is Episode 1 "
+    },
+    {
+     "title": "Introducing American History Tellers",
+     "pub": "2017-12-13",
+     "min": 2.5,
+     "desc": "American History Tellers. Our History, Your Story. Premieres January 3rd. See Privacy Policy at https://art19.com/privacy and California Privacy Notice at https://art19.com/privacy#do-not-sell-my-info."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing!",
+     "summary": "Absolutely instructional and captivating recreations of significant historical events. Very entertaining and insightful. Thank you!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "You will learn.",
+     "summary": "Recently, I had to drive through the incredibly boring state of Texas. This podcast made it bearable. I listened to a couple different seasons on topics I didn’t know a lot about and I learned. Frankly, his storytelling style is a little “ historical fiction” style, but it was ea"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love it",
+     "summary": "It’s a cool series I’d recommend if you want to learn more about history"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "American History Lovers",
+     "summary": "My family loves this podcast. Great host, and engaging sound effects that bring history to life for listeners! It started out just my podcast, and then turned into the podcast that my husband and I listen to in the car. Now, while homeschooling, my 9 year old loves listening with"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "One of the best",
+     "summary": "American History Tellers is an excellent podcast and Lindsey Graham is a wonderful storyteller/narrator. For those complaining about the podcast being too “liberal” or “biased”, it’s not, you’re just ignorant, and prejudiced."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history"
+   ],
+   "fleet_diversity_score": 7.8,
+   "user_affinity_tags": [
+    "history"
+   ],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；契合用戶歷史偏好：history",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.269,
+   "coverage_stale_days": 4,
+   "coverage_gap_summary": "覆蓋率 27% < 70% (137/509)",
+   "est_backfill_days": 0.8
+  },
+  "278981407": {
+   "itunes_id": 278981407,
+   "name": "Stuff You Should Know",
+   "artist": "iHeartPodcasts",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/a91018a4-ea4f-4130-bf55-ae270180c327/44710ecc-10bb-48d1-93c7-ae270180c33e/podcast.rss",
+   "genres": [
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/aa/82/91/aa82912f-23ee-6f6a-583c-a4e993164d0e/mza_12111158076643383507.jpg/600x600bb.jpg",
+   "apple_track_count": 2035,
+   "rss_items": 2942,
+   "rss_vs_apple_ratio": 1.446,
+   "rss_truncated_suspect": false,
+   "full_description": "If you've ever wanted to know about champagne, satanism, the Stonewall Uprising, chaos theory, LSD, El Nino, true crime and Rosa Parks, then look no further. Josh and Chuck have you covered.",
+   "author": "iHeartPodcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2008-04-17",
+   "newest_pub": "2026-12-12",
+   "span_years": 18,
+   "sampled_episodes": [
+    {
+     "title": "Selects: How the Voyager Golden Records Work",
+     "pub": "2026-12-12",
+     "min": 64.7,
+     "desc": "As part of a super 70s push to get Earth to a seat at the table of the Galactic Federation (in case there is, in fact, such a thing), astronomer Carl Sagan oversaw an ambitious project to launch a compilation of Earth’s greatest hits into deep space. Learn all"
+    },
+    {
+     "title": "What Does It Mean To Be An Authentic Person?",
+     "pub": "2026-12-10",
+     "min": 51.3,
+     "desc": "People have been wondering what makes a person authentic for several millennia now. In the last several decades, we’ve really honed in on it – being authentic essentially means that your inner self and your outer self align pretty much all the time. See omnyst"
+    },
+    {
+     "title": "Short Stuff: Blue-Ringed Octopus",
+     "pub": "2026-12-09",
+     "min": 12.4,
+     "desc": "The blue-ringed octopus is tiny and deadly, but also super cute. We love them in fact. See omnystudio.com/listener for privacy information."
+    },
+    {
+     "title": "Hermits: Quiet, Solitary Living",
+     "pub": "2026-12-08",
+     "min": 43.9,
+     "desc": "The history and ongoing practice of being a hermit is rife with contradictions. Yet people still do it. Today, Chuck and Josh go into the cave to figure it all out. See omnystudio.com/listener for privacy information."
+    },
+    {
+     "title": "SYSK Selects: How the Deep Web Works",
+     "pub": "2020-04-04",
+     "min": 31.9,
+     "desc": "Perhaps you didn’t realize that when you search the web you’re only skimming the surface. In fact, the types of web pages that turn up in your search engine results represent only a mere fraction of the total web. Immerse yourself in the Deep web and its dark "
+    },
+    {
+     "title": "Student Loans: UGH!",
+     "pub": "2020-04-02",
+     "min": 56.3,
+     "desc": "Student loans can be pretty complicated. Luckily Chuck and Josh are here to wade through the financial muck for you."
+    },
+    {
+     "title": "How Lame Ducks Work",
+     "pub": "2008-04-17",
+     "min": 5.5,
+     "desc": "In U.S. politics, a lame duck is a president who will not be re-elected because he or she has been passed over for election, or already served the maximum two terms. Learn more about the origin of lame duck presidents in this HowStuffWorks podcast."
+    },
+    {
+     "title": "How Grassoline Works",
+     "pub": "2008-04-17",
+     "min": 5.5,
+     "desc": "Could switch grass become the car fuel of the future? Learn more about alternative fuel in this HowStuffWorks podcast."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Ten years in",
+     "summary": "I reckon I’ve been listening to these guys for about ten years so it’s time I left a review. I think my road in was “why you shouldn’t scare a vulture”. Years later and the two of them are like a pair of comfortable shoes. Great for long car rides. Many thanks to the whole team f"
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Great and highly informative",
+     "summary": "Thank you Guys, I have been listening to you for about 4 years now and really appreciate the balance and unadulterated information always a breath of fresh air great sense of humour. Very clean and void of biases. Really appreciate what you’re doing. Real blessing. Keep up the go"
+    },
+    {
+     "market": "gb",
+     "rating": 2,
+     "title": "Sell-outs",
+     "summary": "Used to be a great show. Now just annoying loud advertisements every 5 mins. Can be pretty woke sometimes too"
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "The ads suck",
+     "summary": "The ads make this podcast much worse than it deserves."
+    },
+    {
+     "market": "gb",
+     "rating": 4,
+     "title": "Love this podcast, but ignore the haters",
+     "summary": "This podcast is a must for going to sleep and explores interesting topics and stories. Don’t listen to the haters as they assume that you are ‘bias’ and ‘sneer at Christianity’. If you are a hater reading this then stop hating and more thinking"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "society_culture"
+   ],
+   "fleet_diversity_score": 4.2,
+   "user_affinity_tags": [
+    "society_culture"
+   ],
+   "overlap_topics": [
+    "society_culture"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "與現役艦隊重疊：society_culture；契合用戶歷史偏好：society_culture",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.256,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 26% < 70% (753/2942)",
+   "est_backfill_days": 4.9
+  },
+  "1564113869": {
+   "itunes_id": 1564113869,
+   "name": "Not Just the Tudors",
+   "artist": "History Hit",
+   "enriched_at": 1797179167,
+   "enriched_iso": "2026-12-13T16:26:07Z",
+   "feed_url": "https://access.acast.com/rss/b0ed85cc-f4ed-49e9-b860-0ba48481ae25",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/0f/19/17/0f191786-19eb-52f1-0606-e457bc28a57d/mza_5528472837959313121.jpeg/600x600bb.jpg",
+   "apple_track_count": 595,
+   "rss_items": 587,
+   "rss_vs_apple_ratio": 0.987,
+   "rss_truncated_suspect": false,
+   "full_description": "Professor Suzannah Lipscomb talks about everything from the Aztecs to witches, Velázquez to Shakespeare, Mughal India to the Mayflower. Not, in other words, just the Tudors, but most definitely also the Tudors. Each episode Suzannah is joined by historians and experts to reveal incredible stories about one of the most fascinating periods in history, new releases every Wednesday and Sunday. A podcast by History Hit, the world's best history channel and creators of award-winning podcasts Dan Snow's History Hit, The Ancients, and Betwixt the Sheets. Sign up to History Hit for hundreds of hours of original documentaries, with a new release every week and ad-free podcasts. Sign up at https://www.historyhit.com/subscribe . History Hit is part of Little Dot Studios, a Certified B Corp™ Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "History Hit",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-04-29",
+   "newest_pub": "2026-12-10",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "Origins of Cinderella",
+     "pub": "2026-12-10",
+     "min": 48.8,
+     "desc": "Why did the story of Cinderella prove so irresistible to early modern audiences, centuries before it was brought to the stage and screen? Long before the familiar glass slipper and pumpkin carriage, 17th century storytellers were exploring darker, more complic"
+    },
+    {
+     "title": "William of Orange's Male Favourites",
+     "pub": "2026-12-07",
+     "min": 40.9,
+     "desc": "**Contains sexual content** What happened when a king’s favourite discovered he had been replaced? How did jealousy, royal secrets and rumours threaten to engulf the court? In 1697, King William III’s closest confidant - Hans Bentinck, Earl of Portland - becam"
+    },
+    {
+     "title": "Bizarre Tudor Deaths",
+     "pub": "2026-12-03",
+     "min": 53.0,
+     "desc": "**This episode includes descriptions of deaths** Professor Suzannah Lipscomb investigates the grim but fascinating world of deaths in Tudor England. In the 16th century, everyday activities like fetching water, football and even May Pole dancing could prove fa"
+    },
+    {
+     "title": "True Crime: The Blood Countess",
+     "pub": "2026-11-30",
+     "min": 44.7,
+     "desc": "Was history's most notorious female serial killer actually the victim of a calculated political conspiracy? Elizabeth Báthory, a Hungarian noblewoman, was accused of murdering hundreds of young women and bathing in their blood to preserve her own youth. But ho"
+    },
+    {
+     "title": "Ghosts & Guardian Angels",
+     "pub": "2024-02-22",
+     "min": 41.8,
+     "desc": "In Elizabethan and Stuart England, ghosts weren't supposed to exist. Protestant preachers and writers had banished them - but people continued to see them. So how did our early modern forebears reckon with ghosts and their heavily counterpart, angels? In this "
+    },
+    {
+     "title": "The Rise and Fall of Britain's Islands",
+     "pub": "2024-02-19",
+     "min": 34.3,
+     "desc": "How did Britain's islands become woven into our collective cultural psyche? Traversing Irish poetry, Renaissance drama and Restoration utopias, author Alice Albinia’s research has boldly upturned established truths about Britain, paying homage to the islands' "
+    },
+    {
+     "title": "Henry VIII's Billionaire Wardrobe",
+     "pub": "2021-04-29",
+     "min": 43.2,
+     "desc": "Venetian ambassador Sebastian Giustinian described Henry VIII as the 'best dressed sovereign in the world'. The King spent the equivalent of £2 million a year on clothes. In this episode with Professor Maria Hayward, Professor Suzannah Lipscomb gets to grips w"
+    },
+    {
+     "title": "Velazquez and the Spanish Court",
+     "pub": "2021-04-29",
+     "min": 50.0,
+     "desc": "Professor Suzannah Lipscomb talks to Laura Cumming - author and art critic for The Observer - about Velázquez, arguably the greatest genius of Spanish painting. They particularly discuss one of the world's most remarkable paintings - Las Meninas ('The Ladies i"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Such a good listen",
+     "summary": "Love the podcast! Informative and well-paced and the guests are wonderful. If this idea hasn’t been done yet, it would be interesting to hear about the theory that Henry VIII may have suffered from CTE. Please keep up the amazing work!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love!",
+     "summary": "I listen to a lot of history podcasts at night, and this is one of the best. Prof. Lipscomb is an excellent interviewer with a lovely voice, and her guest historians are well chosen and thought-provoking. Frequently I’ll like an episode so much, I’ll end up reading the book assoc"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "English slave trade.",
+     "summary": "Thank you for showing how White people of Europe are literally the largest terrorists to ever circumnavigate the globe. Sincerely, a Native American"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "So Good",
+     "summary": "I want to work for this podcast! Enjoy the deep dives. Thank you!"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Boring woke history",
+     "summary": "I tuned in for an interesting listen about the intersection of English Tudor and the new world. Instead, I got preachy, woke commentary about the “colonial project” and white people did wrong, blah blah blah. So bad."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "technology"
+   ],
+   "fleet_diversity_score": 8.0,
+   "user_affinity_tags": [
+    "technology",
+    "history"
+   ],
+   "overlap_topics": [
+    "technology"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1
+  }
+ },
+ "fleet_profile": {
+  "active_shows": [
+   "The Tim Ferriss Show",
+   "How To Fail With Elizabeth Day",
+   "On Being with Krista Tippett"
+  ],
+  "top_user_topics": [
+   "society_culture",
+   "economics_business",
+   "technology",
+   "interview_biography",
+   "science",
+   "history",
+   "arts_literature",
+   "health_longevity"
+  ],
+  "fleet_topic_counts": {
+   "economics_business": 1,
+   "health_longevity": 1,
+   "interview_biography": 3,
+   "psychology": 2,
+   "society_culture": 2,
+   "technology": 1,
+   "spirituality_religion": 1,
+   "philosophy": 1
+  }
+ }
+}
