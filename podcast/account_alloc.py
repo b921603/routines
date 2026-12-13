@@ -1,25 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""account_alloc — 頻道→帳號分配機制（2026-12-05 用戶裁示）
+"""account_alloc — 頻道→帳號動態分配機制（Stage #3 v6）。
 
-兩條硬裁示：
-  1. 機制決定新頻道歸屬哪個帳號（政策面 = policies.json → allocation）
-  2. 已在維護的頻道鎖原帳號（grandfather，不可自動改派——僅 manual 明示可動）
+硬約束：
+  1. 機制依真實受管負載動態抉擇新節目歸屬（忽略個人未受管頻道與 test 頻道）
+  2. 系列錨定不可漂移（series_anchor + grandfather_immutable）：同一節目全系列鎖同帳
+  3. 容量門檻：分帳節目上限 account_series_caps（main:6, fleet6591:6）＋ 單帳軟上限 45 分桶
 
-模型：帳號 = 憑證單元（SVC_USER/SVC_PASS env）× 槽位池（平台 per-account ≤5 併發）
-      × 頻道歸屬單位（跨帳號不能互傳，MoveMedia2NewChannel 僅同帳內）。
-真相源：state/channel_accounts.json（GitHub Contents API 樂觀鎖——eudic_slots 同族）。
-自我修復：resolve() 遇未映射 cid 且呼叫者帶當前帳號 → 就地 grandfather
-      （引擎日常跑一輪即把清單補齊，免一次性大枚舉依賴）。
-
-CLI：
-  python3 podcast/account_alloc.py status
-  python3 podcast/account_alloc.py backfill             # 枚舉 env 帳號全部頻道→grandfather（CI 用）
-  python3 podcast/account_alloc.py assign <cid> <acct> [--source S] [--origin manual]
-
-env：GH_TOKEN（state 讀寫；GH_PAT 本地備援）、SVC_USER/SVC_PASS（backfill 枚舉當前帳）、
-     FLEET_SVC_USER/FLEET_SVC_PASS（可選——有則一併枚舉艦隊頻道）。
-P2 運行時契約（引擎側）：resolve(cid) → creds_env(acct) → login_as(acct) → slots.claim(acct)。
+模型：帳號 = 憑證單元（SVC_USER/SVC_PASS env）× 獨立槽位池（≤5 併發）× 頻道歸屬單位。
+真相源：state/channel_accounts.json（GitHub Contents API 樂觀鎖）＋ state/account-alloc.json（決策紀錄）。
 """
 import json
 import os
@@ -38,20 +27,24 @@ except Exception:
     _NTFY = None
 
 API = "https://api.github.com"
-REPO_SLUG = "b921603/routines"   # 真相源固定本倉（同 eudic_slots——他倉 run 的
-                                 # GITHUB_REPOSITORY 是自身 slug，不可作真相源）
+REPO_SLUG = "b921603/routines"
 PATH = "state/channel_accounts.json"
 LOCAL_STATE_FILE = os.path.join(_REPO, "state", "channel_accounts.json")
+ALLOC_LOG_FILE = os.path.join(_REPO, "state", "account-alloc.json")
+FLEET_SHADOW_FILE = os.path.join(_REPO, "state", "fleet.json")
 POLICY_FILE = os.path.join(_REPO, "policies", "policies.json")
 _BUCKET_RE = re.compile(r"\s*#?\d{3,4}-\d{3,4}\s*$")
 
 _DEFAULT_POLICY = {
     "grandfather_cutoff": "2026-12-05",
     "grandfather_immutable": True,
-    "main_admits_new": False,
+    "main_admits_new": True,
     "default_new": "fleet6591",
-    "fleet_cap_channels": 4,
-    "fail_open_to_main": True,
+    "managed_accounts": ["main", "fleet6591"],
+    "account_series_caps": {"main": 6, "fleet6591": 6},
+    "account_max_buckets": 45,
+    "fleet_cap_channels": 6,
+    "fail_open_to_main": False,
     "slots_per_account": 5,
 }
 
@@ -64,6 +57,14 @@ def _token():
     return os.environ.get("GH_TOKEN") or os.environ.get("GH_PAT") or ""
 
 
+def _read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
 def _api(method, url, token, payload=None, timeout=40):
     import requests
     h = {"Authorization": f"token {token}",
@@ -74,8 +75,7 @@ def _api(method, url, token, payload=None, timeout=40):
 
 
 def load(token=None):
-    """→ (state|None, sha|None)；None=None = API 故障（呼叫者降級）。
-    12-08 修：單次讀取會因平台瞬斷而整輪 fail-open（501-600 即此因）→ 有限重試＋記錄狀態碼。"""
+    """→ (state|None, sha|None)；None=API 故障（呼叫者降級）。"""
     import base64
     token = token or _token()
     if not token:
@@ -104,7 +104,7 @@ def load(token=None):
 
 
 def save(state, sha, token=None, msg="alloc: update"):
-    """樂觀鎖寫入；409 → 重讀重算由呼叫者循環（這裡做3次自動重試）。"""
+    """樂觀鎖寫入；409 → 重讀合併並重試 3 次（保 series_anchor）。"""
     import base64
     token = token or _token()
     if not token:
@@ -127,7 +127,6 @@ def save(state, sha, token=None, msg="alloc: update"):
                 st2, sha2 = load(token)
                 if st2 is None:
                     return False
-                # 合併：遠端新頻道保留 + 本地本次變更（同步保留 series_anchor）
                 st2["channels"].update(state.get("channels", {}))
                 st2["accounts"].update(state.get("accounts", {}))
                 if state.get("series_anchor"):
@@ -184,6 +183,11 @@ def _ntfy(title, body, prio=4):
         log(f"ntfy err: {str(ex)[:60]}")
 
 
+def full_policies(repo_root=None):
+    pf = os.path.join(repo_root, "policies", "policies.json") if repo_root else POLICY_FILE
+    return _read_json(pf, {}) or {}
+
+
 def policy():
     try:
         with open(POLICY_FILE, encoding="utf-8") as f:
@@ -196,25 +200,31 @@ def policy():
 
 
 def creds_env(acct):
-    """P2 契約：帳號 → 憑證 env 鍵名。main=既有、其他=SVC_USER__{ACCT}。"""
+    """帳號 → 憑證 env 鍵名。main=既有、其他=SVC_USER__{ACCT}。"""
     if not acct or acct == "main":
         return "SVC_USER", "SVC_PASS"
     up = acct.upper()
     return f"SVC_USER__{up}", f"SVC_PASS__{up}"
 
 
+def has_account_creds(acct, env=None):
+    env = os.environ if env is None else env
+    if not acct or acct == "main":
+        return bool((env.get("SVC_USER") or "").strip() or (env.get("PODCAST_COOKIE") or "").strip())
+    u_key, _ = creds_env(acct)
+    if (env.get(u_key) or "").strip():
+        return True
+    # Also accept GitHub workflow alias FLEET6591_SVC_USER if present in env
+    up = acct.upper()
+    return bool((env.get(f"{up}_SVC_USER") or "").strip())
+
+
 def is_vip(acct, st=None):
-    """Return whether `acct` has Eudic VIP (supports uploadprivatemedia needAISubtitle=true).
-    Reads `accounts[acct].vip` from provided state or local state/channel_accounts.json;
-    defaults to (acct == 'main') when unspecified."""
+    """Return whether `acct` has VIP status (supports needAISubtitle=true)."""
     acct = acct or "main"
     src = st
     if src is None and os.path.exists(LOCAL_STATE_FILE):
-        try:
-            with open(LOCAL_STATE_FILE, encoding="utf-8") as f:
-                src = json.load(f)
-        except Exception:
-            src = None
+        src = _read_json(LOCAL_STATE_FILE)
     if isinstance(src, dict):
         info = (src.get("accounts") or {}).get(acct)
         if isinstance(info, dict) and "vip" in info:
@@ -276,33 +286,358 @@ def series_anchor_of(series, pol=None, st=None):
     pol = pol if pol is not None else policy()
     p_anch = pol.get("series_anchor") or {}
     hit = p_anch.get(series) or (p_anch.get(normed) if normed else None)
-    if hit:
+    if isinstance(hit, str) and hit and not hit.startswith("_"):
         return hit
     if st is not None:
         s_anch = st.get("series_anchor") or {}
-        return s_anch.get(series) or (s_anch.get(normed) if normed else None)
+        hit2 = s_anch.get(series) or (s_anch.get(normed) if normed else None)
+        if isinstance(hit2, str) and hit2 and not hit2.startswith("_"):
+            return hit2
     return None
+
+
+def _account_unusable_from_fleet(acct, repo_root=None):
+    """Check state/fleet.json for accounts marked phone_locked / pending_phone_bind / disabled."""
+    fp = os.path.join(repo_root, "state", "fleet.json") if repo_root else FLEET_SHADOW_FILE
+    fl = _read_json(fp, {}) or {}
+    for row in (fl.get("fleet") or []):
+        if not isinstance(row, dict):
+            continue
+        aname = (row.get("account") or "").lower()
+        if aname == acct.lower() or aname.endswith(acct.lower()):
+            st_val = (row.get("status") or "").lower()
+            if st_val in ("phone_locked", "pending_phone_bind", "disabled", "suspended"):
+                return True
+    return False
+
+
+def managed_fleet_load(policies=None, state=None, repo_root=None):
+    """Compute TRUE managed fleet load per account.
+
+    Reads ONLY active (non-paused) shows from policies.pipeline.pits, series_anchor,
+    trail/*_channels.json, trail/*-pit.json, and managed-show buckets in state.channels.
+    Strictly ignores unmanaged personal channels (e.g. 79 personal subscriptions on main)
+    and source=='test' sandbox channels.
+    """
+    root = repo_root or _REPO
+    full_pol = policies if (isinstance(policies, dict) and ("allocation" in policies or "pipeline" in policies)) else full_policies(root)
+    alloc = (full_pol.get("allocation") if isinstance(full_pol, dict) else None) or policy()
+    if isinstance(policies, dict) and "allocation" not in policies and "pipeline" not in policies:
+        alloc = dict(_DEFAULT_POLICY)
+        alloc.update(policies)
+        full_pol = full_policies(root)
+
+    st = state if isinstance(state, dict) else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
+    caps = alloc.get("account_series_caps") or {}
+    default_cap = int(alloc.get("fleet_cap_channels") or 6)
+    max_buckets = int(alloc.get("account_max_buckets") or 45)
+    managed_accts = list(alloc.get("managed_accounts") or [])
+    for a in list((st.get("accounts") or {}).keys()) + list(caps.keys()):
+        if a and a not in managed_accts:
+            managed_accts.append(a)
+    if not managed_accts:
+        managed_accts = ["main", "fleet6591"]
+
+    load_map = {}
+    for a in managed_accts:
+        acct_info = (st.get("accounts") or {}).get(a) or {}
+        load_map[a] = {
+            "active_backfills": 0,
+            "active_shows": 0,
+            "est_weekly_eps": 0.0,
+            "managed_buckets": 0,
+            "shows": [],
+            "vip": is_vip(a, st),
+            "cap_shows": int(caps.get(a, default_cap)),
+            "max_buckets": max_buckets,
+            "disabled": bool(acct_info.get("disabled")) or _account_unusable_from_fleet(a, root),
+        }
+
+    pits = ((full_pol.get("pipeline") or {}).get("pits") or [])
+    p_anch = alloc.get("series_anchor") or {}
+    s_anch = (st.get("series_anchor") or {})
+    ch_map = (st.get("channels") or {})
+
+    active_fams = set()
+    active_prefixes = []
+    active_series_norm = {}
+    seen_series_by_acct = {a: set() for a in load_map}
+
+    # 1) Count every active (non-paused) pit and its backfill status + weekly cadence
+    for p in pits:
+        if not isinstance(p, dict) or p.get("status") == "paused":
+            continue
+        fam = (p.get("family") or "").strip()
+        pref = (p.get("prefix") or "").strip()
+        srch = (p.get("search") or pref or fam).strip()
+        if not srch:
+            continue
+        active_fams.add(fam.lower())
+        if pref:
+            active_prefixes.append((pref, fam.lower(), srch))
+        norm_s = _norm_series(srch).lower()
+
+        # Resolve owning account: series_anchor > state channels > sidecar > default
+        owner = (
+            series_anchor_of(srch, alloc, st)
+            or series_anchor_of(pref, alloc, st)
+        )
+        if not owner:
+            sc = _read_json(os.path.join(root, "podcast", f"{fam}_onboard.json"), {}) or {}
+            if isinstance(sc, dict) and sc.get("assigned_acct"):
+                owner = str(sc["assigned_acct"])
+        if not owner:
+            for c in ch_map.values():
+                if not isinstance(c, dict) or (c.get("source") or "").lower() == "test":
+                    continue
+                if (fam and (c.get("source") or "").lower() == fam.lower()) or (
+                    pref and (c.get("name") or "").startswith(pref)
+                ):
+                    owner = c.get("acct")
+                    break
+        if not owner:
+            owner = "main" if fam in ("tff", "htf", "ob") else (alloc.get("default_new") or "fleet6591")
+
+        if owner not in load_map:
+            load_map[owner] = {
+                "active_backfills": 0, "active_shows": 0, "est_weekly_eps": 0.0,
+                "managed_buckets": 0, "shows": [], "vip": is_vip(owner, st),
+                "cap_shows": int(caps.get(owner, default_cap)),
+                "max_buckets": max_buckets, "disabled": False,
+            }
+            seen_series_by_acct[owner] = set()
+
+        active_series_norm[norm_s] = owner
+        if norm_s not in seen_series_by_acct[owner]:
+            seen_series_by_acct[owner].add(norm_s)
+            load_map[owner]["shows"].append(srch)
+            load_map[owner]["active_shows"] += 1
+
+        # Backfill check via trail/{fam}-pit.json (when local)
+        pit_local = _read_json(os.path.join(root, "trail", f"{fam}-pit.json"))
+        if isinstance(pit_local, dict):
+            miss = pit_local.get("true_missing")
+            if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
+                load_map[owner]["active_backfills"] += 1
+
+        # Weekly cadence estimate (default 1.0 ep/wk when unspecified)
+        wk_eps = float(p.get("eps_week") or 1.0)
+        load_map[owner]["est_weekly_eps"] = round(load_map[owner]["est_weekly_eps"] + wk_eps, 2)
+
+    # 2) Also count any anchored non-paused series in state.series_anchor not yet in pits
+    paused_names = {
+        _norm_series(p.get("search") or p.get("prefix") or "").lower()
+        for p in pits if isinstance(p, dict) and p.get("status") == "paused"
+    }
+    for s_name, acct in s_anch.items():
+        if not s_name or not acct or str(s_name).startswith("_"):
+            continue
+        nk = _norm_series(s_name).lower()
+        if not nk or nk in paused_names:
+            continue
+        if acct in load_map and nk not in seen_series_by_acct[acct]:
+            seen_series_by_acct[acct].add(nk)
+            load_map[acct]["shows"].append(s_name)
+            load_map[acct]["active_shows"] += 1
+            load_map[acct]["est_weekly_eps"] = round(load_map[acct]["est_weekly_eps"] + 1.0, 2)
+
+    # 3) Count managed bucket channels ONLY (exclude personal unmanaged channels & test channels)
+    counted_cids = {a: set() for a in load_map}
+    for cid, c in ch_map.items():
+        if not isinstance(c, dict):
+            continue
+        src = (c.get("source") or "").strip().lower()
+        if src == "test":
+            continue
+        acct = c.get("acct") or "main"
+        if acct not in load_map:
+            continue
+        ser_norm = _norm_series(c.get("series") or "").lower()
+        nm = (c.get("name") or "").strip()
+        is_managed = (
+            (src and src in active_fams)
+            or (ser_norm and ser_norm in active_series_norm)
+            or any(nm.startswith(pref) for pref, _, _ in active_prefixes)
+            or (ser_norm and ser_norm in seen_series_by_acct.get(acct, set()))
+        )
+        if is_managed:
+            counted_cids[acct].add(cid)
+
+    # Supplement with local trail/{fam}_channels.json if not yet in channel_accounts.json
+    for fam in active_fams:
+        ch_list = _read_json(os.path.join(root, "trail", f"{fam}_channels.json"))
+        if isinstance(ch_list, list):
+            for x in ch_list:
+                cid = x.get("cid") if isinstance(x, dict) else None
+                if not cid:
+                    continue
+                acct = (ch_map.get(cid) or {}).get("acct")
+                if not acct:
+                    # Match family owner
+                    acct = "main" if fam == "ob" else (alloc.get("default_new") or "fleet6591")
+                if acct in counted_cids:
+                    counted_cids[acct].add(cid)
+
+    for a, cset in counted_cids.items():
+        load_map[a]["managed_buckets"] = len(cset)
+
+    # Suppress unused variable lint for p_anch (kept for clarity)
+    _ = p_anch
+    return load_map
+
+
+def assign_new_dynamic(
+    series_name,
+    cand_meta=None,
+    policies=None,
+    state=None,
+    *,
+    persist=False,
+    check_env=False,
+    repo_root=None,
+):
+    """Dynamic dual-account allocator (Stage #3 Q4).
+
+    1. Respects immutable series_anchor (same show never spans accounts).
+    2. Filters enabled accounts below account_series_caps & account_max_buckets
+       (and non-pending_phone_bind; optionally verifies env credentials).
+    3. Ranks by (active_backfills, active_shows, round(est_weekly_eps, 1),
+       managed_buckets, vip_tiebreak).
+    4. With main=3 / fleet6591=0, routes next 3 new shows to fleet6591 until 3:3,
+       then balances dynamically with VIP tie-break for deep long interviews.
+    Returns (chosen_acct | None, decision_detail_dict).
+    """
+    root = repo_root or _REPO
+    full_pol = policies if (isinstance(policies, dict) and ("allocation" in policies or "pipeline" in policies)) else full_policies(root)
+    alloc = (full_pol.get("allocation") if isinstance(full_pol, dict) else None) or policy()
+    st = state if isinstance(state, dict) else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
+    cand_meta = cand_meta or {}
+
+    anchor = series_anchor_of(series_name, alloc, st)
+    if anchor:
+        detail = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "series": series_name,
+            "chosen": anchor,
+            "reason": "series_anchor",
+        }
+        return anchor, detail
+
+    load_map = managed_fleet_load(policies=full_pol, state=st, repo_root=root)
+    allow_main = bool(alloc.get("main_admits_new", True))
+    wants_vip = bool(
+        cand_meta.get("wants_vip")
+        or (cand_meta.get("median_min") or 0) >= 40
+        or (cand_meta.get("perennial") or 0) >= 11
+    )
+
+    eligible = []
+    rejected = {}
+    for acct, info in load_map.items():
+        if acct == "main" and not allow_main:
+            rejected[acct] = "main_admits_new=false"
+            continue
+        if info.get("disabled"):
+            rejected[acct] = "disabled_or_phone_locked"
+            continue
+        if check_env and not has_account_creds(acct):
+            rejected[acct] = "missing_env_credentials"
+            continue
+        if info["active_shows"] >= info["cap_shows"]:
+            rejected[acct] = f"shows_cap({info['active_shows']}/{info['cap_shows']})"
+            continue
+        if info["managed_buckets"] >= info["max_buckets"]:
+            rejected[acct] = f"buckets_cap({info['managed_buckets']}/{info['max_buckets']})"
+            continue
+        vip_tie = (0 if info.get("vip") else 1) if wants_vip else (1 if info.get("vip") else 0)
+        rank_key = (
+            info["active_backfills"],
+            info["active_shows"],
+            round(info["est_weekly_eps"], 1),
+            info["managed_buckets"],
+            vip_tie,
+            acct,
+        )
+        eligible.append((rank_key, acct, info))
+
+    if not eligible:
+        if alloc.get("fail_open_to_main", False):
+            chosen = "main"
+            reason = f"fail_open_to_main (rejected={rejected})"
+        else:
+            detail = {
+                "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "series": series_name,
+                "chosen": None,
+                "reason": "no_eligible_account",
+                "rejected": rejected,
+                "load": {a: {k: v for k, v in d.items() if k != "shows"} for a, d in load_map.items()},
+            }
+            return None, detail
+    else:
+        eligible.sort(key=lambda x: x[0])
+        _, chosen, cinfo = eligible[0]
+        reason = (
+            f"min_managed_load: shows={cinfo['active_shows']}/{cinfo['cap_shows']}, "
+            f"backfills={cinfo['active_backfills']}, wk_eps={cinfo['est_weekly_eps']}, "
+            f"buckets={cinfo['managed_buckets']}/{cinfo['max_buckets']}, vip={cinfo['vip']}"
+        )
+
+    detail = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "series": series_name,
+        "chosen": chosen,
+        "reason": reason,
+        "wants_vip_tiebreak": wants_vip,
+        "rejected": rejected,
+        "load_snapshot": {
+            a: {
+                "active_shows": d["active_shows"],
+                "cap_shows": d["cap_shows"],
+                "active_backfills": d["active_backfills"],
+                "managed_buckets": d["managed_buckets"],
+                "vip": d["vip"],
+            }
+            for a, d in load_map.items()
+        },
+    }
+
+    if persist and series_name and chosen:
+        st.setdefault("series_anchor", {})[series_name] = chosen
+        # Append decision log to local state/account-alloc.json
+        log_path = os.path.join(root, "state", "account-alloc.json")
+        hist = _read_json(log_path, {"v": 1, "decisions": []}) or {"v": 1, "decisions": []}
+        hist.setdefault("decisions", []).append(detail)
+        hist["decisions"] = hist["decisions"][-60:]
+        hist["updated_at"] = detail["at"]
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        with open(log_path, "w", encoding="utf-8") as f:
+            json.dump(hist, f, ensure_ascii=False, indent=1)
+
+    return chosen, detail
 
 
 def assign_new(source="", series=None):
     """新頻道分配政策（policies#allocation）。→ acct|str
-    系列錨定（12-08 用戶裁定）：同一系列的新頻道一律由錨定帳號建立，不走艦隊分配、不 fail-open 到他帳。
-    無錨定者：依一般分配決定，並把結果記入 state.series_anchor，之後固定。"""
+    系列錨定優先；無錨定者依一般／動態受管負載分配並記入 state.series_anchor 後固定。"""
     pol = policy()
     st, sha = load()
     if st is None:
-        # 降級：不擋生產線（僅限非錨定系列）
-        anchor = series_anchor_of(series, pol, None)   # 政策宣告者不依賴 state
+        anchor = series_anchor_of(series, pol, None)
         if anchor:
             log(f"state 不可讀——錨定系列 {series} 用政策宣告帳 {anchor}")
             return anchor
-        log("state 不可讀——fail-open main")
-        return "main"
+        if pol.get("fail_open_to_main", True):
+            log("state 不可讀——fail-open main")
+            return "main"
+        default_new = pol.get("default_new") or "fleet6591"
+        log(f"state 不可讀——回退 default_new={default_new}")
+        return default_new
     anchor = series_anchor_of(series, pol, st)
     if anchor:
         log(f"assign_new({source}, series={series}) → 錨定 {anchor}")
         return anchor
-    acct = _assign_general(source, pol, st)
+    acct = _assign_general(source, pol, st, series=series)
     if series and acct:
         st.setdefault("series_anchor", {})[series] = acct
         save(st, sha, msg=f"alloc: series anchor {series[:24]} → {acct}")
@@ -337,9 +672,7 @@ def _match_anchor_key(acct_anchors, nm, src):
 
 
 def _fleet_series_counts(st):
-    """Count distinct non-test podcast series per account (one podcast = one unit).
-    Excludes source=='test' channels and unifies series_anchor, channel series/name,
-    and sibling source records so one show is never double-counted."""
+    """Count distinct non-test podcast series per account (backward-compatible helper)."""
     by_acct = {}
     anchors_by_acct = {}
     for s_name, acct in (st.get("series_anchor") or {}).items():
@@ -349,8 +682,6 @@ def _fleet_series_counts(st):
                 by_acct.setdefault(acct, set()).add(k)
                 anchors_by_acct.setdefault(acct, set()).add(k)
 
-    # First pass: learn canonical series key for each (acct, non-generic source)
-    # from sibling channels that already carry explicit series or name.
     src_to_key = {}
     for _cid, c in (st.get("channels") or {}).items():
         if not isinstance(c, dict) or (c.get("source") or "").lower() == "test":
@@ -394,9 +725,23 @@ def _fleet_series_counts(st):
     return {acct: len(keys) for acct, keys in by_acct.items()}
 
 
-def _assign_general(source, pol, st):
+def _assign_general(source, pol, st, series=None):
+    # Stage #3 dynamic mode when main_admits_new is True
+    if pol.get("main_admits_new"):
+        full_pol = full_policies()
+        full_pol["allocation"] = dict(full_pol.get("allocation") or {}, **pol)
+        chosen, detail = assign_new_dynamic(series or source, {}, policies=full_pol, state=st)
+        if chosen:
+            log(f"assign_new_dynamic({source}) → {chosen}（{detail.get('reason')}）")
+            return chosen
+        if pol.get("fail_open_to_main", False):
+            log(f"assign_new({source}) → 全帳滿載 → fail-open main")
+            _ntfy("頻道分配：全帳滿載→fail-open main", f"details={detail}", 4)
+            return "main"
+        raise RuntimeError(f"無可用帳號且 fail_open=false: {detail.get('rejected')}")
+
+    # Legacy fleet-only path when main_admits_new is False (preserves backward compat)
     counts = _fleet_series_counts(st)
-    # 軍艦候選：非 main、啟用中、未達 cap（以不同節目系列計，排除 test 頻道）
     cap = int(pol.get("fleet_cap_channels") or 4)
     fleets = [a for a in st.get("accounts", {})
               if a != "main" and not st["accounts"][a].get("disabled")]
@@ -415,7 +760,7 @@ def _assign_general(source, pol, st):
 
 
 def backfill():
-    """枚舉當前 env 帳號（＋可選 FLEET_*）的全部頻道 → grandfather 入簿。"""
+    """枚舉當前 env 帳號（＋可選 FLEET_*）之 UploadedChannels → grandfather 入簿（不掃個人訂閱）。"""
     import ob_update as OB
     st, sha = load()
     if st is None:
@@ -425,28 +770,29 @@ def backfill():
 
     def enum_once(acct):
         nonlocal added
-        OB.login()                       # 讀當前 SVC_USER/SVC_PASS（或 PODCAST_COOKIE）
+        OB.login()
         r = OB.req("GET", f"{OB.BASE}/ting/GetPrivateChannels",
                    headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
         cl = (r.json() or {}).get("channelList") or {}
+        # ONLY enumerate UploadedChannels (never sweep personal subscribed channels into fleet state!)
+        lst = cl.get("UploadedChannels") or []
         seen = 0
-        for key, lst in cl.items():
-            if not isinstance(lst, list):
+        for c in lst:
+            if not isinstance(c, dict):
                 continue
-            for c in lst:
-                cid = c.get("Id")
-                if not cid:
-                    continue
-                seen += 1
-                if cid in st["channels"]:
-                    continue
-                st["channels"][cid] = {
-                    "acct": acct, "source": "backfill",
-                    "origin": "grandfather", "at": time.strftime("%F %T"),
-                    "name": c.get("Name") or "",
-                }
-                added += 1
-        log(f"  {acct}: 枚舉 {seen} 頻道（新增映射 {added}）")
+            cid = c.get("Id")
+            if not cid:
+                continue
+            seen += 1
+            if cid in st["channels"]:
+                continue
+            st["channels"][cid] = {
+                "acct": acct, "source": "backfill",
+                "origin": "grandfather", "at": time.strftime("%F %T"),
+                "name": c.get("Name") or "",
+            }
+            added += 1
+        log(f"  {acct}: 枚舉 UploadedChannels {seen} 個（新增映射 {added}）")
 
     enum_once("main")
     if os.environ.get("FLEET_SVC_USER"):
@@ -454,35 +800,30 @@ def backfill():
         os.environ["SVC_PASS"] = os.environ.get("FLEET_SVC_PASS", "")
         enum_once("fleet6591")
     st["_last_backfill"] = time.strftime("%F %T")
-    if added or True:
-        ok = save(st, sha, msg=f"alloc: grandfather backfill (+{added})")
-        log(f"backfill 完成：新增 {added}，save={'ok' if ok else 'FAIL'}")
-    return 0 if added >= 0 else 1
+    ok = save(st, sha, msg=f"alloc: grandfather backfill (+{added})")
+    log(f"backfill 完成：新增 {added}，save={'ok' if ok else 'FAIL'}")
+    return 0 if ok else 1
 
 
 def status():
-    st, sha = load()
+    st = _read_json(LOCAL_STATE_FILE)
     if st is None:
-        log("state 不可讀（無 GH_TOKEN/GH_PAT？）")
+        st, _ = load()
+    if st is None:
+        log("state 不可讀")
         return 1
     pol = policy()
+    ml = managed_fleet_load(state=st)
     print(f"state: {PATH} | updated={st.get('updated')} | "
           f"last_backfill={st.get('_last_backfill', '(never)')}")
-    print(f"policy: default_new={pol['default_new']} cap={pol['fleet_cap_channels']} "
-          f"main_admits_new={pol['main_admits_new']} grandfather_immutable={pol['grandfather_immutable']}")
-    counts, orig, src = {}, {}, {}
-    for cid, v in st["channels"].items():
-        a = v.get("acct", "?")
-        counts[a] = counts.get(a, 0) + 1
-        o = v.get("origin", "?")
-        orig[o] = orig.get(o, 0) + 1
-        s = v.get("source", "?")
-        src[s] = src.get(s, 0) + 1
-    print("accounts:", st.get("accounts"))
-    print("channels/ acct:", counts)
-    print("channels/ origin:", orig)
-    print("channels/ source:", src)
-    print(f"total mapped: {len(st['channels'])}")
+    print(f"policy: main_admits_new={pol.get('main_admits_new')} "
+          f"caps={pol.get('account_series_caps')} max_buckets={pol.get('account_max_buckets')} "
+          f"fail_open={pol.get('fail_open_to_main')}")
+    print("managed_fleet_load:")
+    for a, info in ml.items():
+        print(f"  {a}: shows={info['active_shows']}/{info['cap_shows']} "
+              f"backfills={info['active_backfills']} buckets={info['managed_buckets']}/{info['max_buckets']} "
+              f"vip={info['vip']} disabled={info['disabled']} -> {info['shows']}")
     return 0
 
 

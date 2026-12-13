@@ -1,21 +1,24 @@
 'use strict';
-/* sweep — weekly candidate scan.
- * pulls a public podcast chart, scores entries per ../policies, then asks the
- * signed catalog how much of each candidate is already mirrored here.
- * writes state/discovery-<week>.json and pushes a short summary. */
+/* sweep v2 — weekly candidate discovery + coverage probe + candidate DB merge.
+ * Pulls 4 English-market charts (us/gb/au/ca) + 6 evergreen genre charts +
+ * state/search_hints.json off-chart seeds, enriches via Apple Lookup & RSS,
+ * probes target catalog channel coverage (4-state: absent/incomplete_or_stale/complete/unknown),
+ * merges into state/candidates.json, and writes state/discovery-<week>.json. */
 const fs = require('fs');
 const path = require('path');
 const X = require('../lib/eudic.cjs');
 const DB = require('../lib/candidates.cjs');
 const { fetchText, fetchJSON } = require('../lib/http_fetch.cjs');
 
+const REPO_ROOT = path.join(__dirname, '..');
 const P = X.readPolicies();
 const D = (P.discovery || {});
+const CUR = ((P.pipeline || {}).curation) || {};
 const GENRE_BONUS = Array.from(new Set([
   ...(D.genre_bonus || []),
   ...((P.pipeline && P.pipeline.genre_bonus) || []),
 ]));
-const WAF = P.pacing && P.pacing.waf_ms || 350;
+const WAF = (P.pacing && P.pacing.waf_ms) || 350;
 
 function isojwk(d) {
   const dt = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -31,7 +34,6 @@ function norm(s) {
 }
 
 function score(entry, rank, total) {
-  // rank weight (higher rank = hotter), genre bonus, longevity proxy via chart presence
   const rankScore = Math.round(((total - rank) / total) * 6);
   const genres = (entry.genres || []).map(norm);
   const bonus = GENRE_BONUS.filter((g) => genres.includes(norm(g))).length;
@@ -42,29 +44,121 @@ async function lookupJSON(id, mk) {
   return fetchJSON(`https://itunes.apple.com/lookup?id=${id}&country=${mk}&entity=podcast`);
 }
 
-// enrich one candidate via itunes lookup (feed url, episode count, freshness)
 async function enrich(c) {
   if (!c.itunes_id) return;
   try {
     const j = await lookupJSON(c.itunes_id, c.market || 'us');
     const r = (j && j.results && j.results[0]) || {};
-    c.feed_url = r.feedUrl || '';
-    c.track_count = r.trackCount || 0;
-    c.release_date = r.releaseDate || '';
-    c.genre = r.primaryGenreName || '';
-    c.view_url = r.trackViewUrl || '';
+    if (r.feedUrl) c.feed_url = r.feedUrl;
+    if (r.trackCount) c.track_count = r.trackCount;
+    if (r.releaseDate) c.release_date = r.releaseDate;
+    if (r.primaryGenreName) c.genre = r.primaryGenreName;
+    if (Array.isArray(r.genres) && r.genres.length) {
+      c.genres = Array.from(new Set([...(c.genres || []), ...r.genres.filter((g) => g && g !== 'Podcasts')]));
+    }
+    if (r.trackViewUrl) c.view_url = r.trackViewUrl;
+    if (r.artworkUrl600) c.artwork_url = r.artworkUrl600;
+    if (!c.artist && r.artistName) c.artist = r.artistName;
   } catch (_) { /* stays blank */ }
 }
 
-// quick rss transferability check for the top fresh candidates
 async function feedCheck(c) {
   if (!c.feed_url) return;
   try {
     const txt = await fetchText(c.feed_url, { timeout: 30000 });
-    const items = (txt.match(/<item>/g) || []).length;
-    const enc = (txt.match(/<enclosure[^>]+url=/g) || []).length;
+    const items = (txt.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || []).length;
+    const enc = (txt.match(/<enclosure\b[^>]*\burl=/gi) || []).length;
     c.feed_check = { ok: items > 0, items, enclosures: enc };
   } catch (_) { /* stays blank */ }
+}
+
+function loadSearchHints(hintsPath = path.join(REPO_ROOT, 'state', 'search_hints.json')) {
+  if (!fs.existsSync(hintsPath)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(hintsPath, 'utf8'));
+    const runs = Array.isArray(raw) ? raw : (Array.isArray(raw.runs) ? raw.runs : [raw]);
+    const seeds = [];
+    const seen = new Set();
+    for (const run of runs) {
+      const results = (run && Array.isArray(run.results)) ? run.results : (run && run.name ? [run] : []);
+      for (const r of results) {
+        if (!r || !r.name) continue;
+        if (r.accepted === false) continue;
+        const key = String(r.itunes_id || norm(r.name));
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        seeds.push({
+          name: String(r.name).trim(),
+          artist: String(r.artist || '').trim(),
+          url: String(r.view_url || '').trim(),
+          itunes_id: r.itunes_id ? String(r.itunes_id) : '',
+          feed_url: String(r.feed_url || '').trim(),
+          track_count: Number(r.track_count || 0),
+          genres: Array.isArray(r.genres) ? r.genres : [],
+          score: 7.5,
+          market: 'us',
+          seed_source: 'search_hints',
+        });
+      }
+    }
+    return seeds;
+  } catch (_) {
+    return [];
+  }
+}
+
+function loadLocalKnownChannels(rootDir = REPO_ROOT) {
+  const known = [];
+  // 1) trail/ting_export.json (subscribed/personal channels with child_count & update_time)
+  try {
+    const tp = path.join(rootDir, 'trail', 'ting_export.json');
+    if (fs.existsSync(tp)) {
+      const te = JSON.parse(fs.readFileSync(tp, 'utf8'));
+      const subs = (te && te.a && Array.isArray(te.a.subscribes_flat)) ? te.a.subscribes_flat : [];
+      for (const s of subs) {
+        if (!s || !s.title) continue;
+        known.push({
+          uuid: String(s.uuid || ''),
+          title: String(s.title),
+          name: String(s.title),
+          episode_count: typeof s.child_count === 'number' ? s.child_count : null,
+          last_update: String(s.media_latest_time || s.update_time || ''),
+          source: 'ting_export',
+        });
+      }
+    }
+  } catch (_) { /* optional */ }
+  // 2) state/channel_accounts.json (fleet-managed channels — exclude test channels)
+  try {
+    const cp = path.join(rootDir, 'state', 'channel_accounts.json');
+    if (fs.existsSync(cp)) {
+      const ca = JSON.parse(fs.readFileSync(cp, 'utf8'));
+      for (const [cid, info] of Object.entries((ca && ca.channels) || {})) {
+        if (!info || (info.source || '').toLowerCase() === 'test') continue;
+        if (!info.series && !['ob', 'tff', 'htf'].includes((info.source || '').toLowerCase())) continue;
+        known.push({
+          uuid: cid,
+          title: String(info.series || info.name || ''),
+          name: String(info.name || info.series || ''),
+          episode_count: null,
+          last_update: String(info.at || ''),
+          source: 'fleet_managed',
+          managed: true,
+        });
+      }
+    }
+  } catch (_) { /* optional */ }
+  return known;
+}
+
+function loadManagedPitNames(pol = P) {
+  const names = [];
+  for (const p of ((pol.pipeline || {}).pits || [])) {
+    if (!p) continue;
+    if (p.search) names.push(String(p.search));
+    if (p.prefix) names.push(String(p.prefix));
+  }
+  return names;
 }
 
 async function main() {
@@ -72,108 +166,244 @@ async function main() {
   const pass = process.env.SVC_PASS || '';
   if (!user || !pass) { console.log('missing credentials'); process.exit(1); return; }
 
-  // 1. chart candidates (itunes classic rss — stable, no key)
-  // v2.1（11-25 雋永政策）：總榜＋雋永類分榜——榜單天生偏流行貨幣，
-  // Science/Society&Culture/History/Arts/Education/Religion 才裝得下 On Being 這類機體
-  const GENRE_IDS = D.perennial_chart_ids ||
-    [1325, 1324, 1487, 1301, 1404, 1465];   // Science/Society&Culture/History/Arts/Education/Religion
+  const markets = CUR.markets || D.markets || ['us', 'gb', 'au', 'ca'];
+  const GENRE_IDS = D.perennial_chart_ids || [1325, 1324, 1487, 1301, 1404, 1465];
+  const covCfg = CUR.eudic_coverage || {};
+  const covThresholds = {
+    minRatio: covCfg.min_ratio !== undefined ? Number(covCfg.min_ratio) : 0.70,
+    staleDays: covCfg.stale_days !== undefined ? Number(covCfg.stale_days) : 60,
+  };
+
+  // 1. Collect 4-market top charts + 6 evergreen genre charts + capture ALL chart ranks
   const charts = [];
-  for (const mk of D.markets || ['us']) {
-    charts.push([mk, `https://itunes.apple.com/${mk}/rss/toppodcasts/limit=${D.candidates || 40}/json`]);
+  for (const mk of markets) {
+    charts.push([mk, 'top', `https://itunes.apple.com/${mk}/rss/toppodcasts/limit=${D.candidates || 40}/json`]);
     for (const gid of GENRE_IDS) {
-      charts.push([mk, `https://itunes.apple.com/${mk}/rss/toppodcasts/genre=${gid}/limit=20/json`]);
+      charts.push([mk, `g${gid}`, `https://itunes.apple.com/${mk}/rss/toppodcasts/genre=${gid}/limit=20/json`]);
     }
   }
+
   const cands = [];
-  for (const [mk, u] of charts) {
-    const j = await fetchJSON(u);
-    const items = (j && j.feed && j.feed.entry) || [];
-    items.forEach((r, i) => {
-      const name = r['im:name'] && r['im:name'].label;
-      if (!name) return;
-      const genres = [(r.category && r.category.attributes && r.category.attributes.label) || '',
-                      (r['im:genre'] && r['im:genre'].label) || ''].filter(Boolean);
-      cands.push({ name, artist: (r['im:artist'] && r['im:artist'].label) || '',
-        url: (r.id && r.id.label) || '',
-        itunes_id: (r.id && r.id.attributes && r.id.attributes['im:id']) || '',
-        genres,
-        score: score({ genres }, i, Math.max(items.length, 20)), market: mk });
-    });
+  const rank = {};
+  for (const [mk, chartKey, u] of charts) {
+    try {
+      const j = await fetchJSON(u);
+      const items = (j && j.feed && j.feed.entry) || [];
+      items.forEach((r, i) => {
+        const name = r['im:name'] && r['im:name'].label;
+        if (!name) return;
+        const iid = (r.id && r.id.attributes && r.id.attributes['im:id']) || '';
+        const genres = [(r.category && r.category.attributes && r.category.attributes.label) || '',
+          (r['im:genre'] && r['im:genre'].label) || ''].filter(Boolean);
+        if (iid) {
+          rank[iid] = rank[iid] || {};
+          const rkKey = chartKey === 'top' ? mk : `${mk}:${chartKey}`;
+          if (!rank[iid][rkKey] || (i + 1) < rank[iid][rkKey]) {
+            rank[iid][rkKey] = i + 1;
+          }
+        }
+        cands.push({
+          name,
+          artist: (r['im:artist'] && r['im:artist'].label) || '',
+          url: (r.id && r.id.label) || '',
+          itunes_id: iid,
+          genres,
+          score: score({ genres }, i, Math.max(items.length, 20)),
+          market: mk,
+          seed_source: chartKey === 'top' ? `chart:${mk}` : `genre:${mk}:${chartKey}`,
+        });
+      });
+    } catch (e) {
+      console.log(`chart fetch err ${mk}/${chartKey}: ${String(e).slice(0, 80)}`);
+    }
     await X.sleep(WAF);
   }
-  // dedupe by name + attach itunes ids from the chart entries
-  const seen = new Set();
-  const list = cands.filter((c) => { const k = norm(c.name); if (seen.has(k)) return false; seen.add(k); return true; });
-  list.sort((a, b) => b.score - a.score);
-  console.log(`candidates: ${list.length}`);
 
-  // 2. session for the signed catalog probe
-  const s = await X.login(user, pass, 'a');
+  // Merge off-chart search_hints seeds
+  const hintSeeds = loadSearchHints();
+  if (hintSeeds.length) {
+    console.log(`search_hints seeds loaded: ${hintSeeds.length}`);
+    cands.push(...hintSeeds);
+  }
+
+  // Dedupe by itunes_id (or normalized title), keeping highest score and merging genres
+  const byKey = new Map();
+  for (const c of cands) {
+    const k = c.itunes_id ? `id:${c.itunes_id}` : `nm:${norm(c.name)}`;
+    const prev = byKey.get(k);
+    if (!prev) {
+      byKey.set(k, Object.assign({}, c));
+    } else {
+      if (c.score > prev.score) prev.score = c.score;
+      prev.genres = Array.from(new Set([...(prev.genres || []), ...(c.genres || [])]));
+      if (!prev.feed_url && c.feed_url) prev.feed_url = c.feed_url;
+      if (c.seed_source === 'search_hints') prev.seed_source = 'search_hints';
+    }
+  }
+  const list = Array.from(byKey.values());
+  list.sort((a, b) => b.score - a.score);
+  console.log(`candidates (deduped across ${markets.join('/')} + 6 genre charts + hints): ${list.length}`);
+
+  // 2. Apple Lookup enrichment + RSS metrics (needed before Q3 coverage ratio calc)
+  for (const c of list) {
+    await enrich(c);
+    if (c.feed_url) {
+      try {
+        const rm = await DB.rssMetrics(c.feed_url);
+        if (rm) {
+          c.rss = rm;
+          if (rm.description) c.description = rm.description;
+        }
+      } catch (_) { /* isolated */ }
+    }
+    const rl = DB.evaluateHardRedlines(c);
+    c.hard_reject_reason = rl.reason;
+  }
+
+  // 3. Session for signed catalog coverage probe (5-try exponential backoff)
+  const localKnown = loadLocalKnownChannels();
+  const managedPitNames = loadManagedPitNames(P);
+  const s = await X.login(user, pass, 'a', 5);
   let shape = null;
   if (s) shape = await X.lockShape(s.u, s.cred);
-  if (!shape) console.log('coverage probe unavailable this round (logged as unknown)');
+  if (!shape) console.log('coverage probe unavailable this round (all marked unknown — gate blocked)');
 
-  // 3. coverage probe per candidate (+ itunes enrichment after probing)
+  // 4. 4-state coverage probe per candidate (channel-group only, word-boundary token matching)
   const results = [];
+  let detailCalls = 0;
   for (const c of list) {
-    let present = null;
-    let hits = 0;
-    if (shape) {
+    const feedMeta = {
+      items: (c.rss && c.rss.items) || 0,
+      track_count: c.track_count || 0,
+      latest: (c.rss && c.rss.latest) || '',
+      eps_week: (c.rss && c.rss.eps_week) || 0,
+    };
+
+    // Already managed by our own fleet (pits) -> mark complete/managed immediately
+    const isManaged = managedPitNames.some((mn) => X.titleTokensMatch(c.name, mn));
+    let cov;
+    if (isManaged) {
+      cov = {
+        status: 'complete',
+        present: true,
+        hits: 1,
+        best_ratio: 1.0,
+        best_ep_count: feedMeta.items || null,
+        stale_days: 0,
+        latest_update: new Date().toISOString().slice(0, 10),
+        gap_summary: '艦隊既有維護節目（跳過）',
+      };
+    } else if (!shape) {
+      cov = X.classifyCoverage(null, feedMeta, covThresholds);
+    } else {
       try {
         const r = await X.hunt(s.u, s.cred, shape, c.name.slice(0, 40));
-        if (r.code === 200) {
-          const key = norm(c.name);
-          hits = r.flat.filter((x) => {
-            const t = norm(x.title || x.name);
-            return t && (t.includes(key) || key.includes(t));
-          }).length;
-          present = hits > 0;
+        if (r.code !== 200) {
+          cov = X.classifyCoverage(null, feedMeta, covThresholds);
+        } else {
+          const remoteHits = (r.channels || []).filter((ch) => X.titleTokensMatch(c.name, ch.title || ch.name));
+          // Cross-check local ting_export subscriptions for richer episode counts if remote lacked count
+          const localHits = localKnown.filter((ch) => !ch.managed && X.titleTokensMatch(c.name, ch.title || ch.name));
+          const mergedMap = new Map();
+          for (const ch of [...remoteHits, ...localHits]) {
+            const key = ch.uuid || norm(ch.title);
+            const ex = mergedMap.get(key);
+            if (!ex) {
+              mergedMap.set(key, Object.assign({}, ch));
+            } else {
+              if (ex.episode_count === null && ch.episode_count !== null) ex.episode_count = ch.episode_count;
+              if (!ex.last_update && ch.last_update) ex.last_update = ch.last_update;
+            }
+          }
+          const matched = Array.from(mergedMap.values());
+          // Lightweight detail probe for top non-rejected hits missing episode_count
+          if (!c.hard_reject_reason && matched.length > 0 && detailCalls < 25) {
+            for (const m of matched.slice(0, 2)) {
+              if (m.episode_count === null && m.uuid) {
+                detailCalls++;
+                const det = await X.channelDetail(s.u, s.cred, shape, m.uuid);
+                if (det) {
+                  if (det.episode_count !== null) m.episode_count = det.episode_count;
+                  if (det.last_update && !m.last_update) m.last_update = det.last_update;
+                }
+                await X.sleep(250);
+              }
+            }
+          }
+          cov = X.classifyCoverage(matched, feedMeta, covThresholds);
         }
-      } catch (_) { /* stays unknown */ }
+      } catch (_) {
+        cov = X.classifyCoverage(null, feedMeta, covThresholds);
+      }
     }
-    results.push(Object.assign({}, c, { present, hits }));
-    console.log(`${c.score.toFixed(1)} ${c.name.slice(0, 34)} present=${present} hits=${hits}`);
+
+    const row = Object.assign({}, c, {
+      present: cov.present,
+      hits: cov.hits,
+      coverage_status: cov.status,
+      best_ratio: cov.best_ratio,
+      best_ep_count: cov.best_ep_count,
+      stale_days: cov.stale_days,
+      latest_update: cov.latest_update,
+      gap_summary: cov.gap_summary,
+    });
+    results.push(row);
+    console.log(`${c.score.toFixed(1)} ${c.name.slice(0, 34).padEnd(34)} cov=${cov.status.padEnd(19)} hits=${cov.hits}${c.hard_reject_reason ? ' REJ=' + c.hard_reject_reason.slice(0, 32) : ''}`);
     await X.sleep(WAF);
   }
 
-  // 4. enrich metadata + candidate-db merge (v2 metrics, scoring, history)
-  for (const c of results) await enrich(c);
-  const freshAll = results.filter((r) => r.present === false).sort((a, b) => b.score - a.score);
-  for (const c of freshAll.slice(0, 8)) await feedCheck(c);
-  // chart ranks for the db (both markets)
-  const rank = {};
-  for (const mk of D.markets || ['us']) {
-    const j = await fetchJSON(`https://itunes.apple.com/${mk}/rss/toppodcasts/limit=${D.candidates || 40}/json`);
-    ((j && j.feed && j.feed.entry) || []).forEach((e, i) => {
-      const iid = e.id && e.id.attributes && e.id.attributes['im:id'];
-      if (iid) (rank[iid] = rank[iid] || {})[mk] = i + 1;
-    });
-    await X.sleep(WAF);
-  }
+  const actionable = results
+    .filter((r) => !r.hard_reject_reason && (r.coverage_status === 'absent' || r.coverage_status === 'incomplete_or_stale'))
+    .sort((a, b) => b.score - a.score);
+  for (const c of actionable.slice(0, 8)) await feedCheck(c);
+
+  // 5. Merge into state/candidates.json
   const week = DB.wk();
   try {
     const db = await DB.mergeDB(results, rank, week);
     console.log(`db merged: ${Object.keys(db.items).length} items`);
-  } catch (e) { console.log('db merge error:', String(e).slice(0, 120)); }
+  } catch (e) {
+    console.log('db merge error:', String(e).slice(0, 120));
+  }
 
-  // 5. report
+  // 6. Save weekly discovery snapshot
   const wk = isojwk(new Date());
-  const dir = path.join(__dirname, '..', 'state');
+  const dir = path.join(REPO_ROOT, 'state');
   fs.mkdirSync(dir, { recursive: true });
-  const out = { week: wk, pv: P.policy_version, at: new Date().toISOString(), candidates: results };
+  const out = {
+    week: wk,
+    pv: P.policy_version,
+    markets,
+    at: new Date().toISOString(),
+    summary: {
+      total: results.length,
+      absent: results.filter((r) => r.coverage_status === 'absent').length,
+      incomplete_or_stale: results.filter((r) => r.coverage_status === 'incomplete_or_stale').length,
+      complete: results.filter((r) => r.coverage_status === 'complete').length,
+      unknown: results.filter((r) => r.coverage_status === 'unknown').length,
+      hard_rejected: results.filter((r) => !!r.hard_reject_reason).length,
+      actionable: actionable.length,
+    },
+    candidates: results,
+  };
   fs.writeFileSync(path.join(dir, `discovery-${wk}.json`), JSON.stringify(out));
 
-  // 6. summary push: top takeover candidates; body carries the report link so
-  //    it's tappable everywhere (click header is a bonus for the whole bubble)
-  const fresh = freshAll.slice(0, 5)
-    .map((r) => `${r.score.toFixed(0)} ${r.name.slice(0, 26)}`);
-  const link = process.env.NTFY_CLICK || '';
-  const msg = (fresh.length
-    ? `sweep ${wk} pv${P.policy_version}: ${results.filter((r) => r.present === false).length} fresh | top: ${fresh.join(' · ')}`
-    : `sweep ${wk} pv${P.policy_version}: no new candidates`) +
-    (link ? `\nreport: ${link}` : '');
-  console.log(msg);
-  await X.notify(msg, link || '');
+  // 7. Notify (unless skipped by discover.yml so weekly_report.py can send the enriched notification with Pages link)
+  if (process.env.DISCOVER_SKIP_NOTIFY !== '1') {
+    const topStr = actionable.slice(0, 5)
+      .map((r) => `${r.score.toFixed(0)} ${r.name.slice(0, 26)}[${r.coverage_status === 'absent' ? '空缺' : '殘缺'}]`);
+    const link = process.env.NTFY_CLICK || '';
+    const msg = (topStr.length
+      ? `sweep ${wk} pv${P.policy_version}: ${actionable.length} 可選 (${out.summary.absent} 空缺 / ${out.summary.incomplete_or_stale} 殘缺) | top: ${topStr.join(' · ')}`
+      : `sweep ${wk} pv${P.policy_version}: 本週無新增合格候選`) +
+      (link ? `\n週報: ${link}` : '');
+    console.log(msg);
+    await X.notify(msg, link || '', `每週策展海選 ${wk}`);
+  }
 }
 
-main().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });
+module.exports = { isojwk, norm, score, loadSearchHints, loadLocalKnownChannels, loadManagedPitNames };
+
+if (require.main === module) {
+  main().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });
+}

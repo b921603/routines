@@ -28,10 +28,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: patrol (read-only)
+      - name: patrol (multi-account + P4.1 guarded heal)
         run: python podcast/patrol.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATROL_WRITE: "1"
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
@@ -65,7 +66,7 @@ jobs:
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           # 只提交 patrol 自己的狀態檔——upload_slots.json（槽位統御運行時檔）絕不掃（11-25 衝突污染教訓）
-          for f in state/patrol-state.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json; do
+          for f in state/patrol-state.json state/patrol-heal-log.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json state/account-alloc.json; do
             [ -f "$f" ] && git add "$f"
           done
           if ! git diff --cached --quiet; then

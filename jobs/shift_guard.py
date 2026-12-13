@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""jobs/shift_guard.py — 丟班守衛（11-27 用戶問：丟班怎麼辦、會否永遠停擺）。
+"""jobs/shift_guard.py — 丟班守衛（OB backfill + fleet-conductor + 每週 sweep）。
 
-GitHub schedule 高載會直接丟班（11-26 丟 4 班、11-27 丟 07:30 班實證）。
-本守衛掛 housekeeping（4 班/日）：ob 補完未竟且最後一班 >4.5h 無 run 起跑
-→ 自動 dispatch 補班＋ntfy；否則靜默（班表健康）。
-防重：已有 queued/in_progress 的 ob-backfill run → 不補。
+GitHub schedule 高載會直接丟班：
+- guard_ob: ob 補完未竟且最後一班 >4.5h 無 run 起跑 → 自動補派 ob-backfill.yml
+- guard_conductor: 生成船（非 paused）有 true_missing>0 或首跑缺 pit 檔且 >6h 無班 → 補派 fleet-conductor.yml
+- guard_sweep: 每週海選 discover.yml 最近成功距今 >8 天 → 自動補派 discover.yml
 """
 import os, sys, time, json, calendar, glob
-# Windows runner（cron.yml runs-on windows-latest）主控台預設 cp1252——
-# 中文 log 會 UnicodeEncodeError（#36/#37 兩炸點：ob-pit.json 讀入＋stdout 寫出）
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
@@ -26,9 +25,11 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GH_TOKEN", "")
 NTFY = os.environ.get("NTFY_URL", "")
 WF = "ob-backfill.yml"
-STALE_H = 4.5          # 班距 3h＋50% 容忍（GitHub 延遲 15-60 分常態）
+STALE_H = 4.5             # 班距 3h＋50% 容忍
 CONDUCTOR_WF = "fleet-conductor.yml"
-CONDUCTOR_STALE_H = 6.0   # 3h 班距 ×2（逾 6h 無班且有生成船待補 → 自動補派）
+CONDUCTOR_STALE_H = 6.0   # 3h 班距 ×2
+SWEEP_WF = "discover.yml"
+SWEEP_STALE_DAYS = 8.0    # 每週海選逾 8 天無成功執行即自動補派
 
 
 def gh(path, method="GET", **kw):
@@ -41,14 +42,46 @@ def log(m):
     print(f"[shift-guard] {m}", flush=True)
 
 
+def _paused_families():
+    pol_p = os.path.join(_REPO, "policies", "policies.json")
+    paused = set()
+    try:
+        if os.path.exists(pol_p):
+            pol = json.load(open(pol_p, encoding="utf-8"))
+            for p in ((pol.get("pipeline") or {}).get("pits") or []):
+                if isinstance(p, dict) and p.get("status") == "paused" and p.get("family"):
+                    paused.add(str(p["family"]))
+    except Exception:
+        pass
+    return paused
+
+
 def _active_sidecar_backlogs():
-    """Return list of (slug, true_missing) for onboarded sidecar ships still needing backfill."""
+    """Return list of (slug, true_missing) for active (non-paused) onboarded sidecar ships.
+
+    Day-0 protection: if an active sidecar ship has no trail/{slug}-pit.json yet
+    (e.g. first_run crashed before writing pit), report missing=9999 so conductor
+    re-dispatches its initial backfill instead of stranding it silently.
+    """
     out = []
+    paused_fams = _paused_families()
     pattern = os.path.join(_REPO, "podcast", "*_onboard.json")
     for p in sorted(glob.glob(pattern)):
         slug = os.path.basename(p)[:-len("_onboard.json")]
+        if slug in paused_fams:
+            continue
+        try:
+            with open(p, encoding="utf-8") as f:
+                sc = json.load(f)
+            if isinstance(sc, dict) and sc.get("paused"):
+                continue
+        except Exception:
+            sc = {}
         pit_path = os.path.join(_REPO, "trail", f"{slug}-pit.json")
         if not os.path.exists(pit_path):
+            # Only treat missing pit as Day-0 crash if sidecar explicitly marks onboarded/generated
+            if isinstance(sc, dict) and sc.get("generated_at"):
+                out.append((slug, 9999))
             continue
         try:
             with open(pit_path, encoding="utf-8") as f:
@@ -100,7 +133,6 @@ def guard_ob():
     if age_h < STALE_H:
         log("班表健康（<4.5h）——靜默")
         return True, False
-    # 補班
     try:
         r = gh(f"/repos/{REPO}/actions/workflows/{WF}/dispatches", method="POST",
                json={"ref": "main"})
@@ -125,7 +157,7 @@ def guard_ob():
 
 
 def guard_conductor():
-    """Guard fleet-conductor.yml when any onboarded sidecar ship has true_missing > 0."""
+    """Guard fleet-conductor.yml when any active onboarded sidecar ship has backlog."""
     pending = _active_sidecar_backlogs()
     if not pending:
         return True, False
@@ -164,12 +196,59 @@ def guard_conductor():
     return ok, True
 
 
+def guard_sweep():
+    """Guard weekly discover.yml: dispatch catch-up if last successful run > 8 days ago."""
+    wf_path = os.path.join(_REPO, ".github", "workflows", SWEEP_WF)
+    if not os.path.exists(wf_path):
+        return True, False
+    runs = _fetch_runs(SWEEP_WF)
+    if runs is None:
+        log("無法取得 discover.yml run 清單——下輪再查")
+        return True, False
+    live = [r for r in runs if r.get("status") in ("queued", "in_progress", "pending")]
+    if live:
+        log("sweep 已有班在動/排隊——不補")
+        return True, False
+    ok_runs = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") == "success"]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    if ok_runs:
+        last_ok = max((r.get("run_started_at") or r["created_at"]) for r in ok_runs)
+        age_d = (time.time() - calendar.timegm(time.strptime(last_ok, fmt))) / 86400.0
+    else:
+        age_d = SWEEP_STALE_DAYS + 1.0
+    log(f"sweep last success age={age_d:.1f}d (threshold={SWEEP_STALE_DAYS}d)")
+    if age_d <= SWEEP_STALE_DAYS:
+        return True, False
+    try:
+        r = gh(f"/repos/{REPO}/actions/workflows/{SWEEP_WF}/dispatches", method="POST",
+               json={"ref": "main"})
+        ok = r.status_code == 204
+        code = r.status_code
+    except Exception as ex:
+        log(f"sweep 補派 dispatch 異常: {type(ex).__name__} {str(ex)[:80]}")
+        ok, code = False, 0
+    log(f"sweep 週排程漏班（{age_d:.1f}d 無成功）→ 補派 dispatch: HTTP {code} {'✓' if ok else '✗'}")
+    url = NTFY or os.environ.get("NTFY_URL", "")
+    if url:
+        _NTFY.send(
+            "每週海選 sweep 漏班守衛",
+            f"偵測 discover.yml 已 {age_d:.1f} 天無成功執行（門檻 {int(SWEEP_STALE_DAYS)} 天）→ 已自動補派。",
+            prio=3,
+            tags=["alarm_clock"],
+            url=url,
+            log=log,
+            timeout=20,
+        )
+    return ok, True
+
+
 def main():
     ok_ob, disp_ob = guard_ob()
     ok_cond, disp_cond = guard_conductor()
-    if not (ok_ob and ok_cond):
+    ok_sw, disp_sw = guard_sweep()
+    if not (ok_ob and ok_cond and ok_sw):
         sys.exit(1)
-    if disp_ob or disp_cond:
+    if disp_ob or disp_cond or disp_sw:
         sys.exit(0)
 
 

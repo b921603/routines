@@ -11,12 +11,17 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: "20"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: install python deps
+        run: python3 -m pip install -q requests
       - name: cache ting runtime
         uses: actions/cache@v5
         with:
@@ -24,7 +29,7 @@ jobs:
           key: ting-runtime-linux-v26.11.1
       - name: setup ting runtime
         run: node lib/setup-runtime.cjs
-      - name: run
+      - name: run discovery sweep
         env:
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
@@ -35,14 +40,33 @@ jobs:
           SHAPE_LAUNCH: ${{ secrets.SHAPE_LAUNCH }}
           SHAPE_CAMP: ${{ secrets.SHAPE_CAMP }}
           SHAPE_DEV: ${{ secrets.SHAPE_DEV }}
+          DISCOVER_SKIP_NOTIFY: "1"
         run: node jobs/discover.cjs
+      - name: context enrichment (top 18 + hints)
+        run: python3 lib/context_enrich.py --top 18
+      - name: weekly HTML report & notify
+        env:
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          NTFY_CLICK: ${{ secrets.NTFY_CLICK }}
+          REPORT_BASE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+        run: python3 jobs/weekly_report.py --notify
+      - name: upload weekly report artifact (90d)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: weekly-curation-report
+          path: |
+            docs/reports/latest.html
+            docs/reports/weekly-report-*.html
+            state/candidate_context.json
+          retention-days: 90
       - name: keep
         if: always()
         run: |
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           # 只提交 sweep 產物——upload_slots.json 是運行時協調檔（槽位統御），絕不整包掃（11-25 衝突污染教訓）
-          git add state/candidates.json state/discovery-*.json logs 2>/dev/null || true
+          git add state/candidates.json state/discovery-*.json state/candidate_context.json docs/robots.txt docs/.nojekyll docs/index.html docs/reports/ logs 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "state sync [skip ci]"
             pushed=0

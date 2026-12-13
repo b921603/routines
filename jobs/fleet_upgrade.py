@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""fleet_upgrade.py — P2 全艦重生：模板修復「修一次全艦生效」（2026-12-04 用戶裁 P2）
+"""fleet_upgrade.py — P2/Stage #3 全艦重生：模板修復「修一次全艦生效」。
 
-原理：生成＝確定性變換（ob 模板＋token 表）＋四重驗證＋金絲雀守門——
-所以升級不必等 engine_kit 主迴圈，直接**以當前模板重生所有生成船**：
-  讀 sidecar `podcast/{slug}_onboard.json`（配置真相源：name/rss/slot）
-  → 重跑 transform（sha 更新、slot 保留＝cron 不漂）→ verify → diff
-  → --apply 寫入（CI fleet-upgrade.yml：金絲雀綠燈後才 commit/push）
-
-範圍：routines 船（sidecar 存在者）。ob/bulwark 無 sidecar＝非生成船，自動排除。
-standalone 樹（_onboard/）v1 不管（部署在他倉，另行升級）。
-
-用法：python3 jobs/fleet_upgrade.py [--apply]   （預設 dry-run 只報表）
+硬保護（Stage #3）：
+  - 嚴格跳過 paused: true（sidecar 或 policies.pipeline.pits status=='paused'），絕不復活已停更／遭否決節目
+  - 保留 sidecar 中的 assigned_acct、slot、desc、paused 欄位
+  - routines 生成船同步啟用 jobs/show_sort.py 收尾排序
 """
 
 from __future__ import annotations
@@ -39,9 +33,23 @@ def template_sha() -> str:
                                timeout=10)
             if r.returncode == 0:
                 sha = r.stdout.strip()
-        except Exception:                                    # noqa: BLE001
+        except Exception:
             pass
     return (sha or "unknown")[:12]
+
+
+def paused_families(repo_root: str = REPO) -> set[str]:
+    p = os.path.join(repo_root, "policies", "policies.json")
+    out = set()
+    try:
+        if os.path.exists(p):
+            pol = json.load(open(p, encoding="utf-8"))
+            for pit in ((pol.get("pipeline") or {}).get("pits") or []):
+                if isinstance(pit, dict) and pit.get("status") == "paused" and pit.get("family"):
+                    out.add(str(pit["family"]))
+    except Exception:
+        pass
+    return out
 
 
 def render(T: dict) -> dict:
@@ -55,17 +63,20 @@ def render(T: dict) -> dict:
                                                "ob-backfill.yml")),
                              T, "backfill", standalone=False)
     sc = dict(T.get("sidecar") or {})
-    sc.update({"v": 1, "slug": T["slug"], "name": T["name"],
+    sc.update({"v": 2, "slug": T["slug"], "name": T["name"],
                "short": T["short"], "rss": T["rss"],
                "desc": T.get("desc") or sc.get("desc") or "",
+               "assigned_acct": T.get("assigned_acct") or sc.get("assigned_acct") or "",
+               "paused": bool(sc.get("paused", False)),
                "mode": "routines", "slot": T["slot"], "sha": T["sha"]})
+    sc_txt = json.dumps(sc, ensure_ascii=False, indent=1) + "\n"
     return {
         "podcast/%s_update.py" % T["slug"]: eng,
         ".github/workflows/%s-daily.yml" % T["slug"]: daily,
         ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
         "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
-        "podcast/%s_onboard.json" % T["slug"]:
-            json.dumps(sc, ensure_ascii=False, indent=1) + "\n",
+        "podcast/%s_onboard.json" % T["slug"]: sc_txt,
+        "state/ships/%s.json" % T["slug"]: sc_txt,
     }
 
 
@@ -78,25 +89,31 @@ def main() -> int:
         print("fleet_upgrade: 無生成船（0 sidecar）——no-op")
         return 0
 
+    paused_pol = paused_families(REPO)
     changed_total, ship_reports = 0, []
     for sc_path in sidecars:
         try:
-            sc = json.load(open(sc_path, encoding="utf-8"))
-        except Exception as ex:                              # noqa: BLE001
+            with open(sc_path, encoding="utf-8") as f:
+                sc = json.load(f)
+        except Exception as ex:
             print("  ✗ %s: sidecar 讀取失敗 %s" % (sc_path, ex))
             return 1
         slug = sc.get("slug") or ""
         if not slug:
             print("  ✗ %s: 缺 slug" % sc_path)
             return 1
+        # 防復活閘：paused 船隻（sidecar 或 policies.json）嚴禁重生／覆寫 workflow
+        if sc.get("paused") or slug in paused_pol:
+            ship_reports.append("%s: skipped (paused — anti-resurrection guard)" % slug)
+            continue
         T = {"slug": slug, "slugu": slug.upper(),
              "name": sc.get("name") or slug, "short": sc.get("short") or slug,
              "short_l": (sc.get("short") or slug).lower(),
              "rss": sc.get("rss") or "", "desc": sc.get("desc") or "",
+             "assigned_acct": sc.get("assigned_acct") or "",
              "mode": "routines", "sha": sha, "slot": int(sc.get("slot") or 1),
              "sidecar": sc}
         files = render(T)
-        # 與磁碟現況 diff
         diffs = []
         for rel, new in files.items():
             p = os.path.join(REPO, rel)
@@ -106,12 +123,12 @@ def main() -> int:
         if not diffs:
             ship_reports.append("%s: up-to-date (sha=%s)" % (slug, sha))
             continue
-        # 有變更 → 先過四重驗證（殘留/pyflakes/yaml/import）
         verify(T, files)
         if apply:
             for rel in diffs:
-                with open(os.path.join(REPO, rel), "w",
-                          encoding="utf-8") as f:
+                dst = os.path.join(REPO, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "w", encoding="utf-8") as f:
                     f.write(files[rel])
         changed_total += len(diffs)
         ship_reports.append("%s: %d files %s (sha %s→%s)"

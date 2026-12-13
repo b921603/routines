@@ -1,23 +1,53 @@
 {
- "policy_version": 5,
+ "policy_version": 6,
  "shared_modules": {
   "_doc": "B2 fleet-cross 同步閘：改動 main 副本的共用檔，範圍 commit 訊息須為每個 peer 附 SYNC: <peer>=synced 或 SYNC: <peer>=deferred:<理由>。gate_mode=block 紅燈阻斷；改 warn 即降級為告警。",
   "gate_mode": "block",
   "modules": {
-   "eudic_slots.py": {"main": "podcast/eudic_slots.py", "peers": ["tff", "htf"]}
+   "eudic_slots.py": {
+    "main": "podcast/eudic_slots.py",
+    "peers": {
+     "tff": "eudic_slots.py",
+     "htf": "eudic_slots.py"
+    }
+   },
+   "media_core.py": {
+    "main": "podcast/media_core.py",
+    "peers": {
+     "tff": "media_core.py",
+     "htf": "media_core.py"
+    }
+   },
+   "ntfy.py": {
+    "main": "lib/ntfy.py",
+    "peers": {
+     "tff": "ntfy.py",
+     "htf": "ntfy.py"
+    }
+   }
   }
  },
  "allocation": {
   "grandfather_cutoff": "2026-12-05",
   "grandfather_immutable": true,
-  "main_admits_new": false,
+  "main_admits_new": true,
   "default_new": "fleet6591",
-  "fleet_cap_channels": 4,
-  "fail_open_to_main": true,
+  "managed_accounts": [
+   "main",
+   "fleet6591"
+  ],
+  "account_series_caps": {
+   "main": 6,
+   "fleet6591": 6
+  },
+  "account_max_buckets": 45,
+  "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
-   "_doc": "系列錨定（12-08 用戶裁定）：同一系列的新頻道一律由錨定帳號建立；不 fail-open 到他帳。未列者依一般分配並記入 state.series_anchor 後固定。",
-   "On Being with Krista Tippett": "main"
+   "_doc": "系列錨定：同一系列的新頻道一律由錨定帳號建立；絕不跨帳漂移。未列者依動態受管負載擇優並記入 state.series_anchor 後固定。",
+   "On Being with Krista Tippett": "main",
+   "The Tim Ferriss Show": "main",
+   "How To Fail With Elizabeth Day": "main"
   }
  },
  "pacing": {
@@ -46,7 +76,9 @@
  "discovery": {
   "markets": [
    "us",
-   "gb"
+   "gb",
+   "au",
+   "ca"
   ],
   "candidates": 40,
   "min_score": 6,
@@ -101,8 +133,8 @@
   }
  },
  "patrol": {
-  "mode": "shadow",
-  "write": false,
+  "mode": "guarded-heal",
+  "write": true,
   "schedule_taipei": "05:30 daily",
   "scope": {
    "ship_prefixes": [
@@ -129,37 +161,74 @@
    "episode_cover_repost",
    "group_member_rebind"
   ],
-  "note": "P4.1 白名單預設關閉；開啟需 PATROL_WRITE=1 且僅限白名單操作"
+  "p41": {
+   "live_actions": [
+    "channel_desc_rewrite",
+    "group_member_rebind"
+   ],
+   "shadow_actions": [
+    "episode_cover_repost",
+    "ai_subtitle_requeue"
+   ],
+   "shadow_until": "2026-12-20T16:00:00Z",
+   "max_heals_per_run": 10
+  },
+  "note": "P4.1 分階段守衛自癒：元資料類立即上線；高風險媒體類先跑 7 天 shadow dry-run 觀察"
  },
  "pipeline": {
-  "wip_limit": 4,
-  "monthly_pit_budget": 1,
+  "backlog_wip_limit": 0,
+  "fleet_max_active_shows": 12,
+  "monthly_pit_budget": 2,
   "steady_criteria": {
-   "completion_target": 0.95,
+   "completion_target": 1.0,
    "audit_green_days": 7,
    "fresh_sla_missing_max": 0
+  },
+  "curation": {
+   "languages": [
+    "en"
+   ],
+   "markets": [
+    "us",
+    "gb",
+    "au",
+    "ca"
+   ],
+   "eudic_coverage": {
+    "min_ratio": 0.7,
+    "stale_days": 60
+   },
+   "hard_redlines": [
+    "pure_entertainment_or_fiction",
+    "ephemeral_politics_or_daily_news",
+    "paywall_or_truncated_rss",
+    "too_short_or_abandoned"
+   ],
+   "min_median_minutes": 15,
+   "max_stale_days_ongoing": 365
   },
   "gate": {
    "llm_allowlist": {
     "note": "模態過濾白名單規則（非文字推理模態一律排除）；強弱排序與免費層實測見 lib/gemini_selector.py",
     "exclude_regex": "(image|banana|tts|transcribe|audio|live|embed|aqa|robotics|genie|lyria|research|antigravity|computer-use|streaming|realtime|decision|customtools|vision|video|voice|music|omni|veo|imagen|chirp|learnlm)",
-    "exclude_substrings": ["-exp"]
+    "exclude_substrings": [
+     "-exp"
+    ]
    },
    "model_selector": {
-    "note": "2026-12-09 統一重設計（取代舊 Tier Oracle L1/L3/era_hint）：標準＝免費層可用，可用的當中最強的那個。由 lib/gemini_selector.py 統一驅動 steward/model_select.py、podcast/gate.py、jobs/grounding_probe.py。",
+    "note": "標準＝免費層可用，可用的當中最強的那個。由 lib/gemini_selector.py 統一驅動 steward/model_select.py、podcast/gate.py、jobs/grounding_probe.py。",
     "strategy": "strongest_available_free_tier",
     "selection_state": "steward/state/selection.json",
     "cache_ttl_days": 7,
     "top_k": 3
    },
    "mode": "llm_auto",
-   "llm_scope": "僅在政策額度內挑選候選與給理由；額度/上限/政策變更永遠人類",
+   "llm_scope": "僅在政策額度內挑選候選、產出命名與簡介並給出上下文理由；額度/上限/政策變更永遠人類",
    "always_human": [
     "policy_number_change",
-    "wip_limit_increase",
-    "publisher_class==major"
+    "fleet_cap_increase"
    ],
-   "execution": "2026-12-04 用戶改裁：full=核准→work order→auto_onboard 自動上艦+首跑（人類握事後否決權：對話說停更 <name>）；propose=人類對話觸發"
+   "execution": "full=核准→work order→auto_onboard 自動上艦+首跑（事後可由 retire.yml 一鍵否決並寫入負面記憶）；propose=僅提案不開坑"
   },
   "pits": [
    {
@@ -182,9 +251,9 @@
     "mode": "backlog",
     "search": "The Bulwark Daily",
     "status_report": "pit-status/1",
-    "note": "11-25 用戶裁示升級全集；feed-window=500（audioboom 截斷）＝可補完性邊界",
+    "note": "11-25 升級全集；feed-window=500（audioboom 截斷）＝可補完性邊界",
     "status": "paused",
-    "pause_note": "11-25 用戶裁示停更：perennial 3/15 與策展核心（雋永的亮點）衝突；頻道保留現狀"
+    "pause_note": "11-25 停更：perennial 3/15 與策展核心衝突；頻道保留現狀"
    },
    {
     "family": "ob",
@@ -192,16 +261,16 @@
     "mode": "backlog",
     "search": "On Being with Krista Tippett",
     "status_report": "pit-status/1",
-    "note": "2026-11-25 開坑（用戶令）：986 集全量可補完、perennial 13/15——雋永核心原型機體"
+    "note": "988 集全量可補完、perennial 13/15——雋永核心原型機體"
    }
   ],
   "policy_notes": [
-   "11-25 用戶裁示：①所有海選進坑一律全集型（backlog）②開坑許可＝全部維護中坑位補完（true_missing=0，可補完性制約：官方 dead link／音檔遺失不計債）——補完定義隨 pit-status/1",
-   "11-25 v2.1：score 新增 perennial 維度（0-15）；海選源加雋永六分榜；learnScore 拔 news/politics；genre_bonus 拔 News/Comedy",
-   "11-25 用戶裁示：Bulwark 停更（頻道保留）；paused 坑不計入 gate 補完條件",
-   "11-25 開坑 On Being（用戶令）：Bulwark 同日 paused；tff/htf complete"
+   "所有海選進坑一律全集型（backlog）；開坑許可＝全部維護中坑位 true_missing=0（backlog_wip_limit=0）且連綠 7 天",
+   "Q1 四條內容/格式硬紅線；Q2 英語四區與題材多樣性；Q3 目標平台覆蓋 <70% 或落後 >60 天可入選、unknown 禁入",
+   "Q4 分帳節目上限 main:6 + fleet6591:6 = 12、月開坑預算 2、動態雙帳配帳＋系列錨定不可漂移",
+   "Q5 放行公開 RSS 大廠（無付費牆 MP3）；事後由 retire.yml 一鍵否決（保留頻道、返還額度、寫入負面記憶）"
   ],
-  "core_value": "雋永的亮點（用戶 11-25）：5 年後仍值得聽；perennial 維度硬門；時事類須證明珍珠層；源於 Tools of Titans 初心",
+  "core_value": "雋永的亮點：5 年後仍值得聽；深度長訪談與高製作人文科學歷史商業專題；艦隊題材互補性",
   "gate_autonomy": "propose"
  }
 }

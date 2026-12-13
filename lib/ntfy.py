@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""lib/ntfy.py — Canonical standalone ntfy.sh JSON publisher for routines fleet.
+"""ntfy.py — Canonical standalone ntfy.sh JSON publisher for the podcast fleet.
 
 Security & protocol invariants:
-  1. NEVER reuses any authenticated requests.Session (e.g. Eudic SES), eliminating
-     all cross-domain Cookie leakage to ntfy.sh.
+  1. NEVER reuses any authenticated requests.Session, eliminating all
+     cross-domain Cookie leakage to ntfy.sh.
   2. Implements the verified ntfy JSON publish 3-contract:
        - POST to server root URL (e.g. https://ntfy.sh/) with pure topic in JSON
        - priority is strictly int (1..5), never str
        - title & message sent in UTF-8 JSON body (arbitrary Unicode / emoji safe)
-  3. Never raises; logs non-200 HTTP responses and transport errors cleanly.
+  3. Supports optional click URL and dual-lane (control vs progress) routing.
+  4. Never raises; logs non-200 HTTP responses and transport errors cleanly.
 """
 from __future__ import annotations
 
@@ -69,10 +70,27 @@ def _normalize_tags(tags) -> list[str]:
     return [t for t in items if t]
 
 
-def send(title, body, prio=3, tags=None, url=None, log=None, timeout=30) -> bool:
+def resolve_lane_url(progress: bool = False, url=None) -> str:
+    """Resolve destination URL/topic across control and progress env lanes."""
+    if url is not None:
+        return str(url).strip()
+    if progress:
+        for k in ("NTFY_PROGRESS_URL", "NTFY_PROGRESS_TOPIC"):
+            v = os.environ.get(k, "").strip()
+            if v:
+                return v
+    for k in ("NTFY_URL", "NTFY_TOPIC"):
+        v = os.environ.get(k, "").strip()
+        if v:
+            return v
+    return ""
+
+
+def send(title, body, prio=3, tags=None, url=None, log=None, timeout=30,
+         click=None, progress: bool = False) -> bool:
     """Publish a notification via standalone requests.post (never shares Session)."""
-    raw = os.environ.get("NTFY_URL", "") if url is None else url
-    if not (raw or "").strip():
+    raw = resolve_lane_url(progress=progress, url=url)
+    if not raw:
         return False
     root, topic = split_ntfy_url(raw)
     if not root or not topic:
@@ -88,6 +106,9 @@ def send(title, body, prio=3, tags=None, url=None, log=None, timeout=30) -> bool
     norm_tags = _normalize_tags(tags)
     if norm_tags:
         payload["tags"] = norm_tags
+    click_s = str(click).strip() if click else ""
+    if click_s:
+        payload["click"] = click_s
     try:
         r = requests.post(root, json=payload, timeout=timeout)
         if r is not None and getattr(r, "status_code", 200) != 200:

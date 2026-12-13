@@ -33,7 +33,9 @@ def check(changed_files, commit_messages, cfg):
 
     red, amber = [], []
     for name in touched:
-        for label in mods[name]["peers"]:
+        raw_peers = mods[name]["peers"]
+        peer_labels = list(raw_peers.keys()) if isinstance(raw_peers, dict) else list(raw_peers)
+        for label in peer_labels:
             rec = recorded.get(label)
             if rec is None:
                 red.append(f"{name}：改動了共用檔，缺少 SYNC: {label}=… 紀錄")

@@ -1,0 +1,62 @@
+name: fleet-dedup
+
+on:
+  schedule:
+    - cron: "25 3,15 * * *"   # 每 12 小時多帳去重巡檢（與 tff dedup 錯峰）
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true=只掃描報表不刪；false=實際刪除多餘複本（嚴禁刪 正在处理）"
+        type: boolean
+        default: true
+      force:
+        description: "忽略 30 分鐘冷卻窗強制掃描"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fleet-dedup
+  cancel-in-progress: false
+
+jobs:
+  dedup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q requests
+      - name: multi-account fleet dedup
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          FLEET_DEDUP_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '1' || '0' }}
+          DEDUP_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force == true && '1' || '0' }}
+        run: python3 jobs/fleet_dedup.py
+      - name: commit dedup state
+        if: always()
+        run: |
+          git config user.name "b921603"
+          git config user.email "b921603@users.noreply.github.com"
+          for f in state/fleet-dedup-state.json state/fleet-dedup-report.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m "fleet dedup state [skip ci]"
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+          fi

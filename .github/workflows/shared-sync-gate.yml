@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - "podcast/eudic_slots.py"
+      - "podcast/media_core.py"
+      - "lib/ntfy.py"
       - "podcast/shared_sync_gate.py"
       - "podcast/slot_drift.py"
       - "policies/policies.json"
@@ -17,6 +19,8 @@ on:
     branches: [main]
     paths:
       - "podcast/eudic_slots.py"
+      - "podcast/media_core.py"
+      - "lib/ntfy.py"
       - "podcast/shared_sync_gate.py"
       - "podcast/slot_drift.py"
       - "policies/policies.json"

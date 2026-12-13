@@ -24,7 +24,15 @@ on:
         required: true
         type: string
       short_name:
-        description: "短名（全名被 IsBannedWords 拒時的候選；留空=全名）"
+        description: "短名（去副標／去禁語候選前綴；留空=自動剝副標）"
+        required: false
+        type: string
+      ch_desc:
+        description: "頻道導讀簡介（留空=自 RSS 自動擷取並清洗禁語）"
+        required: false
+        type: string
+      assigned_acct:
+        description: "預配帳號（留空=執行期動態分配）"
         required: false
         type: string
       mode:
@@ -54,6 +62,8 @@ env:
   ONB_NAME: ${{ inputs.show_name }}
   ONB_RSS: ${{ inputs.rss }}
   ONB_SHORT: ${{ inputs.short_name }}
+  ONB_DESC: ${{ inputs.ch_desc }}
+  ONB_ACCT: ${{ inputs.assigned_acct }}
   ONB_MODE: ${{ inputs.mode }}
 
 jobs:
@@ -86,6 +96,8 @@ jobs:
             --show_name "$ONB_NAME" \
             --rss "$ONB_RSS" \
             --short_name "$ONB_SHORT" \
+            --desc "$ONB_DESC" \
+            --assigned_acct "$ONB_ACCT" \
             --mode "$ONB_MODE"
 
       - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
@@ -100,6 +112,7 @@ jobs:
             "podcast/${ONB_SLUG}_update.py" \
             "podcast/ONBOARD-${ONB_SLUG}.md" \
             "podcast/${ONB_SLUG}_onboard.json" \
+            "state/ships/${ONB_SLUG}.json" \
             ".github/workflows/${ONB_SLUG}-daily.yml" \
             ".github/workflows/${ONB_SLUG}-backfill.yml" \
             "policies/policies.json"; do

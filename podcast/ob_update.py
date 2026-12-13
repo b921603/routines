@@ -38,6 +38,10 @@ try:
     import ntfy as _NTFY
 except Exception:
     _NTFY = None
+try:
+    import media_core as _MC
+except Exception:
+    _MC = None
 TRAIL = os.path.join(_REPO, "trail")
 LEDGER = os.path.join(TRAIL, "done_ob.json")
 PIT = os.path.join(TRAIL, "ob-pit.json")
@@ -377,14 +381,8 @@ def ntfy(title, body, prio=3):
         log(f"ntfy err: {str(ex)[:60]}")
 
 
-class AuthError(Exception):
-    """Cookie 失效（302/401 或被導向登入頁）——tfs 繼承審計缺口 A（11-26）。
-    若無此防護：cookie 中途死→have_titles 回空→全部誤判未搬運→大規模重複上傳。"""
-
-
-class SlotBusyError(Exception):
-    """歐路後端 5 槽位滿（『你已有 5 个资源进程在上传』）——立即交由 SlotController AIMD 處理，
-    不進 _exists() 115s 空轉、不增加 consec_fail。"""
+AuthError = _MC.AuthError if _MC else type("AuthError", (Exception,), {})
+SlotBusyError = _MC.SlotBusyError if _MC else type("SlotBusyError", (Exception,), {})
 
 
 GAP = 2.4                         # 寫操作全局最小間隔（preflight.py T6 斷言保留 2.4）
@@ -446,12 +444,32 @@ def _reset_session_pool(ses):
 def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None,
         auth_check=True):
     """Rate-gated（寫 GAP=2.4 / 讀 GAP_READ=0.8）＋auth 偵測＋斷連清池（單一純量 timeout）。"""
+    if _MC is not None:
+        return _MC.req_with_session(
+            _get_session,
+            method,
+            url,
+            data=data,
+            files=files,
+            headers=headers,
+            timeout=timeout,
+            tries=tries,
+            auth_check=auth_check,
+            gap_write=GAP,
+            gap_read=GAP_READ,
+            last_req=_last_req,
+            req_lock=_REQ_LOCK,
+            sleep_fn=time.sleep,
+            log_fn=log,
+            reset_pool_fn=_reset_session_pool,
+            retry_exc_hook=(SC.is_storm_error if SC else None),
+            auth_exc_cls=AuthError,
+        )
     kw = {}
     if headers:
         kw["headers"] = headers
     if files:
         kw["files"] = files
-    # E4 實證：tuple timeout=(30, 600) 會讓 urllib3 在整個 POST body 寫入沿用 30s → 一律純量
     eff_timeout = float(timeout[1]) if isinstance(timeout, tuple) else timeout
     gap = GAP_READ if str(method).upper() == "GET" else GAP
     for k in range(tries):
@@ -692,8 +710,10 @@ def _banned_check(name):
              data={"name": name, "channelId": ""}, timeout=30)
     try:
         res = rr.json()
+        if _MC is not None:
+            return _MC.parse_banned_response(res)
         if isinstance(res, bool):
-            return res                       # False=通過（iter-5 四候選全誤判的根因）
+            return res
         if isinstance(res, dict):
             return res.get("success") is False
     except Exception:
@@ -995,16 +1015,22 @@ def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
         acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
                        if (AL and hasattr(AL, "is_vip"))
                        else (_SESS_ACCT[0] == "main"))
-    data = {"id": "", "title": title, "channelId": cid, "thumb": thumb_fid or "",
-            "media": media_fid or "", "voice": "", "textAudioMode": "standard",
-            "podcastVoices": "", "podcastSpeakers": "", "lrc": "",
-            "needProcessLrc": "false", "needKeepformat": "false",
-            "reformatParagraph": "true", "splitLongSentence": "true",
-            "needMachineTranslation": "true" if (ai_sub and acct_is_vip) else "false",
-            "needAISubtitle": "true" if ai_sub else "false",
-            "description": (desc or "")[:3000],
-            "mediatype": "0", "intros": "", "istiming": "false", "timing": "",
-            "html": "", "insertImage": "false", "mdChapterId": ""}
+    if _MC is not None:
+        data = _MC.build_upload_media_payload(
+            cid, title, thumb_fid, media_fid, desc,
+            ai_sub=ai_sub, acct_is_vip=acct_is_vip,
+        )
+    else:
+        data = {"id": "", "title": title, "channelId": cid, "thumb": thumb_fid or "",
+                "media": media_fid or "", "voice": "", "textAudioMode": "standard",
+                "podcastVoices": "", "podcastSpeakers": "", "lrc": "",
+                "needProcessLrc": "false", "needKeepformat": "false",
+                "reformatParagraph": "true", "splitLongSentence": "true",
+                "needMachineTranslation": "true" if (ai_sub and acct_is_vip) else "false",
+                "needAISubtitle": "true" if ai_sub else "false",
+                "description": (desc or "")[:3000],
+                "mediatype": "0", "intros": "", "istiming": "false", "timing": "",
+                "html": "", "insertImage": "false", "mdChapterId": ""}
     def _exists():
         """清單直查（前 2 頁 40 條涵蓋最新）——僅於模糊 5xx 重試恢復時使用（建立型 API 唯一真相）。"""
         try:
@@ -1152,8 +1178,23 @@ def ensure_ob_group(cid):
                     created_fid = upload_thumb(art) or ""
             except Exception as ex:
                 log(f"  group art err（非致命）: {str(ex)[:60]}")
+            # Stage #3：建分組前先走 IsBannedWords 候選清洗退避（防止副標含敏感詞建組炸裂）
+            g_cands = []
+            for cand_nm in ([OB_GROUP] + list(CH_NAME_CANDS)):
+                cand_nm = (cand_nm or "").strip()
+                if cand_nm and cand_nm not in g_cands:
+                    g_cands.append(cand_nm)
+            base_clean = re.sub(r"[:：|—–-].*$", "", OB_GROUP).strip()
+            if base_clean and base_clean not in g_cands:
+                g_cands.append(base_clean)
+            g_name = OB_GROUP
+            for cand_nm in g_cands:
+                if not _banned_check(cand_nm):
+                    g_name = cand_nm
+                    break
+                log(f"  group banned skip: {cand_nm}")
             r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
-                    data={"name": OB_GROUP, "thumb": created_fid, "channelType": "3",
+                    data={"name": g_name, "thumb": created_fid, "channelType": "3",
                           "description": CH_DESC}, timeout=40)
             log(f"  group create: {r.status_code} {(r.text or '')[:60]}")
             create_bad = (r.status_code != 200
@@ -1161,14 +1202,14 @@ def ensure_ob_group(cid):
             if create_bad and created_fid:
                 log("  group create with thumb rejected — fallback thumb='' + ensure_group_cover")
                 r = req("POST", f"{BASE}/ting/CreatePrivateChannel?itemtype=7",
-                        data={"name": OB_GROUP, "thumb": "", "channelType": "3",
+                        data={"name": g_name, "thumb": "", "channelType": "3",
                               "description": CH_DESC}, timeout=40)
                 log(f"  group create(fallback): {r.status_code} {(r.text or '')[:60]}")
                 created_fid = ""
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
                   .get("channelList", {}).get("UploadedChannels", []))
-            grp = _find_ob_group(gl)
+            grp = next((c for c in gl if c.get("Name") == g_name), None) or _find_ob_group(gl)
             if not grp:
                 log("  group create failed — skip (retry next run)")
                 return

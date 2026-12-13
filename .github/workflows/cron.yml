@@ -2,7 +2,7 @@ name: housekeeping
 
 on:
   schedule:
-    # 歐路打卡換日線＝台北 03:00（19:00 UTC）；嚴禁落於 16:00-18:59 UTC（00:00-02:59 TPE）
+    # 目標平台打卡換日線＝台北 03:00（19:00 UTC）；嚴禁落於 16:00-18:59 UTC（00:00-02:59 TPE）
     - cron: "15 19 * * *"   # 03:15 TPE (main — safely past 03:00 cutoff)
     - cron: "5 22 * * *"    # 06:05 TPE (sweep 1)
     - cron: "35 1 * * *"    # 09:35 TPE (sweep 2)

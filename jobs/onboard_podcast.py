@@ -192,11 +192,24 @@ def sweep_bare_ob(src: str, repl: str, required: bool = True) -> str:
     return re.sub(r"\bob\b", repl, src)
 
 
+def clean_short_name(raw_short: str, show_name: str) -> str:
+    """產出乾淨無副標、無禁語之頻道前綴／群組候選短名。"""
+    s = (raw_short or "").strip()
+    if not s:
+        s = re.split(r"\s*(?:[:：|—–]| - )\s*", (show_name or "").strip())[0].strip()
+    s = BANNED_DESC_RE.sub("", s)
+    s = _strip_forbidden(s)
+    s = re.sub(r"\s+", " ", s).strip(" -|•·:")
+    return (s or _strip_forbidden(show_name) or "Podcast")[:48]
+
+
 # ── 引擎轉換 ──────────────────────────────────────────────────────────────
 def transform_engine(src: str, T: dict) -> str:
-    # 1) CH_NAME_CANDS 整行重生成（在名稱 sweep 之前，避免被改寫；不含 patrol 禁語）
-    cands = dedupe([T["name"], T["short"], T["short"] + " Podcast",
-                    T["short"] + " Show"])
+    # 1) CH_NAME_CANDS 整行重生成（依乾淨短名建立，避免冗長副標帶進敏感詞或禁語）
+    short_clean = clean_short_name(T.get("short") or "", T["name"])
+    cands = dedupe([short_clean, T["name"] if ":" not in T["name"] else short_clean,
+                    short_clean + " Podcast", short_clean + " Show",
+                    short_clean + " Audio"])
     line = "CH_NAME_CANDS = [" + ", ".join(
         json.dumps(x, ensure_ascii=False) for x in cands) + "]"
     src, n = re.subn(r"CH_NAME_CANDS = \[[^\]]*\]", line, src, count=1)
@@ -289,9 +302,16 @@ def cut_step(src: str, name_prefix: str, required: bool = True):
 
 
 def transform_yml(src: str, T: dict, kind: str, standalone: bool) -> str:
-    # 刪 ob 專屬步驟：sort（僅 backfill）、preflight（ob 傷疤夾具）、
-    # standalone 再刪 triage（依賴 routines 的 jobs/triage.py）
-    src, _ = cut_step(src, "sort channel by episode date", required=False)
+    # 刪 ob 專屬步驟：preflight（ob 傷疤夾具）；standalone 另刪 sort 與 triage（依賴 routines jobs/）
+    if standalone:
+        src, _ = cut_step(src, "sort channel by episode date", required=False)
+    elif kind == "backfill":
+        # routines 生成船啟用全艦泛化排序器 jobs/show_sort.py --slug {slug}
+        src = sub(src, "python jobs/ob_sort.py",
+                  "python jobs/show_sort.py --slug %s" % T["slug"], required=False)
+        src = sub(src, "python3 jobs/ob_sort.py",
+                  "python3 jobs/show_sort.py --slug %s" % T["slug"], required=False)
+        src = sub(src, "OB_SORT_QUIET", "SHOW_SORT_QUIET", required=False)
     src, _ = cut_step(src, "preflight (", required=True)
     if standalone:
         src, _ = cut_step(src, "triage+notify on failure", required=True)
@@ -391,59 +411,46 @@ def onboard_md(T: dict) -> str:
     return """\
 # {name}（`{slug}`）上線手冊
 
-> scaffolder 於 2026-10-27 生成；形制比照 ob（routines 內建五件套之二：daily+backfill）。
+> scaffolder 生成；形制比照既有模板（daily + backfill + show_sort 收尾排序）。
 > 模板溯源：`engine-template@{sha}`（生成器改動請跑 `jobs/scaffolder_selftest.py` 金絲雀）。
+> 預配帳號：`{acct}`
 
 ## Secrets（repo Actions secrets）
 
 | key | 必要性 | 說明 |
 |---|---|---|
-| `PODCAST_COOKIE` / `SVC_USER` / `SVC_PASS` | 共享（已有） | Eudic 頻道 API 憑證 |
+| `PODCAST_COOKIE` / `SVC_USER` / `SVC_PASS` | 共享（已有） | 目標平台主帳 API 憑證 |
+| `FLEET6591_SVC_USER` / `FLEET6591_SVC_PASS` | 共享（已有） | 艦隊副帳 API 憑證 |
 | `NTFY_URL` | 共享（已有） | 失敗/同步通知 |
-| `{U}_CID` | **可選** | 頻道 CID。不設＝引擎首跑自動建頻道並寫 `trail/{slug}_channel.json`；手動開頻道才需要 |
+| `{U}_CID` | **可選** | 頻道 CID。不設＝引擎首跑自動建頻道並寫 `trail/{slug}_channel.json` |
 
 ## 首跑
 
 1. Actions → `{slug}-backfill` → Run workflow（或 onboard 勾選 first_run 自動觸發）
 2. 驗收三件：run `success` + ntfy `sync` 訊 + `trail/` commit（`{slug} progress:`）
-3. 排程：daily 每日錯峰（15:05Z 起 +7分/船）；**backfill 無排程**——由 `fleet-conductor` 每30分鐘視 backlog（pit `true_missing`）派發，全艦同時補檔上限 2-3 艘（瘋狂模式閘），槽鎖互斥
+3. 排程：daily 每日錯峰（15:05Z 起 +7分/船）；**backfill 無排程**——由 `fleet-conductor` 分帳準入派發，收尾自動呼叫 `jobs/show_sort.py --slug {slug}` 維持日期降冪集序。
 
-## 停更（Bulwark 先例）
+## 停更／事後否決
 
-刪/停兩 yml 的 `schedule`（或整檔移除）→ 引擎與 trail 保留可復原；
-`policies.podcast.owners` 條目保留供稽核。
-
-## 已知限制
-
-- 無 sort step（`jobs/ob_sort.py` 為 ob 專屬拖曳序自動化）
-- 無 preflight 步（ob 六迭代傷疤夾具）；import smoke（pyflakes+入口斷言）仍在
-- 檔案級 claim（`{slug}` owner）：跨節目 slot 不聯防（eudic_slots 各自 owner）
-- group 查找：錨定 `trail/{slug}_group.json` 為準；層2 elimination 已標死（防多新節目誤綁）
-
-## 移除
-
-`rm podcast/{slug}_update.py .github/workflows/{slug}-{{daily,backfill}}.yml podcast/ONBOARD-{slug}.md`
-＋ policies owners 刪列。
+於 GitHub Actions 執行 `retire.yml`（輸入 `slug={slug}` 與否決理由）：保留既有已上傳頻道與集數、停用自動化排程、預設退還當月開坑額度，並將偏好寫入負面記憶。
 """.format(name=T["name"], slug=T["slug"], U=T["slugu"],
-          sha=T.get("sha", "unknown"))
+          sha=T.get("sha", "unknown"), acct=T.get("assigned_acct") or "auto")
 
 
 def standalone_readme(T: dict) -> str:
     return """\
-# {name}（`{slug}`）— 獨立倉部署樹
+# {name}（`{slug}`）— 獨立同步引擎部署樹
 
-由 routines `onboard.yml`（mode=standalone）生成。部署二選一：
+由中樞 `onboard.yml`（mode=standalone）生成。
 
-**Plan A（agent/PAT 全自動，比照 HTF DEPLOY.md）**
+**Plan A（PAT 全自動部署，建議維持 Private 與低調零公開標籤）**
 1. `gh repo create <owner>/{slug} --private --source=_onboard/{slug} --push`
-   （或 API：建倉 → 把本目錄全部 commit 推 `main`）
 2. 設 secrets：`PODCAST_COOKIE` `SVC_USER` `SVC_PASS` `NTFY_URL` ＋ 可選 `{slugu}_CID`
 3. Actions 啟用：開 `{slug}-backfill` 首跑、`{slug}-daily` 隨排程、`{slug}-keepalive` 心跳
 
 **Plan B（zip 手動）**：打包本目錄 → 新倉上傳 → 同上設 secrets。
 
-注意：獨立倉無 routines 的 triage/patrol/policies；trail 自成一格（claim owner=`{slug}`，
-跨倉 slot 不聯防）。
+注意：獨立倉內含 `media_core.py`、`eudic_slots.py`、`slot_controller.py`、`account_alloc.py` 與 `lib/ntfy.py`。
 """.format(name=T["name"], slug=T["slug"], slugu=T["slugu"])
 
 
@@ -501,15 +508,37 @@ def policies_add(T: dict) -> str:
                    ptrail)
             )
             new_txt = new_txt[:pins] + pit_entry + new_txt[pins:]
+    # 同步寫入 allocation.series_anchor（Day-0 鎖定預配帳號，杜絕首跑漂移）
+    acct = (T.get("assigned_acct") or "").strip()
+    if acct:
+        cur_data = json.loads(new_txt)
+        anchors = ((cur_data.get("allocation") or {}).get("series_anchor") or {})
+        if T["name"] not in anchors:
+            ai = new_txt.find('"allocation"')
+            sai = new_txt.find('"series_anchor": {', ai) if ai >= 0 else -1
+            if sai >= 0:
+                sins = sai + len('"series_anchor": {')
+                m = sins
+                while m < len(new_txt) and new_txt[m] in " \n\r\t":
+                    m += 1
+                strail = "" if new_txt[m:m + 1] == "}" else ","
+                anc_entry = "\n   %s: %s%s" % (
+                    json.dumps(T["name"], ensure_ascii=False),
+                    json.dumps(acct, ensure_ascii=False),
+                    strail,
+                )
+                new_txt = new_txt[:sins] + anc_entry + new_txt[sins:]
     json.loads(new_txt)  # 手術後必須仍是合法 JSON
     write(path, new_txt)
-    return "policies/policies.json (+1 owner & pit: %s)" % T["name"]
+    return "policies/policies.json (+1 owner & pit: %s%s)" % (
+        T["name"], f", anchor={acct}" if acct else ""
+    )
 
 
 # ── 驗證 ──────────────────────────────────────────────────────────────────
 def verify(T: dict, files: dict) -> None:
     problems = []
-    shared_verbatim = {"eudic_slots.py", "slot_controller.py", "account_alloc.py", "ntfy.py"}
+    shared_verbatim = {"eudic_slots.py", "media_core.py", "slot_controller.py", "account_alloc.py", "ntfy.py"}
     for rel, content in files.items():
         if not rel.endswith((".py", ".yml")):
             continue
@@ -581,18 +610,23 @@ def gen_routines(T: dict) -> dict:
     backfill = transform_yml(read(os.path.join(REPO, ".github", "workflows",
                                                 "ob-backfill.yml")), T,
                              "backfill", standalone=False)
+    sidecar_obj = {
+        "v": 2, "slug": T["slug"], "name": T["name"],
+        "short": T["short"], "rss": T["rss"], "desc": T.get("desc") or "",
+        "assigned_acct": T.get("assigned_acct") or "",
+        "paused": False,
+        "mode": "routines", "slot": T["slot"], "sha": T["sha"],
+        "generated_at": time.strftime("%F %T"),
+    }
+    sidecar_txt = json.dumps(sidecar_obj, ensure_ascii=False, indent=1) + "\n"
     files = {
         "podcast/%s_update.py" % T["slug"]: eng,
         ".github/workflows/%s-daily.yml" % T["slug"]: daily,
         ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
         "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
-        # P2 sidecar：全艦重生（fleet_upgrade）的配置真相源——保 slot/desc 不漂、可溯源
-        "podcast/%s_onboard.json" % T["slug"]: json.dumps(
-            {"v": 1, "slug": T["slug"], "name": T["name"],
-             "short": T["short"], "rss": T["rss"], "desc": T.get("desc") or "",
-             "mode": "routines", "slot": T["slot"], "sha": T["sha"],
-             "generated_at": time.strftime("%F %T")},
-            ensure_ascii=False, indent=1) + "\n",
+        # P2 sidecar：全艦重生（fleet_upgrade）與 Day-0 寬限的配置真相源
+        "podcast/%s_onboard.json" % T["slug"]: sidecar_txt,
+        "state/ships/%s.json" % T["slug"]: sidecar_txt,
     }
     for rel in files:
         if os.path.exists(os.path.join(REPO, rel)):
@@ -619,6 +653,8 @@ def gen_standalone(T: dict) -> dict:
         "%s/.github/workflows/%s-keepalive.yml" % (base, T["slug"]): keepalive,
         "%s/podcast/eudic_slots.py" % base:
             read(os.path.join(REPO, "podcast", "eudic_slots.py")),
+        "%s/podcast/media_core.py" % base:
+            read(os.path.join(REPO, "podcast", "media_core.py")),
         "%s/podcast/slot_controller.py" % base:
             read(os.path.join(REPO, "podcast", "slot_controller.py")),
         "%s/podcast/account_alloc.py" % base:
@@ -642,6 +678,8 @@ def main() -> None:
                     help="短名（IsBannedWords 全名被拒時的候選；預設=全名）")
     ap.add_argument("--desc", default="",
                     help="頻道簡介（留空則自 RSS 擷取並過濾禁語，失敗退回通用簡介）")
+    ap.add_argument("--assigned_acct", default="",
+                    help="預配帳號（寫入 sidecar 與 policies.allocation.series_anchor）")
     ap.add_argument("--mode", choices=["routines", "standalone"],
                     default="routines")
     a = ap.parse_args()
@@ -657,7 +695,7 @@ def main() -> None:
     rss = a.rss.strip()
     if not rss.startswith(("http://", "https://")):
         die("rss 非 http(s): %r" % rss)
-    short = a.short_name.strip() or name
+    short = clean_short_name(a.short_name, name)
 
     # P0-2 模板溯源：生成當下模板 commit（CI=GITHUB_SHA；本地=git HEAD）
     sha = (os.environ.get("GITHUB_SHA") or "").strip()
@@ -679,7 +717,8 @@ def main() -> None:
 
     desc = resolve_show_desc(name, rss, explicit=a.desc)
     T = {"slug": slug, "slugu": slug.upper(), "name": name, "short": short,
-         "short_l": short.lower(), "rss": rss, "desc": desc, "mode": a.mode,
+         "short_l": short.lower(), "rss": rss, "desc": desc,
+         "assigned_acct": (a.assigned_acct or "").strip(), "mode": a.mode,
          "sha": (sha or "unknown")[:12], "slot": slot}
 
     if a.mode == "routines":

@@ -8,10 +8,14 @@
 無日期前綴排最後。全 OB 輪轉頻道逐一處理。
 trail/ob_sort.json 落盤（workflow bot commit）。drain 每班收尾自動重排——
 上傳順序是「上傳時間序」，不自排的話公開頻道永遠新上傳在前（＝播出順序倒反）。"""
-import os, re, sys
-sys.path.insert(0, "podcast")
+import os, sys
+_JOBS = os.path.dirname(os.path.abspath(__file__))
+for _p in (_JOBS, os.path.join(os.path.dirname(_JOBS), "podcast")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import ob_update as OB
 import ob_face_maint as FM
+from show_sort import sort_key as _canonical_sort_key
 
 DESC = os.environ.get("OB_SORT_DESC", "1") != "0"   # 預設最新→最舊（用戶 11-27）
 QUIET = os.environ.get("OB_SORT_QUIET", "") == "1"      # drain 內嵌：成功不發通知（免 12/日轟炸）
@@ -25,17 +29,7 @@ def log(m):
 def sort_key(title, desc=None):
     if desc is None:
         desc = DESC
-    t = title or ""
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", t)
-    has_date = 0 if m else 1
-    date_ord = (-(int(m.group(1)) * 10000 + int(m.group(2)) * 100 + int(m.group(3)))
-                if desc else
-                (int(m.group(1)) * 10000 + int(m.group(2)) * 100 + int(m.group(3)))) if m else 0
-    pm = re.search(r"[（(](\d+)\s*/\s*(\d+)[）)]\s*$", t)
-    base = t[:pm.start()].strip() if pm else t.strip()
-    total = int(pm.group(2)) if pm else 0
-    part = int(pm.group(1)) if pm else 0
-    return (has_date, date_ord, base.lower(), total, part, t)
+    return _canonical_sort_key(title, desc=desc)
 
 
 def sort_channel(cid, name=""):

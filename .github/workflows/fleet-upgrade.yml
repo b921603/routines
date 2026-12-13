@@ -77,12 +77,24 @@ jobs:
         if: github.event_name == 'push'
         env:
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
-          if [ -n "$NTFY_URL" ]; then
-            { echo "模板變更自動 dry-run（${GITHUB_SHA::7}）："; tail -n 25 /tmp/fu.out 2>/dev/null || echo "(無輸出)"; } | \
-              curl -s -H "Title: fleet-upgrade dry-run (push)" -H "Priority: default" \
-                   --data-binary @- "$NTFY_URL" || true
-          fi
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "lib")
+          import ntfy
+          sha = (os.environ.get("COMMIT_SHA") or "")[:7]
+          tail = "(無輸出)"
+          if os.path.exists("/tmp/fu.out"):
+              lines = open("/tmp/fu.out", encoding="utf-8", errors="ignore").read().splitlines()
+              tail = "\n".join(lines[-25:]) or tail
+          ntfy.send(
+              "fleet-upgrade dry-run (push)",
+              f"模板變更自動 dry-run（{sha}）：\n{tail}",
+              prio=3,
+              tags=["wrench"],
+          )
+          PY
 
       - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
         if: ${{ inputs.dry_run == false }}

@@ -115,10 +115,12 @@ def resolve_ship_account(
     st = acct_state if acct_state is not None else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
     alloc = (pol.get("allocation") or {}) if isinstance(pol, dict) else {}
 
-    # 1) 取得規範節目名（sidecar 優先，次取 policies.pipeline.pits）
+    # 1) 取得規範節目名與 sidecar 預配帳號（sidecar 優先，次取 policies.pipeline.pits）
     series_name = ""
     sc = _read_json(os.path.join(root, "podcast", "%s_onboard.json" % slug))
     if isinstance(sc, dict):
+        if sc.get("assigned_acct"):
+            return str(sc["assigned_acct"])
         series_name = (sc.get("name") or "").strip()
     if not series_name and isinstance(pol, dict):
         for p in ((pol.get("pipeline") or {}).get("pits") or []):
@@ -242,7 +244,12 @@ def main() -> int:
     policies = _read_json(os.path.join(_REPO, "policies", "policies.json"), {}) or {}
     acct_state = _read_json(os.path.join(_REPO, "state", "channel_accounts.json"), {}) or {}
 
-    # 發現：全部 *-backfill.yml（load 含自營船；候選＝無 schedule 且有 sidecar 者）
+    # 發現：全部 *-backfill.yml（load 含自營船；候選＝無 schedule 且有非 paused sidecar 者）
+    paused_fams = {
+        str(p.get("family"))
+        for p in ((policies.get("pipeline") or {}).get("pits") or [])
+        if isinstance(p, dict) and p.get("status") == "paused" and p.get("family")
+    }
     candidates, all_wf_accts = [], []
     for path in sorted(glob.glob(os.path.join(
             _REPO, ".github", "workflows", "*-backfill.yml"))):
@@ -252,13 +259,16 @@ def main() -> int:
         all_wf_accts.append((wf, acct))
         try:
             txt = open(path, encoding="utf-8").read()
-        except Exception:                                    # noqa: BLE001
+        except Exception:
             continue
         if re.search(r"^\s*schedule:", txt, re.M):
             continue                                          # 自營排程船（ob）→ load only
-        # 管轄資格＝sidecar 存在（＝生成船）。Bulwark 無 sidecar → 永不復活
-        if not os.path.exists(os.path.join(
-                _REPO, "podcast", "%s_onboard.json" % slug)):
+        sc_path = os.path.join(_REPO, "podcast", "%s_onboard.json" % slug)
+        if not os.path.exists(sc_path):
+            continue
+        sc = _read_json(sc_path, {}) or {}
+        # 防復活閘：paused 船隻（sidecar 或 policies.json）嚴禁派發
+        if sc.get("paused") or slug in paused_fams:
             continue
         candidates.append((slug, wf, acct))
 
@@ -272,12 +282,14 @@ def main() -> int:
         % (len(all_wf_accts), len(candidates), load_total,
            f" ignore_run={finishing_run_id}" if finishing_run_id else ""))
 
-    # 候選評分：backlog 降序、跑動中/冷卻中剔除、無 pit 剔除
+    # 候選評分：backlog 降序、跑動中/冷卻中剔除；新上艦未產 pit JSON → missing=9999 自癒首跑
     scored = []
     total_backlog = 0
     for slug, wf, acct in candidates:
         missing, updated = pit_backlog(slug)
-        if missing is None or isinstance(missing, bool) or missing <= 0:
+        if missing is None:
+            missing, updated = 9999, ""                       # Day-0 首跑崩潰自癒保護
+        if isinstance(missing, bool) or missing <= 0:
             continue
         total_backlog += missing
         try:

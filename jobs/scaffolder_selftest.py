@@ -44,6 +44,7 @@ def read(path: str) -> str:
 def build_sandbox(tmp: str) -> None:
     """複製生成器所需的最小輸入進沙箱（REPO 由 __file__ 推導＝沙箱根）。"""
     for rel in ("podcast/ob_update.py", "podcast/eudic_slots.py",
+                "podcast/media_core.py",
                 "podcast/slot_controller.py", "podcast/account_alloc.py",
                 "lib/ntfy.py",
                 ".github/workflows/ob-daily.yml",
@@ -59,7 +60,8 @@ def run_gen(tmp: str, mode: str) -> int:
         [sys.executable, os.path.join(tmp, "jobs", "onboard_podcast.py"),
          "--slug", "canary", "--show_name", "Canary Fixture",
          "--rss", "https://example.com/canary.xml",
-         "--short_name", "CANARY", "--mode", mode],
+         "--short_name", "CANARY", "--assigned_acct", "fleet6591",
+         "--mode", mode],
         cwd=tmp, capture_output=True, text=True, timeout=180)
     sys.stdout.write(r.stdout)
     if r.returncode != 0:
@@ -116,12 +118,16 @@ def main() -> int:
               "routines backfill 接力傳遞 finishing_run_id 避開 conductor 自鎖競態")
         check("# 23:05 台北" in daily, "台北時區註解同步（15:05Z=23:05 台北）")
 
-        print("== P2 sidecar（全艦重生配置真相源）==")
+        print("== P2 sidecar（全艦重生＋預配帳配置真相源）==")
         sc = json.loads(read(os.path.join(tmp, "podcast",
                                           "canary_onboard.json")))
         check(sc.get("slug") == "canary" and sc.get("sha")
-              and sc.get("slot") == 1 and sc.get("rss"),
-              "sidecar 含 slug/sha/slot/rss")
+              and sc.get("slot") == 1 and sc.get("rss")
+              and sc.get("assigned_acct") == "fleet6591"
+              and sc.get("paused") is False,
+              "sidecar 含 slug/sha/slot/rss/assigned_acct/paused=False")
+        check(os.path.exists(os.path.join(tmp, "state", "ships", "canary.json")),
+              "state/ships/canary.json 同步落盤")
 
         print("== group 三層加固（語意 bug 回歸）==")
         check("if False:  # scaffolder" in eng, "elimination 層已標死")
@@ -130,10 +136,11 @@ def main() -> int:
               or re.search(r"\w+_GROUP\.lower\(\) in", eng),
               "層3 改全名匹配")
 
-        print("== yml 步驟去 ob 化 ==")
+        print("== yml 步驟去 ob 化＋Stage 3 show_sort / media_core ==")
         check("preflight (" not in daily and "preflight (" not in backf,
               "無 preflight 步")
-        check("sort channel" not in backf, "無 sort 步")
+        check("jobs/show_sort.py --slug canary" in backf,
+              "routines backfill 啟用泛化排序器 jobs/show_sort.py --slug canary")
         check("triage+notify" in daily and "triage+notify" in backf,
               "routines 保留 triage")
         check("tcp_bbr" in daily and "tcp_bbr" in backf,
@@ -152,11 +159,15 @@ def main() -> int:
                                           "lib", "ntfy.py")),
               "standalone 含 lib/ntfy.py")
         check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
+                                          "podcast", "media_core.py")),
+              "standalone 含 podcast/media_core.py")
+        check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
                                           "podcast", "slot_controller.py")),
               "standalone 含 podcast/slot_controller.py")
         sa_backf = read(os.path.join(tmp, "_onboard", "canary",
                                      ".github", "workflows",
                                      "canary-backfill.yml"))
+        check("sort channel" not in sa_backf, "standalone backfill 無 routines 專屬 sort 步")
         check('CHAIN_WORKFLOW: "canary-backfill.yml"' in sa_backf,
               "standalone backfill 接力自派 canary-backfill.yml")
         # 驗證 standalone 引擎確實載入自身的 _onboard/canary/lib/ntfy.py 與 podcast/slot_controller.py
@@ -194,8 +205,11 @@ def main() -> int:
               == "podcast/canary_update.py", "writer 指向生成引擎")
         pit = next((p for p in pol["pipeline"]["pits"]
                     if p.get("family") == "canary"), None)
-        check(bool(pit) and pit.get("search") == "Canary Fixture",
-              "pipeline.pits 同步註冊新節目")
+        check(pit is not None and pit.get("mode") == "backlog",
+              "pits 含新節目 backlog 坑位")
+        check(pol["allocation"]["series_anchor"].get("Canary Fixture") == "fleet6591",
+              "policies.allocation.series_anchor Day-0 鎖定預配帳號")
+        check("Eudic" not in doc and "歐路" not in doc, "上線手冊保持低調去品牌化")
 
         print("== 殘留掃描獨立複驗（不信任生成器自驗）==")
         bad = []

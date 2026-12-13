@@ -1,42 +1,59 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""podcast/patrol.py — P4.0 影子巡邏（READ-ONLY）。
+"""podcast/patrol.py — P4.1 全艦多帳巡邏＋分階段守衛式自癒引擎（Stage #3）。
 
-全艦審計（由 policies/policies.json 動態驅動）：
-- 自動涵蓋所有 active 坑位（TFF、HTF、On Being 與未來上艦節目），略過 paused 坑位
-  （如已停更的 Bulwark，不再誤報 podcast-sync 靜默或 bulwark_l3 RSS 缺集）。
-- 每頻道一次 pagination 全掃（sortby=0 至空頁，預設 MAX_PAGES=50 支援 1,000 篇）。
-- B1 跨倉比對：直接經 raw.githubusercontent.com 比對三倉 eudic_slots.py blob。
-- 槽位視圖：v2 分帳池視圖（main / fleet6591 各獨立 5 槽位）。
-- 狀態累積 state/patrol-state.json（保留 30 輪）。
+核心能力：
+- 完全脫鉤單船舊引擎，底層統一走共用 media_core.MediaClient 與 lib/ntfy.py
+- 多帳巡檢：涵蓋 policies.allocation.managed_accounts（main + fleet6591 及未來新帳）
+- B1 跨倉同步稽核：經 raw.githubusercontent.com 比對三倉全部共用模組
+  （eudic_slots.py / media_core.py / ntfy.py）
+- Day-0 48h 寬限期：新上艦船隻首日尚未建出分組時降級為 INFO，不誤報 RED 歸零連綠
+- P4.1 守衛式自癒（Q6 分階段）：
+  · live_actions（立即執行）：channel_desc_rewrite、group_member_rebind
+  · shadow_actions（7 天乾跑觀察，零寫入）：episode_cover_repost、VIP 限定 ai_subtitle_requeue
+  · 全程受 PATROL_WRITE=1 雙閘與 max_heals_per_run=10 硬上限保護，落盤 state/patrol-heal-log.json
 """
+import calendar
 import html
 import json
 import os
-import re
+import sys
 import time
 import requests
 
-from bulwark_update import login, req, ntfy, norm, SES, BASE, log
+_PODCAST = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(_PODCAST)
+for _p in (_PODCAST, os.path.join(_REPO, "lib")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import account_alloc as AL  # noqa: E402
+import media_core as MC  # noqa: E402
+import ntfy as _NTFY  # noqa: E402
+
+BASE = MC.BASE
 POL_PATH = os.path.join(_REPO, "policies", "policies.json")
 ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
 STATE_PATH = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
+HEAL_LOG_PATH = os.environ.get("PATROL_HEAL_LOG", os.path.join(_REPO, "state", "patrol-heal-log.json"))
 BUL_CID = os.environ.get("PODCAST_CID", "")
 
 MAX_PAGES = int(os.environ.get("PATROL_MAX_PAGES", "50"))
-BANNED = re.compile(r"(RSS|同步|AI ?字幕|AI ?逐字稿|逐字稿|搬运|搬運|"
-                    r"uploadprivatemedia|needAISubtitle|官方同步)")
+BANNED = MC.BANNED_DESC_RE
+DAY0_GRACE_HOURS = 48.0
 
 GH = "https://api.github.com"
 
-# Group display-name aliases where Eudic group title omits leading "The "
 _GROUP_ALIASES = {
     "The Tim Ferriss Show": "Tim Ferriss Show",
 }
 
-PIT_REPORTS = {   # pit-status/1 協議：引擎回報 → patrol 讀取
+_PEER_REPOS = {
+    "tff": "b921603/tf-engine",
+    "htf": "b921603/htf-engine",
+}
+
+PIT_REPORTS = {
     "tff": "https://raw.githubusercontent.com/b921603/tf-engine/main/trail/pit-status.json",
     "htf": "https://raw.githubusercontent.com/b921603/htf-engine/main/trail/pit-status.json",
     "bulwark": "https://raw.githubusercontent.com/b921603/routines/main/trail/bulwark-pit.json",
@@ -49,6 +66,18 @@ DEFAULT_SLOTS_URLS = {
 }
 
 
+def log(m):
+    print(f"[{time.strftime('%H:%M:%S')}] {m}", flush=True)
+
+
+def ntfy(title, body, prio=3):
+    _NTFY.send(title, body, prio=prio, tags=["podcast"], log=log)
+
+
+def norm(s):
+    return MC.norm_text(s)
+
+
 def _gh_headers():
     h = {"User-Agent": "patrol", "Accept": "application/vnd.github+json"}
     tok = os.environ.get("GH_TOKEN") or os.environ.get("GH_PAT") or ""
@@ -57,24 +86,24 @@ def _gh_headers():
     return h
 
 
-def _load_policies():
+def _rj(path, default=None):
     try:
-        with open(POL_PATH, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        return {}
+        return default
+
+
+def _load_policies():
+    return _rj(POL_PATH, {}) or {}
 
 
 def _load_accounts():
-    try:
-        with open(ACCTS_PATH, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+    return _rj(ACCTS_PATH, {}) or {}
 
 
 def group_accounts(pol=None, accts_state=None):
-    """Map each active pit's display group name → owning Eudic account (defaults to 'main')."""
+    """Map each active pit's display group name → owning account (defaults to 'main')."""
     pol = pol if pol is not None else _load_policies()
     accts_state = accts_state if accts_state is not None else _load_accounts()
     p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
@@ -93,6 +122,10 @@ def group_accounts(pol=None, accts_state=None):
         acct = (p_anch.get(srch) or p_anch.get(pref)
                 or s_anch.get(srch) or s_anch.get(pref))
         if not acct:
+            sc = _rj(os.path.join(_REPO, "podcast", f"{fam}_onboard.json"), {}) or {}
+            if isinstance(sc, dict) and sc.get("assigned_acct"):
+                acct = str(sc["assigned_acct"])
+        if not acct:
             for c in chans.values():
                 if not isinstance(c, dict) or (c.get("source") or "").lower() == "test":
                     continue
@@ -108,6 +141,7 @@ def active_scope(pol=None):
     pol = pol if pol is not None else _load_policies()
     pits = ((pol.get("pipeline") or {}).get("pits") or [])
     prefixes, groups, paused, active_routines = [], [], set(), []
+    group_to_fam = {}
     for p in pits:
         fam = p.get("family") or ""
         if p.get("status") == "paused":
@@ -120,6 +154,7 @@ def active_scope(pol=None):
         gname = _GROUP_ALIASES.get(srch, srch)
         if gname and gname not in groups:
             groups.append(gname)
+            group_to_fam[gname] = fam
         if fam not in ("tff", "htf"):
             active_routines.append(fam)
     if not prefixes:
@@ -140,9 +175,35 @@ def active_scope(pol=None):
     return {
         "prefixes": tuple(prefixes),
         "groups": tuple(groups),
+        "group_to_fam": group_to_fam,
         "paused": paused,
         "fleet": fleet,
     }
+
+
+def is_in_day0_grace(group_name: str, scope: dict, *, repo_root: str = _REPO,
+                     now_ts: float | None = None, grace_hours: float = DAY0_GRACE_HOURS) -> bool:
+    """Return True if a newly onboarded ship is within 48h of generated_at (Day-0 grace)."""
+    now_ts = time.time() if now_ts is None else now_ts
+    fam = (scope.get("group_to_fam") or {}).get(group_name) or ""
+    if not fam:
+        return False
+    for rel in (os.path.join("state", "ships", f"{fam}.json"),
+                os.path.join("podcast", f"{fam}_onboard.json")):
+        sc = _rj(os.path.join(repo_root, rel))
+        if not isinstance(sc, dict):
+            continue
+        gen = (sc.get("generated_at") or "").strip()
+        if not gen:
+            continue
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
+            try:
+                ts = float(calendar.timegm(time.strptime(gen[:19], fmt)))
+                if 0 <= (now_ts - ts) <= grace_hours * 3600.0:
+                    return True
+            except Exception:
+                continue
+    return False
 
 
 def _ago_h(iso):
@@ -204,70 +265,35 @@ def fleet_heartbeat(fleet=None):
     return "｜".join(segs), amber
 
 
-def channel_scan(cid):
-    """→ (計數, 缺封面[(mid,title)], 標題 norm 集)。至空頁為止（最高 MAX_PAGES 頁）。"""
-    count, nocover, titles = 0, [], set()
-    for pg in range(MAX_PAGES):
-        r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page={pg}&channelId={cid}",
-                timeout=45)
-        boxes = re.split(r'<div class="dragBox">', r.text or "")[1:]
-        if not boxes:
-            break
-        for x in boxes:
-            count += 1
-            z = re.search(r'class="img-zlg"[^>]*src="([^"]*)"', x)
-            m = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
-            mid = re.search(r'media_id"[^>]*data="([^"]+)"', x)
-            if z and ("media_default.png" in z.group(1) or "default.png" in z.group(1)):
-                nocover.append((mid.group(1) if mid else "?",
-                                html.unescape(m.group(1))[:40] if m else "?"))
-            if m:
-                titles.add(norm(html.unescape(m.group(1))))
-        time.sleep(0.5)
-    return count, nocover, titles
+def channel_scan(client: MC.MediaClient, cid: str):
+    """→ (count, nocover[(mid, title, processing)], titles_norm_set, items_meta)。"""
+    items = client.list_channel_media(cid, sortbys=(0,), max_pages=MAX_PAGES)
+    nocover = []
+    titles = set()
+    for it in items:
+        titles.add(norm(it["title"]))
+        if it.get("bare"):
+            nocover.append((it["mid"], it["title"][:44], bool(it.get("processing"))))
+    return len(items), nocover, titles, items
 
 
-def ships_and_groups(scope=None):
+def ships_and_groups(client: MC.MediaClient, scope=None):
     scope = scope or active_scope()
     prefixes = scope["prefixes"]
     want_groups = set(scope["groups"])
     bul_active = "bulwark" not in scope["paused"]
 
-    r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
     ships = {}
-    for c in r.json()["channelList"]["UploadedChannels"]:
+    for c in client.list_channels():
         n = html.unescape(c.get("Name") or "")
         if n.startswith(prefixes) or (bul_active and BUL_CID and c.get("Id") == BUL_CID):
             ships[n] = c
-    g = req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false", data="", timeout=40)
     groups = {}
-    for c in g.json()["channelList"]["UploadedChannels"]:
+    for c in client.list_groups():
         n = html.unescape(c.get("Name") or "")
         if n in want_groups:
             groups[n] = c
     return ships, groups
-
-
-def bulwark_l3(titles):
-    """RSS 4 天窗 vs 頻道標題集（僅在 bulwark 非 paused 時呼叫）。"""
-    r = requests.get("https://audioboom.com/channels/5114286.rss",
-                     headers={"User-Agent": "Mozilla/5.0"}, timeout=90)
-    from email.utils import parsedate_to_datetime
-    expect = []
-    for blk in re.findall(r"<item>(.*?)</item>", r.text or "", re.S):
-        t = re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", blk, re.S)
-        d = re.search(r"<pubDate>([^<]+)</pubDate>", blk)
-        if not (t and d):
-            continue
-        dt = parsedate_to_datetime(d.group(1))
-        if time.time() - dt.timestamp() < 4 * 86400:
-            expect.append((dt.strftime("%F"), html.unescape(t.group(1)).strip()))
-    missing = []
-    for d, t in expect:
-        key = norm(f"{d} {t}")
-        if not any(h.startswith(key) for h in titles):
-            missing.append(f"{d} {t[:44]}")
-    return expect, missing
 
 
 def pits_report(rep, pol=None):
@@ -312,22 +338,16 @@ def pits_report(rep, pol=None):
 
 
 def eudic_slots_drift():
-    """B1：eudic_slots.py 三倉副本 blob 比對（只讀；不覆寫任何副本）。
-    main=本倉 podcast/eudic_slots.py；tff/htf 預設透過 raw.githubusercontent.com
-    即時讀取，支援 PATROL_TFF_SLOTS（本機檔覆寫）與 PATROL_{TFF,HTF}_SLOTS_URL。"""
+    """B1 相容入口：比對三倉 eudic_slots.py blob（只讀）。"""
     from slot_drift import compare_copies
     here = os.path.dirname(os.path.abspath(__file__))
     main_p = os.path.join(here, "eudic_slots.py")
-    main_blob = None
-    if os.path.exists(main_p):
-        with open(main_p, "rb") as f:
-            main_blob = f.read()
+    main_blob = open(main_p, "rb").read() if os.path.exists(main_p) else None
     copies = {"main": main_blob, "tff": None, "htf": None}
 
     tff_local = os.environ.get("PATROL_TFF_SLOTS", "").strip()
     if tff_local and os.path.exists(tff_local):
-        with open(tff_local, "rb") as f:
-            copies["tff"] = f.read()
+        copies["tff"] = open(tff_local, "rb").read()
 
     for label, env_key in (("tff", "PATROL_TFF_SLOTS_URL"), ("htf", "PATROL_HTF_SLOTS_URL")):
         if copies[label] is not None:
@@ -341,23 +361,49 @@ def eudic_slots_drift():
     return compare_copies(copies)
 
 
+def shared_modules_drift(pol=None, fetcher=None):
+    """B1 泛化版：逐一比對 policies.shared_modules.modules 內全部共用檔跨三倉位元組一致性。"""
+    from slot_drift import compare_copies
+    pol = pol if pol is not None else _load_policies()
+    mods = ((pol.get("shared_modules") or {}).get("modules") or {})
+    if not mods:
+        return {"eudic_slots.py": eudic_slots_drift()}
+
+    def _fetch(url):
+        if fetcher is not None:
+            return fetcher(url)
+        try:
+            r = requests.get(url, timeout=20)
+            return r.content if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    results = {}
+    for mod_name, spec in mods.items():
+        main_rel = spec.get("main") or ""
+        main_abs = os.path.join(_REPO, main_rel)
+        main_blob = open(main_abs, "rb").read() if (main_rel and os.path.exists(main_abs)) else None
+        copies = {"main": main_blob}
+        raw_peers = spec.get("peers") or {}
+        peer_map = raw_peers if isinstance(raw_peers, dict) else {p: mod_name for p in raw_peers}
+        for peer_lbl, peer_path in peer_map.items():
+            repo_slug = _PEER_REPOS.get(peer_lbl)
+            if not repo_slug:
+                copies[peer_lbl] = None
+                continue
+            url = f"https://raw.githubusercontent.com/{repo_slug}/main/{peer_path.lstrip('/')}"
+            copies[peer_lbl] = _fetch(url)
+        results[mod_name] = compare_copies(copies)
+    return results
+
+
 def slots_summary(state_dir, pol=None):
     """v2 per-account slot pool summary (reads upload_slots.json + channel_accounts.json)."""
     pol = pol if pol is not None else _load_policies()
     default_cap = int((pol.get("allocation") or {}).get("slots_per_account") or 5)
     sp = os.path.join(state_dir or ".", "upload_slots.json")
-    if os.path.exists(sp):
-        with open(sp, encoding="utf-8") as f:
-            sv = json.load(f)
-    else:
-        sv = {"slots": []}
-    accts_meta = {}
-    if os.path.exists(ACCTS_PATH):
-        try:
-            with open(ACCTS_PATH, encoding="utf-8") as f:
-                accts_meta = (json.load(f).get("accounts") or {})
-        except Exception:
-            accts_meta = {}
+    sv = _rj(sp, {"slots": []}) or {"slots": []}
+    accts_meta = ((_rj(ACCTS_PATH, {}) or {}).get("accounts") or {})
 
     now = time.time()
     raw_slots = sv.get("slots", [])
@@ -390,190 +436,390 @@ def slots_summary(state_dir, pol=None):
     }
 
 
-def _scan_account(acct, scope):
-    """Scan matching channels (with live article pagination) and groups for one Eudic account."""
+def _creds_for_acct(acct: str) -> tuple[str, str, str]:
     if acct == "main":
-        login()
-    else:
-        up = acct.upper()
-        u = os.environ.get(f"SVC_USER__{up}", "")
-        p = os.environ.get(f"SVC_PASS__{up}", "")
-        if not u:
-            return None, None
-        old_u, old_p = os.environ.get("SVC_USER", ""), os.environ.get("SVC_PASS", "")
-        old_ck = os.environ.pop("PODCAST_COOKIE", "")
-        old_hdr_ck = SES.headers.pop("Cookie", None)
-        SES.cookies.clear()
-        try:
-            os.environ["SVC_USER"], os.environ["SVC_PASS"] = u, p
-            login()
-            ships, groups = ships_and_groups(scope)
-            scanned = {}
-            for n, c in sorted(ships.items()):
-                count, nocover, titles = channel_scan(c["Id"])
-                scanned[n] = (c, count, nocover, titles, acct)
-            return scanned, groups
-        finally:
-            os.environ["SVC_USER"], os.environ["SVC_PASS"] = old_u, old_p
-            if old_ck:
-                os.environ["PODCAST_COOKIE"] = old_ck
-            if old_hdr_ck is not None:
-                SES.headers["Cookie"] = old_hdr_ck
-            SES.cookies.clear()
+        return (
+            os.environ.get("SVC_USER", ""),
+            os.environ.get("SVC_PASS", ""),
+            os.environ.get("PODCAST_COOKIE", ""),
+        )
+    up = acct.upper()
+    u = os.environ.get(f"SVC_USER__{up}") or os.environ.get(f"{up}_SVC_USER") or ""
+    p = os.environ.get(f"SVC_PASS__{up}") or os.environ.get(f"{up}_SVC_PASS") or ""
+    return u, p, ""
 
-    ships, groups = ships_and_groups(scope)
+
+def _scan_account(acct, scope):
+    """Scan matching channels and groups for one account using an isolated MediaClient."""
+    u, p, ck = _creds_for_acct(acct)
+    if not (u or ck):
+        return None, None, None
+    cli = MC.MediaClient(user=u, password=p, cookie=ck, log_fn=log)
+    cli.login(user=u, password=p, cookie=ck)
+    ships, groups = ships_and_groups(cli, scope)
     scanned = {}
     for n, c in sorted(ships.items()):
-        count, nocover, titles = channel_scan(c["Id"])
-        scanned[n] = (c, count, nocover, titles, acct)
-    return scanned, groups
+        count, nocover, titles, items = channel_scan(cli, c["Id"])
+        scanned[n] = (c, count, nocover, titles, acct, items)
+    return scanned, groups, cli
+
+
+def plan_and_apply_p41(
+    *,
+    pol: dict,
+    accts_state: dict,
+    scanned_all: dict,
+    groups: dict,
+    group_accts_map: dict,
+    clients: dict,
+    prev_gr: dict,
+    patrol_write: bool = False,
+) -> dict:
+    """P4.1 分階段守衛自癒引擎（純資料可單測＋實戰雙閘保護）。
+
+    live_actions（立即執行寫入，需 patrol_write=True）:
+      - channel_desc_rewrite: 修正缺簡介／含禁語頻道與分組
+      - group_member_rebind: 重綁脫落之同帳頻道成員
+    shadow_actions（7 天觀察期只記錄計畫，絕不送寫入）:
+      - episode_cover_repost: 記錄缺封面單集（跳過 正在处理）
+      - ai_subtitle_requeue: 僅限 VIP 帳號（main）且非 正在处理，絕不觸碰非 VIP（fleet6591）
+    """
+    p41_cfg = ((pol.get("patrol") or {}).get("p41") or {})
+    live_set = set(p41_cfg.get("live_actions") or ["channel_desc_rewrite", "group_member_rebind"])
+    shadow_set = set(p41_cfg.get("shadow_actions") or ["episode_cover_repost", "ai_subtitle_requeue"])
+    max_heals = int(p41_cfg.get("max_heals_per_run") or 10)
+    shadow_until = p41_cfg.get("shadow_until") or ""
+
+    heals_done = 0
+    executed = []
+    shadowed = []
+    skipped = []
+
+    # 1) channel_desc_rewrite (channels + groups)
+    for cname, tup in sorted(scanned_all.items()):
+        c, _cnt, nocover, _titles, acct, items = tup
+        desc = html.unescape(c.get("Description") or "")
+        desc_ok = bool(desc.strip()) and not BANNED.search(desc)
+        if not desc_ok:
+            new_desc = MC.clean_public_text(desc, fallback=f"{cname}：深度英語原聲節目精選。")
+            rec = {
+                "action": "channel_desc_rewrite",
+                "target_type": "channel",
+                "target": cname,
+                "cid": c.get("Id"),
+                "acct": acct,
+                "new_desc": new_desc[:140],
+            }
+            if patrol_write and "channel_desc_rewrite" in live_set and heals_done < max_heals and acct in clients:
+                ok = clients[acct].update_private_channel(
+                    c.get("Id"),
+                    c.get("Name") or cname,
+                    new_desc,
+                    thumb=None,
+                    channel_type=str(c.get("ChannelType") or ""),
+                )
+                rec["mode"] = "live"
+                rec["ok"] = bool(ok)
+                executed.append(rec)
+                heals_done += 1
+            else:
+                rec["mode"] = "shadow"
+                shadowed.append(rec)
+
+        # 3) episode_cover_repost (shadow by default)
+        for mid, title, is_proc in nocover[:5]:
+            if is_proc:
+                skipped.append({"action": "episode_cover_repost", "acct": acct, "mid": mid, "reason": "processing"})
+                continue
+            rec = {
+                "action": "episode_cover_repost",
+                "acct": acct,
+                "channel": cname,
+                "cid": c.get("Id"),
+                "mid": mid,
+                "title": title,
+            }
+            if patrol_write and "episode_cover_repost" in live_set and heals_done < max_heals:
+                rec["mode"] = "live-deferred-to-face-maint"
+                shadowed.append(rec)
+            elif "episode_cover_repost" in shadow_set:
+                rec["mode"] = "shadow"
+                shadowed.append(rec)
+
+        # 4) ai_subtitle_requeue (VIP ONLY, non-processing ONLY, shadow by default)
+        acct_vip = AL.is_vip(acct, accts_state)
+        if "ai_subtitle_requeue" in shadow_set or "ai_subtitle_requeue" in live_set:
+            if not acct_vip:
+                skipped.append({"action": "ai_subtitle_requeue", "acct": acct, "channel": cname, "reason": "non_vip_excluded"})
+            else:
+                # Inspect up to 2 oldest non-processing items on VIP account as dry-run audit candidates
+                eligible_subs = [it for it in (items or []) if not it.get("processing")]
+                if eligible_subs and "ai_subtitle_requeue" in shadow_set:
+                    shadowed.append({
+                        "action": "ai_subtitle_requeue",
+                        "mode": "shadow",
+                        "acct": acct,
+                        "vip": True,
+                        "channel": cname,
+                        "eligible_count": len(eligible_subs),
+                        "note": "shadow dry-run (VIP only; non-processing only)",
+                    })
+
+    # 2) group_member_rebind & group desc rewrite
+    for gname, g in sorted(groups.items()):
+        acct = group_accts_map.get(gname, "main")
+        gid = g.get("Id") or ""
+        members_now = int(g.get("TotalMediaCount") or 0)
+        prev_mem = int((prev_gr.get(gname) or {}).get("members") or 0)
+        # Matching channels on the same account for this group
+        same_acct_cids = [
+            tup[0].get("Id")
+            for cn, tup in sorted(scanned_all.items())
+            if tup[4] == acct and tup[0].get("Id")
+            and (cn.startswith(gname.split()[0]) or gname.lower() in cn.lower())
+        ]
+        if prev_mem > members_now and same_acct_cids:
+            rec = {
+                "action": "group_member_rebind",
+                "group": gname,
+                "gid": gid,
+                "acct": acct,
+                "members_before": members_now,
+                "rebind_cids": len(same_acct_cids),
+            }
+            if patrol_write and "group_member_rebind" in live_set and heals_done < max_heals and acct in clients:
+                ok = clients[acct].add_channels_to_group(gid, same_acct_cids)
+                rec["mode"] = "live"
+                rec["ok"] = bool(ok)
+                executed.append(rec)
+                heals_done += 1
+            else:
+                rec["mode"] = "shadow"
+                shadowed.append(rec)
+
+        gdesc = html.unescape(g.get("Description") or "")
+        if not (bool(gdesc.strip()) and not BANNED.search(gdesc)):
+            new_gdesc = MC.clean_public_text(gdesc, fallback=f"{gname}：英語原聲節目合輯。")
+            rec = {
+                "action": "channel_desc_rewrite",
+                "target_type": "group",
+                "target": gname,
+                "gid": gid,
+                "acct": acct,
+                "new_desc": new_gdesc[:140],
+            }
+            if patrol_write and "channel_desc_rewrite" in live_set and heals_done < max_heals and acct in clients:
+                ok = clients[acct].update_private_channel(
+                    gid,
+                    g.get("Name") or gname,
+                    new_gdesc,
+                    thumb=None,
+                    channel_type=str(g.get("ChannelType") or "2"),
+                    itemtype=7,
+                )
+                rec["mode"] = "live"
+                rec["ok"] = bool(ok)
+                executed.append(rec)
+                heals_done += 1
+            else:
+                rec["mode"] = "shadow"
+                shadowed.append(rec)
+
+    return {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "patrol_write": bool(patrol_write),
+        "live_actions": sorted(live_set),
+        "shadow_actions": sorted(shadow_set),
+        "shadow_until": shadow_until,
+        "max_heals_per_run": max_heals,
+        "executed_count": len(executed),
+        "shadow_count": len(shadowed),
+        "executed": executed,
+        "shadowed": shadowed[:40],
+        "skipped": skipped[:30],
+    }
 
 
 def main():
-    if os.environ.get("PATROL_WRITE") == "1":
-        log("PATROL_WRITE=1 → P4.1 白名單修復尚未實裝；本版仍為只讀影子巡邏")
     pol = _load_policies()
     accts_state = _load_accounts()
     scope = active_scope(pol)
     grp_accts = group_accounts(pol, accts_state)
-    needed_accts = ["main"] + sorted({a for a in grp_accts.values() if a and a != "main"})
+
+    # Multi-account scan list: all managed_accounts + any group owner
+    managed = list((pol.get("allocation") or {}).get("managed_accounts") or ["main", "fleet6591"])
+    needed_accts = []
+    for a in ["main"] + managed + sorted(grp_accts.values()):
+        if a and a not in needed_accts:
+            needed_accts.append(a)
 
     rep = {"at": time.strftime("%F %T"), "channels": {}, "groups": {},
            "drifts": [], "verdict": "GREEN"}
-    scanned_all, groups, unscanned_accts = {}, {}, set()
-    for acct in needed_accts:
-        try:
-            sc, gr = _scan_account(acct, scope)
-            if sc is None:
+    scanned_all, groups, clients, unscanned_accts = {}, {}, {}, set()
+    try:
+        for acct in needed_accts:
+            try:
+                sc, gr, cli = _scan_account(acct, scope)
+                if sc is None:
+                    unscanned_accts.add(acct)
+                    rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
+                    continue
+                scanned_all.update(sc)
+                groups.update(gr or {})
+                clients[acct] = cli
+            except Exception as ex:
+                if acct == "main":
+                    raise
                 unscanned_accts.add(acct)
-                rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
-                continue
-            scanned_all.update(sc)
-            groups.update(gr or {})
-        except Exception as ex:
-            if acct == "main":
-                raise
-            unscanned_accts.add(acct)
-            rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
+                rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
 
-    st = {}
-    if os.path.exists(STATE_PATH):
+        st = _rj(STATE_PATH, {}) or {}
+        runs = st.get("runs") or []
+        prev = runs[0] if runs else {}
+        prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
+        prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
+
+        red, amber = [], []
+        for n, (c, count, nocover, _titles, acct, _items) in sorted(scanned_all.items()):
+            desc = html.unescape(c.get("Description") or "")
+            thumb = c.get("Thumb") or ""
+            entry = {
+                "count": count,
+                "cover_ok": bool(thumb) and "default.png" not in thumb,
+                "desc_ok": bool(desc.strip()) and not BANNED.search(desc),
+                "ep_nocover": [t for _, t, _ in nocover[:10]],
+            }
+            if acct != "main":
+                entry["acct"] = acct
+            p = prev_ch.get(n) or {}
+            if count < (p.get("count") or 0):
+                d = f"{n}: 篇數 {p.get('count')}→{count}（回落）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            if not entry["cover_ok"]:
+                amber.append(f"{n}: 頻道封面缺失")
+            if not entry["desc_ok"]:
+                amber.append(f"{n}: 簡介缺失或含禁語")
+            if nocover:
+                amber.append(f"{n}: {len(nocover)} 篇缺封面（例：{nocover[0][1]}）")
+            if count == 0 and (p.get("count") or 0) > 0:
+                red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
+            rep["channels"][n] = entry
+
+        for n in scope["groups"]:
+            g = groups.get(n)
+            if not g:
+                owner_acct = grp_accts.get(n, "main")
+                if owner_acct in unscanned_accts:
+                    rep.setdefault("notes", []).append(f"分組 {n}（{owner_acct}）略過檢查")
+                    continue
+                if is_in_day0_grace(n, scope):
+                    rep.setdefault("notes", []).append(f"INFO: 新船分組 {n} 處於 48h Day-0 寬限期（不報 RED）")
+                    continue
+                red.append(f"分組缺失: {n}")
+                continue
+            members = g.get("TotalMediaCount") or 0
+            gdesc = html.unescape(g.get("Description") or "")
+            gthumb = g.get("Thumb") or g.get("ThumbUrl") or ""
+            entry = {
+                "members": members,
+                "desc_ok": bool(gdesc.strip()) and not BANNED.search(gdesc),
+                "cover_ok": bool(gthumb) and "default.png" not in gthumb,
+            }
+            p = prev_gr.get(n) or {}
+            if members < (p.get("members") or 0):
+                d = f"分組 {n}: 成員 {p.get('members')}→{members}（掉出）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            if not entry["desc_ok"]:
+                amber.append(f"分組 {n}: 簡介缺失或含禁語")
+            if not entry["cover_ok"]:
+                amber.append(f"分組 {n}: 封面缺失")
+            rep["groups"][n] = entry
+
+        # P4.1 Guarded Self-Healing (dual-gated: PATROL_WRITE=1 + policies.patrol.p41)
+        patrol_write = (os.environ.get("PATROL_WRITE") == "1") and bool((pol.get("patrol") or {}).get("write", True))
+        heal_res = plan_and_apply_p41(
+            pol=pol,
+            accts_state=accts_state,
+            scanned_all=scanned_all,
+            groups=groups,
+            group_accts_map=grp_accts,
+            clients=clients,
+            prev_gr=prev_gr,
+            patrol_write=patrol_write,
+        )
+        rep["p41_heal"] = {
+            "patrol_write": heal_res["patrol_write"],
+            "executed_count": heal_res["executed_count"],
+            "shadow_count": heal_res["shadow_count"],
+        }
         try:
-            with open(STATE_PATH, encoding="utf-8") as f:
-                st = json.load(f)
+            hlog = _rj(HEAL_LOG_PATH, {"v": 1, "runs": []}) or {"v": 1, "runs": []}
+            hlog.setdefault("runs", []).insert(0, heal_res)
+            hlog["runs"] = hlog["runs"][:30]
+            os.makedirs(os.path.dirname(HEAL_LOG_PATH) or ".", exist_ok=True)
+            with open(HEAL_LOG_PATH, "w", encoding="utf-8") as f:
+                json.dump(hlog, f, ensure_ascii=False, indent=1)
+        except Exception as ex:
+            log(f"heal log write err: {str(ex)[:60]}")
+
+        fb, famber = fleet_heartbeat(scope["fleet"])
+        rep["fleet"] = fb
+        amber += famber
+        pits_report(rep, pol)
+
+        # B1: Cross-repo shared modules audit (eudic_slots.py + media_core.py + ntfy.py)
+        try:
+            sh = shared_modules_drift(pol)
+            rep["shared_copies"] = sh
+            rep["slot_copies"] = sh.get("eudic_slots.py") or eudic_slots_drift()
+            for mod_name, dr in sh.items():
+                if dr.get("status") == "drift":
+                    amber.append(f"{mod_name} 三倉副本漂移：{dr['message']}")
+        except Exception as e:
+            rep["slot_copies"] = {"status": "error", "message": str(e)[:160]}
+
+        # v2 per-account upload slots view
+        try:
+            sl = slots_summary(os.path.dirname(STATE_PATH) or ".", pol)
+            rep["slots"] = sl
+            for acct, info in (sl.get("by_acct") or {}).items():
+                if info["live"] >= info["cap"]:
+                    rep.setdefault("notes", []).append(
+                        f"upload slots [{acct}] {info['live']}/{info['cap']} full"
+                    )
         except Exception:
-            st = {}
-    runs = st.get("runs") or []
-    prev = runs[0] if runs else {}
-    prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
-    prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
+            rep["slots"] = {"live": None, "err": "read fail"}
 
-    red, amber = [], []
-    bul_titles = None
-    bul_active = "bulwark" not in scope["paused"]
-    for n, (c, count, nocover, titles, acct) in sorted(scanned_all.items()):
-        desc = html.unescape(c.get("Description") or "")
-        thumb = c.get("Thumb") or ""
-        if bul_active and n.startswith("The Bulwark Daily"):
-            bul_titles = titles
-        entry = {"count": count,
-                 "cover_ok": bool(thumb) and "default.png" not in thumb,
-                 "desc_ok": bool(desc.strip()) and not BANNED.search(desc),
-                 "ep_nocover": [t for _, t in nocover[:10]]}
-        if acct != "main":
-            entry["acct"] = acct
-        p = prev_ch.get(n) or {}
-        if count < (p.get("count") or 0):
-            d = f"{n}: 篇數 {p.get('count')}→{count}（回落）"
-            rep["drifts"].append(d); amber.append(d)
-        if not entry["cover_ok"]:
-            amber.append(f"{n}: 頻道封面缺失")
-        if not entry["desc_ok"]:
-            amber.append(f"{n}: 簡介缺失或含禁語")
-        if nocover:
-            amber.append(f"{n}: {len(nocover)} 篇缺封面（例：{nocover[0][1]}）")
-        if count == 0 and (p.get("count") or 0) > 0:
-            red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
-        rep["channels"][n] = entry
+        rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
+        rep["accounts_scanned"] = sorted(clients.keys())
 
-    if bul_active and BUL_CID and BUL_CID not in {c["Id"] for c, _, _, _, _ in scanned_all.values()}:
-        red.append("Bulwark 頻道消失")
+        runs.insert(0, {k: rep[k] for k in ("at", "verdict", "channels", "groups",
+                                            "drifts", "fleet", "pits", "slots")})
+        st["runs"] = runs[:30]
+        os.makedirs(os.path.dirname(STATE_PATH) or ".", exist_ok=True)
+        with open(STATE_PATH, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, indent=1)
 
-    for n in scope["groups"]:
-        g = groups.get(n)
-        if not g:
-            owner_acct = grp_accts.get(n, "main")
-            if owner_acct in unscanned_accts:
-                rep.setdefault("notes", []).append(f"分組 {n}（{owner_acct}）略過檢查")
-                continue
-            red.append(f"分組缺失: {n}")
-            continue
-        members = g.get("TotalMediaCount") or 0
-        gdesc = html.unescape(g.get("Description") or "")
-        gthumb = g.get("Thumb") or g.get("ThumbUrl") or ""
-        entry = {"members": members,
-                 "desc_ok": bool(gdesc.strip()) and not BANNED.search(gdesc),
-                 "cover_ok": bool(gthumb) and "default.png" not in gthumb}
-        p = prev_gr.get(n) or {}
-        if members < (p.get("members") or 0):
-            d = f"分組 {n}: 成員 {p.get('members')}→{members}（掉出）"
-            rep["drifts"].append(d); amber.append(d)
-        if not entry["desc_ok"]:
-            amber.append(f"分組 {n}: 簡介缺失或含禁語")
-        if not entry["cover_ok"]:
-            amber.append(f"分組 {n}: 封面缺失")
-        rep["groups"][n] = entry
-
-    if bul_active and bul_titles is not None:
-        expect, missing = bulwark_l3(bul_titles)
-        rep["bulwark_rss"] = {"expected_4d": len(expect), "missing": missing}
-        for m in missing:
-            amber.append(f"Bulwark RSS 缺: {m}")
-
-    fb, famber = fleet_heartbeat(scope["fleet"])
-    rep["fleet"] = fb
-    amber += famber
-    pits_report(rep, pol)
-
-    # B1：eudic_slots 三倉副本漂移（只告警，不覆寫）
-    try:
-        dr = eudic_slots_drift()
-        rep["slot_copies"] = dr
-        if dr["status"] == "drift":
-            amber.append("eudic_slots 三倉副本漂移：" + dr["message"])
-    except Exception as e:
-        rep["slot_copies"] = {"status": "error", "message": str(e)[:160]}
-
-    # v2 per-account 上傳槽位統御視圖
-    try:
-        sl = slots_summary(os.path.dirname(STATE_PATH) or ".", pol)
-        rep["slots"] = sl
-        for acct, info in (sl.get("by_acct") or {}).items():
-            if info["live"] >= info["cap"]:
-                rep.setdefault("notes", []).append(
-                    f"upload slots [{acct}] {info['live']}/{info['cap']} full — 跨源統御中"
-                )
-    except Exception:
-        rep["slots"] = {"live": None, "err": "read fail"}
-
-    rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
-
-    runs.insert(0, {k: rep[k] for k in ("at", "verdict", "channels", "groups",
-                                        "drifts", "fleet", "pits", "slots")})
-    st["runs"] = runs[:30]
-    os.makedirs(os.path.dirname(STATE_PATH) or ".", exist_ok=True)
-    with open(STATE_PATH, "w", encoding="utf-8") as f:
-        json.dump(st, f, ensure_ascii=False, indent=1)
-
-    print(json.dumps(rep, ensure_ascii=False, indent=1))
-    lines = [f"verdict={rep['verdict']}｜頻道 {len(rep['channels'])}｜分組 {len(rep['groups'])}"]
-    lines += [f"⚠ {d}" for d in (red + amber)[:6]]
-    if rep["drifts"]:
-        lines.append("漂移：" + "；".join(rep["drifts"][:3]))
-    lines.append(f"艦隊：{rep['fleet']}")
-    ntfy(f"patrol: {rep['verdict']}", "\n".join(lines) or "全艦正常",
-         4 if rep["verdict"] != "GREEN" else 1)
-    log("patrol done")
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+        lines = [
+            f"verdict={rep['verdict']}｜帳號 {len(clients)}｜頻道 {len(rep['channels'])}｜"
+            f"分組 {len(rep['groups'])}｜P4.1 實修 {heal_res['executed_count']} / 乾跑 {heal_res['shadow_count']}"
+        ]
+        lines += [f"⚠ {d}" for d in (red + amber)[:6]]
+        if rep["drifts"]:
+            lines.append("漂移：" + "；".join(rep["drifts"][:3]))
+        lines.append(f"艦隊：{rep['fleet']}")
+        ntfy(f"patrol: {rep['verdict']}", "\n".join(lines) or "全艦正常",
+             4 if rep["verdict"] != "GREEN" else 1)
+        log("patrol done")
+    finally:
+        for cli in clients.values():
+            try:
+                cli.close()
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

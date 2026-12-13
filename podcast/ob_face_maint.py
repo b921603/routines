@@ -16,6 +16,7 @@ import time
 import html as H
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import media_core as MC                       # noqa: E402
 import ob_update as OB                       # noqa: E402
 
 TFF_GP, HTF_GP, BWK_GP = "9007fbda", "de9abbba", "87c5aed8"
@@ -45,29 +46,8 @@ HTF_DESC = """失敗不是意外，只是沒人教過你怎麼失敗。
 
 
 def parse_edit_page(text):
-    """htf_subs.parse_edit_page 移植（欄位形狀實證）。"""
-    out = {}
-    m = re.search(r'class="[^"]*media_name[^"]*"[^>]*value="([^"]*)"', text) or \
-        re.search(r'id="media_name"[^>]*value="([^"]*)"', text)
-    out["title"] = H.unescape(m.group(1)) if m else ""
-    m = re.search(r'<textarea[^>]*id="media_textarea"[^>]*>(.*?)</textarea>', text, re.S)
-    lrc = m.group(1) if m else ""
-    lrc = lrc.replace("&#xD;", "\r").replace("&#xA;", "\n") \
-             .replace("&#13;", "\r").replace("&#10;", "\n")
-    out["lrc"] = H.unescape(lrc)
-    m = re.search(r'class="[^"]*add_channel_textarea_last[^"]*"[^>]*>(.*?)</textarea>', text, re.S)
-    out["desc"] = H.unescape(m.group(1)).strip() if m else ""
-    m = re.search(r'class="ueditor_text[^"]*"[^>]*>(.*?)</div>', text, re.S)
-    out["intros_html"] = m.group(1).strip() if m else ""
-    m = re.search(r'class="channel_img_img_last"[^>]*data-src="([^"]*)"', text)
-    out["thumb_data_src"] = m.group(1) if m else ""
-    # 11-26 三輪教訓：ob 的 edit page 縮圖在 src=（非 data-src）——兩處都看才判定「已有縮圖」
-    if not out["thumb_data_src"]:
-        m = re.search(r'class="channel_img_img_last"[^>]*src="([^"]*)"', text)
-        out["thumb_data_src"] = m.group(1) if m else ""
-    m = re.search(r'text_add_img_last"[^>]*data-fileid="([^"]*)"', text)
-    out["thumb_fileid"] = m.group(1) if m else ""
-    return out
+    """委派至共用 media_core.parse_edit_page（超集相容欄位形狀）。"""
+    return MC.parse_edit_page(text)
 
 
 def list_media(cid, sortbys=(0, 1)):

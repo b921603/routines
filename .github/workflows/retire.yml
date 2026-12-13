@@ -1,0 +1,74 @@
+name: retire-podcast
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "要事後否決停更的節目 slug（例：the_rest_is_history）"
+        required: true
+        type: string
+      reason:
+        description: "否決理由（將永久寫入負面偏好記憶 vetoes[] 供未來海選學習）"
+        required: true
+        type: string
+      refund_budget:
+        description: "是否返還當月開坑額度（預設 true）"
+        required: false
+        type: boolean
+        default: true
+      preserve_channels:
+        description: "保留目標平台上已上傳的頻道與集數（Bulwark 先例，預設 true）"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: retire-podcast
+  cancel-in-progress: false
+
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -q requests
+      - name: retire & record veto memory
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          RET_SLUG: ${{ inputs.slug }}
+          RET_REASON: ${{ inputs.reason }}
+          RET_REFUND: ${{ inputs.refund_budget }}
+          RET_PRESERVE: ${{ inputs.preserve_channels }}
+        run: |
+          python3 jobs/retire_podcast.py \
+            --slug "$RET_SLUG" \
+            --reason "$RET_REASON" \
+            --refund_budget "$RET_REFUND" \
+            --preserve_channels "$RET_PRESERVE"
+      - name: commit & push
+        run: |
+          git config user.name "b921603"
+          git config user.email "b921603@users.noreply.github.com"
+          git add policies/policies.json state/candidates.json state/gate-state.json \
+                  state/ships/ podcast/*_onboard.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "retire: pause ${{ inputs.slug }} & record veto memory [skip ci]"
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            echo "push failed after retries"
+            exit 1
+          fi

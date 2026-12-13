@@ -1,21 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""auto_onboard.py — work order 消費者：gate 全權自動化鏈的最後一哩（2026-12-04 用戶改裁）
+"""auto_onboard.py — work order 消費者：gate 全權自動化鏈的最後一哩（Stage #3）。
 
-鏈路（全自動，人類握事後否決權）：
-    sweep 海選 → gate（政策硬約束＋LLM 裁決，autonomy=full）
-      → state/pit-work-order.json（gate._emit_work_order 發射）
+鏈路（全自動，事後可經 retire.yml 否決）：
+    sweep 海選 → gate v2（政策硬門＋4 節點上下文 LLM 裁決＋動態配帳）
+      → state/pit-work-order.json（含 short_name/slug/ch_desc/assigned_acct）
       → 本腳本 dispatch onboard.yml（生成＋上線＋first_run 首跑）
-      → ntfy 通知（「停更 <name>」＝否決通道）
-
-冪等與自癒：
-  · consumed 標記僅在 dispatch 204 後寫入（patrol keep 步驟會連同提交）
-  · dispatch 失敗不留標記 → 次日 patrol 自動重試
-  · slug 碰撞（節目已存在）→ consumed=collision＋ntfy，不重派
-  · feed_url 缺/非法 → consumed=no_feed＋ntfy（避免日日重播告警）
-
-用法：python3 jobs/auto_onboard.py [--dry-run] [--file <work order 路徑>]
-env  ：GH_TOKEN（=GITHUB_TOKEN，patrol 需 actions:write）、NTFY_URL、GITHUB_REPOSITORY
+      → ntfy 通知（附 retire.yml 否決通道）
 """
 
 from __future__ import annotations
@@ -35,8 +26,8 @@ for _p in (_JOBS, os.path.join(_REPO, "lib"), os.path.join(_REPO, "podcast")):
         sys.path.insert(0, _p)
 
 try:
-    from onboard_podcast import SLUG_RE, RESERVED          # slug 規則單一來源
-except Exception:                                          # noqa: BLE001
+    from onboard_podcast import SLUG_RE, RESERVED
+except Exception:
     SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,20}$")
     RESERVED = {"ob", "podcast", "triage", "jobs", "cron", "discover",
                 "account", "fleet", "face", "patrol", "onboard", "keepalive",
@@ -58,13 +49,28 @@ ONBOARD_WF = "onboard.yml"
 
 
 def slugify(name: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "_", (name or "").lower())
-    s = re.sub(r"_+", "_", s).strip("_")
-    if not s:
+    """Word-boundary safe slugify (3-21 chars, never chops English words in half)."""
+    # Strip subtitle after colon/dash/pipe first
+    base = re.split(r"\s*(?:[:：|—–]| - )\s*", (name or "").strip())[0].strip() or (name or "")
+    words = [w for w in re.split(r"[^a-z0-9]+", base.lower()) if w]
+    if not words:
         return ""
-    if not s[0].isalpha():
-        s = "show_" + s
-    return s[:21].rstrip("_")
+    if not words[0][0].isalpha():
+        words.insert(0, "show")
+    out = ""
+    for w in words:
+        cand = f"{out}_{w}" if out else w
+        if len(cand) <= 21:
+            out = cand
+        elif not out:
+            out = w[:21]
+            break
+        else:
+            break
+    out = out.strip("_")
+    if out.startswith("ob"):
+        out = ("pod_" + out)[:21].rstrip("_")
+    return out
 
 
 def mark_consumed(path: str, wo: dict, extra: dict) -> None:
@@ -118,15 +124,14 @@ def main() -> int:
              % (name, rss[:80]), 4)
         return 0
 
-    slug = slugify(name)
+    raw_slug = (wo.get("slug") or "").strip().lower()
+    slug = raw_slug if (raw_slug and SLUG_RE.match(raw_slug) and raw_slug not in RESERVED and not raw_slug.startswith("ob")) else slugify(name)
     if not SLUG_RE.match(slug) or slug in RESERVED or slug.startswith("ob"):
-        # 極罕見：名稱轉不出合法 slug（保留字/開頭 ob/過短）
         mark_consumed(path, wo, {"skip": "bad_slug", "slug": slug, "name": name})
         ntfy("auto_onboard: slug 不合法",
              "「%s」→ %r 無法作為模組名——已標記跳過，需人工處理" % (name, slug), 4)
         return 0
 
-    # 碰撞＝已存在（前次成功或手動開過）
     for rel in ("podcast/%s_update.py" % slug,
                 ".github/workflows/%s-daily.yml" % slug):
         if os.path.exists(os.path.join(_REPO, rel)):
@@ -135,10 +140,23 @@ def main() -> int:
                  "「%s」（%s）基建已在庫——標記跳過，不重派" % (name, slug), 3)
             return 0
 
-    payload = {"ref": "main",
-               "inputs": {"slug": slug, "show_name": name, "rss": rss,
-                          "short_name": "", "mode": "routines",
-                          "first_run": "true"}}
+    short_name = (wo.get("short_name") or "").strip()
+    if not short_name:
+        short_name = re.split(r"\s*(?:[:：|—–]| - )\s*", name)[0].strip()[:48]
+    ch_desc = (wo.get("ch_desc") or "").strip()[:280]
+    assigned_acct = (wo.get("assigned_acct") or "").strip()
+
+    inputs = {
+        "slug": slug,
+        "show_name": name,
+        "rss": rss,
+        "short_name": short_name,
+        "ch_desc": ch_desc,
+        "assigned_acct": assigned_acct,
+        "mode": "routines",
+        "first_run": "true",
+    }
+    payload = {"ref": "main", "inputs": inputs}
 
     if dry:
         print("auto_onboard: DRY-RUN dispatch payload:")
@@ -155,15 +173,14 @@ def main() -> int:
     st, body = post_dispatch(token, repo, payload)
     if st == 204:
         mark_consumed(path, wo, {"slug": slug, "first_run": True,
-                                 "dispatch": st})
+                                 "assigned_acct": assigned_acct, "dispatch": st})
         ntfy("🤖 全權自動上艦：%s" % name,
-             "slug=%s｜onboard dispatched（生成→上線→first_run 首跑）\n"
-             "gate work order 已消費。事後否決通道：對話說「停更 %s」即撤。"
-             % (slug, name), 3)
-        log("auto_onboard: dispatched %s (204) slug=%s" % (name, slug))
+             "slug=%s｜短名=%s｜配帳=%s｜onboard dispatched（生成→上線→first_run 首跑）\n"
+             "事後否決通道：GitHub Actions → retire.yml（slug=%s）。"
+             % (slug, short_name, assigned_acct or "auto", slug), 3)
+        log("auto_onboard: dispatched %s (204) slug=%s acct=%s" % (name, slug, assigned_acct))
         return 0
 
-    # 失敗：不留標記 → 次日 patrol 重試；先告警
     ntfy("auto_onboard: dispatch 失敗（將重試）",
          "「%s」→ onboard.yml HTTP %s：%s" % (name, st, body[:150]), 4)
     log("auto_onboard: dispatch failed st=%s body=%s" % (st, body[:200]))
