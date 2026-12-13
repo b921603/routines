@@ -1,0 +1,235 @@
+{
+ "v": 1,
+ "runs": [
+  {
+   "at": "2026-12-13T16:32:26Z",
+   "patrol_write": true,
+   "live_actions": [
+    "channel_desc_rewrite",
+    "group_member_rebind"
+   ],
+   "shadow_actions": [
+    "ai_subtitle_requeue",
+    "episode_cover_repost"
+   ],
+   "shadow_until": "2026-12-20T16:00:00Z",
+   "max_heals_per_run": 10,
+   "executed_count": 2,
+   "shadow_count": 21,
+   "executed": [
+    {
+     "action": "group_member_rebind",
+     "group": "On Being with Krista Tippett",
+     "gid": "6b1affcb-b28e-4f20-bc16-ef20c6121b36",
+     "acct": "main",
+     "members_before": 1,
+     "rebind_cids": 10,
+     "mode": "live",
+     "ok": false
+    },
+    {
+     "action": "channel_desc_rewrite",
+     "target_type": "group",
+     "target": "On Being with Krista Tippett",
+     "gid": "6b1affcb-b28e-4f20-bc16-ef20c6121b36",
+     "acct": "main",
+     "new_desc": "On Being with Krista Tippett 全集分組",
+     "mode": "live",
+     "ok": false
+    }
+   ],
+   "shadowed": [
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "How To Fail - Specials",
+     "eligible_count": 59,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "How To Fail With Elizabeth Day",
+     "eligible_count": 375,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 001-100",
+     "eligible_count": 102,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 101-200",
+     "eligible_count": 121,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 201-300",
+     "eligible_count": 142,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 301-400",
+     "eligible_count": 146,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 401-500",
+     "eligible_count": 147,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 501-600",
+     "eligible_count": 136,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 601-700",
+     "eligible_count": 138,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 701-800",
+     "eligible_count": 141,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 801-900",
+     "eligible_count": 142,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 901-1000",
+     "eligible_count": 127,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #001-100",
+     "eligible_count": 172,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #101-200",
+     "eligible_count": 196,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #201-300",
+     "eligible_count": 201,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #301-400",
+     "eligible_count": 224,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #401-500",
+     "eligible_count": 213,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #501-600",
+     "eligible_count": 226,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #601-700",
+     "eligible_count": 242,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #701-800",
+     "eligible_count": 252,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "The Tim Ferriss Show #801-900",
+     "eligible_count": 208,
+     "note": "shadow dry-run (VIP only; non-processing only)"
+    }
+   ],
+   "skipped": []
+  }
+ ]
+}
