@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const X = require('../lib/eudic.cjs');
 const DB = require('../lib/candidates.cjs');
+const { fetchText, fetchJSON } = require('../lib/http_fetch.cjs');
 
 const P = X.readPolicies();
 const D = (P.discovery || {});
@@ -27,27 +28,6 @@ function isojwk(d) {
 
 function norm(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-async function fetchJSON(url) {
-  return new Promise((resolve) => {
-    const get = (u, hops) => {
-      const req = require('https').get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 30000 }, (res) => {
-        if (res.statusCode >= 301 && res.statusCode <= 302 && res.headers.location && hops < 3) {
-          res.resume();
-          return get(res.headers.location, hops + 1);
-        }
-        let buf = '';
-        res.on('data', (c) => { buf += c; });
-        res.on('end', () => {
-          try { resolve(JSON.parse(buf)); } catch (_) { resolve(null); }
-        });
-      });
-      req.on('timeout', () => req.destroy());
-      req.on('error', () => resolve(null));
-    };
-    get(url, 0);
-  });
 }
 
 function score(entry, rank, total) {
@@ -80,16 +60,7 @@ async function enrich(c) {
 async function feedCheck(c) {
   if (!c.feed_url) return;
   try {
-    const u = new URL(c.feed_url);
-    const txt = await new Promise((resolve) => {
-      const req = require('https').get(u, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 30000 }, (res) => {
-        let buf = '';
-        res.on('data', (x) => { buf += x; });
-        res.on('end', () => resolve(buf));
-      });
-      req.on('timeout', () => req.destroy());
-      req.on('error', () => resolve(''));
-    });
+    const txt = await fetchText(c.feed_url, { timeout: 30000 });
     const items = (txt.match(/<item>/g) || []).length;
     const enc = (txt.match(/<enclosure[^>]+url=/g) || []).length;
     c.feed_check = { ok: items > 0, items, enclosures: enc };

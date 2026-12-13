@@ -35,6 +35,6 @@ jobs:
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           git add state/fleet.enc state/fleet.json
-          git diff --cached --quiet || git commit -m "fleet provision"
+          git diff --cached --quiet || git commit -m "fleet provision [skip ci]"
           git pull --rebase origin main || true
           git push origin main || true

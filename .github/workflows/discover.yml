@@ -10,14 +10,20 @@ permissions:
 
 jobs:
   run:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
-          architecture: x86
+          node-version: "20"
+      - name: cache ting runtime
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ting-runtime
+          key: ting-runtime-linux-v26.11.1
+      - name: setup ting runtime
+        run: node lib/setup-runtime.cjs
       - name: run
         env:
           SVC_USER: ${{ secrets.SVC_USER }}
@@ -29,18 +35,26 @@ jobs:
           SHAPE_LAUNCH: ${{ secrets.SHAPE_LAUNCH }}
           SHAPE_CAMP: ${{ secrets.SHAPE_CAMP }}
           SHAPE_DEV: ${{ secrets.SHAPE_DEV }}
-        shell: pwsh
         run: node jobs/discover.cjs
       - name: keep
         if: always()
-        shell: pwsh
         run: |
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           # 只提交 sweep 產物——upload_slots.json 是運行時協調檔（槽位統御），絕不整包掃（11-25 衝突污染教訓）
-          git add state/candidates.json state/discovery-*.json logs
-          git diff --cached --quiet || git commit -m "state sync"
-          if (git pull --rebase origin main) { git push } else {
-            git rebase --abort 2>$null
-            Write-Output "rebase conflict — skip push this round (retry next sweep)"
-          }
+          git add state/candidates.json state/discovery-*.json logs 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "state sync [skip ci]"
+            pushed=0
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                pushed=1
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "rebase/push failed after 3 attempts — skip push this round (retry next sweep)"
+            fi
+          fi

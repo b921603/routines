@@ -6,7 +6,7 @@ name: fleet-conductor
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # 每半小時（錯峰 :00/:30 與既有窗口）
+    - cron: "17 */3 * * *"   # 每 3h（8/日；搭配 shift_guard 兜底，大幅減少 Actions 丟班）
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
             echo "no state change"
             exit 0
           fi
-          git commit -m "conductor state"
+          git commit -m "conductor state [skip ci]"
           for i in 1 2 3; do
             git push origin HEAD && exit 0
             git pull --rebase --autostash origin main || {

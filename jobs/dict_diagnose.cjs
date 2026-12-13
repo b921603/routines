@@ -12,8 +12,8 @@ const DEV = process.env.SHAPE_DEV || '9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_0
 const EIC = process.env.DICT_EIC || 'eIcO';
 
 const APPS = {
-  c: { tag: 'eusoft_eudic_en_mac', core: 'core-a.node', name: 'EudicDict' },
-  d: { tag: 'eusoft_eudic_es_mac', core: 'core-b.node', name: 'EsHelper' },
+  c: { tag: 'eusoft_eudic_en_mac', name: 'EudicDict' },
+  d: { tag: 'eusoft_eudic_es_mac', name: 'EsHelper' },
 };
 
 function https(method, rel, body, headers, timeout = 40000) {
@@ -53,7 +53,7 @@ function hdrs(tag, api, rel, cred, shape) {
   const doPost = process.env.DICT_POST === '1';
   for (const id of Object.keys(APPS)) {
     const app = APPS[id];
-    const api = load(app.core);
+    const api = load();
     const shape = {
       vip: (process.env.SHAPE_VIP || 'true') === 'true',
       first: Number(process.env.SHAPE_FIRST || 1600000000000),

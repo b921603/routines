@@ -5,8 +5,24 @@ name: shared-sync-gate
 on:
   push:
     branches: [main]
+    paths:
+      - "podcast/eudic_slots.py"
+      - "podcast/shared_sync_gate.py"
+      - "podcast/slot_drift.py"
+      - "policies/policies.json"
+      - "tests/test_shared_sync_gate.py"
+      - "tests/test_slot_drift.py"
+      - ".github/workflows/shared-sync-gate.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "podcast/eudic_slots.py"
+      - "podcast/shared_sync_gate.py"
+      - "podcast/slot_drift.py"
+      - "policies/policies.json"
+      - "tests/test_shared_sync_gate.py"
+      - "tests/test_slot_drift.py"
+      - ".github/workflows/shared-sync-gate.yml"
   workflow_dispatch:
 
 permissions:

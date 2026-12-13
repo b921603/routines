@@ -11,9 +11,9 @@
 | 一節目一帳號與 VIP 保護（`series_anchor`、`vip` 標記、非 VIP 帳 `ai_sub=False`＋`BatchAiSubtitle`、409 合併保錨、排除 `test` 按系列計額） | `podcast/account_alloc.py`、`state/channel_accounts.json`、`podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`、`alloc-init.yml` | `tests/test_series_anchor.py`、`tests/test_account_alloc_v2.py` |
 | 錯位自癒 `repair_misplaced`（偵測→重貼→驗證→mark 後寫解除；上限 3＋ntfy） | `podcast/ob_update.py` | 同上（選集前跑） | `preflight.py` **T15** |
 | 批次刪除/轉移（`DeletePriveteMedia` / `MoveMedia2NewChannel`） | `jobs/ob_batchfix.py` | `ob-batchfix.yml`（手動） | smoke＋preflight |
-| 頻道內集序（標題 ISO 日期降冪） | `jobs/ob_sort.py`（`OrderPriveteMedia`） | `ob-backfill.yml` 收尾 step＋`ob-sort.yml` | smoke＋preflight |
+| 頻道內集序（標題 ISO 日期降冪＋同集多段嚴格升冪 `（1/n）→（n/n）`＋無日期置底） | `jobs/ob_sort.py`（`OrderPriveteMedia`） | `ob-backfill.yml` 收尾 step＋`ob-sort.yml` | `tests/test_phase_b_fixes.py`、smoke＋preflight |
 | 分組內頻道序（hi 降冪；先查 `GetPrivateChannelInfos` 差異比對防無害 no-op 假警告） | `podcast/ob_update.py` → `order_ob_group()` | 每輪引擎 run-start＋建新頻當下 | `preflight.py` T8、`tests/test_account_alloc_v2.py` |
-| 帳本/pit/heal（kill-safe 每集落帳；done=catalog∩ledger） | `podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`＋trail commit | `preflight.py` |
+| 帳本/pit/heal（kill-safe 每集落帳；done=catalog∩ledger；`ob-daily` 無新集且 0 錯位快跳登入；`ob-backfill` 完工自動跳過 schedule） | `podcast/ob_update.py` | `ob-daily.yml`、`ob-backfill.yml`（含 `id: gate`）＋trail commit | `preflight.py`、`tests/test_phase_b_fixes.py` |
 | 封面 SOP（頻道/各集/生成封面；`_THUMB` 60s TTL；切帳清空 `_THUMB`/`_EPART`；內容優先文案） | `podcast/ob_face_maint.py`、`podcast/covers.py`、`podcast/ob_update.py` | `face-maint.yml`、引擎內建 | `preflight.py` **T7 / T10–T12**、`tests/test_account_alloc_v2.py` |
 | 上傳鏈（兩步式/退避/風暴窗/預算/v2 分帳槽位＋TCP BBR） | `podcast/ob_update.py`、`podcast/eudic_slots.py` | 引擎內建 | `preflight.py` **T3–T7** |
 | 部署前回歸（六輪迭代炸點固化 T0–T15） | `podcast/preflight.py` | `ob-daily`／`ob-backfill`／`ob-batchfix`／`ob-sort` 均為 deploy-gating step | 自身即閘 |
@@ -21,8 +21,10 @@
 | 統一免費層最強模型選型（「免費層可用，可用的當中最強的那個」：動態清單→能力排序→1-shot JSON 探測→快跳 400/403/404/429→滿 3 顆早停） | `lib/gemini_selector.py`、`steward/model_select.py`、`podcast/gate.py`、`jobs/grounding_probe.py`、`policies/policies.json` | `steward-select.yml`、`patrol.yml`（gate 步含 `NTFY_URL`）、`grounding-probe.yml` | `tier-oracle-selftest.yml`、`tests/test_gemini_selector.py`、`tests/test_steward_fallback.py` |
 | 跨倉巡邏（動態讀 `policies.json` 納管 OB 與所有 active 坑位、略過 paused Bulwark、`MAX_PAGES=50`、B1 raw 比對三倉 `eudic_slots.py`、v2 分帳槽位視圖） | `podcast/patrol.py`、`podcast/slot_drift.py` | `patrol.yml` | `tests/test_slot_drift.py`、`tests/test_account_alloc_v2.py` |
 | 全艦獨立 `ntfy` 推送（獨立 `requests.post` 絕不重用 `SES` 杜絕 Cookie 外洩＋JSON 三契約＋Unicode/emoji 安全） | `lib/ntfy.py`（全倉 8 處統一委派） | 全艦工作流（含 `podcast-backfill.yml`） | `tests/test_phase_a_fixes.py`、`jobs/scaffolder_selftest.py` |
-| 每日打卡 03:00 TPE 換日線＋扁平 JSON 判定（`logicalDay` +5h 偏移、409 必經 GET 核對、`ting_ops` 讀扁平 `ischeckin`/`checkin_date`、`cron.yml` 03:15 TPE＋rebase push 重試） | `lib/eudic.cjs`、`jobs/index.cjs`、`jobs/ting_ops.cjs` | `cron.yml`、`ting-ops.yml` | `tests/test_checkin_logic.cjs`、`tests/test_phase_a_fixes.py` |
-| B2 跨倉共用檔同步閘（`push main` + `pull_request` + `workflow_dispatch`） | `podcast/shared_sync_gate.py` | `shared-sync-gate.yml` | `tests/test_shared_sync_gate.py` |
+| 每日打卡 03:00 TPE 換日線＋扁平 JSON 判定＋全遷 Ubuntu 動態抽取 runtime（`lib/setup-runtime.cjs`＋`actions/cache@v5` `ting-runtime-linux-v26.11.1`） | `lib/eudic.cjs`、`lib/bridge.cjs`、`lib/setup-runtime.cjs`、`jobs/index.cjs`、`jobs/ting_ops.cjs` | `cron.yml`、`ting-ops.yml`、`discover.yml` | `tests/test_checkin_logic.cjs`、`tests/test_http_fetch.cjs`、`tests/test_phase_a_fixes.py`、`tests/test_phase_b_fixes.py` |
+| 海選與候選庫 HTTP/HTTPS 重定向共層（原生 `http://`＋5 跳 301–308 相對路徑解析） | `lib/http_fetch.cjs`、`jobs/discover.cjs`、`lib/candidates.cjs` | `discover.yml` | `tests/test_http_fetch.cjs`、`tier-oracle-selftest.yml` |
+| 丟班雙重守衛（OB `>4.5h`＋生成船 `fleet-conductor` `>6h`；`cron.yml` 4 班＋`patrol.yml` 第 5 班補齊白天 13h10m 空檔） | `jobs/shift_guard.py` | `cron.yml`、`patrol.yml` | `tests/test_phase_a_fixes.py`、`tests/test_phase_b_fixes.py` |
+| B2 跨倉共用檔同步閘（`push main` + `pull_request` 帶 `paths:` 過濾＋`workflow_dispatch`） | `podcast/shared_sync_gate.py` | `shared-sync-gate.yml` | `tests/test_shared_sync_gate.py`、`tests/test_phase_b_fixes.py` |
 
 ## 2. 生成船（fleet，P1/P2 機制）
 
@@ -36,8 +38,8 @@
 
 | 倉 | 引擎與頻道拓樸 | 特有機制 | 回歸與同步 |
 |---|---|---|---|
-| `tf-engine` | `tfs_engine.py`（**9 頻道** `#001-100` … `#801-900`，`main` 存量帳，16k 單聲道全鏈一致） | `sync`（TCP BBR、`/tmp/tfs_audio` 暫存清檔、`todo=0` 快速跳過 9 頻全掃）／`dedup-patrol`（Layer-3 縮窄、動態讀 `routines` active 頻道並跳過非 `main` 帳）／`pit_report.py`（catalog ∪ live RSS，誠實排除目錄內遺失集）／`keepalive`／月度全分頁活體 `audit`；`tff-rotate` 轉手動安全閥 | `audit.yml`（月）、`pit-status/1`、B1/B2 |
-| `htf-engine` | `htf_engine.py`（**2 頻道**：主頻道＋`How To Fail - Specials`，`main` 存量帳） | `sync`（TCP BBR、`/tmp/htf_audio` 暫存清檔、無上傳跳過重排）／`subsync`／`pit_report.py`／`keepalive`（rebase retry）／月度全分頁活體 `audit`（雙頻道）；`htf-rotate` 轉手動安全閥 | `audit.yml`（月）、`pit-status/1`、B1/B2 |
+| `tf-engine` | `tfs_engine.py`（**9 頻道** `#001-100` … `#801-900`，`main` 存量帳，16k 單聲道全鏈一致；`#901+` 乾淨簡介＋自動封面＋`req_json` 5xx/空 body 重試） | `sync`（每 4h、TCP BBR、`/tmp/tfs_audio` 暫存清檔、`todo=0` 快速跳過 9 頻全掃）／`dedup-patrol`（每 12h＋`tff-sync` 聯動、30m `last_scan_at` 冷卻不吞真 delta、動態讀 `routines` active 頻道並跳過非 `main` 帳）／`pit_report.py`／`keepalive`（`[skip ci]`＋3x rebase）／月度全分頁活體 `audit` | `tests/test_tfs_phase_b.py`、`audit.yml`（月）、`pit-status/1`、B1/B2 |
+| `htf-engine` | `htf_engine.py`（**2 頻道**：主頻道＋`How To Fail - Specials`，`main` 存量帳；`req_json` 5xx/空 body 重試＋create loop 瞬態防護） | `sync`（每 4h 與 TFF 錯峰、TCP BBR、`/tmp/htf_audio` 暫存清檔、無上傳跳過重排）／`subsync`／`pit_report.py`／`keepalive`（rebase retry）／月度全分頁活體 `audit`（雙頻道） | `tests/test_htf_phase_b.py`、`audit.yml`（月）、`pit-status/1`、B1/B2 |
 | 跨倉共用 | `eudic_slots.py`（三倉各一份，已由 B1 raw 比對＋B2 push/PR 同步閘守衛；兩獨立倉未用的過期 `account_alloc.py` 副本已刪除） | — | `patrol.yml`（B1）、`shared-sync-gate.yml`（B2） |
 
 ## 4. GA（GitHub Actions 層共識）

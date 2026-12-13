@@ -20,9 +20,18 @@ def log(m):
     print(f"[sort] {m}", flush=True)
 
 
-def date_key(title):
-    m = re.match(r"(\d{4}-\d{2}-\d{2})", title or "")
-    return (m.group(1) if m else "9999-99-99", title or "")
+def sort_key(title, desc=DESC):
+    t = title or ""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", t)
+    has_date = 0 if m else 1
+    date_ord = (-(int(m.group(1)) * 10000 + int(m.group(2)) * 100 + int(m.group(3)))
+                if desc else
+                (int(m.group(1)) * 10000 + int(m.group(2)) * 100 + int(m.group(3)))) if m else 0
+    pm = re.search(r"[（(](\d+)\s*/\s*(\d+)[）)]\s*$", t)
+    base = t[:pm.start()].strip() if pm else t.strip()
+    total = int(pm.group(2)) if pm else 0
+    part = int(pm.group(1)) if pm else 0
+    return (has_date, date_ord, base.lower(), total, part, t)
 
 
 def sort_channel(cid, name=""):
@@ -30,11 +39,11 @@ def sort_channel(cid, name=""):
     if not eps:
         log(f"{name or cid[:8]}: 0 集——跳過")
         return None
-    ordered = sorted(eps, key=lambda t: date_key(t[0]), reverse=DESC)
+    ordered = sorted(eps, key=lambda t: sort_key(t[0], desc=DESC))
     mids = [mid for _, mid in ordered]
     r = OB.req("POST", f"{OB.BASE}/ting/OrderPriveteMedia",
                data={"mediaIds[]": mids, "channelId": cid}, timeout=120)
-    ok = '"success":true' in (r.text or "")
+    ok = '"success":true' in (r.text or "").replace(" ", "")
     log(f"{name or cid[:8]}: {len(mids)} 集 POST → HTTP {r.status_code} "
         f"{'✓ success' if ok else (r.text or '')[:90]}")
     log(f"  首集: {ordered[0][0][:56]!r}")
@@ -70,9 +79,10 @@ def main():
     if QUIET and ok:
         log("sort ok（drain 內嵌靜音模式——只報失敗）")
         return
-    OB.ntfy(f"OB 頻道排序（最新→最舊）{'✓' if ok else '✗'}",
+    dir_lbl = "最新→最舊" if DESC else "最舊→最新"
+    OB.ntfy(f"OB 頻道排序（{dir_lbl}）{'✓' if ok else '✗'}",
             "；".join(f"{r.get('name') or r['cid'][:8]} {r['n']} 集" for r in results)
-            + "——拖曳排序已寫入（依日期：最新→最舊）。", 3 if ok else 4)
+            + f"——拖曳排序已寫入（依日期：{dir_lbl}，同集分段升冪）。", 3 if ok else 4)
     if not ok:
         log("done (exit 1: sort failed)")
         sys.exit(1)

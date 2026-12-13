@@ -3,18 +3,22 @@
   {
    "account": "echo0417",
    "email": "tstecho0417@euploading.com",
-   "role": "pilot實驗",
+   "role": "pilot實驗（網安法門號鎖定，不入生產池）",
    "channels": [],
    "created": "2026-11-23",
-   "status": "active"
+   "status": "phone_locked"
   },
   {
    "account": "tingfleet6591",
    "email": "tingfleet6591@euploading.com",
-   "role": "",
-   "channels": [],
+   "role": "worker",
+   "channels": [
+    "d22488da-c69f-4ab9-a549-e4e02e956443"
+   ],
    "created": "2026-11-23",
-   "status": "active"
+   "status": "active",
+   "phone_bound": true,
+   "upload_verified": true
   }
  ]
 }

@@ -135,17 +135,9 @@ def _has_title(cid, want_base, part, n):
     return False
 
 
-def repair_misplaced(catalog, ledger, cid):
-    """12-04 用戶急件自癒 v2（實跑裁決：id-update 的 channelId 被平台無視，3/3 不搬）：
-    偵測 parts_mark cid 區間不含官方編號 → **直接重貼**到正確區間頻（複用
-    _process_episode：下載→轉碼→上傳→post 全鏈；have/marked 刻意放行本集）→
-    清單驗證新頻有集 → 新 mark 落檔（jsonl 後寫覆蓋→偵測自然解除）。
-    舊副本平台無刪除 API → ntfy 請用戶手動刪（先重貼後刪，兩序都收斂）。
-    嘗試次數入 ob_repair.json（每 guid 上限3，防風暴）。回傳 (reposted, stuck)。"""
-    num_by = {e["guid"]: e for e in catalog if e.get("guid")}
-    if not num_by:
-        return 0, []
-    marks = {}                                # (guid, part) -> cid（後寫覆蓋＝最新真相）
+def _read_parts_marks():
+    """Read PARTS jsonl → {(guid, part): cid} (last-write-wins)."""
+    marks = {}
     try:
         with open(PARTS, encoding="utf-8") as f:
             for line in f:
@@ -156,13 +148,22 @@ def repair_misplaced(catalog, ledger, cid):
                 except Exception:
                     pass
     except FileNotFoundError:
-        return 0, []
+        return {}
+    return marks
+
+
+def find_misplaced_local(catalog, marks=None):
+    """0-network local misplaced check: inspect PARTS/OBCHS/_REPAIR against catalog nums."""
+    num_by = {e["guid"]: e for e in catalog if e.get("guid")}
+    if not num_by:
+        return {}
+    if marks is None:
+        marks = _read_parts_marks()
     if not marks:
-        return 0, []
+        return {}
     tries = rj(_REPAIR, {}) or {}
     reg = rj(OBCHS, []) or []
     by_cid = {r["cid"]: r for r in reg if r.get("cid")}
-    # 偵測：任一分片的 cid 區間不含官方編號 → 該 guid 判錯位（按 guid 去重）
     bad = {}
     for (guid, part), mcid in marks.items():
         e = num_by.get(guid)
@@ -174,8 +175,21 @@ def repair_misplaced(catalog, ledger, cid):
         if int(tries.get(guid) or 0) >= _REPAIR_MAX:
             continue                           # 已達嘗試上限→靜默（ntfy 已報過）
         bad[guid] = e
+    return bad
+
+
+def repair_misplaced(catalog, ledger, cid):
+    """12-04 用戶急件自癒 v2（實跑裁決：id-update 的 channelId 被平台無視，3/3 不搬）：
+    偵測 parts_mark cid 區間不含官方編號 → **直接重貼**到正確區間頻（複用
+    _process_episode：下載→轉碼→上傳→post 全鏈；have/marked 刻意放行本集）→
+    清單驗證新頻有集 → 新 mark 落檔（jsonl 後寫覆蓋→偵測自然解除）。
+    舊副本平台無刪除 API → ntfy 請用戶手動刪（先重貼後刪，兩序都收斂）。
+    嘗試次數入 ob_repair.json（每 guid 上限3，防風暴）。回傳 (reposted, stuck)。"""
+    marks = _read_parts_marks()
+    bad = find_misplaced_local(catalog, marks=marks)
     if not bad:
         return 0, []
+    tries = rj(_REPAIR, {}) or {}
     marked = parts_marked()                    # 重錨：清本 guid 的 resume 錨（允許重貼）
     reposted, stuck = 0, []
     for guid, e in sorted(bad.items(), key=lambda kv: kv[1]["num"]):
@@ -366,7 +380,7 @@ def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None
                     and "EudicWebSession" in (r.text or "")[:4000]
                     and "uploadprivatemedia" not in url):
                 raise AuthError("redirected to login — cookie expired?")
-            if r.status_code in (429, 502, 503):
+            if r.status_code in (429, 502, 503, 504):
                 raise IOError(f"HTTP {r.status_code}")
             return r
         except AuthError:
@@ -1455,6 +1469,29 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
 
 
 def main():
+    items = None
+    catalog = None
+    dead = 0
+    ledger = None
+    if not BACKFILL:
+        saved_cid = os.environ.get("OB_CID", "") or (rj(CHFILE, {}) or {}).get("cid") or ""
+        if saved_cid:
+            items = rss_items()
+            catalog = [e for e in items if e["url"]]
+            dead = len(items) - len(catalog)
+            for _n, _e in enumerate(sorted(catalog, key=lambda x: x["date"]), 1):
+                _e["num"] = _n
+            ledger = rj(LEDGER, {}) or {}
+            daily_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger
+                          and (time.time() - e["date"].timestamp()) < DAYS_WINDOW * 86400]
+            bad_local = find_misplaced_local(catalog)
+            if not daily_pool and not bad_local:
+                log("daily fast-skip: RSS 無新集且本地 0 錯位——跳過登入與全頻掃描")
+                pit = emit_pit(ledger, catalog, dead)
+                ntfy("On Being sync: up to date",
+                     f"RSS 無新集（fast-skip；全集進度 {pit['completed_eps']}/{pit['official_available']}，"
+                     f"剩 {pit['true_missing']}）。", 1)
+                return
     login()
     _SESS_ACCT[0] = "main"
     cid = channel_id()
@@ -1468,13 +1505,15 @@ def main():
         ensure_channel_cover(_r["cid"], _r.get("name") or "")
     order_ob_group()          # 分組排序：含較新集的 channel 在上（12-02 用戶令）
     cover = channel_cover_bytes(cid)
-    items = rss_items()
-    catalog = [e for e in items if e["url"]]
-    dead = len(items) - len(catalog)
-    for _n, _e in enumerate(sorted(catalog, key=lambda x: x["date"]), 1):
-        _e["num"] = _n                        # 官方編號＝時間序 rank（12-04 編號制路由；
+    if items is None:
+        items = rss_items()
+        catalog = [e for e in items if e["url"]]
+        dead = len(items) - len(catalog)
+        for _n, _e in enumerate(sorted(catalog, key=lambda x: x["date"]), 1):
+            _e["num"] = _n                    # 官方編號＝時間序 rank（12-04 編號制路由；
                                               # 同日 tie 保持 feed 序——只影響同桶判定，無害）
-    ledger = rj(LEDGER, {}) or {}
+    if ledger is None:
+        ledger = rj(LEDGER, {}) or {}
     have = set()                             # 跨頻道並集（輪轉後 dedup-skip 仍有效）
     for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid")] + [{"cid": cid}]:
         try:

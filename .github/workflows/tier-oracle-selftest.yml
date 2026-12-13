@@ -1,6 +1,6 @@
 name: tier-oracle-selftest
-# Unified Gemini free-tier model selector + gate + scaffolder offline self-tests.
-# 零網路、零金錢；改動選型器、gate、政策或測試即自動執行。
+# Unified Gemini free-tier model selector + gate + scaffolder + Phase A/B offline self-tests.
+# 零網路、零金錢；改動選型器、gate、政策、核心引擎、工作流或測試即自動執行。
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
       - "lib/gemini_selector.py"
       - "lib/ntfy.py"
       - "lib/eudic.cjs"
+      - "lib/bridge.cjs"
+      - "lib/http_fetch.cjs"
+      - "lib/setup-runtime.cjs"
+      - "lib/candidates.cjs"
       - "steward/model_select.py"
       - "podcast/gate.py"
       - "podcast/ob_update.py"
@@ -18,11 +22,22 @@ on:
       - "jobs/tier_oracle_selftest.py"
       - "jobs/onboard_podcast.py"
       - "jobs/auto_onboard.py"
+      - "jobs/ob_sort.py"
       - "jobs/shift_guard.py"
       - "jobs/fleet_conductor.py"
       - "jobs/triage.py"
       - "jobs/index.cjs"
       - "jobs/ting_ops.cjs"
+      - "jobs/discover.cjs"
+      - "jobs/dict_diagnose.cjs"
+      - ".github/workflows/cron.yml"
+      - ".github/workflows/discover.yml"
+      - ".github/workflows/ting-ops.yml"
+      - ".github/workflows/ob-backfill.yml"
+      - ".github/workflows/patrol.yml"
+      - ".github/workflows/fleet-conductor.yml"
+      - ".github/workflows/shared-sync-gate.yml"
+      - ".github/workflows/tier-oracle-selftest.yml"
       - "tests/**"
   schedule:
     - cron: "40 12 * * 2"   # 週二 12:40Z（錯峰既有窗口）
@@ -49,17 +64,25 @@ jobs:
           node-version: "20"
       - run: python3 -m pip install -q pyflakes requests pyyaml
       - name: lint
-        run: python3 -m pyflakes lib/gemini_selector.py lib/ntfy.py steward/model_select.py podcast/gate.py jobs/tier_oracle_selftest.py jobs/scaffolder_selftest.py jobs/shift_guard.py tests/test_phase_a_fixes.py
+        run: python3 -m pyflakes lib/gemini_selector.py lib/ntfy.py steward/model_select.py podcast/gate.py jobs/tier_oracle_selftest.py jobs/scaffolder_selftest.py jobs/ob_sort.py jobs/shift_guard.py jobs/fleet_conductor.py tests/test_phase_a_fixes.py tests/test_phase_b_fixes.py
       - name: unified model selector + gate selftest
         run: python3 jobs/tier_oracle_selftest.py
       - name: unit tests (offline Python)
         run: python3 -m unittest discover -s tests -v
-      - name: unit tests (offline Node check-in)
+      - name: unit tests (offline Node check-in & http_fetch)
         run: |
+          node --check lib/bridge.cjs
           node --check lib/eudic.cjs
+          node --check lib/http_fetch.cjs
+          node --check lib/setup-runtime.cjs
+          node --check lib/candidates.cjs
           node --check jobs/index.cjs
+          node --check jobs/discover.cjs
           node --check jobs/ting_ops.cjs
+          node --check jobs/dict_diagnose.cjs
           node --check tests/test_checkin_logic.cjs
+          node --check tests/test_http_fetch.cjs
           node tests/test_checkin_logic.cjs
+          node tests/test_http_fetch.cjs
       - name: scaffolder regression (policies 同源)
         run: python3 jobs/scaffolder_selftest.py

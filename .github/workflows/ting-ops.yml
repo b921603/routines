@@ -35,6 +35,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "20"
+      - name: cache ting runtime
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ting-runtime
+          key: ting-runtime-linux-v26.11.1
+      - name: setup ting runtime
+        run: node lib/setup-runtime.cjs
       - name: ting ops (${{ github.event.inputs.mode || 'checkin' }})
         run: node jobs/ting_ops.cjs
         env:

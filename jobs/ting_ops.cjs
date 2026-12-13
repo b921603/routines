@@ -1,7 +1,6 @@
 'use strict';
 /* ting_ops.cjs — 每日英语听力/每日西语听力 App API 自動化（11-28 用戶指定）。
- * 地基：lib/eudic.cjs（login+lockShape）＋ lib/native/core-linux.node（Linux AppImage
- * 26.11.1 抽出的 eudic_core ELF；ubuntu runner 可載，win32 core 保留給 Windows）。
+ * 地基：lib/eudic.cjs（login+lockShape）＋ lib/bridge.cjs（由 lib/setup-runtime.cjs 動態抽取之 runtime.node）。
  * 模式：
  *   export  — 訂閱收藏夾（subscribecollections）＋分類樹（channelgroup）→ trail/ting_export.json
  *   checkin — a/b 兩產品逐個：GET 簽到狀態→未簽且 TING_CHECKIN_POST=1 才 POST；回應全記錄
@@ -14,16 +13,15 @@ const path = require('path');
 const X = require('../lib/eudic.cjs');
 const { load } = require('../lib/bridge.cjs');
 
-const CORE_LINUX = path.join(__dirname, '..', 'lib', 'native', 'core-linux.node');
 const OUT = path.join(__dirname, '..', 'trail', 'ting_export.json');
 const PORTALS = ['https://api.frdic.com', 'https://api.esdict.cn'];
 const MODE = process.env.TING_MODE || 'checkin';
 const PRODUCTS = (process.env.TING_PRODUCTS || 'a,b').split(',');   // a=ting_en b=ting_es
 const POST_OK = process.env.TING_CHECKIN_POST === '1';
 
-// linux core 注入所有 unit（identity 在 UA tag，core 僅簽名器）
+// 統一走 bridge.load()（identity 在 UA tag，runtime 僅簽名器）
 function useLinuxCore(u) {
-  if (!u.api) u.api = load('core-linux.node');
+  if (!u.api) u.api = load();
   return u;
 }
 

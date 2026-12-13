@@ -28,35 +28,40 @@
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-05",
-   "name": "On Being with Krista Tippett 001-100"
+   "name": "On Being with Krista Tippett 001-100",
+   "series": "On Being with Krista Tippett"
   },
   "63de2485-3726-4b37-be23-9bb835d4e20f": {
    "acct": "main",
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-05",
-   "name": "On Being with Krista Tippett 101-200"
+   "name": "On Being with Krista Tippett 101-200",
+   "series": "On Being with Krista Tippett"
   },
   "63131bf9-6124-4934-91ba-6ee75be77d83": {
    "acct": "main",
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-05",
-   "name": "On Being with Krista Tippett 201-300"
+   "name": "On Being with Krista Tippett 201-300",
+   "series": "On Being with Krista Tippett"
   },
   "0b389bf9-c210-475d-aa57-f4b8359389d4": {
    "acct": "main",
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-05",
-   "name": "On Being with Krista Tippett 301-400"
+   "name": "On Being with Krista Tippett 301-400",
+   "series": "On Being with Krista Tippett"
   },
   "77ef1e8d-7695-41de-b28a-47bff9537a4f": {
    "acct": "main",
    "source": "ob",
    "origin": "grandfather",
    "at": "2026-12-05",
-   "name": "On Being with Krista Tippett 901-1000"
+   "name": "On Being with Krista Tippett 901-1000",
+   "series": "On Being with Krista Tippett"
   },
   "d22488da-c69f-4ab9-a549-e4e02e956443": {
    "acct": "fleet6591",
@@ -64,13 +69,6 @@
    "origin": "assigned",
    "at": "2026-12-05",
    "name": "ZZ5槽位實驗場"
-  },
-  "ae364342-2978-4649-8fbb-181eb9971326": {
-   "acct": "fleet6591",
-   "source": "test",
-   "origin": "assigned",
-   "at": "2026-12-05",
-   "name": "免費上傳實驗場"
   },
   "453860c6-d321-4dc5-95b4-52c30636f519": {
    "acct": "main",
@@ -678,19 +676,25 @@
    "acct": "main",
    "source": "ob",
    "origin": "grandfather",
-   "at": "2026-12-06 09:02:45"
+   "at": "2026-12-06 09:02:45",
+   "name": "On Being with Krista Tippett 401-500",
+   "series": "On Being with Krista Tippett"
   },
   "d36c2252-9978-4a78-b3d6-e10b29139a1f": {
    "acct": "main",
    "source": "ob",
    "origin": "assigned",
-   "at": "2026-12-08 19:29:46"
+   "at": "2026-12-08 19:29:46",
+   "name": "On Being with Krista Tippett 501-600",
+   "series": "On Being with Krista Tippett"
   },
   "346652a8-a67d-4a64-bf18-96205e9980ed": {
    "acct": "main",
    "source": "ob",
    "origin": "assigned",
-   "at": "2026-12-09 18:40:09"
+   "at": "2026-12-09 18:40:09",
+   "name": "On Being with Krista Tippett 601-700",
+   "series": "On Being with Krista Tippett"
   },
   "5a36082e-83d6-49aa-933e-7e4be77730ab": {
    "acct": "main",

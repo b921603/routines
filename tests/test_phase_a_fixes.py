@@ -298,7 +298,7 @@ class PhaseAWorkflowSecurityTests(unittest.TestCase):
                 )
             if wf == "cron.yml":
                 self.assertIn("git pull --rebase", txt)
-                self.assertIn("for ($i = 1; $i -le 3; $i++)", txt)
+                self.assertIn("for i in 1 2 3", txt)
 
 
 class PhaseAAutoOnboardLandmineTests(unittest.TestCase):

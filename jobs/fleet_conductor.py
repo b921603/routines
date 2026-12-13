@@ -19,6 +19,7 @@ env  ：GH_TOKEN（actions:write）、NTFY_URL、GITHUB_REPOSITORY
 
 from __future__ import annotations
 
+import calendar
 import glob
 import json
 import os
@@ -152,7 +153,7 @@ def main() -> int:
         total_backlog += missing
         # 停滯告警（每船每週一次）
         try:
-            age_d = (now - time.mktime(time.strptime(
+            age_d = (now - calendar.timegm(time.strptime(
                 updated[:19], "%Y-%m-%dT%H:%M:%S"))) / 86400
         except Exception:                                    # noqa: BLE001
             age_d = 0
