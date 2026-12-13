@@ -1,0 +1,14 @@
+{
+ "at": "2026-12-13 16:18:21",
+ "mode": "dry",
+ "accounts_scanned": [
+  "main"
+ ],
+ "channels_scanned": 10,
+ "dup_groups": 0,
+ "deleted": 0,
+ "planned_deletes": 0,
+ "skipped_processing": 0,
+ "skipped_channels": [],
+ "actions": []
+}
