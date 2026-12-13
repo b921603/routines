@@ -106,6 +106,17 @@ class TestObSortPhaseB(unittest.TestCase):
         self.assertIn("最舊→最新", ntfy_calls[0][0])
         self.assertIn("最舊→最新", ntfy_calls[0][1])
 
+    def test_sort_key_dynamic_desc_default_and_non200_rejected(self):
+        with mock.patch.object(OSORT, "DESC", False):
+            got = sorted(["2025-01-01 New", "2024-01-01 Old"], key=OSORT.sort_key)
+        self.assertEqual(got, ["2024-01-01 Old", "2025-01-01 New"])
+
+        eps = [("2024-01-01 Ep", "m1", False)]
+        with mock.patch.object(OSORT.FM, "list_media", return_value=eps), \
+             mock.patch.object(OSORT.OB, "req", return_value=_Resp(500, '{"success":true}')):
+            res = OSORT.sort_channel("cid-1", "OB")
+        self.assertFalse(res["ok"])
+
 
 class TestBackfillGateAndOnboardPhaseB(unittest.TestCase):
     def test_ob_backfill_yml_has_completion_gate(self):
@@ -198,6 +209,16 @@ class TestObUpdateFastSkipAnd504PhaseB(unittest.TestCase):
                 OB.main()
         m_login.assert_called_once()
 
+    def test_ob_daily_does_not_fast_skip_when_new_ship_has_no_cid(self):
+        with mock.patch.object(OB, "BACKFILL", False), \
+             mock.patch.dict(os.environ, {"OB_CID": ""}), \
+             mock.patch.object(OB, "rj", return_value={}), \
+             mock.patch.object(OB, "rss_items", side_effect=AssertionError("should login before RSS on new ship")), \
+             mock.patch.object(OB, "login", side_effect=RuntimeError("entered-login-new-ship")) as m_login:
+            with self.assertRaisesRegex(RuntimeError, "entered-login-new-ship"):
+                OB.main()
+        m_login.assert_called_once()
+
 
 class TestShiftGuardAndConductorPhaseB(unittest.TestCase):
     def test_fleet_conductor_uses_timegm(self):
@@ -245,6 +266,30 @@ class TestShiftGuardAndConductorPhaseB(unittest.TestCase):
                  mock.patch.object(SG, "gh") as m_gh:
                 self.assertEqual(SG.guard_conductor(), (True, False))
             m_gh.assert_not_called()
+
+    def test_shift_guard_ob_uses_repo_path_isolates_api_errors_and_rejects_bool_backlog(self):
+        with tempfile.TemporaryDirectory() as td:
+            os.makedirs(os.path.join(td, "trail"), exist_ok=True)
+            os.makedirs(os.path.join(td, "podcast"), exist_ok=True)
+            Path(td, "trail", "ob-pit.json").write_text(
+                json.dumps({"status": "complete", "true_missing": 0}), encoding="utf-8"
+            )
+            # Malformed bool true_missing must not count as int backlog
+            Path(td, "podcast", "bad_onboard.json").write_text(json.dumps({"slug": "bad"}), encoding="utf-8")
+            Path(td, "trail", "bad-pit.json").write_text(json.dumps({"true_missing": True}), encoding="utf-8")
+
+            with mock.patch.object(SG, "_REPO", td), \
+                 mock.patch.object(SG, "gh", side_effect=AssertionError("must not call GH")):
+                self.assertEqual(SG.guard_ob(), (True, False))
+                self.assertEqual(SG._active_sidecar_backlogs(), [])
+
+            # API failure in guard_ob must be caught gracefully (never crash main / block guard_conductor)
+            Path(td, "trail", "ob-pit.json").write_text(
+                json.dumps({"status": "in_progress", "true_missing": 10}), encoding="utf-8"
+            )
+            with mock.patch.object(SG, "_REPO", td), \
+                 mock.patch.object(SG, "gh", side_effect=RuntimeError("502 gateway")):
+                self.assertEqual(SG.guard_ob(), (True, False))
 
 
 class TestWorkflowsPoliciesAndStatePhaseB(unittest.TestCase):
@@ -321,9 +366,25 @@ class TestWorkflowsPoliciesAndStatePhaseB(unittest.TestCase):
         self.assertIn("actions/upload-artifact@v6", af)
         self.assertIn("retention-days: 7", af)
         self.assertNotIn("git add state/fleet.enc", af)
+        self.assertIn("type: choice", af)
+        self.assertNotIn("fleet_${{ inputs.action }}", af)
 
         gp = (ROOT / "jobs/git_push.sh").read_text(encoding="utf-8")
         self.assertNotIn("core-linux.node", gp)
+
+        # fleet_report.cjs must display shadow fleet.json cleanly even without FLEET_KEY when .enc absent
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if k not in ("FLEET_KEY", "FLEET_ENC_PATH")}
+        proc = subprocess.run(
+            ["node", "jobs/fleet_report.cjs"],
+            cwd=str(ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(proc.returncode, 0, f"fleet_report failed without FLEET_KEY: {proc.stdout} {proc.stderr}")
+        self.assertIn("shadow fleet.json entries:", proc.stdout)
 
 
 if __name__ == "__main__":

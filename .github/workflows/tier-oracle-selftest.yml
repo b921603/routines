@@ -30,6 +30,10 @@ on:
       - "jobs/ting_ops.cjs"
       - "jobs/discover.cjs"
       - "jobs/dict_diagnose.cjs"
+      - "jobs/fleet_provision.cjs"
+      - "jobs/fleet_report.cjs"
+      - "jobs/git_push.sh"
+      - ".github/workflows/account-fleet.yml"
       - ".github/workflows/cron.yml"
       - ".github/workflows/discover.yml"
       - ".github/workflows/ting-ops.yml"
@@ -80,6 +84,8 @@ jobs:
           node --check jobs/discover.cjs
           node --check jobs/ting_ops.cjs
           node --check jobs/dict_diagnose.cjs
+          node --check jobs/fleet_provision.cjs
+          node --check jobs/fleet_report.cjs
           node --check tests/test_checkin_logic.cjs
           node --check tests/test_http_fetch.cjs
           node tests/test_checkin_logic.cjs

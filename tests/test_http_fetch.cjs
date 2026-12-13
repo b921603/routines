@@ -53,8 +53,12 @@ async function run() {
       return res.end();
     }
     if (req.url === '/loop') {
-      res.writeHead(302, { Location: '/loop' });
-      return res.end();
+      res.writeHead(302, { Location: '/loop', 'Content-Type': 'text/html' });
+      return res.end('<html><body>302 Found</body></html>');
+    }
+    if (req.url === '/err500') {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end('{"error":"upstream failed"}');
     }
     if (req.url === '/feed.xml') {
       res.writeHead(302, { Location: '/real-feed.xml' });
@@ -81,9 +85,15 @@ async function run() {
     const j = await fetchJSON(`${base}/r301`);
     assert.deepStrictEqual(j, { ok: true, n: 42 }, 'multi-hop relative redirect JSON failed');
 
-    // 3. Redirect loop terminates safely after maxRedirects
+    // 3. Redirect loop with standard HTML body terminates safely as '' after maxRedirects
     const loopRes = await fetchText(`${base}/loop`, { maxRedirects: 3 });
-    assert.strictEqual(loopRes, '', 'redirect loop did not terminate cleanly');
+    assert.strictEqual(loopRes, '', 'redirect loop with body did not terminate as empty string');
+    assert.strictEqual(await fetchJSON(`${base}/loop`, { maxRedirects: 3 }), null);
+
+    // 3b. HTTP 4xx/5xx error responses return '' / null
+    assert.strictEqual(await fetchText(`${base}/err500`), '');
+    assert.strictEqual(await fetchJSON(`${base}/err500`), null);
+    assert.strictEqual(await fetchText(`${base}/missing-404`), '');
 
     // 4. Invalid / unsupported URLs resolve cleanly without throwing
     assert.strictEqual(await fetchText(''), '');
@@ -128,7 +138,7 @@ async function run() {
       try { fs.rmdirSync(tmpDir); } catch (_) { /* ignore */ }
     }
 
-    console.log('ALL test_http_fetch.cjs assertions PASSED (7/7)');
+    console.log('ALL test_http_fetch.cjs assertions PASSED (8/8)');
   } finally {
     server.close();
   }

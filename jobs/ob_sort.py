@@ -20,7 +20,9 @@ def log(m):
     print(f"[sort] {m}", flush=True)
 
 
-def sort_key(title, desc=DESC):
+def sort_key(title, desc=None):
+    if desc is None:
+        desc = DESC
     t = title or ""
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", t)
     has_date = 0 if m else 1
@@ -43,7 +45,7 @@ def sort_channel(cid, name=""):
     mids = [mid for _, mid in ordered]
     r = OB.req("POST", f"{OB.BASE}/ting/OrderPriveteMedia",
                data={"mediaIds[]": mids, "channelId": cid}, timeout=120)
-    ok = '"success":true' in (r.text or "").replace(" ", "")
+    ok = r.status_code == 200 and '"success":true' in (r.text or "").replace(" ", "")
     log(f"{name or cid[:8]}: {len(mids)} 集 POST → HTTP {r.status_code} "
         f"{'✓ success' if ok else (r.text or '')[:90]}")
     log(f"  首集: {ordered[0][0][:56]!r}")

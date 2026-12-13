@@ -160,7 +160,7 @@ def main() -> int:
         if age_d > STALL_DAYS and \
                 now - float(stall.get(slug) or 0) > 7 * 86400:
             ntfy("backfill 停滯告警：%s" % slug,
-                 "pit %d 天未更新且 true_missing=%d——conductor 每30分會再試，"
+                 "pit %d 天未更新且 true_missing=%d——conductor 每3h會再試，"
                  "若持續請查引擎" % (round(age_d), missing), 4)
             stall[slug] = now
         if in_progress_count(wf, token, repo) > 0:

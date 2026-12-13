@@ -116,8 +116,12 @@ async function main() {
     await sleep(4000);
   }
 
-  fs.writeFileSync(encPath, enc.join('\n') + '\n');
-  fs.writeFileSync(shadowPath, JSON.stringify(shadow, null, 1) + '\n');
+  if (enc.length > 0) {
+    fs.writeFileSync(encPath, enc.join('\n') + '\n');
+  }
+  if (made > 0) {
+    fs.writeFileSync(shadowPath, JSON.stringify(shadow, null, 1) + '\n');
+  }
   console.log(`done: ${made}/${COUNT} provisioned`);
 }
 main().catch((e) => { console.log('fatal', e.message); process.exit(1); });

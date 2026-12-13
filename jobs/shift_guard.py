@@ -54,21 +54,38 @@ def _active_sidecar_backlogs():
             with open(pit_path, encoding="utf-8") as f:
                 pit = json.load(f)
             miss = pit.get("true_missing")
-            if isinstance(miss, int) and miss > 0:
+            if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
                 out.append((slug, miss))
         except Exception:
             continue
     return out
 
 
+def _fetch_runs(wf_name):
+    try:
+        r = gh(f"/repos/{REPO}/actions/workflows/{wf_name}/runs?per_page=10")
+        if r.status_code != 200:
+            log(f"查詢 {wf_name} runs 失敗: HTTP {r.status_code}")
+            return None
+        return (r.json() or {}).get("workflow_runs", [])
+    except Exception as ex:
+        log(f"查詢 {wf_name} runs 異常: {type(ex).__name__} {str(ex)[:80]}")
+        return None
+
+
 def guard_ob():
-    pit_path = "trail/ob-pit.json"
-    pit = json.load(open(pit_path, encoding="utf-8")) if os.path.exists(pit_path) else {}
-    if pit.get("status") == "complete":
+    pit_path = os.path.join(_REPO, "trail", "ob-pit.json")
+    pit = {}
+    if os.path.exists(pit_path):
+        try:
+            with open(pit_path, encoding="utf-8") as f:
+                pit = json.load(f) or {}
+        except Exception:
+            pit = {}
+    if pit.get("status") == "complete" and pit.get("true_missing", 0) == 0:
         log("ob 補完已竟——OB 守衛休息")
         return True, False
-    runs = gh(f"/repos/{REPO}/actions/workflows/{WF}/runs?per_page=10").json() \
-        .get("workflow_runs", [])
+    runs = _fetch_runs(WF)
     if not runs:
         log("無法取得 ob-backfill run 清單——下輪再查")
         return True, False
@@ -84,10 +101,15 @@ def guard_ob():
         log("班表健康（<4.5h）——靜默")
         return True, False
     # 補班
-    r = gh(f"/repos/{REPO}/actions/workflows/{WF}/dispatches", method="POST",
-           json={"ref": "main"})
-    ok = r.status_code == 204
-    log(f"丟班偵測（{age_h:.1f}h 無班）→ 補班 dispatch: HTTP {r.status_code} {'✓' if ok else '✗'}")
+    try:
+        r = gh(f"/repos/{REPO}/actions/workflows/{WF}/dispatches", method="POST",
+               json={"ref": "main"})
+        ok = r.status_code == 204
+        code = r.status_code
+    except Exception as ex:
+        log(f"ob-backfill 補班 dispatch 異常: {type(ex).__name__} {str(ex)[:80]}")
+        ok, code = False, 0
+    log(f"丟班偵測（{age_h:.1f}h 無班）→ 補班 dispatch: HTTP {code} {'✓' if ok else '✗'}")
     url = NTFY or os.environ.get("NTFY_URL", "")
     if url:
         _NTFY.send(
@@ -107,8 +129,7 @@ def guard_conductor():
     pending = _active_sidecar_backlogs()
     if not pending:
         return True, False
-    runs = gh(f"/repos/{REPO}/actions/workflows/{CONDUCTOR_WF}/runs?per_page=10").json() \
-        .get("workflow_runs", [])
+    runs = _fetch_runs(CONDUCTOR_WF)
     if not runs:
         log("無法取得 fleet-conductor run 清單——下輪再查")
         return True, False
@@ -119,10 +140,15 @@ def guard_conductor():
     log(f"conductor last started {last_started}（{age_h:.1f}h 前）｜live={len(live)}｜pending={pending}")
     if live or age_h < CONDUCTOR_STALE_H:
         return True, False
-    r = gh(f"/repos/{REPO}/actions/workflows/{CONDUCTOR_WF}/dispatches", method="POST",
-           json={"ref": "main"})
-    ok = r.status_code == 204
-    log(f"conductor 丟班偵測（{age_h:.1f}h 無班）→ 補派 dispatch: HTTP {r.status_code} {'✓' if ok else '✗'}")
+    try:
+        r = gh(f"/repos/{REPO}/actions/workflows/{CONDUCTOR_WF}/dispatches", method="POST",
+               json={"ref": "main"})
+        ok = r.status_code == 204
+        code = r.status_code
+    except Exception as ex:
+        log(f"conductor 補派 dispatch 異常: {type(ex).__name__} {str(ex)[:80]}")
+        ok, code = False, 0
+    log(f"conductor 丟班偵測（{age_h:.1f}h 無班）→ 補派 dispatch: HTTP {code} {'✓' if ok else '✗'}")
     url = NTFY or os.environ.get("NTFY_URL", "")
     if url:
         ships = "、".join(f"{s}({m})" for s, m in pending)

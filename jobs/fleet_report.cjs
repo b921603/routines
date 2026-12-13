@@ -5,8 +5,6 @@ const crypto = require('crypto');
 const fs = require('fs');
 
 const KEY = process.env.FLEET_KEY || '';
-if (!KEY) { console.log('FLEET_KEY missing'); process.exit(1); }
-const key = crypto.scryptSync(KEY, 'eudic-fleet-v1', 32, { N: 16384, r: 8, p: 1 });
 const encPath = process.env.FLEET_ENC_PATH || 'state/fleet.enc';
 if (!fs.existsSync(encPath)) {
   console.log(`encrypted vault not present at ${encPath} (removed from Public main; local vault/fleet.csv is authoritative)`);
@@ -19,6 +17,8 @@ if (!fs.existsSync(encPath)) {
   }
   process.exit(0);
 }
+if (!KEY) { console.log('FLEET_KEY missing'); process.exit(1); }
+const key = crypto.scryptSync(KEY, 'eudic-fleet-v1', 32, { N: 16384, r: 8, p: 1 });
 
 const rows = fs.readFileSync(encPath, 'utf8').trim().split('\n').filter(Boolean).map((line) => {
   const rec = JSON.parse(line);
