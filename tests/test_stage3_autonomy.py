@@ -1119,6 +1119,23 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
             wo = json.loads((Path(td) / "state/pit-work-order.json").read_text(encoding="utf-8"))
             self.assertEqual((wo.get("consumed") or {}).get("skip"), "retired")
 
+    def test_gate_net_call_falls_back_to_selection_chain_on_429(self):
+        tried = []
+
+        def fake_llm_call(key, model, prompt, probe=False, node="llm", schema=None):
+            tried.append(model)
+            if model == "gemini-4-hydrogen":
+                return False, "http429"
+            return True, json.dumps({"veto": False, "fatal_risks": "none", "hardening": "ok"})
+
+        gs = {}
+        with mock.patch.object(GATE.GS, "selection_chain", return_value=["gemini-4-hydrogen", "gemini-3.6-flash"]), \
+             mock.patch.object(GATE, "_llm_call", side_effect=fake_llm_call), \
+             mock.patch.object(GATE.time, "sleep"):
+            res = GATE._net_call("k", "gemini-4-hydrogen", "prompt", "N3_redteam", gs, demo=True)
+        self.assertEqual(res, {"veto": False, "fatal_risks": "none", "hardening": "ok"})
+        self.assertEqual(tried, ["gemini-4-hydrogen", "gemini-4-hydrogen", "gemini-3.6-flash"])
+
 
 if __name__ == "__main__":
     unittest.main()

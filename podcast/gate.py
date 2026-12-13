@@ -630,6 +630,17 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
 NET_BUDGET_PER_RUN = 40
 
 
+def _net_model_chain(primary):
+    chain = [primary] if primary else []
+    try:
+        for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS):
+            if m and m not in chain:
+                chain.append(m)
+    except Exception:
+        pass
+    return chain
+
+
 def _net_call(key, model, prompt, node, gs, *, demo=False):
     if (gs.get("net_calls") or 0) >= NET_BUDGET_PER_RUN:
         log(f"net {node}: budget cap")
@@ -637,20 +648,31 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
     gs["net_calls"] = (gs.get("net_calls") or 0) + 1
     schema = NET_SCHEMAS.get(node, SCHEMA)
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
+    models = _net_model_chain(model)
     txt = None
     ok = False
-    for pause in (0, 20, 45):
-        if pause:
-            time.sleep(pause)
-        ym = time.strftime("%Y-%m")
-        b = gs.get(bucket_key) or {}
-        if b.get("ym") != ym:
-            b = {"ym": ym, "n": 0}
-        b["n"] += 1
-        gs[bucket_key] = b
-        ok, txt = _llm_call(key, model, prompt, node=node, schema=schema)
-        if ok or not txt.startswith(("http429", "http503", "http5", "exc:Read")):
+    for m_idx, cur_model in enumerate(models):
+        pauses = (0, 15) if len(models) > 1 else (0, 20, 45)
+        for pause in pauses:
+            if pause:
+                time.sleep(pause)
+            ym = time.strftime("%Y-%m")
+            b = gs.get(bucket_key) or {}
+            if b.get("ym") != ym:
+                b = {"ym": ym, "n": 0}
+            b["n"] += 1
+            gs[bucket_key] = b
+            ok, txt = _llm_call(key, cur_model, prompt, node=node, schema=schema)
+            if ok:
+                break
+            if not txt.startswith(("http429", "http503", "http5", "exc:Read")):
+                break
+        if ok:
             break
+        if m_idx + 1 < len(models) and txt and txt.startswith(("http429", "http404", "http503", "http5", "exc:Read")):
+            log(f"net {node}: {cur_model} failed ({txt[:30]}) → fallback {models[m_idx + 1]}")
+            continue
+        break
     if not ok:
         return None
     try:
@@ -853,10 +875,10 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
             order.append(match)
 
     # 強制 N3 紅隊審查（移除舊版 if len(survivors) <= 1: break 繞過漏洞！
-    # 即便只有 1 檔候選也必須經過紅隊攻擊；最多審查前 3 名以控制延遲，確保至少前 2 倖存者全數過紅隊）
+    # 即便只有 1 檔候選也必須經過紅隊攻擊；收齊 2 檔通過紅隊的倖存者或已審 3 檔即止以控延遲）
     survivors, rt_log = [], []
     for pick in order:
-        if len(survivors) >= 2 and len(rt_log) >= 3:
+        if len(survivors) >= 2 or len(rt_log) >= 3:
             break
         rt = node_redteam(key, model, pick, pits, steady, gs, demo=demo)
         rt_log.append({"pick": pick["itunes_id"], "name": pick["name"], **rt})
