@@ -44,7 +44,8 @@ def read(path: str) -> str:
 def build_sandbox(tmp: str) -> None:
     """複製生成器所需的最小輸入進沙箱（REPO 由 __file__ 推導＝沙箱根）。"""
     for rel in ("podcast/ob_update.py", "podcast/eudic_slots.py",
-                "podcast/account_alloc.py", "lib/ntfy.py",
+                "podcast/slot_controller.py", "podcast/account_alloc.py",
+                "lib/ntfy.py",
                 ".github/workflows/ob-daily.yml",
                 ".github/workflows/ob-backfill.yml",
                 "policies/policies.json", "jobs/onboard_podcast.py"):
@@ -105,6 +106,10 @@ def main() -> int:
               "backfill 無排程（conductor 派發制）")
         check("workflow_dispatch:" in backf,
               "backfill 保留 workflow_dispatch")
+        check('CHAIN_WORKFLOW: "fleet-conductor.yml"' in backf,
+              "routines backfill 接力派發 fleet-conductor.yml（不繞過 conductor）")
+        check('CHAIN_WORKFLOW: "canary-backfill.yml"' not in backf,
+              "routines backfill 不直派自身")
         check("# 23:05 台北" in daily, "台北時區註解同步（15:05Z=23:05 台北）")
 
         print("== P2 sidecar（全艦重生配置真相源）==")
@@ -142,18 +147,28 @@ def main() -> int:
         check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
                                           "lib", "ntfy.py")),
               "standalone 含 lib/ntfy.py")
-        # 驗證 standalone 引擎確實載入自身的 _onboard/canary/lib/ntfy.py（而非 _NTFY=None 或誤吃母倉）
+        check(os.path.exists(os.path.join(tmp, "_onboard", "canary",
+                                          "podcast", "slot_controller.py")),
+              "standalone 含 podcast/slot_controller.py")
+        sa_backf = read(os.path.join(tmp, "_onboard", "canary",
+                                     ".github", "workflows",
+                                     "canary-backfill.yml"))
+        check('CHAIN_WORKFLOW: "canary-backfill.yml"' in sa_backf,
+              "standalone backfill 接力自派 canary-backfill.yml")
+        # 驗證 standalone 引擎確實載入自身的 _onboard/canary/lib/ntfy.py 與 podcast/slot_controller.py
         sa_root = os.path.join(tmp, "_onboard", "canary")
         sa_chk = subprocess.run(
             [sys.executable, "-c",
              "import os, sys; sys.path.insert(0, os.path.join(os.getcwd(), 'podcast')); "
              "import canary_update as m; "
-             "assert m._NTFY is not None; "
+             "assert m._NTFY is not None and m.SC is not None; "
              "p = os.path.abspath(m._NTFY.__file__); "
-             "assert p.startswith(os.path.abspath(os.getcwd())), p"],
+             "p2 = os.path.abspath(m.SC.__file__); "
+             "assert p.startswith(os.path.abspath(os.getcwd())), p; "
+             "assert p2.startswith(os.path.abspath(os.getcwd())), p2"],
             cwd=sa_root, capture_output=True, text=True, timeout=30)
         check(sa_chk.returncode == 0,
-              "standalone 引擎載入自身打包的 lib/ntfy.py（非 None）")
+              "standalone 引擎載入自身打包的 lib/ntfy.py 與 podcast/slot_controller.py")
         check("SES.post" not in eng, "生成引擎絕不透過 SES.post 傳送 ntfy")
         check("Krista Tippett" not in eng, "生成引擎 CH_DESC 已替換（無 Krista Tippett 殘留）")
         m_cands = re.search(r"^CH_NAME_CANDS = (\[[^\n]+\])", eng, re.M)

@@ -10,7 +10,7 @@ guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 �
 簡介紀律：無「RSS 同步」類尾綴；官方逐字稿 feed 未提供（transcript_tag=false）不宣稱。
 憑證：PODCAST_COOKIE（免登入）／SVC_USER+SVC_PASS／GH_TOKEN（槽位）／NTFY_URL。
 """
-import os, re, io, json, time, html, subprocess, sys
+import os, re, io, json, math, shutil, time, html, subprocess, sys
 from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib, threading
@@ -45,19 +45,24 @@ CHFILE = os.path.join(TRAIL, "ob_channel.json")
 PARTS = os.path.join(TRAIL, "ob_parts.jsonl")
 OBCHS = os.path.join(TRAIL, "ob_channels.json")   # 頻道登記簿（dedup 跨 repo 讀取）
 BINDS = os.path.join(TRAIL, "ob_binds.json")      # 已綁分組的 cid 集合
+DIRTY_FILE = os.path.join(TRAIL, "ob_dirty.json")  # 本輪有異動的頻道（供增量排序器使用）
+RUN_STATUS_FILE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_run_status.json")
 CH_CAP = int(os.environ.get("OB_CHANNEL_CAPACITY", "100"))
-# 12-02 並行化（用戶核准）：上行 ~23KB/s 網路等待型瓶頸 → 3 worker 併行；
+# 12-02 並行化（用戶核准）：3 worker 併行 + Stage #2 三段式動態背壓（5 槽位滿載）；
 # 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
-# 塊內同 cid 無輪轉競態，塊間串行 maybe_rotate。
+# 塊內同 cid 無輪轉競態。
 PAR_WORKERS = int(os.environ.get("OB_PAR_WORKERS", "3"))
 TIME_BUDGET_MIN = int(os.environ.get("OB_TIME_BUDGET_MIN", "240"))
-_LOCK = threading.Lock()          # ledger/have/marked/state 共享狀態
+_LOCK = threading.Lock()          # ledger/have/marked/state/_THUMB/_EPART 共享狀態
+_REQ_LOCK = threading.Lock()      # _last_req 節流計時鎖（不在鎖內 sleep）
+_THUMB_LOCK = threading.Lock()    # 避免多 worker 重複上傳同一封面
 _GIT_LOCK = threading.Lock()      # _git_progress 序列化（git index 競態）
-# 12-02 零產出事故修復：實測上行單流 ~14.6KB/s（13MB≈895s 貼 900s timeout 邊緣），
-# 3 worker 佇行瓜分 → 每流 ~5KB/s → 寫逾時→req 從零重傳→無限循環。修法＝上傳全速
-# 序列化（下載/轉碼維持並行——下行與 CPU 不受此限）＋timeout 放寬。
-_UP_LOCK = threading.Lock()
+_UP_LOCK = threading.Lock()       # 無 slot_controller 時的上傳備援鎖
 _FF_LOCK = threading.Lock()       # ff_boot 三 thread 同 pid 暫存檔互踩（12-02 實證）
+_WORKER_TLS = threading.local()   # 每 worker 獨立 requests.Session（避開 urllib3 跨執行緒競態）
+_SES_GEN = [0]                    # login/ensure_acct 遞增，通知 worker 刷新 Cookie
+_PART_DURS = {}                   # part_path -> duration_s（精準估計 fallback TTL）
+_GIT_STATE = {"pending": 0, "last_ts": time.time()}
 _T0 = time.time()                 # run 起點（時間預算計時）
 
 
@@ -245,7 +250,7 @@ def _git_progress():
         if subprocess.run(["git", "diff", "--cached", "--quiet"],
                           capture_output=True).returncode != 0:
             subprocess.run(["git", "commit", "-q", "-m",
-                            f"ob progress: {time.strftime('%H:%M:%S')}"], check=False,
+                            f"ob progress: {time.strftime('%H:%M:%S')} [skip ci]"], check=False,
                            capture_output=True, timeout=60)
         r = subprocess.run(["git", "pull", "--rebase", "--autostash", "-q"],
                            capture_output=True, timeout=90)
@@ -260,6 +265,25 @@ def _git_progress():
             log("  progress commit: rebase conflict — 本地保留（trail step 末再 push）")
     except Exception as ex:
         log(f"  progress commit err: {str(ex)[:60]}")
+
+
+def _maybe_git_progress(force=False, every_eps=5, every_s=300.0):
+    """批次落 git：每 5 集或每 5 分鐘 commit+push 一次（force=True 收尾 flush），消除高頻 rebase 衝突。"""
+    with _GIT_LOCK:
+        if not force:
+            _GIT_STATE["pending"] += 1
+        now = time.time()
+        should_flush = (
+            (force and _GIT_STATE["pending"] > 0)
+            or _GIT_STATE["pending"] >= every_eps
+            or (_GIT_STATE["pending"] > 0 and (now - _GIT_STATE["last_ts"]) >= every_s)
+        )
+        if not should_flush:
+            return False
+        _git_progress()
+        _GIT_STATE["pending"] = 0
+        _GIT_STATE["last_ts"] = time.time()
+        return True
 
 
 AUD = os.path.join(_REPO, "state", "ob_audio")
@@ -354,26 +378,91 @@ class AuthError(Exception):
     若無此防護：cookie 中途死→have_titles 回空→全部誤判未搬運→大規模重複上傳。"""
 
 
-GAP = 2.4                         # 全局請求最小間隔（tfs 繼承審計缺口 B：WAF 節流）
+class SlotBusyError(Exception):
+    """歐路後端 5 槽位滿（『你已有 5 个资源进程在上传』）——立即交由 SlotController AIMD 處理，
+    不進 _exists() 115s 空轉、不增加 consec_fail。"""
+
+
+GAP = 2.4                         # 寫操作全局最小間隔（preflight.py T6 斷言保留 2.4）
+GAP_READ = 0.8                    # 唯讀 GET 輕量節流間隔
 _last_req = [0.0]
 _RELOGIN = [0]                    # mid-run relogin 次數（上限 1/run）
+
+try:
+    import slot_controller as SC
+except Exception:
+    SC = None
+
+_UP_GATE = (
+    SC.AdaptiveUploadGate(env_override=os.environ.get("OB_UP_CONCURRENCY"), log=log)
+    if SC else None
+)
+_SLOT_CTRLS = {}                  # acct -> SC.SlotController
+
+
+def _get_session():
+    """主執行緒或測試替身直接用 SES；多 worker 執行緒各自持有 Cookie 同步的獨立 Session。"""
+    if threading.current_thread() is threading.main_thread():
+        return SES
+    if not isinstance(SES, requests.Session):
+        return SES
+    if getattr(SES.request, "__self__", None) is not SES:
+        return SES
+    gen = _SES_GEN[0]
+    wses = getattr(_WORKER_TLS, "ses", None)
+    if wses is None or getattr(_WORKER_TLS, "gen", -1) != gen:
+        if wses is not None:
+            try:
+                wses.close()
+            except Exception:
+                pass
+        wses = requests.Session()
+        wses.headers.update(dict(SES.headers))
+        try:
+            wses.cookies.update(SES.cookies)
+        except Exception:
+            pass
+        _WORKER_TLS.ses = wses
+        _WORKER_TLS.gen = gen
+    return wses
+
+
+def _reset_session_pool(ses):
+    """SSLError / ConnectionError 時關閉舊連線池，避免重用半開壞連線。"""
+    if not isinstance(ses, requests.Session):
+        return
+    try:
+        ses.close()
+    except Exception:
+        pass
+    if ses is not SES and getattr(_WORKER_TLS, "ses", None) is ses:
+        _WORKER_TLS.ses = None
 
 
 def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None,
         auth_check=True):
-    """Rate-gated（GAP 全局節流）＋auth 偵測（302/401／登入頁→AuthError，不重試直接上拋）。"""
+    """Rate-gated（寫 GAP=2.4 / 讀 GAP_READ=0.8）＋auth 偵測＋斷連清池（單一純量 timeout）。"""
     kw = {}
     if headers:
         kw["headers"] = headers
     if files:
         kw["files"] = files
+    # E4 實證：tuple timeout=(30, 600) 會讓 urllib3 在整個 POST body 寫入沿用 30s → 一律純量
+    eff_timeout = float(timeout[1]) if isinstance(timeout, tuple) else timeout
+    gap = GAP_READ if str(method).upper() == "GET" else GAP
     for k in range(tries):
-        wait = _last_req[0] + GAP - time.time()
+        with _REQ_LOCK:
+            now = time.time()
+            wait = _last_req[0] + gap - now
+            if wait > 0:
+                _last_req[0] = now + wait + 0.15
+            else:
+                _last_req[0] = now
         if wait > 0:
             time.sleep(wait + 0.15)
-        _last_req[0] = time.time()
+        ses = _get_session()
         try:
-            r = SES.request(method, url, data=data, timeout=timeout, **kw)
+            r = ses.request(method, url, data=data, timeout=eff_timeout, **kw)
             if auth_check and r.status_code in (302, 401):
                 raise AuthError(f"HTTP {r.status_code} — cookie expired?")
             if (auth_check and r.status_code == 200
@@ -386,7 +475,13 @@ def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None
         except AuthError:
             raise
         except Exception as ex:
+            if (SC and SC.is_storm_error(ex)) or isinstance(
+                ex, (requests.exceptions.SSLError, requests.exceptions.ConnectionError)
+            ):
+                _reset_session_pool(ses)
             log(f"  http retry{k}: {str(ex)[:80]}")
+            if k == tries - 1:
+                raise
             time.sleep(6 + 6 * k)
     raise RuntimeError(f"http exhausted: {url[:80]}")
 
@@ -395,6 +490,7 @@ def login():
     raw = os.environ.get("PODCAST_COOKIE", "")
     if raw:
         SES.headers["Cookie"] = raw
+        _SES_GEN[0] += 1
         try:
             req("GET", f"{BASE}/ting/GetPrivateChannels",
                 headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
@@ -418,6 +514,7 @@ def login():
     if "EudicWebSession" not in raw:
         raise RuntimeError("login did not yield session cookie")
     SES.headers["Cookie"] = raw
+    _SES_GEN[0] += 1
     r = req("GET", f"{BASE}/ting/GetPrivateChannels",
             headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
     if "UploadedChannels" not in (r.text or ""):
@@ -471,10 +568,11 @@ def ensure_acct(acct):
         else:
             os.environ.pop("PODCAST_COOKIE", None)
         login()
-        _SESS_ACCT[0] = acct
-        _THUMB["fid"] = ""
-        _THUMB["ts"] = 0.0
-        _EPART.clear()
+        with _LOCK:
+            _SESS_ACCT[0] = acct
+            _THUMB["fid"] = ""
+            _THUMB["ts"] = 0.0
+            _EPART.clear()
         log(f"  ⇄ session → {acct}（已清 thumb/epart 快取）")
         return acct
     except Exception as ex:
@@ -502,6 +600,9 @@ def routed_acct(cid, source="ob"):
 
 
 def ff_boot():
+    sys_ff = shutil.which("ffmpeg")
+    if sys_ff:
+        return sys_ff                      # 優先使用系統預裝 ffmpeg（ubuntu runner 省 20-150s/run）
     if os.name == "nt":
         return "ffmpeg"                    # windows runner 自帶
     tgt = os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_ffmpeg", "ffmpeg")
@@ -678,37 +779,54 @@ def have_titles(cid):
     return out
 
 
+def get_private_channel(cid):
+    """O(1) 單頻查詢（462 B JSON，E5 實測 0.62s）——取代拉取全帳 60 頻道。失敗回 None 供降級。"""
+    if not cid:
+        return None
+    try:
+        r = req("GET", f"{BASE}/ting/GetPrivateChannel?channelId={cid}",
+                headers={"X-Requested-With": "XMLHttpRequest"}, timeout=45)
+        j = r.json()
+        if isinstance(j, dict) and j.get("success") and isinstance(j.get("channelInfo"), dict):
+            return j["channelInfo"]
+    except AuthError:
+        raise
+    except Exception:
+        pass
+    return None
+
+
 def channel_cover_bytes(cid):
-    r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-    for c in (r.json().get("channelList", {}).get("UploadedChannels") or []):
-        if c.get("Id") == cid:
-            u = c.get("Thumb") or ""
-            if u and "default.png" not in u:
-                img = requests.get(u, headers=UA, timeout=60).content
-                try:
-                    from PIL import Image
-                    im = Image.open(io.BytesIO(img)).convert("RGB")
-                    if max(im.size) > 1280:
-                        im.thumbnail((1280, 1280), Image.LANCZOS)
-                        buf = io.BytesIO()
-                        im.save(buf, "JPEG")
-                        return buf.getvalue()
-                    return img
-                except Exception:
-                    return img
+    ch = get_private_channel(cid)
+    if ch is None:
+        r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+        ch = next((c for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])
+                   if c.get("Id") == cid), None)
+    if ch:
+        u = ch.get("Thumb") or ch.get("ThumbUrl") or ""
+        if u and "default.png" not in u:
+            img = requests.get(u, headers=UA, timeout=60).content
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(img)).convert("RGB")
+                if max(im.size) > 1280:
+                    im.thumbnail((1280, 1280), Image.LANCZOS)
+                    buf = io.BytesIO()
+                    im.save(buf, "JPEG")
+                    return buf.getvalue()
+                return img
+            except Exception:
+                return img
     return None
 
 
 def upload_thumb(img):
-    """UploadTingFile?type=thumb → fileId（tfs_engine 兩步式流程）。
-    11-25 深夜根因修復：舊版把 multipart 直砸 uploadprivatemedia（媒體建立表單端點）
-    ＝錯誤端點——500 保存异常實為 API 誤用（同窗 tff-rotate 經 UploadTingFile 上傳成功×5）。"""
+    """UploadTingFile?type=thumb → fileId（兩步式流程；小檔不卡在慢速 media 上傳鎖後面）。"""
     for i in range(6):
         busy = False
         try:
-            with _UP_LOCK:   # 12-02：同 pipe 序列化——thumb 亦不得與 in-flight media 瓜分上行
-                r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
-                        files={"file": ("cover.jpg", img, "image/jpeg")}, timeout=180)
+            r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
+                    files={"file": ("cover.jpg", img, "image/jpeg")}, timeout=180)
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
                 return j.get("fileId") or j.get("result").split("/")[-1]
@@ -727,22 +845,31 @@ _THUMB_TTL_S = 60.0
 
 
 def thumb_fid(img):
-    """頻道封面快取（~60s TTL 防歐路 ~80s fid GC；切帳號時 ensure_acct 自動清空）。"""
+    """頻道封面快取（~60s TTL 防歐路 ~80s fid GC；執行緒安全，ts 記於 upload_thumb() 成功後）。"""
     if not img:
         return ""
-    now = time.time()
-    if not _THUMB.get("fid") or (now - (_THUMB.get("ts") or 0.0)) > _THUMB_TTL_S:
-        _THUMB["fid"] = upload_thumb(img) or ""
-        _THUMB["ts"] = now if _THUMB["fid"] else 0.0
-    return _THUMB["fid"]
+    with _THUMB_LOCK:
+        with _LOCK:
+            now = time.time()
+            if _THUMB.get("fid") and (now - (_THUMB.get("ts") or 0.0)) <= _THUMB_TTL_S:
+                return _THUMB["fid"]
+        fid = upload_thumb(img) or ""
+        with _LOCK:
+            if fid:
+                _THUMB["fid"] = fid
+                _THUMB["ts"] = time.time()
+            else:
+                _THUMB["fid"] = ""
+                _THUMB["ts"] = 0.0
+            return _THUMB["fid"]
 
 
 def upload_media(path):
-    """UploadTingFile?type=media → fileId。12-02 實測：單流 14.6KB/s、13MB≈890s；
-    3 路並行瓜分 pipe 各 ~5KB/s → 預設 900s 全超時死循環（serial/par 雙 log 實證）。
-    修：預設 900→1800（OB_MEDIA_TIMEOUT 可覆寫）＋_UP_LOCK 串行化（全 pipe 一次餵一檔）
-    ＋req tries=2（防 6×timeout 死循環）＋attempt 間 1500s 預算 guard。"""
-    payload = open(path, "rb").read()
+    """UploadTingFile?type=media → fileId。
+    Stage #2 E4 自適應併發閘門（K_up ∈ {1,2,3}、2s 錯峰建連、純量 timeout=1800、
+    遇 SSLError/ConnectionResetError/ConnectTimeout 立即熔斷清池並降回 K_up=1 冷卻 300s）。"""
+    with open(path, "rb") as _f:
+        payload = _f.read()
     timeout = int(os.environ.get("OB_MEDIA_TIMEOUT", "1800"))
     t0 = time.time()
     for i in range(2):
@@ -751,53 +878,96 @@ def upload_media(path):
             return None
         busy = False
         try:
-            with _UP_LOCK:   # 12-02：多 worker 同時餵 UploadTingFile 瓜分上行→全超時
+            gate_ctx = _UP_GATE.slot() if _UP_GATE is not None else _UP_LOCK
+            with gate_ctx:
+                t_up = time.time()
                 r = req("POST", f"{BASE}/ting/UploadTingFile?type=media",
                         files={"file": (os.path.basename(path), payload, "audio/mpeg")},
                         timeout=timeout, tries=2)
+                dt_up = max(0.001, time.time() - t_up)
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
+                if _UP_GATE is not None:
+                    _UP_GATE.record_success(len(payload), dt_up)
                 return j.get("fileId") or j.get("result").split("/")[-1]
             busy = "处理程序" in (r.text or "") or "还在处理" in (r.text or "")
             log(f"  upload try{i}: {(r.text or '')[:90]}")
         except AuthError:
             raise
         except Exception as ex:
+            if _UP_GATE is not None and SC and SC.is_storm_error(ex):
+                _UP_GATE.record_storm_error(ex)
+                _reset_session_pool(_get_session())
             log(f"  upload try{i} err: {str(ex)[:70]}")
         time.sleep(45 if busy else min(3 + 3 * i, 18))
     return None
 
 
+def plan_segments(dur_s):
+    """平衡分段（Stage #2）：dur > 3580s → n_parts=ceil(dur/3540), seg_len=ceil(dur/n_parts)。
+    例：120m02s (7202s) → 3 x 2401s (40m01s)，徹底消除 <5s 尾段被歐路拒收。"""
+    dur = math.ceil(max(0.0, float(dur_s or 0.0)))
+    if dur <= 3580:
+        return 1, dur
+    n_parts = math.ceil(dur / 3540)
+    seg_len = math.ceil(dur / n_parts)
+    return n_parts, seg_len
+
+
 def prep_audio(url, key):
     os.makedirs(AUD, exist_ok=True)
     raw = os.path.join(AUD, key + ".mp3")
-    if not (os.path.exists(raw) and os.path.getsize(raw) > 1_000_000):
-        log(f"  ↓ download {key}")
-        subprocess.run(["curl", "-sL", "--retry", "3", url, "-H",
-                        "User-Agent: Mozilla/5.0", "-o", raw, "--max-time", "1200"],
-                       check=True)
-    ff = ff_boot()
-    if not ff:
-        raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")  # 明確化 12-02 NoneType 死法
     dst = os.path.join(AUD, key + "_32.mp3")
     if not (os.path.exists(dst) and os.path.getsize(dst) > 500_000):
+        if not (os.path.exists(raw) and os.path.getsize(raw) > 1_000_000):
+            log(f"  ↓ download {key}")
+            subprocess.run(["curl", "-sL", "--retry", "3", url, "-H",
+                            "User-Agent: Mozilla/5.0", "-o", raw, "--max-time", "1200"],
+                           check=True)
+        ff = ff_boot()
+        if not ff:
+            raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")
         subprocess.run([ff, "-y", "-i", raw, "-ac", "1", "-b:a", "32k",
                         "-ar", "44100", dst], check=True, capture_output=True)
         log(f"  ⚙ 32k {os.path.getsize(raw)/1e6:.0f}→{os.path.getsize(dst)/1e6:.0f}MB")
+        try:
+            os.remove(raw)
+        except Exception:
+            pass
+    else:
+        ff = ff_boot()
+        if not ff:
+            raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")
     d = subprocess.run([ff, "-i", dst], capture_output=True, text=True).stderr
-    m = re.search(r"Duration: (\d+):(\d+):(\d+)", d)
-    dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else 0
-    if dur <= SEG:
+    m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", d)
+    dur_f = (int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))) if m else 0.0
+    n_parts, seg_len = plan_segments(dur_f)
+    if n_parts <= 1:
+        with _LOCK:
+            _PART_DURS[dst] = dur_f if dur_f > 0 else None
         return [(dst, 1, 1)]
     base = dst.replace(".mp3", "")
-    subprocess.run([ff, "-y", "-i", dst, "-f", "segment", "-segment_time", str(SEG),
+    # 清除舊殘留分段，避免重試時多出舊 _pXX.mp3
+    j_old = 0
+    while os.path.exists(f"{base}_p{j_old:02d}.mp3"):
+        try:
+            os.remove(f"{base}_p{j_old:02d}.mp3")
+        except Exception:
+            pass
+        j_old += 1
+    seg_time = seg_len + 1 if (n_parts * seg_len <= dur_f + 1.0) else seg_len
+    subprocess.run([ff, "-y", "-i", dst, "-f", "segment", "-segment_time", str(seg_time),
                     "-c", "copy", base + "_p%02d.mp3"], check=True, capture_output=True)
     parts, i = [], 0
     while os.path.exists(f"{base}_p{i:02d}.mp3"):
         parts.append((f"{base}_p{i:02d}.mp3", i + 1, 0))
         i += 1
     n = len(parts)
-    log(f"  ✂ {dur//60}min → {n} parts")
+    per_dur = (dur_f / n) if (dur_f > 0 and n > 0) else None
+    with _LOCK:
+        for p, _, _ in parts:
+            _PART_DURS[p] = per_dur
+    log(f"  ✂ {int(dur_f)//60}min → {n} balanced parts (~{seg_len//60}m{seg_len%60:02d}s)")
     return [(p, j + 1, n) for j, (p, _, _) in enumerate(parts)]
 
 
@@ -805,26 +975,30 @@ def strip_html(s):
     return re.sub(r"<[^>]+>", " ", s or "").strip()
 
 
-SLOT_BUSY = ("处理程序", "资源处理", "资源进程")
+SLOT_BUSY = ("处理程序", "资源处理", "资源进程", "还在处理")
 try:
     import eudic_slots
 except Exception:
     eudic_slots = None
 
 
-def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True):
+def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
+    if acct_is_vip is None:
+        acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
+                       if (AL and hasattr(AL, "is_vip"))
+                       else (_SESS_ACCT[0] == "main"))
     data = {"id": "", "title": title, "channelId": cid, "thumb": thumb_fid or "",
             "media": media_fid or "", "voice": "", "textAudioMode": "standard",
             "podcastVoices": "", "podcastSpeakers": "", "lrc": "",
             "needProcessLrc": "false", "needKeepformat": "false",
             "reformatParagraph": "true", "splitLongSentence": "true",
-            "needMachineTranslation": "false", "allowMachineTranslation": "false",
+            "needMachineTranslation": "true" if (ai_sub and acct_is_vip) else "false",
             "needAISubtitle": "true" if ai_sub else "false",
             "description": (desc or "")[:3000],
             "mediatype": "0", "intros": "", "istiming": "false", "timing": "",
             "html": "", "insertImage": "false", "mdChapterId": ""}
     def _exists():
-        """清單直查（前 2 頁 40 條涵蓋最新）——建立型 API 的唯一真相。"""
+        """清單直查（前 2 頁 40 條涵蓋最新）——僅於模糊 5xx 重試恢復時使用（建立型 API 唯一真相）。"""
         try:
             tt = norm(title)
             for pg in (0, 1):
@@ -834,30 +1008,30 @@ def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True):
                     tm = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
                     if tm and norm(html.unescape(tm.group(1))) == tt:
                         return True
+        except AuthError:
+            raise
         except Exception:
             pass
         return False
 
-    if _exists():
-        log("  post: 同名集已存在（上輪異步孤兒）——不再創建，認成功")
-        return True
-    # 11-27 Evangelicals ×10 驗屍：uploadprivatemedia 是「建立型」API——500/錯誤回應
-    # 仍可能異步建檔（每重打一次=一份副本）；「音频/视频是必须上传的」十連=十份副本。
-    # 契約：最多兩次 POST；每次「失敗」後以清單驗證為唯一真相，驗到即認成功。
+    # Stage #2：移除多餘前置 _exists()（have/parts_marked 已去重）；
+    # 遇 SLOT_BUSY 立即拋出 SlotBusyError（0 _exists() 空轉、交 SlotController 處理）。
+    # 模糊 5xx / 網路中斷仍以 _exists() 作為唯一真相，防異步重複建檔。
     for k in range(2):
         try:
             r = req("POST", f"{BASE}/ting/uploadprivatemedia", data=data, timeout=120)
-            flat = (r.text or "").replace(" ", "")
-            # 11-26 根因修復（殭屍 run 45727889185 驗屍）：成功回 {"code":200,...}——
-            # 對齊 tfs_engine（895 集實證）的 code:200 判定。
+            txt = r.text or ""
+            flat = txt.replace(" ", "")
             if r.status_code == 200 and ('"code":200' in flat or '"success":true' in flat):
                 return True
-            log(f"  post try{k}: {r.status_code} {(r.text or '')[:80]}")
-        except AuthError:
+            if any(tok in txt for tok in SLOT_BUSY):
+                raise SlotBusyError(f"slot busy: {txt[:120]}")
+            log(f"  post try{k}: {r.status_code} {txt[:80]}")
+        except (AuthError, SlotBusyError):
             raise
         except Exception as ex:
             log(f"  post try{k} err: {str(ex)[:80]}")
-        for _ in range(6):                     # ~90s 驗證窗：500-異步建檔秒級落地
+        for _ in range(6):                     # ~90s 驗證窗：模糊 5xx 異步建檔落地查驗
             time.sleep(15)
             if _exists():
                 log("  post: 回應雖敗、清單已現——500-異步成立，認成功")
@@ -1146,15 +1320,17 @@ def feed_channel_art():
 
 
 def ensure_channel_cover(cid, name):
-    """頻道級封面（11-26 用戶問責：ob 從未設過——create 時 thumb 空，各集 fallback 也拿不到）。
-    缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel（thumb 不可空——正是本呼叫在補）。"""
+    """頻道級封面（11-26 用戶問責）：優先 O(1) GetPrivateChannel（462 B），降級 GetPrivateChannels。
+    缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel。"""
     try:
-        r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-        ch = next((c for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])
-                   if c.get("Id") == cid), None)
+        ch = get_private_channel(cid)
+        if ch is None:
+            r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+            ch = next((c for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])
+                       if c.get("Id") == cid), None)
         if not ch:
             return
-        cur = ch.get("Thumb") or ""
+        cur = ch.get("Thumb") or ch.get("ThumbUrl") or ""
         if cur and "default.png" not in cur:
             log("channel cover: 已有（跳過）")
             return
@@ -1182,10 +1358,12 @@ def ensure_channel_cover(cid, name):
                      data={key: cid, "name": nm0, "thumb": fid,
                            "channelType": ct0, "description": de0},
                      timeout=60)
-            after = next((c for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-                                       .json().get("channelList", {}).get("UploadedChannels") or [])
-                          if c.get("Id") == cid), {})
-            th = (after.get("Thumb") or "")
+            after = get_private_channel(cid)
+            if after is None:
+                after = next((c for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+                                           .json().get("channelList", {}).get("UploadedChannels") or [])
+                              if c.get("Id") == cid), {})
+            th = (after.get("Thumb") or after.get("ThumbUrl") or "")
             good = r2.status_code == 200 and '"success":false' not in (r2.text or "") \
                    and th and "default.png" not in th
             log(f"channel cover[{tag}]: {r2.status_code} {(r2.text or '')[:44]} | thumb after={th[:40] or 'EMPTY'}")
@@ -1283,23 +1461,106 @@ def channel_for_num(num, cid):
         return None
 
 
-_EPART = {}                                # per-ep 插畫快取（URL→fid；多分片共用一次上傳）
+_EPART = {}                                # per-ep 插畫快取（URL→{fid, ts}，60s TTL；多分片共用）
+_EPART_TTL_S = 60.0
+
+
 def ep_thumb_fid(e, fallback_img):
-    """各集封面（11-26 用戶要求）：per-item RSS 插畫→上傳（URL 快取）；無→沿用頻道封面。"""
+    """各集封面（執行緒安全＋60s TTL 防歐路 ~80s fid GC）：per-item 插畫→上傳；無→頻道封面。"""
     u = e.get("img") or ""
     if u:
-        if u in _EPART:
-            return _EPART[u]
-        try:
-            img = requests.get(u, headers=UA, timeout=60).content
-        except Exception:
-            img = b""
-        if len(img) > 5000:
-            f = upload_thumb(img)
-            _EPART[u] = f or ""
-            if f:
-                return _EPART[u]
+        with _THUMB_LOCK:
+            with _LOCK:
+                ent = _EPART.get(u)
+                if isinstance(ent, dict):
+                    if ent.get("fid") and (time.time() - (ent.get("ts") or 0.0)) <= _EPART_TTL_S:
+                        return ent["fid"]
+                elif isinstance(ent, str) and ent:
+                    return ent
+            try:
+                img = requests.get(u, headers=UA, timeout=60).content
+            except Exception:
+                img = b""
+            if len(img) > 5000:
+                f = upload_thumb(img)
+                with _LOCK:
+                    _EPART[u] = {"fid": f or "", "ts": time.time() if f else 0.0}
+                if f:
+                    return f
     return thumb_fid(fallback_img)
+
+
+def _get_slot_ctrl(acct):
+    """取得指定帳號的活體雙感測器 5 槽位 AIMD 控制器（跨區段共享同帳槽位視圖）。"""
+    if SC is None:
+        return None
+    acct = acct or "main"
+    with _LOCK:
+        ctrl = _SLOT_CTRLS.get(acct)
+        if ctrl is None:
+            ctrl = SC.SlotController(
+                owner="ob",
+                acct=acct,
+                max_slots=5,
+                poll_interval_s=12.0,
+                fetch_medias_fn=lambda c: req(
+                    "GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={c}",
+                    timeout=45,
+                ).text or "",
+                fetch_index_fn=lambda: req("GET", f"{BASE}/ting/index", timeout=45).text or "",
+                slots_mod=eudic_slots,
+                gh_token_fn=lambda: os.environ.get("GH_TOKEN") or "",
+                log=log,
+            )
+            _SLOT_CTRLS[acct] = ctrl
+        return ctrl
+
+
+def _move_newest_to_top(cid, titles):
+    """O(1) MoveMedia2Top（E5 實測持久化於 sortby=0）：日更單集直接置頂，免全頻重排。"""
+    if not cid or not titles:
+        return False
+    try:
+        r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}", timeout=45)
+        mid_by_norm = {}
+        for x in re.split(r'<div class="dragBox">', r.text or "")[1:]:
+            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', x)
+            mm = re.search(r'media_id"[^>]*data="([^"]+)"', x)
+            if tm and mm:
+                mid_by_norm.setdefault(norm(html.unescape(tm.group(1))), mm.group(1))
+        moved = 0
+        # 倒序置頂（如先置頂 2/2 再置頂 1/2 → 最終 1/2 在最頂、2/2 緊接）
+        for t in reversed(titles):
+            mid = mid_by_norm.get(norm(t))
+            if not mid:
+                continue
+            mr = req("POST", f"{BASE}/ting/MoveMedia2Top", data={"mediaId": mid}, timeout=45)
+            if mr.status_code == 200 and '"success":true' in (mr.text or "").replace(" ", ""):
+                moved += 1
+        if moved:
+            log(f"  MoveMedia2Top O(1) ✓ ({moved}/{len(titles)} 篇置頂)")
+            return True
+    except AuthError:
+        raise
+    except Exception as ex:
+        log(f"  MoveMedia2Top fallback err（非致命）: {str(ex)[:60]}")
+    return False
+
+
+def _cleanup_ep_audio(key, parts):
+    """單集成功後清除暫存音檔（OB_BACKFILL_MAX=180 防撐爆 runner 磁碟）。"""
+    paths = {os.path.join(AUD, key + ".mp3"), os.path.join(AUD, key + "_32.mp3")}
+    for pf, _, _ in (parts or ()):
+        if pf:
+            paths.add(pf)
+    for p in paths:
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except Exception:
+            pass
+        with _LOCK:
+            _PART_DURS.pop(p, None)
 
 
 def audit(cid):
@@ -1342,11 +1603,8 @@ def emit_pit(ledger, catalog, dead):
 
 
 def _process_episode(e, cid, cover, have, marked, ledger, state):
-    """單集處理（12-02 並行 worker 版；原 main 串行 loop 體抽出）。
-    共享狀態（ledger/have/marked/state）一律 _LOCK 保護；cid 由呼叫方分塊保證
-    （塊內同 cid），worker 不做輪轉。回傳 True/False。"""
-    # 12-02 六件套⑥：run 內長跑防呆——原預算/風暴檢查在 main() futs 提交迴圈（chunk 毫秒
-    # 送完形同虛設）；移入 worker 入口。超預算/風暴窗 → skip 且不計 failed（下輪續傳）。
+    """單集處理（Stage #2 三段式動態背壓：Stage 1 預取平衡分段 → Stage 2 先佔槽再上傳 Fresh-FID
+    → Stage 3 活體徽章感測器釋放＋AIMD）。共享狀態一律 _LOCK 保護。回傳 True/False。"""
     if not _time_left_ok():
         log(f"⏭ 預算盡 skip: {e['date']:%F} {e['title'][:40]}")
         with _LOCK:
@@ -1362,88 +1620,150 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
         (e["guid"] or e["title"]).encode("utf-8", "ignore")).hexdigest()[:8]
     full = f'{e["date"].strftime("%F")} {e["title"]}'
     log(f"▶ {full[:64]}")
+    parts = None
     try:
         parts = prep_audio(e["url"], key)
         ok_all = True
+        slot_busy_deferred = False
         ep_mids = []
+        ep_posted_titles = []
+        ctrl = state.get("_ctrl")
+        acct = _SESS_ACCT[0]
+        acct_is_vip = (AL.is_vip(acct)
+                       if (AL and hasattr(AL, "is_vip"))
+                       else (acct == "main"))
         for pf, i, n in parts:
             ptitle = full if n == 1 else f"{full}（{i}/{n}）"
             with _LOCK:
                 if norm(ptitle) in have or (e["guid"], i) in marked:
                     continue
-            fid = ep_thumb_fid(e, cover)
-            media_fid = upload_media(pf)
-            if not media_fid:            # 上傳耗盡→本集失敗下輪續傳（免雙層重試拖爆輪預算）
-                raise RuntimeError("media upload failed (UploadTingFile exhausted)")
-            sid = None
-            if eudic_slots and os.environ.get("GH_TOKEN"):
-                try:
-                    sid = eudic_slots.claim("ob", media_fid, os.environ["GH_TOKEN"],
-                                            wait_min=8, ttl=300, log=log,
-                                            acct=_SESS_ACCT[0])
-                except Exception:
-                    sid = None
-            okp = True
+            with _LOCK:
+                part_dur_s = _PART_DURS.get(pf)
+            ttl_s = (SC.estimate_ttl_s(part_dur_s) if SC is not None
+                     else max(60, math.ceil(45.0 + 8.0 * ((part_dur_s or 2400.0) / 60.0))))
+
+            # Stage 2A：先確認槽位許可（Fresh-FID Guard）再上傳 media，確保 fid 新鮮不遭 GC
+            permit = ctrl.acquire_upload_gate(cid, ptitle, part_dur_s, acct=acct) if ctrl else None
+            media_fid = None
             try:
-                # >60min 集（分段 n>1）或非 VIP 帳號（如 fleet6591）→ needAISubtitle=false
-                # （12-08 實證：免費帳在 uploadprivatemedia 送 true 會炸 HTTP 500）
-                acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
-                               if (AL and hasattr(AL, "is_vip"))
-                               else (_SESS_ACCT[0] == "main"))
-                okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
-                           ai_sub=(n == 1 and acct_is_vip))
-                if okp and n == 1 and not acct_is_vip:
-                    # 免費帳補排 BatchAiSubtitle（12-07 實測受理 11/11；非致命 best-effort）
-                    try:
-                        time.sleep(2)
-                        rr = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}",
-                                 timeout=45)
-                        tt = norm(ptitle)
-                        for bx in re.split(r'<div class="dragBox">', rr.text or "")[1:]:
-                            tm = re.search(r'rl-title"[^>]*title="([^"]*)"', bx)
-                            mm = re.search(r'media_id"[^>]*data="([^"]+)"', bx)
-                            if tm and mm and norm(html.unescape(tm.group(1))) == tt:
-                                br = req("POST", f"{BASE}/ting/BatchAiSubtitle",
-                                         data={"mediaIds": [mm.group(1)], "channelId": cid},
-                                         timeout=45)
-                                log(f"  BatchAiSubtitle (non-VIP {_SESS_ACCT[0]}): "
-                                    f"{br.status_code} {(br.text or '')[:80]}")
-                                break
-                    except Exception as _be:
-                        log(f"  BatchAiSubtitle (non-VIP) err: {str(_be)[:60]}")
+                media_fid = upload_media(pf)
             except Exception:
-                okp = False
-            finally:
-                if sid and not okp:
+                if ctrl and permit is not None:
+                    ctrl.cancel_permit(permit)
+                raise
+            if not media_fid:
+                if ctrl and permit is not None:
+                    ctrl.cancel_permit(permit)
+                raise RuntimeError("media upload failed (UploadTingFile exhausted)")
+
+            # Stage 2B：實際槽位閘門 → 分散式 claim → 新鮮 thumb（POST 前現拿防 80s GC）→ POST
+            okp = False
+            busy_exhausted = False
+            gh_tok = os.environ.get("GH_TOKEN") or ""
+            for slot_try in range(4):
+                if ctrl and permit is not None:
+                    ctrl.await_post_slot(permit, cid)
+                sid = None
+                if eudic_slots and gh_tok:
                     try:
-                        eudic_slots.release("ob", sid, os.environ.get("GH_TOKEN"),
-                                            log=log, acct=_SESS_ACCT[0])
+                        sid = eudic_slots.claim("ob", media_fid, gh_tok,
+                                                wait_min=8, ttl=ttl_s, log=log,
+                                                acct=acct, poll_s=15)
                     except Exception:
-                        pass
+                        sid = None
+                if ctrl and permit is not None:
+                    ctrl.attach_sid(permit, sid)
+                fid = ep_thumb_fid(e, cover)
+                try:
+                    # VIP 帳號且單段 (n==1) 開 AI 字幕並對齊網頁預設 needMachineTranslation="true"；
+                    # 非 VIP 帳號不呼熱迴圈 BatchAiSubtitle（E2 實證 <=30m 免費延遲自動英文 ASR，
+                    # 且剛完轉呼叫 BatchAiSubtitle(mediaIds[]) 會將徽章翻回 正在处理 達 ~137s 干擾感測器）。
+                    okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
+                               ai_sub=(n == 1 and acct_is_vip), acct_is_vip=acct_is_vip)
+                except AuthError:
+                    if ctrl and permit is not None:
+                        ctrl.cancel_permit(permit)
+                    elif sid and eudic_slots and gh_tok:
+                        try:
+                            eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                        except Exception:
+                            pass
+                    raise
+                except SlotBusyError as sbe:
+                    log(f"  ⏳ {str(sbe)[:90]} (slot_try={slot_try + 1}/4)")
+                    if ctrl and permit is not None:
+                        ctrl.on_slot_busy(permit, cid)
+                        permit = None
+                    else:
+                        if sid and eudic_slots and gh_tok:
+                            try:
+                                eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                            except Exception:
+                                pass
+                        time.sleep(20)
+                    if slot_try < 3 and _time_left_ok():
+                        if ctrl:
+                            permit = ctrl.acquire_post_retry_permit(cid, ptitle, part_dur_s, acct=acct)
+                        continue
+                    busy_exhausted = True
+                    okp = False
+                    break
+                except Exception as _pe:
+                    log(f"  post err: {str(_pe)[:80]}")
+                    okp = False
+
+                if okp:
+                    if ctrl and permit is not None:
+                        ctrl.mark_posted(permit, ttl_s=ttl_s)
+                    elif sid and eudic_slots and gh_tok and hasattr(eudic_slots, "update_exp"):
+                        try:
+                            eudic_slots.update_exp("ob", sid, ttl_s, gh_tok, acct=acct, log=log)
+                        except Exception:
+                            pass
+                    break
+                else:
+                    if ctrl and permit is not None:
+                        ctrl.cancel_permit(permit)
+                        permit = None
+                    elif sid and eudic_slots and gh_tok:
+                        try:
+                            eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                        except Exception:
+                            pass
+                    break
+
             if not okp:
                 ok_all = False
+                slot_busy_deferred = busy_exhausted
                 break
             with _LOCK:
                 have.add(norm(ptitle))
                 if e["guid"]:
                     parts_mark(e["guid"], i, full, cid, media_fid)
                     marked.add((e["guid"], i))
+                state.setdefault("dirty_cids", set()).add(cid)
             ep_mids.append(media_fid)
-            time.sleep(3)
+            ep_posted_titles.append(ptitle)
         if ok_all:
             with _LOCK:
                 state["synced"] += 1
                 state["consec_fail"] = 0
+                state.setdefault("posted_by_cid", {}).setdefault(cid, []).extend(ep_posted_titles)
                 if e["guid"]:
                     ledger[e["guid"]] = {"title": full, "pub": e["date"].strftime("%F"),
                                          "at": time.strftime("%F %T"),
                                          "how": "backfill" if BACKFILL else "daily",
                                          "mids": ep_mids}   # dedup 正主錨點
                     wj(LEDGER, ledger)        # kill-safe：每集成功即落帳
+            _cleanup_ep_audio(key, parts)
             if BACKFILL:
-                with _GIT_LOCK:
-                    _git_progress()       # per-ep 進度落 git（跨 run 存活）
+                _maybe_git_progress(force=False)   # 批次落 git：每 5 集或 5 分鐘一次
             return True
+        if slot_busy_deferred:
+            # SLOT_BUSY 不遞增 consec_fail（非網路風暴）
+            with _LOCK:
+                state["deferred"] = state.get("deferred", 0) + 1
+            return False
         with _LOCK:
             state["failed"].append(full[:50])
             state["consec_fail"] += 1
@@ -1469,6 +1789,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
 
 
 def main():
+    t_start = time.time()
     items = None
     catalog = None
     dead = 0
@@ -1496,31 +1817,60 @@ def main():
     _SESS_ACCT[0] = "main"
     cid = channel_id()
     routed_acct(cid)                         # P2：機制裁決歸屬（存量=main→no-op）
-    ensure_ob_group(cid)
-    ensure_channel_cover(cid, (rj(CHFILE, {}) or {}).get("name", ""))
-    # 全頻巡檢（11-28 教訓：只保 current 頻，舊頻的綁定假帳/缺封面永不自癒）
-    for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid") and x.get("cid") != cid]:
-        routed_acct(_r["cid"])
-        ensure_ob_group(_r["cid"])
-        ensure_channel_cover(_r["cid"], _r.get("name") or "")
-    order_ob_group()          # 分組排序：含較新集的 channel 在上（12-02 用戶令）
-    cover = channel_cover_bytes(cid)
     if items is None:
         items = rss_items()
         catalog = [e for e in items if e["url"]]
         dead = len(items) - len(catalog)
         for _n, _e in enumerate(sorted(catalog, key=lambda x: x["date"]), 1):
-            _e["num"] = _n                    # 官方編號＝時間序 rank（12-04 編號制路由；
-                                              # 同日 tie 保持 feed 序——只影響同桶判定，無害）
+            _e["num"] = _n                    # 官方編號＝時間序 rank（12-04 編號制路由）
     if ledger is None:
         ledger = rj(LEDGER, {}) or {}
-    have = set()                             # 跨頻道並集（輪轉後 dedup-skip 仍有效）
-    for _r in [x for x in (rj(OBCHS, []) or []) if x.get("cid")] + [{"cid": cid}]:
+
+    reg_all = [x for x in (rj(OBCHS, []) or []) if x.get("cid")]
+    full_scan = (not BACKFILL) or (os.environ.get("OB_FULL_SCAN") == "1")
+    if BACKFILL and not full_scan:
+        # Stage #2 目標化啟動：僅核對與掃描本輪目標區段頻道（啟動 310s → <15s）
+        pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
+        pre_pool.sort(key=lambda e: e["date"])
+        pre_todo = pre_pool[:BACKFILL_MAX]
+        target_buckets = {(e["num"] - 1) // CH_CAP for e in pre_todo}
+        target_regs = [
+            x for x in reg_all
+            if ((int(x.get("lo") or 1) - 1) // CH_CAP) in target_buckets
+        ]
+        if not target_regs:
+            target_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
+        seen_c = set()
+        scan_regs = []
+        for _r in target_regs:
+            if _r["cid"] not in seen_c:
+                seen_c.add(_r["cid"])
+                scan_regs.append(_r)
+        log(f"targeted startup: {len(scan_regs)}/{max(1, len(reg_all))} active bucket channel(s)")
+    else:
+        seen_c = {cid}
+        scan_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
+        for _r in reg_all:
+            if _r["cid"] not in seen_c:
+                seen_c.add(_r["cid"])
+                scan_regs.append(_r)
+
+    for _r in scan_regs:
+        routed_acct(_r["cid"])
+        ensure_ob_group(_r["cid"])
+        ensure_channel_cover(_r["cid"], _r.get("name") or "")
+    order_ob_group()          # 分組排序：含較新集的 channel 在上（先比對差異，無異動免 POST）
+    cover = channel_cover_bytes(cid)
+
+    have = set()                             # 目標區段（或全頻）標題去重集合
+    for _r in scan_regs:
         try:
             routed_acct(_r["cid"])
             have |= have_titles(_r["cid"])
         except Exception:
             pass
+    log(f"startup ready in {time.time() - t_start:.1f}s (have={len(have)})")
+
     healed = 0
     for e in catalog:
         key = norm(f'{e["date"].strftime("%F")} {e["title"]}')
@@ -1548,6 +1898,13 @@ def main():
     todo = pool[:cap]
     log(f"new episodes: {len(todo)}")
     if not todo:
+        wj(DIRTY_FILE, {"cids": [], "at": time.strftime("%F %T")})
+        pit = emit_pit(ledger, catalog, dead)
+        try:
+            wj(RUN_STATUS_FILE, {"synced": 0, "failed": 0, "consec_fail": 0, "deferred": 0,
+                                 "true_missing": pit["true_missing"], "status": pit["status"]})
+        except Exception:
+            pass
         nb, nc = audit(cid)
         remain = len([e for e in catalog if e["guid"] not in ledger])
         ntfy("On Being sync: up to date",
@@ -1555,7 +1912,8 @@ def main():
              f"\n頻道首頁 {nb} 篇、缺封面 {nc}。", 1)
         return
     marked = parts_marked()          # 分片 resume 錨點
-    state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
+    state = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0,
+             "dirty_cids": set(), "posted_by_cid": {}}
     todo_all = list(todo)            # 摘要用（todo 會被分組消費）
     log(f"parallel: {PAR_WORKERS} workers ｜ 時間預算 {TIME_BUDGET_MIN}min")
     stop = False
@@ -1573,8 +1931,9 @@ def main():
             log(f"⏭ 區段 {idx*CH_CAP+1:03d}-{(idx+1)*CH_CAP:03d} 頻道未就緒，本輪跳過（下輪續建）")
             continue
         cid = target
-        routed_acct(cid)                          # P2：換頻先對齊帳號 session
-        cover = channel_cover_bytes(cid)          # 換頻重抓（logo fallback 保險）
+        acct = routed_acct(cid)                   # P2：換頻先對齊帳號 session
+        state["_ctrl"] = _get_slot_ctrl(acct)
+        cover = channel_cover_bytes(cid)          # 換頻重抓（O(1) GetPrivateChannel）
         lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
         inr = sum(1 for gu in ledger
                   if gu in num_by_guid and (num_by_guid[gu] - 1) // CH_CAP == idx)
@@ -1604,23 +1963,64 @@ def main():
                     f.result()
                 except Exception as ex:
                     log(f"worker 未預期錯誤: {str(ex)[:80]}")
+    # 收尾釋放已完成感測器槽位＋印出遙測
+    for _ac, _ct in list(_SLOT_CTRLS.items()):
+        try:
+            _ct.poll_sensors(cid, force=True, check_index=False)
+        except Exception:
+            pass
+        log(f"slot telemetry ({_ac}): {_ct.stats()}")
+    if _UP_GATE is not None:
+        log(f"upload gate telemetry: {_UP_GATE.snapshot()}")
+
     synced, failed = state["synced"], state["failed"]
+    dirty_list = sorted(state.get("dirty_cids") or ())
+    wj(DIRTY_FILE, {"cids": dirty_list, "at": time.strftime("%F %T")})
+
+    # ob-daily 單集最新集 O(1) MoveMedia2Top（取代全頻排序）
+    if not BACKFILL and synced == 1 and len(dirty_list) == 1:
+        top_cid = dirty_list[0]
+        newest_date = max((x["date"] for x in catalog), default=None)
+        synced_eps = [e for e in todo_all if e["guid"] in ledger]
+        if len(synced_eps) == 1 and (newest_date is None or synced_eps[0]["date"] >= newest_date):
+            _move_newest_to_top(top_cid, state["posted_by_cid"].get(top_cid) or [])
+
     if state["consec_fail"] >= 3:
         ntfy("On Being drain：風暴窗提早收工",
              f"連續 {state['consec_fail']} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
              f"下輪排程自動續傳。", 3)
     pit = emit_pit(ledger, catalog, dead)
+    try:
+        wj(RUN_STATUS_FILE, {
+            "synced": synced,
+            "failed": len(failed),
+            "consec_fail": state["consec_fail"],
+            "deferred": state.get("deferred", 0),
+            "true_missing": pit["true_missing"],
+            "status": pit["status"],
+            "at": time.strftime("%F %T"),
+        })
+    except Exception:
+        pass
+    if BACKFILL:
+        _maybe_git_progress(force=True)   # 收尾 flush 剩餘進度
     nb, nc = audit(cid)
-    body = (f"同步 {synced}/{len(todo_all)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n" +
-            "\n".join(f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}"
-                      f" → [{(e['num'] - 1) // CH_CAP * CH_CAP + 1:03d}"
-                      f"-{((e['num'] - 1) // CH_CAP + 1) * CH_CAP:03d}]"
-                      for e in todo_all) +
-            f"\n頻道首頁 {nb} 篇｜缺封面 {nc}"
-            f"\n全集進度 {pit['completed_eps']}/{pit['official_available']}"
-            f"（剩 {pit['true_missing']}）")
+    preview = todo_all[:20]
+    ep_lines = "\n".join(
+        f"• {e['date'].strftime('%m-%d')} {e['title'][:60]}"
+        f" → [{(e['num'] - 1) // CH_CAP * CH_CAP + 1:03d}"
+        f"-{((e['num'] - 1) // CH_CAP + 1) * CH_CAP:03d}]"
+        for e in preview
+    )
+    if len(todo_all) > len(preview):
+        ep_lines += f"\n• …及其他 {len(todo_all) - len(preview)} 集"
+    body = (f"同步 {synced}/{len(todo_all)} 集（{'全集 backfill' if BACKFILL else '日更'}）：\n"
+            + ep_lines
+            + f"\n頻道首頁 {nb} 篇｜缺封面 {nc}"
+            + f"\n全集進度 {pit['completed_eps']}/{pit['official_available']}"
+            + f"（剩 {pit['true_missing']}）")
     if failed:
-        body += "\n失敗（下輪續傳）：" + "、".join(failed)
+        body += "\n失敗（下輪續傳）：" + "、".join(failed[:10])
     if state.get("deferred"):
         body += f"\n延後 {state['deferred']} 集（預算/風暴窗——下輪續傳）"
     if synced == 0 and todo_all:

@@ -9,6 +9,7 @@ on:
       - jobs/scaffolder_selftest.py
       - lib/ntfy.py
       - podcast/ob_update.py
+      - podcast/slot_controller.py
       - .github/workflows/ob-daily.yml
       - .github/workflows/ob-backfill.yml
       - .github/workflows/onboard.yml

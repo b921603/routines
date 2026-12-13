@@ -54,6 +54,21 @@ class SlotDriftTests(unittest.TestCase):
             r = compare_copies({"main": fm.read(), "tff": ft.read()})
         self.assertEqual(r["status"], "drift")
 
+    def test_workspace_three_repos_slots_identical(self):
+        # 工作區三倉副本若同在，必為 3/3 位元組一致（Stage #2 v3 同步守門）
+        repos_root = os.path.join(os.path.dirname(__file__), "..", "..")
+        paths = {
+            "main": os.path.join(repos_root, "routines", "podcast", "eudic_slots.py"),
+            "tff": os.path.join(repos_root, "tf-engine", "eudic_slots.py"),
+            "htf": os.path.join(repos_root, "htf-engine", "eudic_slots.py"),
+        }
+        if not all(os.path.exists(p) for p in paths.values()):
+            self.skipTest("三倉未同駐工作區")
+        copies = {k: open(p, "rb").read() for k, p in paths.items()}
+        r = compare_copies(copies)
+        self.assertEqual(r["status"], "ok", r["message"])
+        self.assertEqual(r["drift_pairs"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

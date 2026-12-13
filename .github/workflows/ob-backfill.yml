@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: ob-backfill
@@ -58,8 +59,8 @@ jobs:
           SVC_PASS: smoke
         run: |
           python3 -m pip install pyflakes -q
-          if python3 -m pyflakes podcast/ob_update.py | grep -q "undefined name"; then
-            python3 -m pyflakes podcast/ob_update.py | grep "undefined name"
+          if python3 -m pyflakes podcast/ob_update.py podcast/slot_controller.py | grep -q "undefined name"; then
+            python3 -m pyflakes podcast/ob_update.py podcast/slot_controller.py | grep "undefined name"
             echo "undefined name(s) found — defused pre-run"
             exit 1
           fi
@@ -88,18 +89,21 @@ jobs:
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           OB_BACKFILL: "1"
-          OB_BACKFILL_MAX: "24"
+          OB_BACKFILL_MAX: "180"
           OB_PAR_WORKERS: "3"
           OB_TIME_BUDGET_MIN: "240"
       - name: sort channel by episode date (drag-order automation; user 11-27)
         if: success() && steps.gate.outputs.skip != 'true'
         run: python jobs/ob_sort.py
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           OB_SORT_QUIET: "1"
       - name: commit trail (channel+ledger+pit)
         if: always() && steps.gate.outputs.skip != 'true'
@@ -126,6 +130,84 @@ jobs:
             || echo "trail push deferred (race)"
           git rebase --abort 2>/dev/null || true
           git merge --abort 2>/dev/null || true
+      - name: continuation relay (guarded next-shift dispatch)
+        if: success() && steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          OB_CHAIN_ENABLED: "1"
+          CHAIN_WORKFLOW: "ob-backfill.yml"
+          PIT_FILE: "trail/ob-pit.json"
+          RUN_STATUS_FILE: "/tmp/ob_run_status.json"
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          enabled = (os.environ.get("OB_CHAIN_ENABLED") or "1").strip()
+          if enabled != "1":
+              print("continuation: disabled via env")
+              raise SystemExit(0)
+          token = os.environ.get("GH_TOKEN") or ""
+          repo = os.environ.get("GITHUB_REPOSITORY") or ""
+          cur_id = str(os.environ.get("CURRENT_RUN_ID") or "")
+          wf = os.environ.get("CHAIN_WORKFLOW") or ""
+          if not (token and repo and wf):
+              print("continuation: missing GH_TOKEN/repo/workflow — skip")
+              raise SystemExit(0)
+          pit_p = os.environ.get("PIT_FILE") or ""
+          try:
+              pit = json.load(open(pit_p, encoding="utf-8"))
+          except Exception as ex:
+              print(f"continuation: pit unreadable ({ex}) — skip")
+              raise SystemExit(0)
+          true_missing = pit.get("true_missing")
+          if not isinstance(true_missing, int) or isinstance(true_missing, bool) or true_missing <= 0:
+              print(f"continuation: true_missing={true_missing!r} — complete, stop")
+              raise SystemExit(0)
+          st_p = os.environ.get("RUN_STATUS_FILE") or ""
+          try:
+              st = json.load(open(st_p, encoding="utf-8"))
+          except Exception:
+              st = {}
+          consec_fail = int(st.get("consec_fail") or 0)
+          synced = int(st.get("synced") or 0)
+          if consec_fail >= 3:
+              print(f"continuation: consec_fail={consec_fail} >= 3 — storm stop")
+              raise SystemExit(0)
+          if st and synced <= 0:
+              print("continuation: synced=0 this shift — skip relay")
+              raise SystemExit(0)
+          hdrs = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          siblings = 0
+          for status in ("queued", "in_progress"):
+              url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/runs?status={status}&per_page=10"
+              req = urllib.request.Request(url, headers=hdrs)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      runs = json.loads(r.read() or b"{}").get("workflow_runs") or []
+                  siblings += sum(1 for x in runs if str(x.get("id") or "") != cur_id)
+              except Exception as ex:
+                  print(f"continuation: sibling check failed ({ex}) — skip safely")
+                  raise SystemExit(0)
+          if siblings > 0:
+              print(f"continuation: {siblings} queued/in_progress sibling(s) on {wf} — skip")
+              raise SystemExit(0)
+          disp_url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/dispatches"
+          req = urllib.request.Request(
+              disp_url, method="POST",
+              data=json.dumps({"ref": "main"}).encode(),
+              headers={**hdrs, "Content-Type": "application/json"},
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  print(f"continuation: dispatched {wf} (HTTP {r.status}, true_missing={true_missing}, synced={synced})")
+          except urllib.error.HTTPError as e:
+              print(f"continuation: dispatch HTTP {e.code}: {e.read()[:120]}")
+          PY
       - name: triage+notify on failure (six-step SOP, 11-27 runbook)
         if: (failure() || cancelled()) && steps.gate.outputs.skip != 'true'
         env:

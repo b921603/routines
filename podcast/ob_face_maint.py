@@ -70,10 +70,10 @@ def parse_edit_page(text):
     return out
 
 
-def list_media(cid):
-    """[(title, mid)] —— tfs_engine.raw_list 解析移植（mid=data 屬性）。"""
+def list_media(cid, sortbys=(0, 1)):
+    """[(title, mid, bare)] —— tfs_engine.raw_list 解析移植（mid=data 屬性；sortbys=(0,) 可省半數 GET）。"""
     out, seen = [], set()
-    for sb in (0, 1):
+    for sb in sortbys:
         for pg in range(24):
             r = OB.req("GET", f"{OB.BASE}/ting/GetPrivateMedias"
                              f"?sortby={sb}&page={pg}&channelId={cid}", timeout=45)

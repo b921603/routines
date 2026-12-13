@@ -15,6 +15,8 @@ import ob_face_maint as FM
 
 DESC = os.environ.get("OB_SORT_DESC", "1") != "0"   # 預設最新→最舊（用戶 11-27）
 QUIET = os.environ.get("OB_SORT_QUIET", "") == "1"      # drain 內嵌：成功不發通知（免 12/日轟炸）
+SORT_ALL = os.environ.get("OB_SORT_ALL", "") == "1"     # 手動全排；否則讀 trail/ob_dirty.json 增量排序
+DIRTY_FILE = os.path.join(OB.TRAIL, "ob_dirty.json")
 
 def log(m):
     print(f"[sort] {m}", flush=True)
@@ -37,7 +39,9 @@ def sort_key(title, desc=None):
 
 
 def sort_channel(cid, name=""):
-    eps = [(t[0], t[1]) for t in FM.list_media(cid)]   # (title, mid, bare)→取前二
+    if hasattr(OB, "routed_acct"):
+        OB.routed_acct(cid)
+    eps = [(t[0], t[1]) for t in FM.list_media(cid, sortbys=(0,))]   # 單用 sortby=0 省半數 GET
     if not eps:
         log(f"{name or cid[:8]}: 0 集——跳過")
         return None
@@ -55,6 +59,14 @@ def sort_channel(cid, name=""):
 
 
 def main():
+    dirty_cids = None
+    if not SORT_ALL:
+        dirty_raw = OB.rj(DIRTY_FILE, None)
+        if isinstance(dirty_raw, dict) and isinstance(dirty_raw.get("cids"), list):
+            dirty_cids = set(dirty_raw["cids"])
+            if not dirty_cids:
+                log("無異動頻道（ob_dirty.json 空）——跳過登入與排序")
+                return
     OB.login()
     chs = []
     for x in (OB.rj(OB.OBCHS, []) or []):
@@ -63,7 +75,13 @@ def main():
     cur = OB.channel_id()
     if not any(c == cur for c, _ in chs):
         chs.append((cur, ""))
-    log(f"頻道 {len(chs)} 個（desc={DESC}）")
+
+    if dirty_cids is not None:
+        by_cid = {c: nm for c, nm in chs}
+        chs = [(c, by_cid.get(c, "")) for c in sorted(dirty_cids)]
+        log(f"增量排序（ob_dirty.json）：{len(chs)} 個異動頻道（desc={DESC}）")
+    else:
+        log(f"全量排序：頻道 {len(chs)} 個（desc={DESC}）")
     results = []
     for cid, name in chs:
         try:
@@ -78,6 +96,8 @@ def main():
     ok = all(r["ok"] for r in results)
     OB.wj(os.path.join(OB.TRAIL, "ob_sort.json"),
           {"at": OB.time.strftime("%F %T"), "desc": DESC, "channels": results})
+    if ok and dirty_cids is not None:
+        OB.wj(DIRTY_FILE, {"cids": [], "sorted_at": OB.time.strftime("%F %T")})
     if QUIET and ok:
         log("sort ok（drain 內嵌靜音模式——只報失敗）")
         return

@@ -33,8 +33,8 @@ jobs:
           SVC_PASS: smoke
         run: |
           python3 -m pip install pyflakes -q
-          if python3 -m pyflakes podcast/ob_update.py | grep -q "undefined name"; then
-            python3 -m pyflakes podcast/ob_update.py | grep "undefined name"
+          if python3 -m pyflakes podcast/ob_update.py podcast/slot_controller.py | grep -q "undefined name"; then
+            python3 -m pyflakes podcast/ob_update.py podcast/slot_controller.py | grep "undefined name"
             echo "undefined name(s) found — defused pre-run"
             exit 1
           fi

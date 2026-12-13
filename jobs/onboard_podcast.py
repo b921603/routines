@@ -44,6 +44,7 @@ RESERVED = {"ob", "podcast", "triage", "jobs", "cron", "discover", "account",
 FORBIDDEN = [
     "ob_update", "On Being", "Krista Tippett", "done_ob", "ob_parts", "ob_audio",
     "ob_channels", "ob_binds", "ob_group", "ob-pit", "ob_channel",
+    "ob_dirty", "ob_run_status",
     "OB_", "OBCHS", "ob_sort", "ob-bot",
     'claim("ob"', 'release("ob"', 'family": "ob"', "preflight (",
 ]
@@ -231,6 +232,8 @@ def transform_engine(src: str, T: dict) -> str:
         ("ob_channel", "%s_channel" % T["slug"]),
         ("ob_binds", "%s_binds" % T["slug"]),
         ("ob_group", "%s_group" % T["slug"]),
+        ("ob_dirty", "%s_dirty" % T["slug"]),
+        ("ob_run_status", "%s_run_status" % T["slug"]),
         ("ob-pit", "%s-pit" % T["slug"]),
         ("ob-bot", "%s-bot" % T["slug"]),
         ("OBCHS", "%s_CHS" % T["slugu"]),
@@ -292,9 +295,14 @@ def transform_yml(src: str, T: dict, kind: str, standalone: bool) -> str:
     src, _ = cut_step(src, "preflight (", required=True)
     if standalone:
         src, _ = cut_step(src, "triage+notify on failure", required=True)
+    elif kind == "backfill":
+        # routines 生成船接力一律派發 fleet-conductor.yml（絕不繞過 conductor 分帳準入與擁塞告警）
+        src = sub(src, 'CHAIN_WORKFLOW: "ob-backfill.yml"',
+                  'CHAIN_WORKFLOW: "fleet-conductor.yml"', required=False)
 
     src = sub(src, "ob-%s" % kind, "%s-%s" % (T["slug"], kind))
     src = sub(src, "ob-pit", "%s-pit" % T["slug"], required=False)
+    src = sub(src, "ob_run_status", "%s_run_status" % T["slug"], required=False)
     src = sub(src, "ob_update", "%s_update" % T["slug"])
     if kind == "daily":
         src = sub(src, "ob daily trail", "%s daily trail" % T["slug"])
@@ -501,7 +509,7 @@ def policies_add(T: dict) -> str:
 # ── 驗證 ──────────────────────────────────────────────────────────────────
 def verify(T: dict, files: dict) -> None:
     problems = []
-    shared_verbatim = {"eudic_slots.py", "account_alloc.py", "ntfy.py"}
+    shared_verbatim = {"eudic_slots.py", "slot_controller.py", "account_alloc.py", "ntfy.py"}
     for rel, content in files.items():
         if not rel.endswith((".py", ".yml")):
             continue
@@ -611,6 +619,8 @@ def gen_standalone(T: dict) -> dict:
         "%s/.github/workflows/%s-keepalive.yml" % (base, T["slug"]): keepalive,
         "%s/podcast/eudic_slots.py" % base:
             read(os.path.join(REPO, "podcast", "eudic_slots.py")),
+        "%s/podcast/slot_controller.py" % base:
+            read(os.path.join(REPO, "podcast", "slot_controller.py")),
         "%s/podcast/account_alloc.py" % base:
             read(os.path.join(REPO, "podcast", "account_alloc.py")),
         "%s/lib/ntfy.py" % base:

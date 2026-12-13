@@ -50,11 +50,15 @@ jobs:
       - name: sort channels by episode date (drag-order, user 11-27)
         run: python jobs/ob_sort.py
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          OB_SORT_ALL: "1"
           OB_SORT_DESC: "${{ github.event.inputs.asc == '1' && '0' || '1' }}"
       - name: commit trail
         if: always()
