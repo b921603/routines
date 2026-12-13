@@ -2,6 +2,40 @@
  "v": 1,
  "runs": [
   {
+   "at": "2026-12-13T18:19:52Z",
+   "patrol_write": true,
+   "live_actions": [
+    "channel_desc_rewrite",
+    "group_member_rebind"
+   ],
+   "shadow_actions": [
+    "ai_subtitle_requeue",
+    "episode_cover_repost"
+   ],
+   "shadow_until": "2026-12-20T16:00:00Z",
+   "max_heals_per_run": 10,
+   "executed_count": 0,
+   "shadow_count": 1,
+   "executed": [],
+   "shadowed": [
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "shadow",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 101-200",
+     "sampled": 2,
+     "eligible_count": 2,
+     "missing_mids": [
+      "846c1786-c575-419a-aa8c-89d9ceb51fd0",
+      "4b398bc9-7392-4c1f-a5ee-eaffaa15e822"
+     ],
+     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
+    }
+   ],
+   "skipped": []
+  },
+  {
    "at": "2026-12-13T16:43:59Z",
    "patrol_write": true,
    "live_actions": [
