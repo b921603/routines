@@ -1323,6 +1323,41 @@
     "recommend": 1537788786,
     "valid": true
    }
+  },
+  {
+   "at": "2026-12-13 18:54:52",
+   "open": true,
+   "streak": 12,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "pits": [
+    {
+     "family": "tff",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 12/7"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 12/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 12/7"
+    }
+   ],
+   "decision": {
+    "recommend": 1537788786,
+    "valid": true
+   }
   }
  ],
  "llm_model_at": 1797179551.4637642,
@@ -1362,7 +1397,7 @@
  "llm_model": "gemini-4-hydrogen",
  "demo_llm_calls": {
   "ym": "2026-12",
-  "n": 20
+  "n": 36
  },
  "approvals": []
 }
