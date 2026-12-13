@@ -308,6 +308,23 @@ class TestWorkflowsPoliciesAndStatePhaseB(unittest.TestCase):
         self.assertEqual(by_acct["tingfleet6591"]["role"], "worker")
         self.assertIn("d22488da-c69f-4ab9-a549-e4e02e956443", by_acct["tingfleet6591"]["channels"])
 
+    def test_public_repo_sanitized_stage_2(self):
+        for rel in (
+            "lib/native/core-a.node",
+            "lib/native/core-b.node",
+            "lib/native/core-linux.node",
+            "state/fleet.enc",
+        ):
+            self.assertFalse((ROOT / rel).exists(), f"public repo must not track {rel}")
+
+        af = (ROOT / ".github/workflows/account-fleet.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/upload-artifact@v6", af)
+        self.assertIn("retention-days: 7", af)
+        self.assertNotIn("git add state/fleet.enc", af)
+
+        gp = (ROOT / "jobs/git_push.sh").read_text(encoding="utf-8")
+        self.assertNotIn("core-linux.node", gp)
+
 
 if __name__ == "__main__":
     unittest.main()

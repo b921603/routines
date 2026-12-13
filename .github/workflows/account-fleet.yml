@@ -29,12 +29,34 @@ jobs:
         env:
           FLEET_KEY: ${{ secrets.FLEET_KEY }}
           FLEET_COUNT: ${{ inputs.count }}
-      - name: commit vault state
+          FLEET_ENC_PATH: /tmp/fleet_provision.enc
+      - name: upload encrypted provision artifact (short-lived; never committed to public main)
+        if: inputs.action == 'provision'
+        uses: actions/upload-artifact@v6
+        with:
+          name: fleet-provision-enc-${{ github.run_id }}
+          path: /tmp/fleet_provision.enc
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: commit sanitized fleet shadow (state/fleet.json only)
         if: inputs.action == 'provision'
         run: |
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
-          git add state/fleet.enc state/fleet.json
-          git diff --cached --quiet || git commit -m "fleet provision [skip ci]"
-          git pull --rebase origin main || true
-          git push origin main || true
+          git add state/fleet.json
+          if ! git diff --cached --quiet; then
+            git commit -m "fleet provision [skip ci]"
+            pushed=0
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                pushed=1
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "rebase/push failed after 3 attempts" >&2
+              exit 1
+            fi
+          fi

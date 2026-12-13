@@ -1,7 +1,7 @@
 /**
  * fleet provision — 歐路帳號艦隊自動註冊（用戶核准 2026-11-23）
  * 流程（全部實證）：mail.tm 建信箱（無點 local part）→ dict.eudic.net SendEmailCode
- *   → mail.tm 收 6 位碼 → POST Register → 302=成功 → 寫入加密保險庫 fleet.enc + 公開影子 fleet.json
+ *   → mail.tm 收 6 位碼 → POST Register → 302=成功 → 寫入加密輸出（FLEET_ENC_PATH，短期 Artifact 交付，不 commit 進公開 main）+ 公開影子 state/fleet.json
  * 安全：密碼只入 AES-256-GCM 密文（FLEET_KEY）；日誌永不出現帳密。每 run 上限 3 帳。
  */
 const crypto = require('crypto');
@@ -43,7 +43,7 @@ function encLine(key, obj) {
 
 async function main() {
   const key = crypto.scryptSync(KEY, 'eudic-fleet-v1', 32, { N: 16384, r: 8, p: 1 });
-  const encPath = 'state/fleet.enc';
+  const encPath = process.env.FLEET_ENC_PATH || '/tmp/fleet_provision.enc';
   const shadowPath = 'state/fleet.json';
   const enc = fs.existsSync(encPath) ? fs.readFileSync(encPath, 'utf8').trim().split('\n').filter(Boolean) : [];
   const shadow = fs.existsSync(shadowPath) ? JSON.parse(fs.readFileSync(shadowPath, 'utf8')) : { fleet: [] };
