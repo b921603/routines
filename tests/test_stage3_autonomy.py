@@ -657,6 +657,50 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
             self.assertEqual(calls[1][0], "POST")
             self.assertIn("discover.yml/dispatches", calls[1][1])
 
+    def test_patrol_multi_account_ghost_group_cannot_clobber_owner_and_wiki_filter(self):
+        # 1) Ghost OB group/channel on non-owning fleet6591 MUST NOT overwrite main's real OB group/channel
+        scanned_all, groups, notes = {}, {}, []
+        grp_accts = {"On Being with Krista Tippett": "main", "New Fleet Show": "fleet6591"}
+        pref_accts = {"On Being": "main", "New Fleet": "fleet6591"}
+
+        PT.merge_account_scan(
+            "main",
+            {"On Being 001-100": ({"Id": "cid-main-1"}, 100, [], set(), "main", [])},
+            {"On Being with Krista Tippett": {"Id": "gid-main", "TotalMediaCount": 10}},
+            scanned_all=scanned_all,
+            groups=groups,
+            grp_accts=grp_accts,
+            prefix_accts=pref_accts,
+            notes=notes,
+        )
+        PT.merge_account_scan(
+            "fleet6591",
+            {
+                "On Being 001-100": ({"Id": "cid-ghost"}, 1, [], set(), "fleet6591", []),
+                "New Fleet 001-100": ({"Id": "cid-fl-1"}, 50, [], set(), "fleet6591", []),
+            },
+            {
+                "On Being with Krista Tippett": {"Id": "gid-ghost", "TotalMediaCount": 1},
+                "New Fleet Show": {"Id": "gid-fl", "TotalMediaCount": 1},
+            },
+            scanned_all=scanned_all,
+            groups=groups,
+            grp_accts=grp_accts,
+            prefix_accts=pref_accts,
+            notes=notes,
+        )
+        self.assertEqual(groups["On Being with Krista Tippett"]["Id"], "gid-main")
+        self.assertEqual(groups["On Being with Krista Tippett"]["TotalMediaCount"], 10)
+        self.assertEqual(groups["New Fleet Show"]["Id"], "gid-fl")
+        self.assertEqual(scanned_all["On Being 001-100"][0]["Id"], "cid-main-1")
+        self.assertEqual(scanned_all["New Fleet 001-100"][0]["Id"], "cid-fl-1")
+        self.assertTrue(any("忽略非主屬帳號 [fleet6591]" in x for x in notes))
+
+        # 2) Wikipedia title relevance filter rejects unrelated podcasts like Short History -> The Rest Is History
+        self.assertFalse(CE._wiki_title_relevant("The Rest Is History (podcast)", "Short History Of", "Noiser"))
+        self.assertTrue(CE._wiki_title_relevant("The Rest Is History (podcast)", "The Rest Is History", "Goalhanger"))
+        self.assertTrue(CE._wiki_title_relevant("Tim Harford", "Cautionary Tales", "Tim Harford"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -240,11 +240,32 @@ def fetch_apple_reviews(itunes_id: str | int, markets=("us", "gb"),
     return []
 
 
+def _wiki_title_relevant(wiki_title: str, clean_show: str, artist: str) -> bool:
+    """Ensure a Wikipedia hit actually refers to the show or host/publisher, not an unrelated podcast."""
+    wt = re.sub(r"\s*\([^)]*\)\s*", " ", (wiki_title or "").lower()).strip()
+    wt_tokens = [t for t in re.findall(r"[a-z0-9]+", wt) if len(t) >= 3 and t not in ("the", "and", "with", "podcast", "show")]
+    if not wt_tokens:
+        return False
+    for target in (clean_show, artist):
+        t_clean = (target or "").lower().strip()
+        if not t_clean:
+            continue
+        if t_clean in wt or wt in t_clean:
+            return True
+        t_tokens = [t for t in re.findall(r"[a-z0-9]+", t_clean) if len(t) >= 3 and t not in ("the", "and", "with", "podcast", "show")]
+        if t_tokens:
+            overlap = len(set(wt_tokens) & set(t_tokens))
+            need = 1 if len(t_tokens) == 1 else max(2, int(len(t_tokens) * 0.6 + 0.99))
+            if overlap >= need:
+                return True
+    return False
+
+
 def fetch_wikipedia_summary(show_name: str, artist: str = "",
                             http_get: Callable = _default_get) -> dict:
     """Lookup show (or host) encyclopedia summary via Wikipedia Search + REST Summary."""
     queries = []
-    clean_show = re.sub(r"\s*[:|—–-].*$", "", show_name or "").strip()
+    clean_show = re.sub(r"\s*[:|—–-].*$", "", show_name or "").strip().rstrip(".")
     if clean_show:
         queries.append(f"{clean_show} podcast")
         queries.append(clean_show)
@@ -262,17 +283,11 @@ def fetch_wikipedia_summary(show_name: str, artist: str = "",
             hits = ((json.loads(body).get("query") or {}).get("search") or [])
             if not hits:
                 continue
-            # Prefer hit mentioning podcast/radio/host/journalist/author or matching clean_show
+            # Prefer relevant title matching show/artist (avoid matching unrelated podcasts)
             picked = None
             for h in hits:
                 title = h.get("title") or ""
-                snip = (h.get("snippet") or "").lower()
-                if (
-                    clean_show.lower() in title.lower()
-                    or "podcast" in snip
-                    or "radio" in snip
-                    or (artist and artist.lower() in title.lower())
-                ):
+                if _wiki_title_relevant(title, clean_show, artist):
                     picked = title
                     break
             if not picked:

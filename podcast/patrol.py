@@ -640,11 +640,64 @@ def plan_and_apply_p41(
     }
 
 
+def merge_account_scan(
+    acct: str,
+    sc: dict,
+    gr: dict,
+    *,
+    scanned_all: dict,
+    groups: dict,
+    grp_accts: dict,
+    prefix_accts: dict | None = None,
+    notes: list | None = None,
+) -> None:
+    """Merge one account's channels & groups without letting stale non-owner ghosts clobber owners."""
+    p_accts = prefix_accts or {}
+    sorted_prefs = sorted(p_accts.keys(), key=len, reverse=True)
+    for cname, tup in (sc or {}).items():
+        owner = None
+        for pref in sorted_prefs:
+            if cname.startswith(pref):
+                owner = p_accts[pref]
+                break
+        if owner and acct != owner:
+            if notes is not None:
+                notes.append(f"忽略非主屬帳號 [{acct}] 同名殘留頻道: {cname}")
+            continue
+        if cname not in scanned_all or (owner and acct == owner):
+            scanned_all[cname] = tup
+
+    for gname, g in (gr or {}).items():
+        owner = grp_accts.get(gname, "main")
+        if acct != owner:
+            if notes is not None:
+                notes.append(f"忽略非主屬帳號 [{acct}] 同名殘留分組: {gname}")
+            continue
+        groups[gname] = g
+
+
+def prefix_accounts(pol=None, accts_state=None, grp_accts=None):
+    """Map each active pit channel prefix -> owning account."""
+    pol = pol if pol is not None else _load_policies()
+    ga = grp_accts if grp_accts is not None else group_accounts(pol, accts_state)
+    out = {}
+    for p in ((pol.get("pipeline") or {}).get("pits") or []):
+        if p.get("status") == "paused":
+            continue
+        pref = (p.get("prefix") or "").strip()
+        srch = (p.get("search") or pref).strip()
+        gname = _GROUP_ALIASES.get(srch, srch)
+        if pref:
+            out[pref] = ga.get(gname, "main")
+    return out
+
+
 def main():
     pol = _load_policies()
     accts_state = _load_accounts()
     scope = active_scope(pol)
     grp_accts = group_accounts(pol, accts_state)
+    pref_accts = prefix_accounts(pol, accts_state, grp_accts)
 
     # Multi-account scan list: all managed_accounts + any group owner
     managed = list((pol.get("allocation") or {}).get("managed_accounts") or ["main", "fleet6591"])
@@ -664,8 +717,16 @@ def main():
                     unscanned_accts.add(acct)
                     rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
                     continue
-                scanned_all.update(sc)
-                groups.update(gr or {})
+                merge_account_scan(
+                    acct,
+                    sc,
+                    gr,
+                    scanned_all=scanned_all,
+                    groups=groups,
+                    grp_accts=grp_accts,
+                    prefix_accts=pref_accts,
+                    notes=rep.setdefault("notes", []),
+                )
                 clients[acct] = cli
             except Exception as ex:
                 if acct == "main":
