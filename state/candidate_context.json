@@ -1,13 +1,13 @@
 {
  "v": 1,
- "updated_at": "2026-12-13T16:26:30Z",
+ "updated_at": "2026-12-13T18:40:23Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
    "name": "The Rest Is History",
    "artist": "Goalhanger",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://feeds.megaphone.fm/GLT4787413333",
    "genres": [
     "History"
@@ -144,8 +144,8 @@
    "itunes_id": 1520403988,
    "name": "The Ancients",
    "artist": "History Hit",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://access.acast.com/rss/f2925f7a-eb08-471a-9958-387cb5ee6353",
    "genres": [
     "History"
@@ -244,12 +244,7 @@
      "summary": "Variable audio quality, meandering interviews, sorely lacking editing, producing and compelling narrative."
     }
    ],
-   "wikipedia": {
-    "title": "Defense of the Ancients",
-    "description": "2003 video game",
-    "extract": "Defense of the Ancients (DotA) is a multiplayer online battle arena (MOBA) mod for the video game Warcraft III: Reign of Chaos (2002) and its expansion, The Frozen Throne (2003). The objective of the game is for each team to destroy their opponents' Ancient, a heavily guarded structure at the opposing corner of the map. Players use powerful units known as heroes, and are assisted by allied teammates and AI-controlled fighters. As in role-playing games, players level up their heroes and use gold to buy equipment during the game.",
-    "url": "https://en.wikipedia.org/wiki/Defense_of_the_Ancients"
-   },
+   "wikipedia": {},
    "topics": [
     "history",
     "technology",
@@ -279,8 +274,8 @@
    "itunes_id": 928350893,
    "name": "Mamamia Out Loud",
    "artist": "Mamamia Podcasts",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/fb1f46f6-b3d6-4068-8ab5-a44f016e5066/7f09e143-5892-47cc-a7e2-a4e4015c8eee/podcast.rss",
    "genres": [
     "Society & Culture"
@@ -416,8 +411,8 @@
    "itunes_id": 1042631089,
    "name": "Dan Snow's History Hit",
    "artist": "History Hit",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://access.acast.com/rss/c939f8d1-c4bc-478e-8bb9-e5343f9a7ab5",
    "genres": [
     "History"
@@ -554,8 +549,8 @@
    "itunes_id": 1579040306,
    "name": "Short History Of...",
    "artist": "NOISER",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://feeds.megaphone.fm/NSR8236478683",
    "genres": [
     "History"
@@ -654,12 +649,7 @@
      "summary": "The pauses that occur are too long and annoying. Maybe the pause is meant to be for effect, but they are too long such that I think it's stopped playing: and it doesn't really offer dramatic effect either IMO. Seems all the channels feed off of each other. same topics occur etc."
     }
    ],
-   "wikipedia": {
-    "title": "The Rest Is History (podcast)",
-    "description": "History podcast hosted by Dominic Sandbrook and Tom Holland",
-    "extract": "The Rest Is History is a history podcast hosted by historians Dominic Sandbrook and Tom Holland.",
-    "url": "https://en.wikipedia.org/wiki/The_Rest_Is_History_(podcast)"
-   },
+   "wikipedia": {},
    "topics": [
     "history",
     "technology",
@@ -689,8 +679,8 @@
    "itunes_id": 1779133177,
    "name": "Sleepy History",
    "artist": "Slumber Studios",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://feeds.megaphone.fm/sleepyhistory",
    "genres": [
     "History",
@@ -791,12 +781,7 @@
      "summary": "This podcast is my new go to for relaxing. I don’t only listen when going to bed. The information in the podcast is interesting and engaging."
     }
    ],
-   "wikipedia": {
-    "title": "Kid Dakota",
-    "description": "American indie rock band",
-    "extract": "Kid Dakota is the musical moniker of Darren Jackson, sometimes accompanied live or in the studio by various band members.",
-    "url": "https://en.wikipedia.org/wiki/Kid_Dakota"
-   },
+   "wikipedia": {},
    "topics": [
     "history",
     "psychology",
@@ -834,8 +819,8 @@
    "itunes_id": 1484511465,
    "name": "Cautionary Tales with Tim Harford",
    "artist": "Pushkin Industries",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/c0ae8c6e-22f0-4e9b-ac1c-ae390037ac53/7f5a4714-6b10-4ccf-a424-ae390037ac70/podcast.rss",
    "genres": [
     "History",
@@ -965,8 +950,8 @@
    "itunes_id": 151485663,
    "name": "Ideas",
    "artist": "CBC",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.cbc.ca/podcasting/includes/ideas.xml",
    "genres": [
     "Society & Culture"
@@ -1103,8 +1088,8 @@
    "itunes_id": 1521870190,
    "name": "Everything Everywhere Daily: History, Science, Geography & More",
    "artist": "Gary Arndt",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://feeds.megaphone.fm/ADV3162807280",
    "genres": [
     "History",
@@ -1204,7 +1189,12 @@
      "summary": "Thoroughly interesting and enjoyable. Every episode presents an opportunity to either learn something new, refresh something I forgot or delve deeper than what I already knew. Perfect length, cadence and depth of information to give general knowledge about a subject and potential"
     }
    ],
-   "wikipedia": {},
+   "wikipedia": {
+    "title": "Gary Arndt",
+    "description": "American blogger and photographer",
+    "extract": "Gary Arndt is an American blogger and photographer. He is the author of the travel blog Everything Everywhere and a former Minneapolis entrepreneur.",
+    "url": "https://en.wikipedia.org/wiki/Gary_Arndt"
+   },
    "topics": [
     "history",
     "science",
@@ -1240,8 +1230,8 @@
    "itunes_id": 1564113746,
    "name": "Gone Medieval",
    "artist": "History Hit",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://access.acast.com/rss/11c1773b-6d50-4dbb-b543-483046bdc241",
    "genres": [
     "History"
@@ -1367,8 +1357,8 @@
    "itunes_id": 1612090432,
    "name": "Betwixt The Sheets: The History of Sex, Scandal & Society",
    "artist": "History Hit",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://access.acast.com/rss/6215faef4b795a5d1ffd3b62",
    "genres": [
     "History"
@@ -1497,8 +1487,8 @@
    "itunes_id": 335549005,
    "name": "The Great Detectives of Old Time Radio| Daily Mystery Dramas",
    "artist": "Adam Graham|Old Time Radio Detective Host",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://rss.pdrl.fm/997ffb/www.spreaker.com/show/4607052/episodes/feed",
    "genres": [
     "Performing Arts",
@@ -1600,7 +1590,12 @@
      "summary": "I really enjoy Dragnet, Johnny Dollar, Broadway is My Beat, and, sometimes,The Big Story. Unfortunately, the sound quality of The Saint and Counterspy is so poor they are unlistenable in my car for my morning commute. They are muffled with almost no presence, like the sound is be"
     }
    ],
-   "wikipedia": {},
+   "wikipedia": {
+    "title": "Great Detectives of Old Time Radio Live",
+    "description": "Australian Comedy-Mystery radio show",
+    "extract": "Great Detectives of Old Time Radio Live is an Australian Comedy-Mystery radio show that debuted in 2015.",
+    "url": "https://en.wikipedia.org/wiki/Great_Detectives_of_Old_Time_Radio_Live"
+   },
    "topics": [
     "history",
     "technology",
@@ -1636,8 +1631,8 @@
    "itunes_id": 283605519,
    "name": "Stuff You Missed in History Class",
    "artist": "iHeartPodcasts",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/cfb428ef-eafc-44d0-9d09-ae2701747e6f/fb626e1f-112c-4246-a40d-ae2701747e7d/podcast.rss",
    "genres": [
     "History",
@@ -1764,8 +1759,8 @@
    "itunes_id": 995159486,
    "name": "No Filter",
    "artist": "Mamamia Podcasts",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/e2603404-71ae-4e84-8bf7-a499005a57f4/2dca47ed-7358-40cf-9444-a4de0029d8aa/podcast.rss",
    "genres": [
     "Society & Culture"
@@ -1773,16 +1768,22 @@
    "content_advisory": "Clean",
    "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/f9/a8/3e/f9a83e06-afcc-2ca4-2d98-b52225af88be/mza_15787467385200610348.jpg/600x600bb.jpg",
    "apple_track_count": 790,
-   "rss_items": 747,
-   "rss_vs_apple_ratio": 0.946,
+   "rss_items": 748,
+   "rss_vs_apple_ratio": 0.947,
    "rss_truncated_suspect": false,
    "full_description": "Riveting stories. Fascinating lives. Australia’s #1 interview podcast, with Kate Langbroek.",
    "author": "Mamamia Podcasts",
    "itunes_type": "episodic",
    "oldest_pub": "2015-05-05",
-   "newest_pub": "2026-12-04",
+   "newest_pub": "2026-12-11",
    "span_years": 11,
    "sampled_episodes": [
+    {
+     "title": "Bondi, One Year On: The Victims. The Survivors. The Heroes.",
+     "pub": "2026-12-11",
+     "min": 37.0,
+     "desc": "CONTENT WARNING: This episode contains graphic descriptions of violence, including the deaths of children, and may be distressing for some listeners. Please take care while listening, and be mindful of children who may be listening nearby. On 14 December 2025,"
+    },
     {
      "title": "Erin Holland Did 20 Rounds Of IVF. She Told Her Husband He Could Leave",
      "pub": "2026-12-04",
@@ -1800,12 +1801,6 @@
      "pub": "2026-11-27",
      "min": 49.9,
      "desc": "On her 50th birthday, sitting in a Sydney park in the middle of lockdown, Mia Freedman realised she didn't recognise the woman she'd become. She'd spent decades holding everyone else together: her kids, her husband, her parents and the company she built. Somew"
-    },
-    {
-     "title": "Julia Baird Asked 64 Men To Write One Very Honest Letter",
-     "pub": "2026-11-20",
-     "min": 42.7,
-     "desc": "Want to listen before everyone else? Mamamia subscribers get exclusive early access to No Filter from 6am every Saturday, a full two days before regular listeners. Click here to subscribe now . Mothers of boys are scared. Between the manosphere, the steady str"
     },
     {
      "title": "The Episode We Were Nearly Harassed Into Cancelling",
@@ -1893,8 +1888,8 @@
    "itunes_id": 256580326,
    "name": "HistoryExtra podcast",
    "artist": "HistoryExtra",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://feeds.megaphone.fm/GLT5697813216",
    "genres": [
     "History"
@@ -2026,8 +2021,8 @@
    "itunes_id": 1313596069,
    "name": "American History Tellers",
    "artist": "Audible Original",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://rss.art19.com/american-history-tellers",
    "genres": [
     "History",
@@ -2128,19 +2123,30 @@
      "summary": "American History Tellers is an excellent podcast and Lindsey Graham is a wonderful storyteller/narrator. For those complaining about the podcast being too “liberal” or “biased”, it’s not, you’re just ignorant, and prejudiced."
     }
    ],
-   "wikipedia": {},
+   "wikipedia": {
+    "title": "American History Tellers",
+    "description": "History podcast",
+    "extract": "American History Tellers is a podcast by Wondery hosted by Lindsay Graham—not to be confused with U.S. Senator Lindsey Graham. Twice a week, Graham releases episodes recognized for their cinematic qualities. Through incorporating a mix of sound effects, dialogue, and narration, Graham emphasizes an immersive storytelling experience. The show premiered at #1 on the Apple Podcast charts and consistently ranks in the Top 20 U.S. history podcasts on Spotify and Apple Music.",
+    "url": "https://en.wikipedia.org/wiki/American_History_Tellers"
+   },
    "topics": [
-    "history"
+    "history",
+    "arts_literature",
+    "documentary_narrative"
    ],
-   "fleet_diversity_score": 7.8,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [
-    "history"
+    "history",
+    "arts_literature",
+    "documentary_narrative"
    ],
    "overlap_topics": [],
    "complementary_topics": [
-    "history"
+    "history",
+    "arts_literature",
+    "documentary_narrative"
    ],
-   "diversity_note": "補齊艦隊空白題材：history；契合用戶歷史偏好：history",
+   "diversity_note": "補齊艦隊空白題材：history, arts_literature, documentary_narrative；契合用戶歷史偏好：history, arts_literature, documentary_narrative",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.269,
    "coverage_stale_days": 4,
@@ -2151,8 +2157,8 @@
    "itunes_id": 278981407,
    "name": "Stuff You Should Know",
    "artist": "iHeartPodcasts",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/a91018a4-ea4f-4130-bf55-ae270180c327/44710ecc-10bb-48d1-93c7-ae270180c33e/podcast.rss",
    "genres": [
     "Society & Culture"
@@ -2221,37 +2227,42 @@
    ],
    "apple_reviews": [
     {
-     "market": "gb",
+     "market": "us",
      "rating": 5,
-     "title": "Ten years in",
-     "summary": "I reckon I’ve been listening to these guys for about ten years so it’s time I left a review. I think my road in was “why you shouldn’t scare a vulture”. Years later and the two of them are like a pair of comfortable shoes. Great for long car rides. Many thanks to the whole team f"
+     "title": "Very interesting.....",
+     "summary": "Who knew?? I found these podcasts to be very interesting and informative. It's refreshing to know that there are people out there who care enough to inform us of interesting facts that fuel our brains rather than the typical trash that floods us daily. Does anybody really care wh"
     },
     {
-     "market": "gb",
+     "market": "us",
      "rating": 5,
-     "title": "Great and highly informative",
-     "summary": "Thank you Guys, I have been listening to you for about 4 years now and really appreciate the balance and unadulterated information always a breath of fresh air great sense of humour. Very clean and void of biases. Really appreciate what you’re doing. Real blessing. Keep up the go"
+     "title": "Parks and rec??",
+     "summary": "Love the podcast so much! Have you guys done one on Parks and rec(the show) if not, it’d be awesome if you did. Keep on being awesome"
     },
     {
-     "market": "gb",
-     "rating": 2,
-     "title": "Sell-outs",
-     "summary": "Used to be a great show. Now just annoying loud advertisements every 5 mins. Can be pretty woke sometimes too"
-    },
-    {
-     "market": "gb",
+     "market": "us",
      "rating": 5,
-     "title": "The ads suck",
-     "summary": "The ads make this podcast much worse than it deserves."
+     "title": "Perfect",
+     "summary": "So hard to find a podcast that does not get annoying after a couple episodes. This one scratches the itch."
     },
     {
-     "market": "gb",
-     "rating": 4,
-     "title": "Love this podcast, but ignore the haters",
-     "summary": "This podcast is a must for going to sleep and explores interesting topics and stories. Don’t listen to the haters as they assume that you are ‘bias’ and ‘sneer at Christianity’. If you are a hater reading this then stop hating and more thinking"
+     "market": "us",
+     "rating": 5,
+     "title": "Love these nerds",
+     "summary": "Finally found fun voices with varied interests and topics, and a healthy balance of useful and totally useless information! These guys have seriously improved my dinner conversation-starter library. Most importantly, they seem to try to be politically neutral and fair, I don’t fe"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Beagle Brigade and pandemics",
+     "summary": "I love this show!! I used to read a newspaper and internet column called the Straight Dope that is no longer creating new content, and this show scratches that exact itch! I just got done listening to the Beagle brigade episode from 2017 and loved it! I also am listening to the e"
     }
    ],
-   "wikipedia": {},
+   "wikipedia": {
+    "title": "Stuff You Should Know",
+    "description": "American podcast and video series",
+    "extract": "Stuff You Should Know, often abbreviated as SYSK, is a podcast and video series originally published by HowStuffWorks and hosted by Josh Clark and Charles W. \"Chuck\" Bryant. Launched in 2008, the informational podcast covers a wide variety of topics, often using popular culture as a reference.",
+    "url": "https://en.wikipedia.org/wiki/Stuff_You_Should_Know"
+   },
    "topics": [
     "society_culture"
    ],
@@ -2274,8 +2285,8 @@
    "itunes_id": 1564113869,
    "name": "Not Just the Tudors",
    "artist": "History Hit",
-   "enriched_at": 1797179167,
-   "enriched_iso": "2026-12-13T16:26:07Z",
+   "enriched_at": 1797187082,
+   "enriched_iso": "2026-12-13T18:38:02Z",
    "feed_url": "https://access.acast.com/rss/b0ed85cc-f4ed-49e9-b860-0ba48481ae25",
    "genres": [
     "History"
@@ -2416,13 +2427,13 @@
   ],
   "fleet_topic_counts": {
    "economics_business": 1,
+   "psychology": 2,
    "health_longevity": 1,
    "interview_biography": 3,
-   "psychology": 2,
    "society_culture": 2,
    "technology": 1,
-   "spirituality_religion": 1,
-   "philosophy": 1
+   "philosophy": 1,
+   "spirituality_religion": 1
   }
  }
 }

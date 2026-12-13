@@ -43,6 +43,12 @@ jobs:
       - name: gate
         run: python podcast/gate.py
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           GATE_NET_DEMO: ${{ github.event.inputs.demo == 'true' && '1' || '' }}
@@ -66,14 +72,14 @@ jobs:
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           # 只提交 patrol 自己的狀態檔——upload_slots.json（槽位統御運行時檔）絕不掃（11-25 衝突污染教訓）
-          for f in state/patrol-state.json state/patrol-heal-log.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json state/account-alloc.json; do
+          for f in state/patrol-state.json state/patrol-heal-log.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json state/account-alloc.json state/candidate_context.json; do
             [ -f "$f" ] && git add "$f"
           done
           if ! git diff --cached --quiet; then
             git commit -m "patrol state [skip ci]"
             pushed=0
             for i in 1 2 3; do
-              if git pull --rebase origin main && git push origin main; then
+              if git pull --rebase --autostash origin main && git push origin main; then
                 pushed=1
                 break
               fi
@@ -81,6 +87,7 @@ jobs:
               sleep 5
             done
             if [ "$pushed" -ne 1 ]; then
+              git status --short || true
               echo "rebase/push failed after 3 retries"
               exit 1
             fi

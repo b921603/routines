@@ -66,8 +66,10 @@ def _disable_workflows(slug: str, repo: str, token: str) -> list[str]:
             r = requests.put(url, headers=hdrs, timeout=20)
             if r.status_code in (200, 204):
                 disabled.append(wf)
-        except Exception:
-            pass
+            else:
+                print(f"[retire] disable {wf}: HTTP {r.status_code} {(r.text or '')[:80]}", flush=True)
+        except Exception as ex:
+            print(f"[retire] disable {wf} err: {str(ex)[:80]}", flush=True)
     return disabled
 
 
@@ -187,6 +189,18 @@ def retire_podcast(
                 refunded_count += 1
     _wj(gs_p, gs)
 
+    # 4b) Clear any matching unconsumed state/pit-work-order.json so gate.py is not deadlocked
+    wo_p = os.path.join(repo_root, "state", "pit-work-order.json")
+    wo_cleared = False
+    wo = _rj(wo_p)
+    if isinstance(wo, dict) and not wo.get("consumed"):
+        wo_slug = (wo.get("slug") or "").strip().lower()
+        wo_name = _norm(wo.get("name") or wo.get("channel_name") or "")
+        if wo_slug == slug or (wo_name and wo_name == _norm(title)):
+            wo["consumed"] = {"at": now_iso, "skip": "retired", "slug": slug, "reason": reason}
+            _wj(wo_p, wo)
+            wo_cleared = True
+
     # 5) Disable GitHub Actions schedules for this show
     disabled_wfs = _disable_workflows(
         slug,
@@ -203,6 +217,7 @@ def retire_podcast(
         "sidecars_updated": len(sidecar_updated),
         "candidate_vetoed": cand_matched,
         "refunded_approvals": refunded_count,
+        "work_order_cleared": wo_cleared,
         "disabled_workflows": disabled_wfs,
         "at": now_iso,
     }

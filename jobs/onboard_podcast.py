@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +45,7 @@ RESERVED = {"ob", "podcast", "triage", "jobs", "cron", "discover", "account",
 FORBIDDEN = [
     "ob_update", "On Being", "Krista Tippett", "done_ob", "ob_parts", "ob_audio",
     "ob_channels", "ob_binds", "ob_group", "ob-pit", "ob_channel",
-    "ob_dirty", "ob_run_status",
+    "ob_dirty", "ob_run_status", "ob_repair", "ob_ffmpeg",
     "OB_", "OBCHS", "ob_sort", "ob-bot",
     'claim("ob"', 'release("ob"', 'family": "ob"', "preflight (",
 ]
@@ -247,6 +248,8 @@ def transform_engine(src: str, T: dict) -> str:
         ("ob_group", "%s_group" % T["slug"]),
         ("ob_dirty", "%s_dirty" % T["slug"]),
         ("ob_run_status", "%s_run_status" % T["slug"]),
+        ("ob_repair", "%s_repair" % T["slug"]),
+        ("ob_ffmpeg", "%s_ffmpeg" % T["slug"]),
         ("ob-pit", "%s-pit" % T["slug"]),
         ("ob-bot", "%s-bot" % T["slug"]),
         ("OBCHS", "%s_CHS" % T["slugu"]),
@@ -555,48 +558,60 @@ def verify(T: dict, files: dict) -> None:
     if problems:
         die("殘留掃描未過：\n  " + "\n  ".join(problems))
 
-    # pyflakes（undefined name 為紅線，與 ob yml smoke 同規）
-    for rel, content in files.items():
-        if not rel.endswith("_update.py"):
-            continue
-        p = os.path.join(REPO, rel)
-        r = subprocess.run([sys.executable, "-m", "pyflakes", p],
-                           capture_output=True, text=True)
-        out = (r.stdout or "") + (r.stderr or "")
-        if "No module named pyflakes" in out:
-            # 驗證降級＝放行——拒絕在無 lint狀態下生成（金絲雀抓到的洞，2026-12-04）
-            die("pyflakes 未安裝——驗證不可降級（pip install pyflakes）")
-        if "undefined name" in out:
-            die("pyflakes undefined name（%s）:\n%s" % (rel, out))
-        if out.strip():
-            log("pyflakes 警告（%s）: %s" % (rel, out.strip()[:200]))
+    # pyflakes + import smoke：一律對記憶體中最新渲染的 files 內容做沙箱驗證
+    # （修正 fleet_upgrade.py dry-run / pre-write 時誤驗舊檔之漏洞）
+    with tempfile.TemporaryDirectory() as td:
+        for rel, content in files.items():
+            if rel.endswith(".py"):
+                dst_tmp = os.path.join(td, rel)
+                os.makedirs(os.path.dirname(dst_tmp), exist_ok=True)
+                with open(dst_tmp, "w", encoding="utf-8") as f:
+                    f.write(content)
 
-    # yaml 解析
-    try:
-        import yaml
-    except ImportError:
-        die("PyYAML 未安裝（pip install pyyaml）")
-    for rel, content in files.items():
-        if rel.endswith(".yml"):
-            try:
-                yaml.safe_load(content)
-            except Exception as e:  # noqa: BLE001
-                die("yaml 解析失敗 %s: %s" % (rel, e))
+        for rel, content in files.items():
+            if not rel.endswith("_update.py"):
+                continue
+            p = os.path.join(td, rel)
+            r = subprocess.run([sys.executable, "-m", "pyflakes", p],
+                               capture_output=True, text=True)
+            out = (r.stdout or "") + (r.stderr or "")
+            if "No module named pyflakes" in out:
+                # 驗證降級＝放行——拒絕在無 lint狀態下生成（金絲雀抓到的洞，2026-12-04）
+                die("pyflakes 未安裝——驗證不可降級（pip install pyflakes）")
+            if "undefined name" in out:
+                die("pyflakes undefined name（%s）:\n%s" % (rel, out))
+            if out.strip():
+                log("pyflakes 警告（%s）: %s" % (rel, out.strip()[:200]))
 
-    # import smoke（模組級可導入＋入口存在；掃掉 OB_* env）——routines/standalone 皆適用
-    eng_rels = [r for r in files if r.endswith("_update.py")]
-    if eng_rels:
-        eng_rel = eng_rels[0]
-        env = {k: v for k, v in os.environ.items() if not k.startswith("OB_")}
-        env["PYTHONPATH"] = os.path.join(REPO, os.path.dirname(eng_rel))
-        code = ("import %s_update as m; "
-                "assert callable(m.main) and callable(m.emit_pit); "
-                "print('import OK')" % T["slug"])
-        r = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env,
-                           capture_output=True, text=True)
-        if r.returncode != 0:
-            die("import smoke 失敗:\n%s%s" % (r.stdout, r.stderr))
-        log("import smoke: %s" % r.stdout.strip())
+        # yaml 解析
+        try:
+            import yaml
+        except ImportError:
+            die("PyYAML 未安裝（pip install pyyaml）")
+        for rel, content in files.items():
+            if rel.endswith(".yml"):
+                try:
+                    yaml.safe_load(content)
+                except Exception as e:  # noqa: BLE001
+                    die("yaml 解析失敗 %s: %s" % (rel, e))
+
+        # import smoke（模組級可導入＋入口存在；掃掉 OB_* env）——routines/standalone 皆適用
+        eng_rels = [r for r in files if r.endswith("_update.py")]
+        if eng_rels:
+            eng_rel = eng_rels[0]
+            env = {k: v for k, v in os.environ.items() if not k.startswith("OB_")}
+            py_dirs = [os.path.join(td, os.path.dirname(eng_rel))]
+            if T.get("mode") != "standalone":
+                py_dirs.extend([os.path.join(REPO, "podcast"), os.path.join(REPO, "lib")])
+            env["PYTHONPATH"] = os.pathsep.join(py_dirs)
+            code = ("import %s_update as m; "
+                    "assert callable(m.main) and callable(m.emit_pit); "
+                    "print('import OK')" % T["slug"])
+            r = subprocess.run([sys.executable, "-c", code], cwd=td, env=env,
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                die("import smoke 失敗:\n%s%s" % (r.stdout, r.stderr))
+            log("import smoke: %s" % r.stdout.strip())
 
     log("verify: 殘留掃描/pyflakes/yaml 全綠")
 

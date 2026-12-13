@@ -240,24 +240,64 @@ def fetch_apple_reviews(itunes_id: str | int, markets=("us", "gb"),
     return []
 
 
+_WIKI_STOP = frozenset({"the", "and", "for", "with", "from", "into", "about", "podcast", "podcasts", "show"})
+_WIKI_UNRELATED_DESC_RE = re.compile(
+    r"\b(video game|moba|multiplayer online|esports|footballer|soccer player|"
+    r"rock band|indie rock|musical group|studio album|television series|feature film|manga|anime)\b",
+    re.I,
+)
+
+
+def _wiki_tokens(s: str) -> list[str]:
+    return [t for t in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(t) >= 3 and t not in _WIKI_STOP]
+
+
 def _wiki_title_relevant(wiki_title: str, clean_show: str, artist: str) -> bool:
-    """Ensure a Wikipedia hit actually refers to the show or host/publisher, not an unrelated podcast."""
-    wt = re.sub(r"\s*\([^)]*\)\s*", " ", (wiki_title or "").lower()).strip()
-    wt_tokens = [t for t in re.findall(r"[a-z0-9]+", wt) if len(t) >= 3 and t not in ("the", "and", "with", "podcast", "show")]
+    """Ensure a Wikipedia hit actually refers to the show or host/publisher, not an unrelated topic."""
+    raw_wt = (wiki_title or "").strip()
+    paren_m = re.search(r"\(([^)]+)\)", raw_wt)
+    paren = paren_m.group(1).lower() if paren_m else ""
+    if paren and _WIKI_UNRELATED_DESC_RE.search(paren):
+        if not _WIKI_UNRELATED_DESC_RE.search(f"{clean_show} {artist}"):
+            return False
+
+    wt = re.sub(r"\s*\([^)]*\)\s*", " ", raw_wt.lower()).strip()
+    w_norm = re.sub(r"[^a-z0-9]+", " ", wt).strip()
+    wt_tokens = _wiki_tokens(w_norm)
     if not wt_tokens:
         return False
+
     for target in (clean_show, artist):
-        t_clean = (target or "").lower().strip()
-        if not t_clean:
+        t_norm = re.sub(r"[^a-z0-9]+", " ", (target or "").lower()).strip()
+        if not t_norm:
             continue
-        if t_clean in wt or wt in t_clean:
+        # 1) Exact match (ignoring leading 'the ')
+        w_bare = re.sub(r"^the\s+", "", w_norm)
+        t_bare = re.sub(r"^the\s+", "", t_norm)
+        if w_norm == t_norm or (w_bare and w_bare == t_bare):
             return True
-        t_tokens = [t for t in re.findall(r"[a-z0-9]+", t_clean) if len(t) >= 3 and t not in ("the", "and", "with", "podcast", "show")]
-        if t_tokens:
-            overlap = len(set(wt_tokens) & set(t_tokens))
-            need = 1 if len(t_tokens) == 1 else max(2, int(len(t_tokens) * 0.6 + 0.99))
-            if overlap >= need:
+
+        t_tokens = _wiki_tokens(t_norm)
+        if not t_tokens:
+            continue
+
+        # 2) Single-token target (e.g. "The Ancients") requires exact token equality so
+        #    "Defense of the Ancients" (DotA) can NEVER match "The Ancients".
+        if len(t_tokens) == 1:
+            if wt_tokens == t_tokens:
                 return True
+            continue
+
+        # 3) Host/creator page (e.g. "Dan Snow" in "Dan Snow's History Hit",
+        #    "Tim Harford" in "Cautionary Tales with Tim Harford"): full wiki title (>=2 words)
+        #    must appear as a contiguous word-boundary phrase INSIDE target (never reverse).
+        if len(wt_tokens) >= 2 and re.search(rf"(?:^|\s){re.escape(w_norm)}(?:\s|$)", t_norm):
+            return True
+
+        # 4) High bidirectional token overlap (both recall >= 70% and precision >= 60%, min 2 tokens)
+        overlap = len(set(wt_tokens) & set(t_tokens))
+        if overlap >= 2 and (overlap / len(t_tokens)) >= 0.70 and (overlap / len(wt_tokens)) >= 0.60:
+            return True
     return False
 
 
@@ -300,11 +340,14 @@ def fetch_wikipedia_summary(show_name: str, artist: str = "",
                 continue
             j = json.loads(body2)
             extract = (j.get("extract") or "").strip()
+            wdesc = (j.get("description") or "").strip()
             if not extract or j.get("type") == "disambiguation":
+                continue
+            if _WIKI_UNRELATED_DESC_RE.search(f"{wdesc} {extract[:160]}") and not _WIKI_UNRELATED_DESC_RE.search(f"{clean_show} {artist}"):
                 continue
             return {
                 "title": j.get("title") or picked,
-                "description": (j.get("description") or "")[:160],
+                "description": wdesc[:160],
                 "extract": extract[:600],
                 "url": ((j.get("content_urls") or {}).get("desktop") or {}).get("page") or "",
             }
@@ -570,7 +613,7 @@ def load_context_cache(path: str = CTX_PATH) -> dict:
 def save_context_cache(cache: dict, path: str = CTX_PATH) -> None:
     cache["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cache, f, ensure_ascii=False, indent=1)
 
 

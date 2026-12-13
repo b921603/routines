@@ -136,25 +136,40 @@ def group_accounts(pol=None, accts_state=None):
     return out
 
 
-def active_scope(pol=None):
+def active_scope(pol=None, repo_root=None):
     """Derive active ship prefixes, groups, paused families, and fleet workflows from policies.json."""
     pol = pol if pol is not None else _load_policies()
+    root = repo_root or _REPO
     pits = ((pol.get("pipeline") or {}).get("pits") or [])
     prefixes, groups, paused, active_routines = [], [], set(), []
     group_to_fam = {}
+    group_gids = {}
+    group_aliases = {}
     for p in pits:
         fam = p.get("family") or ""
         if p.get("status") == "paused":
             paused.add(fam)
             continue
-        pref = p.get("prefix")
+        pref = (p.get("prefix") or "").strip()
         if pref and pref not in prefixes:
             prefixes.append(pref)
-        srch = p.get("search") or pref
+        srch = (p.get("search") or pref).strip()
         gname = _GROUP_ALIASES.get(srch, srch)
         if gname and gname not in groups:
             groups.append(gname)
             group_to_fam[gname] = fam
+        if gname:
+            if pref and pref != gname and not pref.endswith("#"):
+                group_aliases.setdefault(pref, gname)
+            # Authoritative anchored group from trail/{fam}_group.json (e.g. when IsBannedWords
+            # forced fallback from full show_name to clean short_name at creation time)
+            if fam:
+                ga = _rj(os.path.join(root, "trail", f"{fam}_group.json"))
+                if isinstance(ga, dict):
+                    if ga.get("gid"):
+                        group_gids[str(ga["gid"])] = gname
+                    if ga.get("name") and ga["name"] != gname:
+                        group_aliases[str(ga["name"])] = gname
         if fam not in ("tff", "htf"):
             active_routines.append(fam)
     if not prefixes:
@@ -176,6 +191,8 @@ def active_scope(pol=None):
         "prefixes": tuple(prefixes),
         "groups": tuple(groups),
         "group_to_fam": group_to_fam,
+        "group_gids": group_gids,
+        "group_aliases": group_aliases,
         "paused": paused,
         "fleet": fleet,
     }
@@ -281,6 +298,8 @@ def ships_and_groups(client: MC.MediaClient, scope=None):
     scope = scope or active_scope()
     prefixes = scope["prefixes"]
     want_groups = set(scope["groups"])
+    group_gids = scope.get("group_gids") or {}
+    group_aliases = scope.get("group_aliases") or {}
     bul_active = "bulwark" not in scope["paused"]
 
     ships = {}
@@ -289,10 +308,20 @@ def ships_and_groups(client: MC.MediaClient, scope=None):
         if n.startswith(prefixes) or (bul_active and BUL_CID and c.get("Id") == BUL_CID):
             ships[n] = c
     groups = {}
-    for c in client.list_groups():
+    raw_groups = client.list_groups()
+    # Pass 1: exact canonical group name or anchored trail/{fam}_group.json gid
+    for c in raw_groups:
         n = html.unescape(c.get("Name") or "")
+        gid = str(c.get("Id") or "")
         if n in want_groups:
             groups[n] = c
+        elif gid and gid in group_gids:
+            groups.setdefault(group_gids[gid], c)
+    # Pass 2: fallback short-name / anchored-name alias (e.g. banned full show_name fallback)
+    for c in raw_groups:
+        n = html.unescape(c.get("Name") or "")
+        if n in group_aliases:
+            groups.setdefault(group_aliases[n], c)
     return ships, groups
 
 

@@ -952,6 +952,173 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
             self.assertEqual(len(targets), 1)
             self.assertEqual(targets[0]["acct"], "main")
 
+    def test_wiki_relevance_rejects_dota_for_the_ancients_and_unrelated_domains(self):
+        # Single-token show "The Ancients" must NEVER match "Defense of the Ancients" (DotA)
+        self.assertFalse(CE._wiki_title_relevant("Defense of the Ancients", "The Ancients", "History Hit"))
+        self.assertFalse(CE._wiki_title_relevant("The Ancients (video game)", "The Ancients", "History Hit"))
+        self.assertTrue(CE._wiki_title_relevant("The Ancients (podcast)", "The Ancients", "History Hit"))
+        # Host name inside show title still matches (contiguous phrase inside target)
+        self.assertTrue(CE._wiki_title_relevant("Dan Snow", "Dan Snow's History Hit", "History Hit"))
+        self.assertTrue(CE._wiki_title_relevant("Tim Harford", "Cautionary Tales with Tim Harford", "Pushkin"))
+        # Summary-level unrelated domain guard
+        def fake_get(url, timeout=15):
+            if "w/api.php" in url:
+                return 200, json.dumps({"query": {"search": [{"title": "The Ancients"}]}})
+            return 200, json.dumps({
+                "title": "The Ancients",
+                "description": "2020 video game",
+                "extract": "The Ancients is a multiplayer online video game.",
+            })
+        self.assertEqual(CE.fetch_wikipedia_summary("The Ancients", artist="History Hit", http_get=fake_get), {})
+
+    def test_patrol_yml_keep_stages_context_uses_autostash_and_passes_acct_env_to_gate(self):
+        yml = (ROOT / ".github/workflows/patrol.yml").read_text(encoding="utf-8")
+        self.assertIn("state/candidate_context.json", yml)
+        self.assertIn("git pull --rebase --autostash origin main", yml)
+        gate_blk = yml.split("- name: gate", 1)[1].split("- name: auto-onboard", 1)[0]
+        self.assertIn("GH_TOKEN:", gate_blk)
+        self.assertIn("SVC_USER__FLEET6591:", gate_blk)
+
+    def test_ob_update_rss_items_attrs_single_quotes_naive_utc_and_bad_date_isolation(self):
+        import ob_update as OB
+        sample_xml = """<?xml version="1.0"?>
+        <rss><channel>
+          <item xml:lang="en">
+            <title type="text">Ep 1 Megaphone Naive</title>
+            <pubDate>Thu, 10 Dec 2026 00:05:00 -0000</pubDate>
+            <enclosure url='https://cdn.example/ep1.mp3' type='audio/mpeg'/>
+            <guid>g1</guid>
+          </item>
+          <item>
+            <title><![CDATA[Ep 2 Aware]]></title>
+            <pubDate>Fri, 11 Dec 2026 01:00:00 +0000</pubDate>
+            <enclosure url="https://cdn.example/ep2.mp3" type="audio/mpeg"/>
+            <guid>g2</guid>
+          </item>
+          <item>
+            <title>Ep 3 Bad Date</title>
+            <pubDate>not-a-valid-rfc2822-date</pubDate>
+            <enclosure url="https://cdn.example/ep3.mp3" type="audio/mpeg"/>
+            <guid>g3</guid>
+          </item>
+        </channel></rss>"""
+        with mock.patch.object(OB, "retry", return_value=_Resp(200, sample_xml)):
+            items = OB.rss_items()
+        self.assertEqual(len(items), 2)
+        self.assertTrue(all(it["date"].tzinfo is not None for it in items))
+        ordered = sorted(items, key=lambda x: x["date"])
+        self.assertEqual([x["guid"] for x in ordered], ["g1", "g2"])
+
+    def test_ob_update_routed_acct_never_grandfathers_anchored_fleet_to_main(self):
+        import ob_update as OB
+        seen_current = []
+        switched = []
+
+        def fake_resolve(cid, current=None, source=""):
+            seen_current.append(current)
+            return current
+
+        def fake_ensure(acct):
+            switched.append(acct)
+            OB._SESS_ACCT[0] = acct
+            return acct
+
+        old_acct = OB._SESS_ACCT[0]
+        OB._SESS_ACCT[0] = "main"
+        try:
+            with mock.patch.object(OB, "SERIES_NAME", "Anchored Fleet Show"), \
+                 mock.patch.object(OB.AL, "series_anchor_of", return_value="fleet6591"), \
+                 mock.patch.object(OB.AL, "resolve", side_effect=fake_resolve), \
+                 mock.patch.object(OB, "ensure_acct", side_effect=fake_ensure):
+                res = OB.routed_acct("cid-fleet-1", source="afshow")
+        finally:
+            OB._SESS_ACCT[0] = old_acct
+
+        self.assertEqual(seen_current, ["fleet6591"], "Must NEVER pass current='main' for a fleet6591-anchored show")
+        self.assertEqual(res, "fleet6591")
+        self.assertEqual(switched, ["fleet6591"])
+
+    def test_onboard_scaffolder_renames_ob_repair_and_verify_checks_in_memory_files(self):
+        import onboard_podcast as OP
+        T = {
+            "slug": "canary_hist", "slugu": "CANARY_HIST",
+            "name": "Canary History", "short": "Canary History",
+            "short_l": "canary history", "rss": "https://example.com/feed.xml",
+            "desc": "Canary History deep dive.", "assigned_acct": "fleet6591",
+            "mode": "routines", "sha": "abc123456789", "slot": 1,
+        }
+        eng = OP.transform_engine(OP.read(str(ROOT / "podcast/ob_update.py")), T)
+        self.assertNotIn("ob_repair", eng)
+        self.assertIn("canary_hist_repair.json", eng)
+        self.assertNotIn("ob_ffmpeg", eng)
+        self.assertIn("canary_hist_ffmpeg", eng)
+        # verify() must catch undefined name in in-memory files WITHOUT touching disk
+        broken = {"podcast/canary_hist_update.py": "def main():\n    return UNDEFINED_BOOM_VAR\ndef emit_pit(): pass\n"}
+        with self.assertRaises(SystemExit) as cm:
+            OP.verify(T, broken)
+        self.assertEqual(cm.exception.code, 1)
+
+    def test_patrol_recognizes_anchored_and_short_name_fallback_groups(self):
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "trail").mkdir()
+            (Path(td) / "trail/betwixt_group.json").write_text(
+                json.dumps({"gid": "gid-bx", "name": "Betwixt The Sheets"}), encoding="utf-8"
+            )
+            pol = {"pipeline": {"pits": [{
+                "family": "betwixt",
+                "prefix": "Betwixt The Sheets",
+                "search": "Betwixt The Sheets: The History of Sex, Scandal & Society",
+                "mode": "backlog",
+            }]}}
+            scope = PT.active_scope(pol, repo_root=td)
+
+            class FakeCli:
+                def list_channels(self):
+                    return [{"Id": "c1", "Name": "Betwixt The Sheets"}]
+                def list_groups(self):
+                    return [{"Id": "gid-bx", "Name": "Betwixt The Sheets", "TotalMediaCount": 1}]
+
+            ships, groups = PT.ships_and_groups(FakeCli(), scope)
+            self.assertIn("Betwixt The Sheets", ships)
+            self.assertIn("Betwixt The Sheets: The History of Sex, Scandal & Society", groups)
+            self.assertEqual(groups["Betwixt The Sheets: The History of Sex, Scandal & Society"]["Id"], "gid-bx")
+
+    def test_account_alloc_persists_series_anchor_and_counts_remote_patrol_backfills(self):
+        pol = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
+        st = {"accounts": {"main": {"vip": True}, "fleet6591": {"vip": False}}, "channels": {}, "series_anchor": {}}
+        with tempfile.TemporaryDirectory() as td:
+            for sub in ("policies", "state", "trail"):
+                (Path(td) / sub).mkdir()
+            (Path(td) / "policies/policies.json").write_text(json.dumps(pol), encoding="utf-8")
+            (Path(td) / "state/channel_accounts.json").write_text(json.dumps(st), encoding="utf-8")
+            (Path(td) / "state/fleet.json").write_text(json.dumps({"fleet": []}), encoding="utf-8")
+            (Path(td) / "state/patrol-state.json").write_text(json.dumps({
+                "runs": [{"pits": [{"family": "tff", "true_missing": 4}]}]
+            }), encoding="utf-8")
+
+            ml = AL.managed_fleet_load(policies=pol, state=st, repo_root=td)
+            self.assertGreaterEqual(ml["main"]["active_backfills"], 1, "Remote tff backfill in patrol-state must count")
+
+            acct, _ = AL.assign_new_dynamic("Persisted Anchor Show", {"median_min": 50}, policies=pol, state=st, persist=True, repo_root=td)
+            self.assertEqual(acct, "fleet6591")
+            saved_ca = json.loads((Path(td) / "state/channel_accounts.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved_ca["series_anchor"].get("Persisted Anchor Show"), "fleet6591")
+
+    def test_retire_podcast_clears_matching_unconsumed_work_order(self):
+        with tempfile.TemporaryDirectory() as td:
+            for sub in ("policies", "state", "podcast", "state/ships"):
+                (Path(td) / sub).mkdir(parents=True)
+            (Path(td) / "policies/policies.json").write_text(json.dumps({
+                "pipeline": {"pits": [{"family": "demo_ret", "prefix": "Demo Ret", "search": "Demo Ret Show", "mode": "backlog"}]}
+            }), encoding="utf-8")
+            (Path(td) / "state/pit-work-order.json").write_text(json.dumps({
+                "v": 2, "slug": "demo_ret", "name": "Demo Ret Show", "feed_url": "https://example.com/rss"
+            }), encoding="utf-8")
+            res = RP.retire_podcast("demo_ret", "not evergreen", repo_root=td, send_ntfy=False)
+            self.assertTrue(res["work_order_cleared"])
+            wo = json.loads((Path(td) / "state/pit-work-order.json").read_text(encoding="utf-8"))
+            self.assertEqual((wo.get("consumed") or {}).get("skip"), "retired")
+
 
 if __name__ == "__main__":
     unittest.main()

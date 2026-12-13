@@ -922,6 +922,14 @@ def _pending_work_order(wo_path=None):
     return None
 
 
+def _check_acct_env_enabled():
+    return bool(
+        (os.environ.get("SVC_USER") or "").strip()
+        or (os.environ.get("PODCAST_COOKIE") or "").strip()
+        or (os.environ.get("SVC_USER__FLEET6591") or "").strip()
+    )
+
+
 def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
     """autonomy=full：動態預配帳號 → 產出結構化 work order（含 short_name/slug/ch_desc/assigned_acct）。"""
     try:
@@ -931,7 +939,8 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
         alloc_detail = {}
         if AL is not None:
             assigned_acct, alloc_detail = AL.assign_new_dynamic(
-                c["name"], cand_meta=c, policies=full_pol, persist=True
+                c["name"], cand_meta=c, policies=full_pol, persist=True,
+                check_env=_check_acct_env_enabled(),
             )
             if not assigned_acct:
                 log(f"work order aborted: no eligible account ({alloc_detail.get('reason')})")
@@ -1051,8 +1060,11 @@ def main():
 
     # 檢查雙帳是否仍有可用名額（僅在 policy 含 allocation 區塊時啟用）
     acct_avail = True
+    check_env = _check_acct_env_enabled()
     if AL is not None and isinstance(full_pol.get("allocation"), dict):
-        probe_acct, _ = AL.assign_new_dynamic("__capacity_probe__", {}, policies=full_pol, persist=False)
+        probe_acct, _ = AL.assign_new_dynamic(
+            "__capacity_probe__", {}, policies=full_pol, persist=False, check_env=check_env
+        )
         acct_avail = bool(probe_acct)
 
     open_gate = (
@@ -1108,7 +1120,9 @@ def main():
             else:
                 # Propose mode: preview dynamic account assignment without mutating state
                 if AL is not None and isinstance(full_pol.get("allocation"), dict):
-                    preview_acct, _ = AL.assign_new_dynamic(c["name"], cand_meta=c, policies=full_pol, persist=False)
+                    preview_acct, _ = AL.assign_new_dynamic(
+                        c["name"], cand_meta=c, policies=full_pol, persist=False, check_env=check_env
+                    )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:
                 gs.setdefault("approvals", []).append({
@@ -1158,7 +1172,7 @@ def main():
                 picked = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
                 if picked:
                     prev_acct, prev_det = AL.assign_new_dynamic(
-                        picked["name"], cand_meta=picked, policies=full_pol, persist=False
+                        picked["name"], cand_meta=picked, policies=full_pol, persist=False, check_env=check_env
                     )
                     dec["assigned_acct"] = prev_acct or ""
                     dec["alloc_preview"] = prev_det.get("reason") or ""

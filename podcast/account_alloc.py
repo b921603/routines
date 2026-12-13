@@ -363,6 +363,14 @@ def managed_fleet_load(policies=None, state=None, repo_root=None):
     active_series_norm = {}
     seen_series_by_acct = {a: set() for a in load_map}
 
+    # Preload latest patrol-state pits as fallback for remote-repo shows (e.g. tff/htf)
+    patrol_pits = {}
+    pstate = _read_json(os.path.join(root, "state", "patrol-state.json"))
+    if isinstance(pstate, dict) and isinstance(pstate.get("runs"), list) and pstate["runs"]:
+        for pp in (pstate["runs"][0].get("pits") or []):
+            if isinstance(pp, dict) and pp.get("family"):
+                patrol_pits[str(pp["family"])] = pp
+
     # 1) Count every active (non-paused) pit and its backfill status + weekly cadence
     for p in pits:
         if not isinstance(p, dict) or p.get("status") == "paused":
@@ -413,10 +421,11 @@ def managed_fleet_load(policies=None, state=None, repo_root=None):
             load_map[owner]["shows"].append(srch)
             load_map[owner]["active_shows"] += 1
 
-        # Backfill check via trail/{fam}-pit.json (when local)
+        # Backfill check: local trail/{fam}-pit.json first, else latest patrol-state (covers remote tff/htf)
         pit_local = _read_json(os.path.join(root, "trail", f"{fam}-pit.json"))
-        if isinstance(pit_local, dict):
-            miss = pit_local.get("true_missing")
+        pit_src = pit_local if isinstance(pit_local, dict) else patrol_pits.get(fam)
+        if isinstance(pit_src, dict):
+            miss = pit_src.get("true_missing")
             if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
                 load_map[owner]["active_backfills"] += 1
 
@@ -604,6 +613,21 @@ def assign_new_dynamic(
 
     if persist and series_name and chosen:
         st.setdefault("series_anchor", {})[series_name] = chosen
+        # Persist series_anchor: live CI (repo_root is None + GH_TOKEN) saves via Contents API
+        # (never dirtying the local git checkout of channel_accounts.json); local/sandbox saves to disk.
+        if repo_root is None and _token():
+            try:
+                rem_st, rem_sha = load()
+                if isinstance(rem_st, dict):
+                    rem_st.setdefault("series_anchor", {})[series_name] = chosen
+                    save(rem_st, rem_sha, msg=f"alloc: series anchor {series_name[:24]} → {chosen}")
+            except Exception as ex:
+                log(f"assign_new_dynamic anchor API persist err: {str(ex)[:70]}")
+        elif repo_root is not None:
+            st_path = os.path.join(root, "state", "channel_accounts.json")
+            os.makedirs(os.path.dirname(st_path), exist_ok=True)
+            with open(st_path, "w", encoding="utf-8") as f:
+                json.dump(st, f, ensure_ascii=False, indent=1)
         # Append decision log to local state/account-alloc.json
         log_path = os.path.join(root, "state", "account-alloc.json")
         hist = _read_json(log_path, {"v": 1, "decisions": []}) or {"v": 1, "decisions": []}

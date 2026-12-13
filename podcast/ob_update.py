@@ -11,6 +11,7 @@ guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 �
 憑證：PODCAST_COOKIE（免登入）／SVC_USER+SVC_PASS／GH_TOKEN（槽位）／NTFY_URL。
 """
 import os, re, io, json, math, shutil, time, html, subprocess, sys
+from datetime import timezone
 from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib, threading
@@ -610,15 +611,20 @@ def ensure_acct(acct):
 
 
 def routed_acct(cid, source="ob"):
-    """解析 cid 歸屬帳並對齊 session（含未映射就地 grandfather）。→ acct"""
+    """解析 cid 歸屬帳並對齊 session（含未映射就地 grandfather；錨定系列絕不誤歸 main）。→ acct"""
     if not AL or not cid:
         return _SESS_ACCT[0]
     try:
-        a = AL.resolve(cid, current=_SESS_ACCT[0], source=source)
-        return ensure_acct(a or _SESS_ACCT[0])
+        anchor = AL.series_anchor_of(SERIES_NAME) if hasattr(AL, "series_anchor_of") else None
+    except Exception:
+        anchor = None
+    fallback_acct = anchor or _SESS_ACCT[0]
+    try:
+        a = AL.resolve(cid, current=fallback_acct, source=source)
+        return ensure_acct(a or fallback_acct)
     except Exception as ex:
         log(f"  resolve err: {str(ex)[:70]}")
-        return _SESS_ACCT[0]
+        return ensure_acct(fallback_acct) if anchor and _SESS_ACCT[0] != anchor else _SESS_ACCT[0]
 
 
 def ff_boot():
@@ -679,18 +685,24 @@ def rss_items():
     r = retry(lambda: requests.get(FEED, headers=UA, timeout=90))
     txt = r.text or ""
     items = []
-    for blk in re.findall(r"<item>(.*?)</item>", txt, re.S):
-        t = re.search(r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", blk, re.S)
-        d = re.search(r"<pubDate>([^<]+)</pubDate>", blk)
-        enc = re.search(r'<enclosure[^>]*url="([^"]+)"', blk)
-        img = re.search(r'<itunes:image[^>]*href="([^"]+)"', blk) or \
-            re.search(r"<image>.*?<url>([^<]+)</url>", blk, re.S)
-        g = re.search(r"<guid[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</guid>", blk, re.S)
-        de = re.search(r"<description>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>", blk, re.S)
+    for blk in re.findall(r"<item\b[^>]*>(.*?)</item>", txt, re.S | re.I):
+        t = re.search(r"<title\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", blk, re.S | re.I)
+        d = re.search(r"<pubDate\b[^>]*>(?:<!\[CDATA\[)?([^<]+?)(?:\]\]>)?</pubDate>", blk, re.I)
+        enc = re.search(r"""<enclosure\b[^>]*\burl=["']([^"']+)["']""", blk, re.I)
+        img = re.search(r"""<itunes:image\b[^>]*\bhref=["']([^"']+)["']""", blk, re.I) or \
+            re.search(r"<image\b[^>]*>.*?<url\b[^>]*>([^<]+)</url>", blk, re.S | re.I)
+        g = re.search(r"<guid\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</guid>", blk, re.S | re.I)
+        de = re.search(r"<description\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>", blk, re.S | re.I)
         if not (t and d):
             continue
+        try:
+            dt = parsedate_to_datetime(html.unescape(d.group(1)).strip())
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
         items.append({"title": html.unescape(t.group(1)).strip(),
-                      "date": parsedate_to_datetime(d.group(1)),
+                      "date": dt,
                       "url": html.unescape(enc.group(1)) if enc else "",
                       "guid": html.unescape(g.group(1)).strip() if g
                               else (html.unescape(enc.group(1)) if enc else ""),
@@ -732,6 +744,7 @@ def channel_id(force=False):
         return saved["cid"]
     # Stage #3: Align session to anchored account BEFORE searching GetPrivateChannels so an
     # unrelated channel of the same name on main can never hijack a newly onboarded fleet ship.
+    _pre_anch = None
     if AL and hasattr(AL, "series_anchor_of"):
         try:
             _pre_anch = AL.series_anchor_of(SERIES_NAME)
@@ -749,6 +762,12 @@ def channel_id(force=False):
     for nm in names:                          # 已存在的候選名優先（冪等）
         if nm in have:
             log(f"channel found: {nm} → {have[nm]}")
+            if AL and _pre_anch and _pre_anch != "main" and have[nm]:
+                try:
+                    AL.record(have[nm], _SESS_ACCT[0], source="ob", origin="assigned",
+                              name=nm, series=SERIES_NAME)
+                except Exception:
+                    pass
             wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
             return have[nm]
     for nm in names:                          # 逐候選過審→create
@@ -1654,7 +1673,7 @@ def emit_pit(ledger, catalog, dead):
            "dead_links": dead,
            "feed_window": {"from": min(pubs).strftime("%F") if pubs else "?",
                            "to": max(pubs).strftime("%F") if pubs else "?",
-                           "note": "simplecast 全量 feed——可補完性無邊界"},
+                           "note": "全量公開 RSS feed——可補完性無邊界"},
            "follow_lag_days": lag,
            "notes": "completion = ledger guids / catalog; parts inflate article counts"}
     wj(PIT, pit)
@@ -1892,10 +1911,22 @@ def main():
                      f"RSS 無新集（fast-skip；全集進度 {pit['completed_eps']}/{pit['official_available']}，"
                      f"剩 {pit['true_missing']}）。", 1)
                 return
-    login()
-    _SESS_ACCT[0] = "main"
+    _init_acct = None
+    if AL and hasattr(AL, "series_anchor_of"):
+        try:
+            _init_acct = AL.series_anchor_of(SERIES_NAME)
+        except Exception:
+            _init_acct = None
+    if _init_acct and _init_acct != "main":
+        _SESS_ACCT[0] = ""
+        ensure_acct(_init_acct)
+        if _SESS_ACCT[0] != _init_acct:
+            raise RuntimeError(f"anchored account {_init_acct} login failed (session={_SESS_ACCT[0]})")
+    else:
+        login()
+        _SESS_ACCT[0] = "main"
     cid = channel_id()
-    routed_acct(cid)                         # P2：機制裁決歸屬（存量=main→no-op）
+    routed_acct(cid)                         # P2：機制裁決歸屬（存量=main→no-op；錨定船絕不回退 main）
     if items is None:
         items = rss_items()
         catalog = [e for e in items if e["url"]]

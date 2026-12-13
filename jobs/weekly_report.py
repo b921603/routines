@@ -30,6 +30,10 @@ for _p in (_JOBS, os.path.join(_REPO, "lib"), os.path.join(_REPO, "podcast")):
 
 import context_enrich as CE  # noqa: E402
 import ntfy as NTFY  # noqa: E402
+try:
+    import account_alloc as AL  # noqa: E402
+except Exception:
+    AL = None
 
 DOCS_DIR = os.path.join(_REPO, "docs")
 REPORTS_DIR = os.path.join(DOCS_DIR, "reports")
@@ -83,14 +87,14 @@ def ensure_stealth_guards(docs_dir: str = DOCS_DIR) -> None:
     """Ensure robots.txt, .nojekyll, and blank noindex docs/index.html exist."""
     os.makedirs(docs_dir, exist_ok=True)
     robots_p = os.path.join(docs_dir, "robots.txt")
-    with open(robots_p, "w", encoding="utf-8") as f:
+    with open(robots_p, "w", encoding="utf-8", newline="\n") as f:
         f.write("User-agent: *\nDisallow: /\n")
     nojekyll_p = os.path.join(docs_dir, ".nojekyll")
     if not os.path.exists(nojekyll_p):
-        with open(nojekyll_p, "w", encoding="utf-8") as f:
+        with open(nojekyll_p, "w", encoding="utf-8", newline="\n") as f:
             f.write("")
     idx_p = os.path.join(docs_dir, "index.html")
-    with open(idx_p, "w", encoding="utf-8") as f:
+    with open(idx_p, "w", encoding="utf-8", newline="\n") as f:
         f.write(
             "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             f"{ROBOTS_META}\n<title>Index</title>\n</head>\n<body></body>\n</html>\n"
@@ -138,16 +142,52 @@ a{color:var(--accent)}
 
 
 def _fleet_load_summary(pol: dict, accts_state: dict, patrol_state: dict) -> list[dict]:
-    """Compute per-account managed fleet load for dashboard display."""
+    """Compute per-account managed fleet load via canonical account_alloc.managed_fleet_load."""
     alloc = (pol.get("allocation") or {})
     caps = alloc.get("account_series_caps") or {"main": 6, "fleet6591": 6}
-    managed_accts = alloc.get("managed_accounts") or list(caps.keys())
-    p_anch = alloc.get("series_anchor") or {}
-    s_anch = (accts_state.get("series_anchor") or {})
+    managed_accts = list(alloc.get("managed_accounts") or caps.keys())
     pits = ((pol.get("pipeline") or {}).get("pits") or [])
     latest_run = ((patrol_state.get("runs") or [{}])[0] or {})
     pit_map = {p.get("family"): p for p in (latest_run.get("pits") or []) if isinstance(p, dict)}
 
+    if AL is not None:
+        ml = AL.managed_fleet_load(policies=pol, state=accts_state)
+        # Reconcile active_backfills against passed-in patrol_state so synthetic/live reports match
+        bf_by_acct = {}
+        p_anch = alloc.get("series_anchor") or {}
+        s_anch = (accts_state.get("series_anchor") or {})
+        for p in pits:
+            if not isinstance(p, dict) or p.get("status") == "paused":
+                continue
+            fam = p.get("family") or ""
+            srch = p.get("search") or p.get("prefix") or fam
+            pref = p.get("prefix") or ""
+            owner = (
+                p_anch.get(srch) or p_anch.get(pref)
+                or s_anch.get(srch) or s_anch.get(pref)
+                or ("main" if fam in ("tff", "htf", "ob") else (alloc.get("default_new") or "fleet6591"))
+            )
+            pm = pit_map.get(fam) or {}
+            miss = pm.get("true_missing")
+            if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
+                bf_by_acct[owner] = bf_by_acct.get(owner, 0) + 1
+        rows = []
+        for acct in managed_accts:
+            info = ml.get(acct) or {}
+            rows.append({
+                "acct": acct,
+                "vip": bool(info.get("vip", acct == "main")),
+                "active_shows": int(info.get("active_shows", 0)),
+                "cap_shows": int(info.get("cap_shows", caps.get(acct, 6))),
+                "active_backfills": bf_by_acct.get(acct, int(info.get("active_backfills", 0))),
+                "managed_buckets": int(info.get("managed_buckets", 0)),
+                "max_buckets": int(info.get("max_buckets", alloc.get("account_max_buckets", 45))),
+                "shows": list(info.get("shows") or []),
+            })
+        return rows
+
+    p_anch = alloc.get("series_anchor") or {}
+    s_anch = (accts_state.get("series_anchor") or {})
     rows = []
     for acct in managed_accts:
         shows = []
@@ -163,7 +203,6 @@ def _fleet_load_summary(pol: dict, accts_state: dict, patrol_state: dict) -> lis
                 pm = pit_map.get(fam) or {}
                 if (pm.get("true_missing") or 0) > 0:
                     backfills += 1
-        # Managed buckets count from channel_accounts.json matching active managed sources/series
         active_fams = {p.get("family") for p in pits if isinstance(p, dict) and p.get("status") != "paused"}
         active_prefixes = tuple(p.get("prefix") for p in pits if isinstance(p, dict) and p.get("status") != "paused" and p.get("prefix"))
         buckets = 0
@@ -473,11 +512,11 @@ def generate_weekly_report(
     latest_file = os.path.join(reports_dir, "latest.html")
     index_file = os.path.join(reports_dir, "index.html")
 
-    with open(wk_file, "w", encoding="utf-8") as f:
+    with open(wk_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(page_html)
-    with open(latest_file, "w", encoding="utf-8") as f:
+    with open(latest_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(page_html)
-    with open(index_file, "w", encoding="utf-8") as f:
+    with open(index_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html(reports_dir))
 
     print(

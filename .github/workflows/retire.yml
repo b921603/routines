@@ -59,7 +59,7 @@ jobs:
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           git add policies/policies.json state/candidates.json state/gate-state.json \
-                  state/ships/ podcast/*_onboard.json 2>/dev/null || true
+                  state/pit-work-order.json state/ships/ podcast/*_onboard.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "retire: pause ${{ inputs.slug }} & record veto memory [skip ci]"
             for i in 1 2 3; do
