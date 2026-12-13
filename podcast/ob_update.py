@@ -46,7 +46,10 @@ PARTS = os.path.join(TRAIL, "ob_parts.jsonl")
 OBCHS = os.path.join(TRAIL, "ob_channels.json")   # 頻道登記簿（dedup 跨 repo 讀取）
 BINDS = os.path.join(TRAIL, "ob_binds.json")      # 已綁分組的 cid 集合
 DIRTY_FILE = os.path.join(TRAIL, "ob_dirty.json")  # 本輪有異動的頻道（供增量排序器使用）
-RUN_STATUS_FILE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_run_status.json")
+RUN_STATUS_FILE = (
+    os.environ.get("RUN_STATUS_FILE")
+    or os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_run_status.json")
+)
 CH_CAP = int(os.environ.get("OB_CHANNEL_CAPACITY", "100"))
 # 12-02 並行化（用戶核准）：3 worker 併行 + Stage #2 三段式動態背壓（5 槽位滿載）；
 # 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
@@ -56,6 +59,7 @@ TIME_BUDGET_MIN = int(os.environ.get("OB_TIME_BUDGET_MIN", "240"))
 _LOCK = threading.Lock()          # ledger/have/marked/state/_THUMB/_EPART 共享狀態
 _REQ_LOCK = threading.Lock()      # _last_req 節流計時鎖（不在鎖內 sleep）
 _THUMB_LOCK = threading.Lock()    # 避免多 worker 重複上傳同一封面
+_RELOGIN_LOCK = threading.Lock()  # 多 worker 併發 AuthError 序列化重登（避免重登未畢誤傷後續集）
 _GIT_LOCK = threading.Lock()      # _git_progress 序列化（git index 競態）
 _UP_LOCK = threading.Lock()       # 無 slot_controller 時的上傳備援鎖
 _FF_LOCK = threading.Lock()       # ff_boot 三 thread 同 pid 暫存檔互踩（12-02 實證）
@@ -486,8 +490,8 @@ def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None
     raise RuntimeError(f"http exhausted: {url[:80]}")
 
 
-def login():
-    raw = os.environ.get("PODCAST_COOKIE", "")
+def login(force_password=False):
+    raw = "" if force_password else os.environ.get("PODCAST_COOKIE", "")
     if raw:
         SES.headers["Cookie"] = raw
         _SES_GEN[0] += 1
@@ -872,7 +876,7 @@ def upload_media(path):
         payload = _f.read()
     timeout = int(os.environ.get("OB_MEDIA_TIMEOUT", "1800"))
     t0 = time.time()
-    for i in range(2):
+    for i in range(3):
         if time.time() - t0 > 1500:
             log(f"  upload 預算盡（{int(time.time() - t0)}s）— 放棄本檔")
             return None
@@ -881,9 +885,11 @@ def upload_media(path):
             gate_ctx = _UP_GATE.slot() if _UP_GATE is not None else _UP_LOCK
             with gate_ctx:
                 t_up = time.time()
+                # tries=1：任何 SSLError/ConnectionResetError/ConnectTimeout 立刻脫離 gate 並觸發
+                # _UP_GATE.record_storm_error()（絕不在 gate 內吞錯空等或污染 EMA 誤升 K_up）
                 r = req("POST", f"{BASE}/ting/UploadTingFile?type=media",
                         files={"file": (os.path.basename(path), payload, "audio/mpeg")},
-                        timeout=timeout, tries=2)
+                        timeout=timeout, tries=1)
                 dt_up = max(0.001, time.time() - t_up)
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
@@ -899,7 +905,8 @@ def upload_media(path):
                 _UP_GATE.record_storm_error(ex)
                 _reset_session_pool(_get_session())
             log(f"  upload try{i} err: {str(ex)[:70]}")
-        time.sleep(45 if busy else min(3 + 3 * i, 18))
+        if i < 2:
+            time.sleep(45 if busy else min(6 + 6 * i, 18))
     return None
 
 
@@ -955,7 +962,8 @@ def prep_audio(url, key):
         except Exception:
             pass
         j_old += 1
-    seg_time = seg_len + 1 if (n_parts * seg_len <= dur_f + 1.0) else seg_len
+    # +5s 容錯（遠低於 3600s 上限），避免 VBR/幀邊界誤差在末尾切出 <5s 尾段
+    seg_time = min(3580, seg_len + 5)
     subprocess.run([ff, "-y", "-i", dst, "-f", "segment", "-segment_time", str(seg_time),
                     "-c", "copy", base + "_p%02d.mp3"], check=True, capture_output=True)
     parts, i = [], 0
@@ -1639,11 +1647,19 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                     continue
             with _LOCK:
                 part_dur_s = _PART_DURS.get(pf)
-            ttl_s = (SC.estimate_ttl_s(part_dur_s) if SC is not None
-                     else max(60, math.ceil(45.0 + 8.0 * ((part_dur_s or 2400.0) / 60.0))))
+            want_ai_sub = (n == 1 and acct_is_vip)
+            if SC is not None:
+                ttl_s = SC.estimate_ttl_s(part_dur_s, ai_sub=want_ai_sub)
+            else:
+                _dm = (part_dur_s or 2400.0) / 60.0
+                ttl_s = (max(90, math.ceil(90.0 + 10.5 * _dm)) if want_ai_sub
+                         else max(60, math.ceil(45.0 + 8.0 * _dm)))
 
             # Stage 2A：先確認槽位許可（Fresh-FID Guard）再上傳 media，確保 fid 新鮮不遭 GC
-            permit = ctrl.acquire_upload_gate(cid, ptitle, part_dur_s, acct=acct) if ctrl else None
+            permit = (
+                ctrl.acquire_upload_gate(cid, ptitle, part_dur_s, acct=acct, ai_sub=want_ai_sub)
+                if ctrl else None
+            )
             media_fid = None
             try:
                 media_fid = upload_media(pf)
@@ -1661,28 +1677,29 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
             busy_exhausted = False
             gh_tok = os.environ.get("GH_TOKEN") or ""
             for slot_try in range(4):
-                if ctrl and permit is not None:
-                    ctrl.await_post_slot(permit, cid)
                 sid = None
-                if eudic_slots and gh_tok:
-                    try:
-                        sid = eudic_slots.claim("ob", media_fid, gh_tok,
-                                                wait_min=8, ttl=ttl_s, log=log,
-                                                acct=acct, poll_s=15)
-                    except Exception:
-                        sid = None
-                if ctrl and permit is not None:
-                    ctrl.attach_sid(permit, sid)
-                fid = ep_thumb_fid(e, cover)
                 try:
+                    if ctrl and permit is not None:
+                        ctrl.await_post_slot(permit, cid)
+                    if eudic_slots and gh_tok:
+                        try:
+                            sid = eudic_slots.claim("ob", media_fid, gh_tok,
+                                                    wait_min=8, ttl=ttl_s, log=log,
+                                                    acct=acct, poll_s=15)
+                        except Exception:
+                            sid = None
+                    if ctrl and permit is not None:
+                        ctrl.attach_sid(permit, sid)
+                    fid = ep_thumb_fid(e, cover)
                     # VIP 帳號且單段 (n==1) 開 AI 字幕並對齊網頁預設 needMachineTranslation="true"；
                     # 非 VIP 帳號不呼熱迴圈 BatchAiSubtitle（E2 實證 <=30m 免費延遲自動英文 ASR，
                     # 且剛完轉呼叫 BatchAiSubtitle(mediaIds[]) 會將徽章翻回 正在处理 達 ~137s 干擾感測器）。
                     okp = post(cid, ptitle, fid, media_fid, strip_html(e["desc"]),
-                               ai_sub=(n == 1 and acct_is_vip), acct_is_vip=acct_is_vip)
+                               ai_sub=want_ai_sub, acct_is_vip=acct_is_vip)
                 except AuthError:
                     if ctrl and permit is not None:
                         ctrl.cancel_permit(permit)
+                        permit = None
                     elif sid and eudic_slots and gh_tok:
                         try:
                             eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
@@ -1703,7 +1720,9 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         time.sleep(20)
                     if slot_try < 3 and _time_left_ok():
                         if ctrl:
-                            permit = ctrl.acquire_post_retry_permit(cid, ptitle, part_dur_s, acct=acct)
+                            permit = ctrl.acquire_post_retry_permit(
+                                cid, ptitle, part_dur_s, acct=acct, ai_sub=want_ai_sub
+                            )
                         continue
                     busy_exhausted = True
                     okp = False
@@ -1771,16 +1790,24 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
     except Exception as ex:
         log(f"  ✗ {str(ex)[:110]}")
         if isinstance(ex, AuthError):
-            with _LOCK:
-                do_relogin = not _RELOGIN[0]
-                if do_relogin:
-                    _RELOGIN[0] = 1
-            if do_relogin:      # 首次 AuthError→密碼重登，後續集正常
-                try:
-                    login()
-                    log("  ↻ mid-run relogin OK——後續集正常；本集下輪續傳")
-                except Exception as le:
-                    log(f"  relogin err: {str(le)[:60]}")
+            with _RELOGIN_LOCK:
+                with _LOCK:
+                    do_relogin = not _RELOGIN[0]
+                    if do_relogin:
+                        _RELOGIN[0] = 1
+                if do_relogin:      # 首次 AuthError→序列化密碼重登，其餘 worker 等重登完再接新集
+                    try:
+                        try:
+                            login(force_password=True)
+                        except TypeError:
+                            login()
+                        with _LOCK:
+                            _THUMB["fid"] = ""
+                            _THUMB["ts"] = 0.0
+                            _EPART.clear()
+                        log("  ↻ mid-run relogin OK——後續集正常；本集下輪續傳")
+                    except Exception as le:
+                        log(f"  relogin err: {str(le)[:60]}")
         with _LOCK:
             state["failed"].append(full[:50])
             if "UploadTingFile exhausted" in str(ex) or "保存" in str(ex):
@@ -1859,14 +1886,16 @@ def main():
         routed_acct(_r["cid"])
         ensure_ob_group(_r["cid"])
         ensure_channel_cover(_r["cid"], _r.get("name") or "")
+    routed_acct(cid)
     order_ob_group()          # 分組排序：含較新集的 channel 在上（先比對差異，無異動免 POST）
-    cover = channel_cover_bytes(cid)
 
     have = set()                             # 目標區段（或全頻）標題去重集合
     for _r in scan_regs:
         try:
             routed_acct(_r["cid"])
             have |= have_titles(_r["cid"])
+        except AuthError:
+            raise
         except Exception:
             pass
     log(f"startup ready in {time.time() - t_start:.1f}s (have={len(have)})")
@@ -1898,7 +1927,9 @@ def main():
     todo = pool[:cap]
     log(f"new episodes: {len(todo)}")
     if not todo:
-        wj(DIRTY_FILE, {"cids": [], "at": time.strftime("%F %T")})
+        prev_dirty = (rj(DIRTY_FILE, None) or {}).get("cids")
+        if prev_dirty is None:
+            wj(DIRTY_FILE, {"cids": [], "at": time.strftime("%F %T")})
         pit = emit_pit(ledger, catalog, dead)
         try:
             wj(RUN_STATUS_FILE, {"synced": 0, "failed": 0, "consec_fail": 0, "deferred": 0,
@@ -1966,6 +1997,8 @@ def main():
     # 收尾釋放已完成感測器槽位＋印出遙測
     for _ac, _ct in list(_SLOT_CTRLS.items()):
         try:
+            if _ac != _SESS_ACCT[0]:
+                ensure_acct(_ac)
             _ct.poll_sensors(cid, force=True, check_index=False)
         except Exception:
             pass
@@ -1974,16 +2007,21 @@ def main():
         log(f"upload gate telemetry: {_UP_GATE.snapshot()}")
 
     synced, failed = state["synced"], state["failed"]
-    dirty_list = sorted(state.get("dirty_cids") or ())
-    wj(DIRTY_FILE, {"cids": dirty_list, "at": time.strftime("%F %T")})
+    new_dirty = sorted(state.get("dirty_cids") or ())
+    prev_dirty = set((rj(DIRTY_FILE, {}) or {}).get("cids") or ())
+    dirty_set = prev_dirty | set(new_dirty)
 
-    # ob-daily 單集最新集 O(1) MoveMedia2Top（取代全頻排序）
-    if not BACKFILL and synced == 1 and len(dirty_list) == 1:
-        top_cid = dirty_list[0]
+    # ob-daily 單集最新集 O(1) MoveMedia2Top（取代全頻排序；成功即免再入 ob_dirty）
+    if not BACKFILL and synced == 1 and len(new_dirty) == 1:
+        top_cid = new_dirty[0]
         newest_date = max((x["date"] for x in catalog), default=None)
         synced_eps = [e for e in todo_all if e["guid"] in ledger]
         if len(synced_eps) == 1 and (newest_date is None or synced_eps[0]["date"] >= newest_date):
-            _move_newest_to_top(top_cid, state["posted_by_cid"].get(top_cid) or [])
+            routed_acct(top_cid)
+            if _move_newest_to_top(top_cid, state["posted_by_cid"].get(top_cid) or []):
+                dirty_set.discard(top_cid)
+
+    wj(DIRTY_FILE, {"cids": sorted(dirty_set), "at": time.strftime("%F %T")})
 
     if state["consec_fail"] >= 3:
         ntfy("On Being drain：風暴窗提早收工",

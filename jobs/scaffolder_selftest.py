@@ -108,8 +108,12 @@ def main() -> int:
               "backfill 保留 workflow_dispatch")
         check('CHAIN_WORKFLOW: "fleet-conductor.yml"' in backf,
               "routines backfill 接力派發 fleet-conductor.yml（不繞過 conductor）")
+        check('SELF_WORKFLOW: "canary-backfill.yml"' in backf,
+              "routines backfill SELF_WORKFLOW 對齊自身 workflow")
         check('CHAIN_WORKFLOW: "canary-backfill.yml"' not in backf,
               "routines backfill 不直派自身")
+        check('finishing_run_id' in backf,
+              "routines backfill 接力傳遞 finishing_run_id 避開 conductor 自鎖競態")
         check("# 23:05 台北" in daily, "台北時區註解同步（15:05Z=23:05 台北）")
 
         print("== P2 sidecar（全艦重生配置真相源）==")

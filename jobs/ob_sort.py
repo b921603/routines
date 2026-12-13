@@ -68,6 +68,8 @@ def main():
                 log("無異動頻道（ob_dirty.json 空）——跳過登入與排序")
                 return
     OB.login()
+    if hasattr(OB, "_SESS_ACCT") and isinstance(OB._SESS_ACCT, list) and OB._SESS_ACCT:
+        OB._SESS_ACCT[0] = "main"
     chs = []
     for x in (OB.rj(OB.OBCHS, []) or []):
         if x.get("cid"):
@@ -83,21 +85,26 @@ def main():
     else:
         log(f"全量排序：頻道 {len(chs)} 個（desc={DESC}）")
     results = []
+    failed_cids = set()
     for cid, name in chs:
         try:
             r = sort_channel(cid, name)
             if r:
                 results.append(r)
+                if not r.get("ok"):
+                    failed_cids.add(cid)
         except Exception as ex:
             log(f"{cid[:8]} sort err: {str(ex)[:90]}")
+            failed_cids.add(cid)
+            results.append({"cid": cid, "name": name, "n": 0, "ok": False, "error": str(ex)[:90]})
     if not results:
         log("無頻道可排——結束")
         return
-    ok = all(r["ok"] for r in results)
+    ok = all(r["ok"] for r in results) and not failed_cids
     OB.wj(os.path.join(OB.TRAIL, "ob_sort.json"),
           {"at": OB.time.strftime("%F %T"), "desc": DESC, "channels": results})
-    if ok and dirty_cids is not None:
-        OB.wj(DIRTY_FILE, {"cids": [], "sorted_at": OB.time.strftime("%F %T")})
+    if dirty_cids is not None:
+        OB.wj(DIRTY_FILE, {"cids": sorted(failed_cids), "sorted_at": OB.time.strftime("%F %T")})
     if QUIET and ok:
         log("sort ok（drain 內嵌靜音模式——只報失敗）")
         return

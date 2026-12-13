@@ -862,18 +862,24 @@ class TestObSortAndBackfillWorkflowStage2(unittest.TestCase):
         cont_step = next(s for s in steps if (s.get("name") or "").startswith("continuation relay"))
         self.assertIn("steps.gate.outputs.skip != 'true'", cont_step["if"])
         self.assertEqual(cont_step["env"]["CHAIN_WORKFLOW"], "ob-backfill.yml")
-        self.assertEqual(cont_step["env"]["OB_CHAIN_ENABLED"], "1")
+        self.assertEqual(cont_step["env"]["SELF_WORKFLOW"], "ob-backfill.yml")
+        self.assertIn("vars.OB_CHAIN_ENABLED", cont_step["env"]["OB_CHAIN_ENABLED"])
+        self.assertIn("'1'", cont_step["env"]["OB_CHAIN_ENABLED"])
+        self.assertEqual(bf_step["env"]["RUN_STATUS_FILE"], cont_step["env"]["RUN_STATUS_FILE"])
 
         # Generated routines workflow MUST dispatch fleet-conductor.yml (never bypass conductor)
         t = {"slug": "hist", "slugu": "HIST", "name": "History Show", "sha": "abc1234", "slot": 1}
         out_r = ONB.transform_yml(txt, t, "backfill", standalone=False)
         self.assertIn('CHAIN_WORKFLOW: "fleet-conductor.yml"', out_r)
+        self.assertIn('SELF_WORKFLOW: "hist-backfill.yml"', out_r)
         self.assertNotIn('CHAIN_WORKFLOW: "hist-backfill.yml"', out_r)
         self.assertIn("HIST_CHAIN_ENABLED", out_r)
+        self.assertIn("finishing_run_id", out_r)
         self.assertNotIn("ob_run_status", out_r)
         # Standalone dispatches itself (no fleet-conductor in standalone repo)
         out_s = ONB.transform_yml(txt, t, "backfill", standalone=True)
         self.assertIn('CHAIN_WORKFLOW: "hist-backfill.yml"', out_s)
+        self.assertIn('SELF_WORKFLOW: "hist-backfill.yml"', out_s)
 
 
 class TestFleetConductorPerAccountAdmission(unittest.TestCase):
@@ -931,6 +937,335 @@ class TestFleetConductorPerAccountAdmission(unittest.TestCase):
         self.assertEqual(load_by, {"main": 1, "fleet6591": 0})
         self.assertEqual(free_by, {"main": 0, "fleet6591": 1})
         self.assertEqual(congested, ["main"])
+
+    def test_in_progress_count_excludes_finishing_run_id_and_conductor_yml_contract(self):
+        # Finishing run calling fleet-conductor.yml must NOT self-lock its own account
+        def fake_api(method, url, token, body=None):
+            if "status=in_progress" in url:
+                return 200, {"total_count": 1, "workflow_runs": [{"id": 999001}]}
+            return 200, {"total_count": 0, "workflow_runs": []}
+
+        with mock.patch.object(FC, "api", side_effect=fake_api):
+            self.assertEqual(FC.in_progress_count("canary-backfill.yml", "tok", "o/r"), 1)
+            self.assertEqual(
+                FC.in_progress_count("canary-backfill.yml", "tok", "o/r", ignore_run_id="999001"),
+                0,
+            )
+            self.assertEqual(
+                FC.in_progress_count("canary-backfill.yml", "tok", "o/r", ignore_run_id="888888"),
+                1,
+            )
+
+        fc_yml = yaml.safe_load((ROOT / ".github/workflows/fleet-conductor.yml").read_text(encoding="utf-8"))
+        # PyYAML parses bare YAML 'on:' as boolean True
+        on_block = fc_yml.get("on") or fc_yml.get(True) or {}
+        self.assertIn("finishing_run_id", on_block["workflow_dispatch"]["inputs"])
+        self.assertFalse(fc_yml["concurrency"]["cancel-in-progress"])
+
+
+class TestStage2AdversarialRegressions(unittest.TestCase):
+    def test_await_post_slot_and_retry_reserve_posting_atomically(self):
+        clk = _FakeClock(1000.0)
+        ctrl = SC.SlotController(
+            owner="ob", acct="main", max_slots=5,
+            clock=clk.now, sleep=clk.sleep,
+        )
+        # Fill 4/5 processing slots
+        for i in range(4):
+            p = ctrl.acquire_upload_gate("c1", f"ep{i}", 600)
+            ctrl.mark_posted(p)
+        # 2 concurrent workers want the SINGLE remaining slot (cap=5, proc=4)
+        p5 = ctrl.acquire_upload_gate("c1", "ep5", 600)
+        p6 = SC.SlotPermit("ob-extra", "c1", "ep6", 600, "main", clk.now())
+        ctrl._inflight[p6.key] = p6
+
+        # First worker atomically reserves state="posting" -> succeeds immediately
+        self.assertTrue(ctrl.await_post_slot(p5, "c1", wait_s=1.0))
+        self.assertEqual(p5.state, "posting")
+        self.assertEqual(ctrl.stats()["inflight_posting"], 1)
+        # Second worker MUST block (returns False on short wait_s=1.0) instead of racing POST!
+        self.assertFalse(ctrl.await_post_slot(p6, "c1", wait_s=1.0))
+        # Retry permit also honors posting reservation
+        ctrl.cancel_permit(p6)
+        # Once p5 finishes posting (canceled), retry permit gets the slot atomically as state="posting"
+        ctrl.cancel_permit(p5)
+        pr = ctrl.acquire_post_retry_permit("c1", "ep7", 600, wait_s=1.0)
+        self.assertEqual(pr.state, "posting")
+        self.assertEqual(ctrl.stats()["inflight_posting"], 1)
+
+    def test_on_slot_busy_coalesces_concurrent_burst_within_pause_window(self):
+        clk = _FakeClock(2000.0)
+        released = []
+
+        class _FS:
+            @staticmethod
+            def release(owner, sid, tok, log=None, acct="main"):
+                released.append(sid)
+                return True
+
+        ctrl = SC.SlotController(
+            owner="ob", acct="main", max_slots=5, aimd_pause_s=20.0, aimd_hold_s=180.0,
+            fetch_medias_fn=lambda c: "", fetch_index_fn=lambda: "",
+            slots_mod=_FS, gh_token_fn=lambda: "tok",
+            clock=clk.now, sleep=clk.sleep,
+        )
+        p1 = ctrl.acquire_upload_gate("c1", "e1", 600)
+        p2 = ctrl.acquire_upload_gate("c1", "e2", 600)
+        p3 = ctrl.acquire_upload_gate("c1", "e3", 600)
+        ctrl.attach_sid(p1, "o1")
+        ctrl.attach_sid(p2, "o2")
+        ctrl.attach_sid(p3, "o3")
+
+        # 3 workers collide on the SAME saturation burst (1s apart) -> target drops ONCE (5->4, NOT 5->2!)
+        ctrl.on_slot_busy(p1, "c1")
+        clk.t += 1.0
+        ctrl.on_slot_busy(p2, "c1")
+        clk.t += 1.0
+        ctrl.on_slot_busy(p3, "c1")
+        self.assertEqual(ctrl.target_inflight, 4)
+        self.assertEqual(ctrl.busy_events, 3)
+        self.assertEqual(released, ["o1", "o2", "o3"])
+
+        # After pause window expires (t + 25s), a genuinely NEW busy wave drops 4->3
+        clk.t += 25.0
+        ctrl.on_slot_busy(None, "c1")
+        self.assertEqual(ctrl.target_inflight, 3)
+
+    def test_vip_ttl_headroom_live_processing_renewal_and_waf_empty_html_safety(self):
+        # 1) VIP ai_sub=True gets higher TTL than non-VIP while non-VIP keeps exact formula
+        self.assertEqual(SC.estimate_ttl_s(3060), 453)
+        self.assertGreater(SC.estimate_ttl_s(3060, ai_sub=True), 600)
+
+        # 2) Live server confirming '正在处理' extends local exp_at -> NEVER prematurely evicted
+        clk = _FakeClock(1000.0)
+        released = []
+
+        class _FS:
+            @staticmethod
+            def release(owner, sid, tok, log=None, acct="main"):
+                released.append(sid)
+                return True
+
+        live_proc = (
+            '<div class="dragBox"><a class="rl-title" title="VIP Ep">VIP Ep</a>'
+            '<div class="media_id" data="m1"></div><span class="badge">正在处理</span></div>'
+        )
+        ctrl = SC.SlotController(
+            owner="ob", acct="main", max_slots=5, clock=clk.now, sleep=clk.sleep,
+            fetch_medias_fn=lambda c: live_proc, slots_mod=_FS, gh_token_fn=lambda: "tok",
+        )
+        p = ctrl.acquire_upload_gate("c1", "VIP Ep", 3060, ai_sub=False)
+        ctrl.attach_sid(p, "o1")
+        ctrl.mark_posted(p)
+        clk.t += 460.0  # past 453s TTL, but server STILL says '正在处理'!
+        ctrl.poll_sensors("c1", force=True)
+        self.assertEqual(ctrl.stats()["inflight_processing"], 1)
+        self.assertEqual(released, [])
+
+        # 3) Empty/WAF HTML with 0 dragBox items NEVER wipes active permits!
+        ctrl._fetch_medias = lambda c: "<html><body>WAF challenge</body></html>"
+        clk.t += 30.0
+        ctrl.poll_sensors("c1", force=True)
+        self.assertEqual(ctrl.stats()["inflight_processing"], 1)
+        self.assertEqual(released, [])
+
+        # 4) Once genuinely stale & expired in acquire_upload_gate, distributed sid IS released
+        clk.t += 2000.0
+        ctrl.acquire_upload_gate("c1", "Next Ep", 600)
+        self.assertEqual(released, ["o1"])
+
+    def test_badge_parser_resists_rl_title_body_spoofing(self):
+        # Title text contains '处理完成' while actual badge is '正在处理' -> MUST be processing!
+        h1 = (
+            '<div class="dragBox"><a class="rl-title" title="Talk about 处理完成">Talk about 处理完成</a>'
+            '<div class="media_id" data="m1"></div><span class="badge">正在处理</span></div>'
+        )
+        r1 = SC.parse_processing_badges(h1)
+        self.assertEqual(r1["processing_count"], 1)
+        self.assertIn(SC.norm_title("Talk about 处理完成"), r1["processing_titles"])
+
+        # Title text contains '正在处理' while actual badge is '处理完成' -> MUST be completed!
+        h2 = (
+            '<div class="dragBox"><a class="rl-title" title="Talk about 正在处理">Talk about 正在处理</a>'
+            '<div class="media_id" data="m2"></div><span class="badge">处理完成</span></div>'
+        )
+        r2 = SC.parse_processing_badges(h2)
+        self.assertEqual(r2["processing_count"], 0)
+        self.assertIn(SC.norm_title("Talk about 正在处理"), r2["completed_titles"])
+
+    def test_upload_media_triggers_storm_breaker_on_first_ssl_error(self):
+        gate = SC.AdaptiveUploadGate()
+        gate.k_up = 3
+        calls = [0]
+
+        def fake_ses_req(method, url, **kw):
+            calls[0] += 1
+            if calls[0] == 1:
+                raise requests.exceptions.SSLError("SSLEOFError")
+            return _Resp(200, '{"success":true,"fileId":"fid-ok"}')
+
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
+            tf.write(b"x" * 2048)
+            mp3 = tf.name
+        try:
+            with mock.patch.object(OB, "_UP_GATE", gate), \
+                 mock.patch.object(OB.SES, "request", side_effect=fake_ses_req), \
+                 mock.patch.object(OB.time, "sleep"), \
+                 mock.patch.object(OB, "_last_req", [0.0]):
+                fid = OB.upload_media(mp3)
+            self.assertEqual(fid, "fid-ok")
+            self.assertEqual(gate.storm_events, 1)
+            self.assertEqual(gate.current_k(), 1)
+        finally:
+            os.unlink(mp3)
+
+    def test_process_episode_cleans_permit_and_sid_on_ep_thumb_auth_error(self):
+        released = []
+        relogins = []
+
+        class _FS:
+            @staticmethod
+            def claim(*a, **kw):
+                return "o1"
+
+            @staticmethod
+            def release(owner, sid, tok, log=None, acct="main"):
+                released.append(sid)
+                return True
+
+        ctrl = SC.SlotController(
+            owner="ob", acct="main", max_slots=5,
+            slots_mod=_FS, gh_token_fn=lambda: "tok",
+        )
+        ep = {"guid": "g-auth-thumb", "title": "Auth Thumb", "date": datetime.datetime(2025, 1, 1),
+              "url": "u", "desc": "", "img": ""}
+        st = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0, "_ctrl": ctrl}
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}), \
+             mock.patch.object(OB, "prep_audio", return_value=[("p1.mp3", 1, 1)]), \
+             mock.patch.object(OB, "upload_media", return_value="mf1"), \
+             mock.patch.object(OB, "eudic_slots", _FS), \
+             mock.patch.object(OB, "ep_thumb_fid", side_effect=OB.AuthError("401")), \
+             mock.patch.object(OB, "login", side_effect=lambda **kw: relogins.append(kw)), \
+             mock.patch.object(OB, "_RELOGIN", [0]):
+            ok = OB._process_episode(ep, "c1", b"img", set(), set(), {}, st)
+        self.assertFalse(ok)
+        self.assertEqual(ctrl.stats()["inflight_uploading"], 0)
+        self.assertEqual(ctrl.stats()["inflight_posting"], 0)
+        self.assertEqual(released, ["o1"])
+        self.assertEqual(relogins, [{"force_password": True}])
+
+    def test_ob_sort_preserves_errored_cid_in_dirty_file_and_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as td:
+            df = os.path.join(td, "ob_dirty.json")
+            with open(df, "w", encoding="utf-8") as f:
+                json.dump({"cids": ["cid_A", "cid_B"]}, f)
+
+            def fake_sort(cid, name=""):
+                if cid == "cid_B":
+                    raise TimeoutError("read timeout")
+                return {"cid": cid, "name": name, "n": 10, "ok": True, "first": "a", "last": "b"}
+
+            def _read_j(p, d=None):
+                if not os.path.exists(p):
+                    return d
+                with open(p, encoding="utf-8") as fh:
+                    return json.load(fh)
+
+            with mock.patch.object(OSORT, "DIRTY_FILE", df), \
+                 mock.patch.object(OSORT, "SORT_ALL", False), \
+                 mock.patch.object(OSORT, "QUIET", True), \
+                 mock.patch.object(OSORT.OB, "TRAIL", td), \
+                 mock.patch.object(OSORT.OB, "login"), \
+                 mock.patch.object(OSORT.OB, "ntfy"), \
+                 mock.patch.object(OSORT.OB, "rj", side_effect=_read_j), \
+                 mock.patch.object(OSORT.OB, "channel_id", return_value="cid_A"), \
+                 mock.patch.object(OSORT, "sort_channel", side_effect=fake_sort):
+                with self.assertRaises(SystemExit) as cm:
+                    OSORT.main()
+            self.assertEqual(cm.exception.code, 1)
+            with open(df, encoding="utf-8") as fh:
+                after = json.load(fh)
+            self.assertEqual(after["cids"], ["cid_B"])
+
+    def test_multithread_await_post_slot_grants_exactly_one_for_single_free_slot(self):
+        ctrl = SC.SlotController(owner="ob", acct="main", max_slots=5)
+        for i in range(4):
+            p = ctrl.acquire_upload_gate("c1", f"ep{i}", 600)
+            ctrl.mark_posted(p)
+        # 3 concurrent threads race for the 1 remaining slot
+        permits = [SC.SlotPermit(f"ob-t{i}", "c1", f"race{i}", 600, "main", time.time()) for i in range(3)]
+        for p in permits:
+            ctrl._inflight[p.key] = p
+        barrier = threading.Barrier(3)
+        results = []
+        rlock = threading.Lock()
+
+        def worker(p):
+            barrier.wait()
+            ok = ctrl.await_post_slot(p, "c1", wait_s=0.15)
+            with rlock:
+                results.append(ok)
+
+        threads = [threading.Thread(target=worker, args=(p,)) for p in permits]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        # Exactly 1 thread succeeded before timeout; the other 2 timed out (False) instead of colliding!
+        self.assertEqual(results.count(True), 1)
+        self.assertEqual(results.count(False), 2)
+
+    def test_multithread_auth_error_serializes_relogin_once(self):
+        barrier = threading.Barrier(3)
+        relogin_started = threading.Event()
+        relogin_calls = []
+
+        def fake_login(force_password=False):
+            relogin_calls.append(force_password)
+            relogin_started.set()
+            time.sleep(0.05)
+
+        def fake_prep(url, key):
+            barrier.wait()
+            raise OB.AuthError("401 expired")
+
+        st = {"synced": 0, "failed": [], "consec_fail": 0, "deferred": 0}
+        eps = [
+            {"guid": f"g-mt-{i}", "title": f"MT {i}", "date": datetime.datetime(2025, 1, i + 1),
+             "url": "u", "desc": "", "img": ""}
+            for i in range(3)
+        ]
+        done_times = []
+        with mock.patch.object(OB, "prep_audio", side_effect=fake_prep), \
+             mock.patch.object(OB, "login", side_effect=fake_login), \
+             mock.patch.object(OB, "_RELOGIN", [0]):
+            t0 = time.time()
+            threads = [
+                threading.Thread(
+                    target=lambda e=ep: (OB._process_episode(e, "c1", b"", set(), set(), {}, st), done_times.append(time.time() - t0))
+                )
+                for ep in eps
+            ]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+        # Relogin ran exactly once with force_password=True, and ALL 3 threads waited for it to complete
+        self.assertEqual(relogin_calls, [True])
+        self.assertEqual(len(done_times), 3)
+        self.assertTrue(all(dt >= 0.04 for dt in done_times), f"threads returned before relogin finished: {done_times}")
+
+    def test_eudic_slots_release_sweeps_expired_zombies(self):
+        written = []
+        with mock.patch.object(ES, "_get_state", return_value=(
+            {"v": 1, "slots": [
+                {"slot": 1, "owner": "ob", "acct": "main", "exp": time.time() + 300},
+                {"slot": 2, "owner": "ob", "acct": "main", "exp": time.time() - 60},
+            ]}, "sha"
+        )), \
+             mock.patch.object(ES, "_put_state", side_effect=lambda st, sha, tok: written.append(json.loads(json.dumps(st))) or (True, 200)):
+            self.assertTrue(ES.release("ob", "o1", "tok", acct="main"))
+        self.assertEqual(written[-1]["slots"], [])
 
 
 if __name__ == "__main__":

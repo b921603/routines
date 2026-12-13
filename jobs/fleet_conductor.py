@@ -202,18 +202,28 @@ def plan_per_account_dispatches(
     return picks, load_by_acct, free_by_acct, sorted(congested_accts)
 
 
-def in_progress_count(wf_file: str, token: str, repo: str) -> int:
-    """回傳指定 workflow 當前 in_progress + queued 執行數。"""
+def in_progress_count(wf_file: str, token: str, repo: str, ignore_run_id: str = "") -> int:
+    """回傳指定 workflow 當前 in_progress + queued 執行數。
+    若提供 ignore_run_id（接力即將結束的呼叫者 run_id），排除該筆以避免自鎖競態。"""
     total = 0
+    ign = str(ignore_run_id or "").strip()
     for status in ("in_progress", "queued"):
+        per_page = 10 if ign else 1
         st, d = api("GET",
                     "https://api.github.com/repos/%s/actions/workflows/%s/runs"
-                    "?status=%s&per_page=1" % (repo, wf_file, status), token)
+                    "?status=%s&per_page=%d" % (repo, wf_file, status, per_page), token)
         if st != 200:
             log("  %s 查詢失敗 %s: http%s %s"
                 % (status, wf_file, st, str(d.get("message"))[:80]))
             continue
-        total += int(d.get("total_count") or 0)
+        if ign and isinstance(d.get("workflow_runs"), list):
+            runs = d["workflow_runs"]
+            cnt = int(d.get("total_count") or len(runs))
+            if any(str(r.get("id") or "") == ign for r in runs):
+                cnt = max(0, cnt - 1)
+            total += cnt
+        else:
+            total += int(d.get("total_count") or 0)
     return total
 
 
@@ -252,10 +262,15 @@ def main() -> int:
             continue
         candidates.append((slug, wf, acct))
 
-    active_by_wf = {wf: in_progress_count(wf, token, repo) for wf, _a in all_wf_accts}
+    finishing_run_id = (os.environ.get("FINISHING_RUN_ID") or "").strip()
+    active_by_wf = {
+        wf: in_progress_count(wf, token, repo, ignore_run_id=finishing_run_id)
+        for wf, _a in all_wf_accts
+    }
     load_total = sum(active_by_wf.values())
-    log("fleet_conductor: backfill workflows=%d candidates=%d load_total=%d"
-        % (len(all_wf_accts), len(candidates), load_total))
+    log("fleet_conductor: backfill workflows=%d candidates=%d load_total=%d%s"
+        % (len(all_wf_accts), len(candidates), load_total,
+           f" ignore_run={finishing_run_id}" if finishing_run_id else ""))
 
     # 候選評分：backlog 降序、跑動中/冷卻中剔除、無 pit 剔除
     scored = []

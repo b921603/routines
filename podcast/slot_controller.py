@@ -32,6 +32,10 @@ import re
 import threading
 import time
 
+_RL_TITLE_TAG_RE = re.compile(
+    r'<([a-zA-Z0-9]+)[^>]*class="[^"]*rl-title[^"]*"[^>]*>.*?</\1>',
+    re.S,
+)
 _PROC_TAG_RE = re.compile(
     r'<([a-zA-Z0-9]+)[^>]*>[^<]*(正在处理|处理完成|处理失败)[^<]*</\1>'
 )
@@ -63,16 +67,23 @@ def estimate_hold_s(dur_s: float) -> float:
     return 16.0 + 6.79 * dur_min
 
 
-def estimate_ttl_s(dur_s) -> int:
-    """Safe fallback distributed slot TTL (seconds): max(60, ceil(45 + 8.0 * D_min))."""
+def estimate_ttl_s(dur_s, ai_sub: bool = False) -> int:
+    """Safe fallback distributed slot TTL (seconds):
+    - Non-VIP / standard transcode: max(60, ceil(45 + 8.0 * D_min))
+    - VIP AI subtitle + machine translation: max(90, ceil(90 + 10.5 * D_min))
+      (live ob-backfill #81 proved 51m VIP AI+MT exceeds 452s non-VIP TTL)."""
     if dur_s is None:
-        return 360
+        return 540 if ai_sub else 360
     dur_min = max(0.0, float(dur_s)) / 60.0
+    if ai_sub:
+        return max(90, math.ceil(90.0 + 10.5 * dur_min))
     return max(60, math.ceil(45.0 + 8.0 * dur_min))
 
 
 def parse_processing_badges(html_text: str) -> dict:
-    """Parse GetPrivateMedias?sortby=0&page=0 HTML for live transcode status badges."""
+    """Parse GetPrivateMedias?sortby=0&page=0 HTML for live transcode status badges.
+    Prioritizes explicit badge spans and strips rl-title elements/title attributes so
+    episode titles containing 正在处理/处理完成 cannot spoof badge status."""
     items = []
     proc_titles = set()
     done_titles = set()
@@ -84,24 +95,42 @@ def parse_processing_badges(html_text: str) -> dict:
         title = _html.unescape(m_title.group(1)).strip() if m_title else ""
         nt = norm_title(title)
 
-        m_tag = _PROC_TAG_RE.search(b)
-        m_badge = _BADGE_RE.search(b)
-        if m_tag:
-            badge = _html.unescape(m_tag.group(2)).strip()
-        elif m_badge:
-            badge = _html.unescape(m_badge.group(1)).strip()
-        else:
-            badge = ""
+        badge = ""
+        explicit_status = False
+        for m_badge in _BADGE_RE.finditer(b):
+            cand = _html.unescape(m_badge.group(1)).strip()
+            if not badge:
+                badge = cand
+            if "正在处理" in cand:
+                badge = "正在处理"
+                explicit_status = True
+                break
+            if "处理完成" in cand:
+                badge = "处理完成"
+                explicit_status = True
+                break
+            if "处理失败" in cand or "失败" in cand:
+                badge = "处理失败"
+                explicit_status = True
+                break
 
-        stripped = re.sub(r'title="[^"]*"', "", b)
-        if m_tag:
+        cleaned = _RL_TITLE_TAG_RE.sub("", b)
+        cleaned = re.sub(r'title="[^"]*"', "", cleaned)
+        if explicit_status:
             processing = badge == "正在处理"
             completed = badge == "处理完成"
             failed = badge == "处理失败"
         else:
-            processing = (badge == "正在处理") or ("正在处理" in stripped)
-            completed = (badge == "处理完成") or (not processing and "处理完成" in stripped)
-            failed = (badge == "处理失败") or ("失败" in badge) or ("处理失败" in stripped)
+            m_tag = _PROC_TAG_RE.search(cleaned)
+            if m_tag:
+                badge = _html.unescape(m_tag.group(2)).strip()
+                processing = badge == "正在处理"
+                completed = badge == "处理完成"
+                failed = badge == "处理失败"
+            else:
+                processing = (badge == "正在处理") or ("正在处理" in cleaned)
+                completed = (badge == "处理完成") or (not processing and "处理完成" in cleaned)
+                failed = (badge == "处理失败") or ("失败" in badge) or ("处理失败" in cleaned)
 
         items.append({
             "id": m_id.group(1) if m_id else "",
@@ -318,6 +347,7 @@ class SlotPermit:
         "norm_title",
         "dur_s",
         "acct",
+        "ai_sub",
         "state",
         "reserved_at",
         "posted_at",
@@ -327,17 +357,19 @@ class SlotPermit:
         "seen_processing",
     )
 
-    def __init__(self, key: str, cid: str, title: str, dur_s, acct: str, now: float):
+    def __init__(self, key: str, cid: str, title: str, dur_s, acct: str, now: float,
+                 ai_sub: bool = False, state: str = "uploading"):
         self.key = key
         self.cid = cid
         self.title = title
         self.norm_title = norm_title(title)
         self.dur_s = dur_s
         self.acct = acct
-        self.state = "uploading"
+        self.ai_sub = bool(ai_sub)
+        self.state = state
         self.reserved_at = now
         self.posted_at = 0.0
-        self.ttl_s = estimate_ttl_s(dur_s)
+        self.ttl_s = estimate_ttl_s(dur_s, ai_sub=self.ai_sub)
         self.exp_at = now + 2100.0
         self.sid = None
         self.seen_processing = False
@@ -392,6 +424,7 @@ class SlotController:
         self.index_limited = False
         self.pause_until = 0.0
         self.aimd_restore_at = 0.0
+        self._last_busy_drop_at = 0.0
         self._last_poll_at = 0.0
         self._last_foreign_at = 0.0
 
@@ -411,8 +444,9 @@ class SlotController:
 
     def _counts_locked(self):
         proc = sum(1 for p in self._inflight.values() if p.state == "processing")
+        posting = sum(1 for p in self._inflight.values() if p.state == "posting")
         up = sum(1 for p in self._inflight.values() if p.state == "uploading")
-        return proc, up
+        return proc, posting, up
 
     def _soonest_eta_locked(self, now: float):
         etas = []
@@ -430,7 +464,7 @@ class SlotController:
                 self._inflight.pop(k, None)
                 self.ttl_releases += 1
                 expired.append(p)
-            elif p.state == "uploading" and (now - p.reserved_at) >= 2100.0:
+            elif p.state in ("uploading", "posting") and (now - p.reserved_at) >= 2100.0:
                 p.state = "released"
                 self._inflight.pop(k, None)
                 expired.append(p)
@@ -484,21 +518,25 @@ class SlotController:
         immediately releasing completed local & distributed slots."""
         with self._poll_lock:
             now = self._clock()
+            skipped_expired = None
             with self._lock:
                 if not force and self._last_poll_at > 0.0 and (now - self._last_poll_at) < self.poll_interval_s:
-                    expired = self._expire_stale_locked(now)
-                    if expired:
+                    skipped_expired = self._expire_stale_locked(now)
+                    if skipped_expired:
                         self._cond.notify_all()
-                    return {"skipped": True, "released": len(expired)}
-                cids = sorted({
-                    p.cid for p in self._inflight.values()
-                    if p.state == "processing" and p.cid
-                } | ({cid} if cid else set()))
-                want_index = (
-                    bool(check_index)
-                    if check_index is not None
-                    else (force or self.index_limited or self.foreign_active > 0)
-                )
+                else:
+                    cids = sorted({
+                        p.cid for p in self._inflight.values()
+                        if p.state == "processing" and p.cid
+                    } | ({cid} if cid else set()))
+                    want_index = (
+                        bool(check_index)
+                        if check_index is not None
+                        else (force or self.index_limited or self.foreign_active > 0)
+                    )
+            if skipped_expired is not None:
+                self._release_distributed(skipped_expired)
+                return {"skipped": True, "released": len(skipped_expired)}
 
             self._refresh_foreign_slots(now, force=force)
 
@@ -543,11 +581,17 @@ class SlotController:
                     if p.state != "processing":
                         continue
                     info = parsed_by_cid.get(p.cid)
-                    if not info:
+                    if not info or not info.get("items"):
+                        # Empty/WAF HTML with 0 dragBox items must NEVER release active permits
                         continue
                     nt = p.norm_title
                     if nt in info["processing_titles"]:
                         p.seen_processing = True
+                        # Live server confirmed item is STILL '正在处理' -> never let fallback TTL evict it
+                        hard_cap = (p.posted_at if p.posted_at else p.reserved_at) + max(
+                            float(p.ttl_s) * 2.0, 1200.0
+                        )
+                        p.exp_at = max(p.exp_at, min(hard_cap, now2 + 120.0))
                     elif nt in info["completed_titles"] or nt in info["failed_titles"]:
                         p.state = "released"
                         self._inflight.pop(k, None)
@@ -581,10 +625,13 @@ class SlotController:
                 "max_proc_seen": max_proc_seen,
             }
 
-    def _new_permit_locked(self, cid: str, title: str, dur_s, acct: str, now: float) -> SlotPermit:
+    def _new_permit_locked(
+        self, cid: str, title: str, dur_s, acct: str, now: float,
+        *, ai_sub: bool = False, state: str = "uploading"
+    ) -> SlotPermit:
         self._seq += 1
         key = f"{self.owner}-{self._seq}"
-        p = SlotPermit(key, cid, title, dur_s, acct or self.acct, now)
+        p = SlotPermit(key, cid, title, dur_s, acct or self.acct, now, ai_sub=ai_sub, state=state)
         self._inflight[key] = p
         return p
 
@@ -598,7 +645,8 @@ class SlotController:
                 self._cond.wait(timeout=sleep_for)
 
     def acquire_upload_gate(
-        self, cid: str, title: str, dur_s, acct: str = "", wait_s: float = 600.0
+        self, cid: str, title: str, dur_s, acct: str = "", wait_s: float = 600.0,
+        ai_sub: bool = False
     ) -> SlotPermit:
         """Fresh-FID gate: wait until a slot is free (or imminent <=20s release) BEFORE upload."""
         acct = acct or self.acct
@@ -606,21 +654,24 @@ class SlotController:
         while True:
             need_poll = False
             sleep_for = 0.0
+            expired = []
+            granted = None
             with self._cond:
                 now = self._clock()
-                self._expire_stale_locked(now)
+                expired = self._expire_stale_locked(now)
                 cap = self._effective_cap_locked()
-                proc, up = self._counts_locked()
+                proc, posting, up = self._counts_locked()
                 eta = self._soonest_eta_locked(now)
                 paused = now < self.pause_until
                 can_enter = (
                     not paused
                     and not self.index_limited
                     and (
-                        (proc + up) < cap
+                        (proc + posting + up) < cap
                         or (
                             self.preupload_eta_s > 0.0
                             and up < 1
+                            and posting == 0
                             and proc > 0
                             and eta is not None
                             and eta <= self.preupload_eta_s
@@ -630,69 +681,99 @@ class SlotController:
                 if can_enter or now >= deadline:
                     if not can_enter and now >= deadline:
                         self._log(f"  slot gate wait timeout ({int(wait_s)}s) — degrade proceed")
-                    return self._new_permit_locked(cid, title, dur_s, acct, now)
-                if (now - self._last_poll_at) >= self.poll_interval_s:
+                    granted = self._new_permit_locked(
+                        cid, title, dur_s, acct, now, ai_sub=ai_sub, state="uploading"
+                    )
+                elif (now - self._last_poll_at) >= self.poll_interval_s:
                     need_poll = True
                 else:
                     next_poll = max(0.2, self._last_poll_at + self.poll_interval_s - now)
                     pause_rem = max(0.0, self.pause_until - now) if paused else next_poll
                     sleep_for = min(next_poll, max(0.2, pause_rem), max(0.1, deadline - now))
+            if expired:
+                self._release_distributed(expired)
+            if granted is not None:
+                return granted
             if need_poll:
                 self.poll_sensors(cid, force=False)
             elif sleep_for > 0.0:
                 self._wait_step(sleep_for)
 
     def await_post_slot(self, permit: SlotPermit, cid: str, wait_s: float = 600.0) -> bool:
-        """Wait until an actual server processing slot is free before ep_thumb_fid + post()."""
+        """Atomically reserve an actual server processing slot (state='posting') before post()."""
         deadline = self._clock() + max(0.0, float(wait_s))
         while True:
             need_poll = False
             sleep_for = 0.0
+            expired = []
+            outcome = None
             with self._cond:
                 now = self._clock()
-                self._expire_stale_locked(now)
+                expired = self._expire_stale_locked(now)
                 cap = self._effective_cap_locked()
-                proc, _up = self._counts_locked()
+                proc, posting, _up = self._counts_locked()
+                other_posting = posting - (
+                    1 if (permit is not None and permit.state == "posting") else 0
+                )
                 paused = now < self.pause_until
-                if not paused and not self.index_limited and proc < cap:
-                    return True
-                if now >= deadline:
+                if not paused and not self.index_limited and (proc + other_posting) < cap:
+                    if permit is not None:
+                        permit.state = "posting"
+                        self._inflight[permit.key] = permit
+                    outcome = True
+                elif now >= deadline:
                     self._log(f"  post slot wait timeout ({int(wait_s)}s) — degrade proceed")
-                    return False
-                if (now - self._last_poll_at) >= self.poll_interval_s:
+                    if permit is not None:
+                        permit.state = "posting"
+                        self._inflight[permit.key] = permit
+                    outcome = False
+                elif (now - self._last_poll_at) >= self.poll_interval_s:
                     need_poll = True
                 else:
                     next_poll = max(0.2, self._last_poll_at + self.poll_interval_s - now)
                     pause_rem = max(0.0, self.pause_until - now) if paused else next_poll
                     sleep_for = min(next_poll, max(0.2, pause_rem), max(0.1, deadline - now))
+            if expired:
+                self._release_distributed(expired)
+            if outcome is not None:
+                return outcome
             if need_poll:
                 self.poll_sensors(cid, force=False)
             elif sleep_for > 0.0:
                 self._wait_step(sleep_for)
 
     def acquire_post_retry_permit(
-        self, cid: str, title: str, dur_s, acct: str = "", wait_s: float = 600.0
+        self, cid: str, title: str, dur_s, acct: str = "", wait_s: float = 600.0,
+        ai_sub: bool = False
     ) -> SlotPermit:
-        """Re-enter gate for retrying POST after SlotBusyError (media_fid already uploaded)."""
+        """Re-enter gate for retrying POST after SlotBusyError, atomically reserving state='posting'."""
         acct = acct or self.acct
         deadline = self._clock() + max(0.0, float(wait_s))
         while True:
             need_poll = False
             sleep_for = 0.0
+            expired = []
+            granted = None
             with self._cond:
                 now = self._clock()
-                self._expire_stale_locked(now)
+                expired = self._expire_stale_locked(now)
                 cap = self._effective_cap_locked()
-                proc, _up = self._counts_locked()
+                proc, posting, _up = self._counts_locked()
                 paused = now < self.pause_until
-                if (not paused and not self.index_limited and proc < cap) or now >= deadline:
-                    return self._new_permit_locked(cid, title, dur_s, acct, now)
-                if (now - self._last_poll_at) >= self.poll_interval_s:
+                if (not paused and not self.index_limited and (proc + posting) < cap) or now >= deadline:
+                    granted = self._new_permit_locked(
+                        cid, title, dur_s, acct, now, ai_sub=ai_sub, state="posting"
+                    )
+                elif (now - self._last_poll_at) >= self.poll_interval_s:
                     need_poll = True
                 else:
                     next_poll = max(0.2, self._last_poll_at + self.poll_interval_s - now)
                     pause_rem = max(0.0, self.pause_until - now) if paused else next_poll
                     sleep_for = min(next_poll, max(0.2, pause_rem), max(0.1, deadline - now))
+            if expired:
+                self._release_distributed(expired)
+            if granted is not None:
+                return granted
             if need_poll:
                 self.poll_sensors(cid, force=False)
             elif sleep_for > 0.0:
@@ -731,7 +812,8 @@ class SlotController:
 
     def on_slot_busy(self, permit: SlotPermit, cid: str) -> dict:
         """AIMD reaction on SlotBusyError: release distributed slot, pause 20s,
-        drop target_inflight 5->4 for 180s, force immediate dual-sensor refresh."""
+        drop target_inflight 5->4 for 180s (coalescing concurrent burst collisions within the
+        same pause window so 3 workers never collapse 5->2 in 1s), force immediate dual-sensor refresh."""
         now = self._clock()
         to_release = []
         with self._cond:
@@ -741,14 +823,26 @@ class SlotController:
                 if permit.sid:
                     to_release.append(permit)
             old_t = self.target_inflight
-            self.target_inflight = max(1, min(self.target_inflight, self.max_slots) - 1)
-            self.pause_until = max(self.pause_until, now + self.aimd_pause_s)
-            self.aimd_restore_at = now + self.aimd_hold_s
-            self.busy_events += 1
-            self._log(
-                f"  slot AIMD backoff: target {old_t}->{self.target_inflight}, "
-                f"pause {int(self.aimd_pause_s)}s, hold {int(self.aimd_hold_s)}s"
+            should_drop = (
+                now >= self.pause_until
+                or self._last_busy_drop_at <= 0.0
+                or (now - self._last_busy_drop_at) >= max(1.0, self.aimd_pause_s)
             )
+            if should_drop:
+                self.target_inflight = max(1, min(self.target_inflight, self.max_slots) - 1)
+                self._last_busy_drop_at = now
+            self.pause_until = max(self.pause_until, now + self.aimd_pause_s)
+            self.aimd_restore_at = max(self.aimd_restore_at, now + self.aimd_hold_s)
+            self.busy_events += 1
+            if should_drop:
+                self._log(
+                    f"  slot AIMD backoff: target {old_t}->{self.target_inflight}, "
+                    f"pause {int(self.aimd_pause_s)}s, hold {int(self.aimd_hold_s)}s"
+                )
+            else:
+                self._log(
+                    f"  slot AIMD coalesced (within active pause): target stays {self.target_inflight}"
+                )
             self._cond.notify_all()
 
         self._release_distributed(to_release)
@@ -773,13 +867,14 @@ class SlotController:
 
     def stats(self) -> dict:
         with self._lock:
-            proc, up = self._counts_locked()
+            proc, posting, up = self._counts_locked()
             return {
                 "owner": self.owner,
                 "acct": self.acct,
                 "target_inflight": self.target_inflight,
                 "effective_cap": self._effective_cap_locked(),
                 "inflight_processing": proc,
+                "inflight_posting": posting,
                 "inflight_uploading": up,
                 "foreign_active": self.foreign_active,
                 "index_limited": self.index_limited,

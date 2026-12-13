@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: "17 */3 * * *"   # 每 3h（8/日；搭配 shift_guard 兜底，大幅減少 Actions 丟班）
   workflow_dispatch:
+    inputs:
+      finishing_run_id:
+        description: "Optional run_id of a finishing backfill shift triggering relay"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -15,7 +21,7 @@ permissions:
 
 concurrency:
   group: fleet-conductor
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -32,6 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          FINISHING_RUN_ID: ${{ inputs.finishing_run_id || '' }}
       - name: keep
         if: always()
         run: |
