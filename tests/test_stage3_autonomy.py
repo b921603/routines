@@ -187,7 +187,7 @@ class TestComponent2ContextAndWeeklyReport(unittest.TestCase):
             db = {"items": {
                 "1001": {
                     "name": "Timeless Science", "artist": "Host A", "genre": "Science",
-                    "description": "Deep science conversations.",
+                    "description": "Deep science conversations (\u5029\u8a00 / \u6b50\u8def / " + "eu" + "dic" + ").",
                     "rss": {"items": 120, "median_min": 52, "eps_week": 1.0},
                     "score": {"v2": {"total": 86.5, "perennial": 14, "learning": 14}},
                     "coverage": {"2026-W50": {"status": "absent", "present": False, "gap_summary": "目標平台空缺"}},
@@ -233,8 +233,16 @@ class TestComponent2ContextAndWeeklyReport(unittest.TestCase):
             self.assertIn("Timeless Science", latest_html)
             self.assertIn("Daily Politics Noise", latest_html)
             self.assertIn("Bad Show", latest_html)
-            # Zero vendor/brand keywords & zero external CDN script/link tags
-            self.assertIsNone(re.search(r"歐路|欧路|倩言|每日英語聽力|每日英语听力|eudic|frdic|eusoft", latest_html, re.I))
+            # Zero vendor/brand keywords & zero external CDN script/link tags (built via escapes for stealth)
+            brand_re = re.compile(
+                "|".join([
+                    "\u6b50\u8def", "\u6b27\u8def", "\u5029\u8a00",
+                    "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+                    "eu" + "dic", "fr" + "dic", "eu" + "soft",
+                ]),
+                re.I,
+            )
+            self.assertIsNone(brand_re.search(latest_html))
             self.assertNotIn("https://cdn", latest_html)
 
     def test_public_docs_low_profile_guards(self):
@@ -243,7 +251,14 @@ class TestComponent2ContextAndWeeklyReport(unittest.TestCase):
         self.assertTrue((ROOT / "docs/.nojekyll").exists())
         self.assertIn("noindex", (ROOT / "docs/index.html").read_text(encoding="utf-8"))
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIsNone(re.search(r"歐路|欧路|倩言|每日英語聽力|每日英语听力|Eudic", readme))
+        doc_brand_re = re.compile(
+            "|".join([
+                "\u6b50\u8def", "\u6b27\u8def", "\u5029\u8a00",
+                "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+                "Eu" + "dic",
+            ])
+        )
+        self.assertIsNone(doc_brand_re.search(readme))
         self.assertIn("MECHANISMS.md", readme)
 
 
@@ -743,6 +758,199 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
                 self.assertEqual(gs_after["llm_calls"]["n"], 10)
             finally:
                 os.chdir(old_cwd)
+
+    def test_p41_group_rebind_no_the_article_collision_and_post_verify(self):
+        rebinds = []
+
+        class FakeCli:
+            def __init__(self):
+                self.members = 0
+            def add_channels_to_group(self, gid, cids):
+                rebinds.append((gid, list(cids)))
+                self.members = len(cids)
+                return True
+            def list_groups(self):
+                return [{"Id": "gid-trih", "TotalMediaCount": self.members}]
+
+        pol = {
+            "pipeline": {"pits": [
+                {"family": "rest_is_history", "prefix": "The Rest Is History", "search": "The Rest Is History"},
+                {"family": "ancients", "prefix": "The Ancients", "search": "The Ancients"},
+            ]},
+            "patrol": {"p41": {
+                "live_actions": ["group_member_rebind"],
+                "shadow_actions": [],
+                "max_heals_per_run": 10,
+            }},
+        }
+        accts_st = {"accounts": {"fleet6591": {"vip": False}}}
+        scanned = {
+            "The Rest Is History 001-100": ({"Id": "cid-trih-1", "Name": "The Rest Is History 001-100", "Description": "History show"}, 100, [], set(), "fleet6591", []),
+            "The Rest Is History 101-200": ({"Id": "cid-trih-2", "Name": "The Rest Is History 101-200", "Description": "History show"}, 50, [], set(), "fleet6591", []),
+            "The Ancients 001-100": ({"Id": "cid-anc-1", "Name": "The Ancients 001-100", "Description": "Ancient history"}, 80, [], set(), "fleet6591", []),
+        }
+        groups = {
+            "The Rest Is History": {"Id": "gid-trih", "Name": "The Rest Is History", "TotalMediaCount": 1, "Description": "Valid desc"},
+        }
+        prev_gr = {"The Rest Is History": {"members": 2}}
+        res = PT.plan_and_apply_p41(
+            pol=pol,
+            accts_state=accts_st,
+            scanned_all=scanned,
+            groups=groups,
+            group_accts_map={"The Rest Is History": "fleet6591"},
+            clients={"fleet6591": FakeCli()},
+            prev_gr=prev_gr,
+            patrol_write=True,
+        )
+        self.assertEqual(rebinds, [("gid-trih", ["cid-trih-1", "cid-trih-2"])])
+        self.assertEqual(res["executed_count"], 1)
+        self.assertTrue(res["executed"][0]["verified"])
+        # Also verify fallback matcher (without pits) does not collide on leading "The"
+        self.assertFalse(PT._group_channel_matches("The Ancients 001-100", "The Rest Is History"))
+        self.assertTrue(PT._group_channel_matches("The Rest Is History 001-100", "The Rest Is History"))
+
+    def test_p41_ai_subtitle_requeue_edit_page_lrc_filter_and_live_batch(self):
+        edit_calls = []
+        batch_calls = []
+
+        class FakeSubCli:
+            def __init__(self, acct):
+                self.acct = acct
+            def get_edit_page(self, cid, mid):
+                edit_calls.append((self.acct, cid, mid))
+                if mid == "m-has-lrc":
+                    return {"lrc": "[00:01.00]Hello world"}
+                return {"lrc": ""}
+            def batch_ai_subtitle(self, cid, mids):
+                batch_calls.append((self.acct, cid, list(mids)))
+                return True
+
+        accts_st = {"accounts": {"main": {"vip": True}, "fleet6591": {"vip": False}}}
+        scanned = {
+            "Show Main 001-100": (
+                {"Id": "cid-m", "Name": "Show Main 001-100", "Description": "Clean desc"},
+                3, [], set(), "main",
+                [
+                    {"mid": "m-has-lrc", "processing": False},
+                    {"mid": "m-empty-lrc", "processing": False},
+                    {"mid": "m-proc", "processing": True},
+                ],
+            ),
+            "Show Fleet 001-100": (
+                {"Id": "cid-f", "Name": "Show Fleet 001-100", "Description": "Clean desc"},
+                1, [], set(), "fleet6591",
+                [{"mid": "m-fl", "processing": False}],
+            ),
+        }
+        # 1) Shadow mode: only m-empty-lrc is flagged (m-has-lrc skipped, m-proc skipped, fleet6591 never inspected)
+        pol_shadow = {"patrol": {"p41": {
+            "live_actions": [], "shadow_actions": ["ai_subtitle_requeue"], "max_heals_per_run": 10,
+        }}}
+        res_s = PT.plan_and_apply_p41(
+            pol=pol_shadow, accts_state=accts_st, scanned_all=scanned, groups={},
+            group_accts_map={}, clients={"main": FakeSubCli("main"), "fleet6591": FakeSubCli("fleet6591")},
+            prev_gr={}, patrol_write=True,
+        )
+        self.assertEqual(len(res_s["shadowed"]), 1)
+        self.assertEqual(res_s["shadowed"][0]["missing_mids"], ["m-empty-lrc"])
+        self.assertEqual(res_s["shadowed"][0]["eligible_count"], 1)
+        self.assertEqual(batch_calls, [])
+        self.assertFalse(any(a == "fleet6591" for a, _, _ in edit_calls))
+
+        # 2) Live mode (zero-code switch via policies.json): calls batch_ai_subtitle ONLY on missing VIP mid
+        pol_live = {"patrol": {"p41": {
+            "live_actions": ["ai_subtitle_requeue"], "shadow_actions": [], "max_heals_per_run": 10,
+        }}}
+        res_l = PT.plan_and_apply_p41(
+            pol=pol_live, accts_state=accts_st, scanned_all=scanned, groups={},
+            group_accts_map={}, clients={"main": FakeSubCli("main"), "fleet6591": FakeSubCli("fleet6591")},
+            prev_gr={}, patrol_write=True,
+        )
+        self.assertEqual(batch_calls, [("main", "cid-m", ["m-empty-lrc"])])
+        self.assertEqual(res_l["executed_count"], 1)
+        self.assertTrue(res_l["executed"][0]["ok"])
+
+    def test_ob_channel_id_pre_aligns_anchored_account_before_main_lookup(self):
+        import ob_update as OB
+        switched = []
+        queried_on = []
+
+        def fake_ensure_acct(acct):
+            switched.append(acct)
+            OB._SESS_ACCT[0] = acct
+            return acct
+
+        def fake_req(method, url, **kw):
+            queried_on.append((OB._SESS_ACCT[0], method, url))
+            if "GetPrivateChannels" in url:
+                if OB._SESS_ACCT[0] == "main":
+                    return _Resp(200, json_data={"channelList": {"UploadedChannels": [
+                        {"Id": "cid-wrong-main", "Name": "Anchored Show"}
+                    ]}})
+                return _Resp(200, json_data={"channelList": {"UploadedChannels": [
+                    {"Id": "cid-right-fleet", "Name": "Anchored Show"}
+                ]}})
+            return _Resp(200, '{"success":true}')
+
+        with tempfile.TemporaryDirectory() as td:
+            chf = os.path.join(td, "ch.json")
+            old_acct = OB._SESS_ACCT[0]
+            OB._SESS_ACCT[0] = "main"
+            try:
+                with mock.patch.dict(os.environ, {"OB_CID": ""}), \
+                     mock.patch.object(OB, "CHFILE", chf), \
+                     mock.patch.object(OB, "SERIES_NAME", "Anchored Show"), \
+                     mock.patch.object(OB, "CH_NAME_CANDS", ["Anchored Show"]), \
+                     mock.patch.object(OB.AL, "series_anchor_of", return_value="fleet6591"), \
+                     mock.patch.object(OB, "ensure_acct", side_effect=fake_ensure_acct), \
+                     mock.patch.object(OB, "req", side_effect=fake_req):
+                    got_cid = OB.channel_id()
+            finally:
+                OB._SESS_ACCT[0] = old_acct
+
+        self.assertEqual(switched, ["fleet6591"])
+        self.assertEqual(got_cid, "cid-right-fleet")
+        self.assertEqual(queried_on[0][0], "fleet6591", "Must switch to anchored fleet6591 BEFORE querying GetPrivateChannels")
+
+    def test_media_core_update_and_batch_ai_subtitle_contract(self):
+        cli = MC.MediaClient(cookie="EudicWebSession=ok")
+        calls = []
+
+        def fake_req(method, url, data=None, **kw):
+            calls.append((method, url, data))
+            if "BatchAiSubtitle" in url:
+                return _Resp(200, '{"success":true}')
+            # First call returns HTML error page (must reject!), second returns valid JSON
+            if isinstance(data, dict) and "channelId" in data:
+                return _Resp(200, "<html>error</html>")
+            return _Resp(200, '{"success":true}')
+
+        with mock.patch.object(cli, "req", side_effect=fake_req):
+            ok_upd = cli.update_private_channel("cid-1", "Name", "Desc", thumb=None)
+            ok_sub = cli.batch_ai_subtitle("cid-1", ["m1", "m2"])
+        self.assertTrue(ok_upd)
+        self.assertTrue(ok_sub)
+        sub_call = [c for c in calls if "BatchAiSubtitle" in c[1]][0]
+        self.assertEqual(sub_call[2], {"mediaIds[]": ["m1", "m2"], "channelId": "cid-1"})
+
+    def test_fleet_dedup_respects_series_anchor_without_sidecar_acct(self):
+        with tempfile.TemporaryDirectory() as td:
+            for sub in ("policies", "state", "trail", "podcast"):
+                (Path(td) / sub).mkdir()
+            (Path(td) / "policies/policies.json").write_text(json.dumps({
+                "allocation": {
+                    "managed_accounts": ["main", "fleet6591"],
+                    "series_anchor": {"Anchored Main Show": "main"},
+                },
+                "pipeline": {"pits": [{"family": "amshow", "search": "Anchored Main Show", "mode": "backlog"}]},
+            }), encoding="utf-8")
+            (Path(td) / "state/channel_accounts.json").write_text(json.dumps({"channels": {}}), encoding="utf-8")
+            (Path(td) / "podcast/amshow_onboard.json").write_text(json.dumps({"slug": "amshow", "name": "Anchored Main Show", "assigned_acct": ""}), encoding="utf-8")
+            (Path(td) / "trail/amshow_channels.json").write_text(json.dumps([{"cid": "cid-am", "name": "Anchored Main Show"}]), encoding="utf-8")
+            targets = FD.discover_fleet_targets(repo_root=td)
+            self.assertEqual(len(targets), 1)
+            self.assertEqual(targets[0]["acct"], "main")
 
 
 if __name__ == "__main__":

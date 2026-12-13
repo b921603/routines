@@ -1,5 +1,5 @@
 'use strict';
-/* ting_ops.cjs — 每日英语听力/每日西语听力 App API 自動化（11-28 用戶指定）。
+/* ting_ops.cjs — 英語／西語聽力 App API 自動化（11-28 用戶指定）。
  * 地基：lib/eudic.cjs（login+lockShape）＋ lib/bridge.cjs（由 lib/setup-runtime.cjs 動態抽取之 runtime.node）。
  * 模式：
  *   export  — 訂閱收藏夾（subscribecollections）＋分類樹（channelgroup）→ trail/ting_export.json

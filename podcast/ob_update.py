@@ -730,6 +730,17 @@ def channel_id(force=False):
     saved = rj(CHFILE, {}) or {}
     if saved.get("cid") and not force:
         return saved["cid"]
+    # Stage #3: Align session to anchored account BEFORE searching GetPrivateChannels so an
+    # unrelated channel of the same name on main can never hijack a newly onboarded fleet ship.
+    if AL and hasattr(AL, "series_anchor_of"):
+        try:
+            _pre_anch = AL.series_anchor_of(SERIES_NAME)
+        except Exception:
+            _pre_anch = None
+        if _pre_anch and _pre_anch != _SESS_ACCT[0]:
+            ensure_acct(_pre_anch)
+            if _SESS_ACCT[0] != _pre_anch:
+                raise RuntimeError(f"anchored account {_pre_anch} unavailable (session={_SESS_ACCT[0]})")
     names = [saved.get("name")] if saved.get("name") else []
     names += [n for n in CH_NAME_CANDS if n not in names]
     r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
@@ -869,7 +880,7 @@ _THUMB_TTL_S = 60.0
 
 
 def thumb_fid(img):
-    """頻道封面快取（~60s TTL 防歐路 ~80s fid GC；執行緒安全，ts 記於 upload_thumb() 成功後）。"""
+    """頻道封面快取（~60s TTL 防目標平台 ~80s fid GC；執行緒安全，ts 記於 upload_thumb() 成功後）。"""
     if not img:
         return ""
     with _THUMB_LOCK:
@@ -932,7 +943,7 @@ def upload_media(path):
 
 def plan_segments(dur_s):
     """平衡分段（Stage #2）：dur > 3580s → n_parts=ceil(dur/3540), seg_len=ceil(dur/n_parts)。
-    例：120m02s (7202s) → 3 x 2401s (40m01s)，徹底消除 <5s 尾段被歐路拒收。"""
+    例：120m02s (7202s) → 3 x 2401s (40m01s)，徹底消除 <5s 尾段被目標平台拒收。"""
     dur = math.ceil(max(0.0, float(dur_s or 0.0)))
     if dur <= 3580:
         return 1, dur
@@ -1515,7 +1526,7 @@ _EPART_TTL_S = 60.0
 
 
 def ep_thumb_fid(e, fallback_img):
-    """各集封面（執行緒安全＋60s TTL 防歐路 ~80s fid GC）：per-item 插畫→上傳；無→頻道封面。"""
+    """各集封面（執行緒安全＋60s TTL 防目標平台 ~80s fid GC）：per-item 插畫→上傳；無→頻道封面。"""
     u = e.get("img") or ""
     if u:
         with _THUMB_LOCK:

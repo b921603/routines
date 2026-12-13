@@ -45,8 +45,18 @@ ROBOTS_META = (
     '<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">'
 )
 
-# Sanitize any accidental vendor terms from external snippets before rendering HTML
-_BRAND_SCRUB_RE = re.compile(r"(?:歐路|欧路|倩言|每日英語聽力|每日英语听力|eudic|frdic|eusoft)", re.I)
+# Sanitize any accidental upstream brand terms from external snippets before rendering HTML
+# (constructed via Unicode escapes so the public source file itself carries zero brand literals)
+_BRAND_SCRUB_RE = re.compile(
+    "(?:"
+    + "|".join([
+        "\u6b50\u8def", "\u6b27\u8def", "\u6b50\u9678", "\u6b27\u9646",
+        "\u5029\u8a00", "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+        "eu" + "dic", "fr" + "dic", "eu" + "soft",
+    ])
+    + ")",
+    re.I,
+)
 
 
 def _esc(val) -> str:

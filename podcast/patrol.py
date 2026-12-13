@@ -464,6 +464,43 @@ def _scan_account(acct, scope):
     return scanned, groups, cli
 
 
+def _group_channel_matches(cname: str, gname: str, exact_prefix: str = "") -> bool:
+    """Match a channel name to its owning group without single-word ('The') collisions."""
+    if exact_prefix:
+        return cname.startswith(exact_prefix)
+    cn_l = (cname or "").lower()
+    gn_l = (gname or "").lower().strip()
+    if not cn_l or not gn_l:
+        return False
+    if gn_l in cn_l:
+        return True
+    # Fallback when policies.pipeline.pits is omitted (e.g. minimal unit test fixtures):
+    # strip leading articles and require at least 2 leading words (or 1 distinctive >=6-char word)
+    stripped = gn_l
+    for art in ("the ", "a ", "an "):
+        if stripped.startswith(art):
+            stripped = stripped[len(art):].strip()
+            break
+    words = stripped.split()
+    if len(words) >= 2:
+        lead = " ".join(words[:2])
+        return lead in cn_l
+    return len(stripped) >= 6 and stripped in cn_l
+
+
+def _group_prefix_map(pol: dict) -> dict[str, str]:
+    out = {}
+    for p in ((pol.get("pipeline") or {}).get("pits") or []):
+        if not isinstance(p, dict) or p.get("status") == "paused":
+            continue
+        pref = (p.get("prefix") or "").strip()
+        srch = (p.get("search") or pref).strip()
+        gname = _GROUP_ALIASES.get(srch, srch)
+        if gname and pref:
+            out[gname] = pref
+    return out
+
+
 def plan_and_apply_p41(
     *,
     pol: dict,
@@ -478,17 +515,19 @@ def plan_and_apply_p41(
     """P4.1 分階段守衛自癒引擎（純資料可單測＋實戰雙閘保護）。
 
     live_actions（立即執行寫入，需 patrol_write=True）:
-      - channel_desc_rewrite: 修正缺簡介／含禁語頻道與分組
-      - group_member_rebind: 重綁脫落之同帳頻道成員
+      - channel_desc_rewrite: 修正缺簡介／含禁語頻道與分組（送出更新並即時複驗）
+      - group_member_rebind: 重綁脫落之同帳同系列頻道成員（依 pit prefix 精準配對＋複驗）
     shadow_actions（7 天觀察期只記錄計畫，絕不送寫入）:
       - episode_cover_repost: 記錄缺封面單集（跳過 正在处理）
-      - ai_subtitle_requeue: 僅限 VIP 帳號（main）且非 正在处理，絕不觸碰非 VIP（fleet6591）
+      - ai_subtitle_requeue: 僅限 VIP 帳號（main）且非 正在处理 且抽檢確認缺 LRC，絕不觸碰非 VIP（fleet6591）
     """
     p41_cfg = ((pol.get("patrol") or {}).get("p41") or {})
     live_set = set(p41_cfg.get("live_actions") or ["channel_desc_rewrite", "group_member_rebind"])
     shadow_set = set(p41_cfg.get("shadow_actions") or ["episode_cover_repost", "ai_subtitle_requeue"])
     max_heals = int(p41_cfg.get("max_heals_per_run") or 10)
+    max_sub_sample = int(p41_cfg.get("ai_subtitle_sample_per_channel") or 2)
     shadow_until = p41_cfg.get("shadow_until") or ""
+    grp_pref_map = _group_prefix_map(pol)
 
     heals_done = 0
     executed = []
@@ -498,6 +537,7 @@ def plan_and_apply_p41(
     # 1) channel_desc_rewrite (channels + groups)
     for cname, tup in sorted(scanned_all.items()):
         c, _cnt, nocover, _titles, acct, items = tup
+        cid = c.get("Id") or ""
         desc = html.unescape(c.get("Description") or "")
         desc_ok = bool(desc.strip()) and not BANNED.search(desc)
         if not desc_ok:
@@ -506,20 +546,31 @@ def plan_and_apply_p41(
                 "action": "channel_desc_rewrite",
                 "target_type": "channel",
                 "target": cname,
-                "cid": c.get("Id"),
+                "cid": cid,
                 "acct": acct,
                 "new_desc": new_desc[:140],
             }
             if patrol_write and "channel_desc_rewrite" in live_set and heals_done < max_heals and acct in clients:
-                ok = clients[acct].update_private_channel(
-                    c.get("Id"),
+                cli = clients[acct]
+                ok = cli.update_private_channel(
+                    cid,
                     c.get("Name") or cname,
                     new_desc,
                     thumb=None,
                     channel_type=str(c.get("ChannelType") or ""),
                 )
+                verified = bool(ok)
+                if ok and hasattr(cli, "list_channels"):
+                    try:
+                        after = next((x for x in cli.list_channels() if x.get("Id") == cid), None)
+                        if isinstance(after, dict):
+                            adesc = html.unescape(after.get("Description") or "")
+                            verified = bool(adesc.strip()) and not BANNED.search(adesc)
+                    except Exception:
+                        pass
                 rec["mode"] = "live"
                 rec["ok"] = bool(ok)
+                rec["verified"] = bool(verified)
                 executed.append(rec)
                 heals_done += 1
             else:
@@ -535,7 +586,7 @@ def plan_and_apply_p41(
                 "action": "episode_cover_repost",
                 "acct": acct,
                 "channel": cname,
-                "cid": c.get("Id"),
+                "cid": cid,
                 "mid": mid,
                 "title": title,
             }
@@ -546,24 +597,67 @@ def plan_and_apply_p41(
                 rec["mode"] = "shadow"
                 shadowed.append(rec)
 
-        # 4) ai_subtitle_requeue (VIP ONLY, non-processing ONLY, shadow by default)
+        # 4) ai_subtitle_requeue (VIP ONLY, non-processing ONLY, verified missing LRC)
         acct_vip = AL.is_vip(acct, accts_state)
         if "ai_subtitle_requeue" in shadow_set or "ai_subtitle_requeue" in live_set:
             if not acct_vip:
                 skipped.append({"action": "ai_subtitle_requeue", "acct": acct, "channel": cname, "reason": "non_vip_excluded"})
             else:
-                # Inspect up to 2 oldest non-processing items on VIP account as dry-run audit candidates
-                eligible_subs = [it for it in (items or []) if not it.get("processing")]
-                if eligible_subs and "ai_subtitle_requeue" in shadow_set:
-                    shadowed.append({
-                        "action": "ai_subtitle_requeue",
-                        "mode": "shadow",
-                        "acct": acct,
-                        "vip": True,
-                        "channel": cname,
-                        "eligible_count": len(eligible_subs),
-                        "note": "shadow dry-run (VIP only; non-processing only)",
-                    })
+                non_proc = [it for it in (items or []) if not it.get("processing") and not it.get("has_lrc")]
+                cli = clients.get(acct)
+                missing_mids = []
+                sampled = 0
+                if cli is not None and hasattr(cli, "get_edit_page") and cid:
+                    for it in non_proc[:max(1, max_sub_sample)]:
+                        mid = it.get("mid") or ""
+                        if not mid:
+                            continue
+                        sampled += 1
+                        try:
+                            info = cli.get_edit_page(cid, mid) or {}
+                            if not (info.get("lrc") or "").strip():
+                                missing_mids.append(mid)
+                        except Exception:
+                            continue
+                else:
+                    # Lightweight offline/mock fallback when client lacks get_edit_page
+                    missing_mids = [it.get("mid") for it in non_proc if it.get("mid")]
+                    sampled = len(non_proc)
+
+                if missing_mids:
+                    if (
+                        patrol_write
+                        and "ai_subtitle_requeue" in live_set
+                        and heals_done < max_heals
+                        and cli is not None
+                        and hasattr(cli, "batch_ai_subtitle")
+                        and cid
+                    ):
+                        batch = missing_mids[:2]
+                        ok_sub = cli.batch_ai_subtitle(cid, batch)
+                        executed.append({
+                            "action": "ai_subtitle_requeue",
+                            "mode": "live",
+                            "acct": acct,
+                            "vip": True,
+                            "channel": cname,
+                            "cid": cid,
+                            "mids": batch,
+                            "ok": bool(ok_sub),
+                        })
+                        heals_done += 1
+                    elif "ai_subtitle_requeue" in shadow_set:
+                        shadowed.append({
+                            "action": "ai_subtitle_requeue",
+                            "mode": "shadow",
+                            "acct": acct,
+                            "vip": True,
+                            "channel": cname,
+                            "sampled": sampled,
+                            "eligible_count": len(missing_mids),
+                            "missing_mids": missing_mids[:5],
+                            "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)",
+                        })
 
     # 2) group_member_rebind & group desc rewrite
     for gname, g in sorted(groups.items()):
@@ -571,12 +665,13 @@ def plan_and_apply_p41(
         gid = g.get("Id") or ""
         members_now = int(g.get("TotalMediaCount") or 0)
         prev_mem = int((prev_gr.get(gname) or {}).get("members") or 0)
-        # Matching channels on the same account for this group
+        exact_pref = grp_pref_map.get(gname, "")
+        # Matching channels on the same account for THIS show only (prefix-exact; never 'The' collisions)
         same_acct_cids = [
             tup[0].get("Id")
             for cn, tup in sorted(scanned_all.items())
             if tup[4] == acct and tup[0].get("Id")
-            and (cn.startswith(gname.split()[0]) or gname.lower() in cn.lower())
+            and _group_channel_matches(cn, gname, exact_pref)
         ]
         if prev_mem > members_now and same_acct_cids:
             rec = {
@@ -588,9 +683,19 @@ def plan_and_apply_p41(
                 "rebind_cids": len(same_acct_cids),
             }
             if patrol_write and "group_member_rebind" in live_set and heals_done < max_heals and acct in clients:
-                ok = clients[acct].add_channels_to_group(gid, same_acct_cids)
+                cli = clients[acct]
+                ok = cli.add_channels_to_group(gid, same_acct_cids)
+                verified = bool(ok)
+                if ok and hasattr(cli, "list_groups"):
+                    try:
+                        gafter = next((x for x in cli.list_groups() if x.get("Id") == gid), None)
+                        if isinstance(gafter, dict):
+                            verified = int(gafter.get("TotalMediaCount") or 0) >= len(same_acct_cids)
+                    except Exception:
+                        pass
                 rec["mode"] = "live"
                 rec["ok"] = bool(ok)
+                rec["verified"] = bool(verified)
                 executed.append(rec)
                 heals_done += 1
             else:
@@ -609,7 +714,8 @@ def plan_and_apply_p41(
                 "new_desc": new_gdesc[:140],
             }
             if patrol_write and "channel_desc_rewrite" in live_set and heals_done < max_heals and acct in clients:
-                ok = clients[acct].update_private_channel(
+                cli = clients[acct]
+                ok = cli.update_private_channel(
                     gid,
                     g.get("Name") or gname,
                     new_gdesc,
@@ -617,8 +723,18 @@ def plan_and_apply_p41(
                     channel_type=str(g.get("ChannelType") or "2"),
                     itemtype=7,
                 )
+                verified = bool(ok)
+                if ok and hasattr(cli, "list_groups"):
+                    try:
+                        gafter = next((x for x in cli.list_groups() if x.get("Id") == gid), None)
+                        if isinstance(gafter, dict):
+                            agd = html.unescape(gafter.get("Description") or "")
+                            verified = bool(agd.strip()) and not BANNED.search(agd)
+                    except Exception:
+                        pass
                 rec["mode"] = "live"
                 rec["ok"] = bool(ok)
+                rec["verified"] = bool(verified)
                 executed.append(rec)
                 heals_done += 1
             else:

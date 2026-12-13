@@ -6,7 +6,7 @@
 如 ob——只計入該帳號負載，不碰其排程）。backlog 訊號＝`trail/{slug}-pit.json` 的 `true_missing`。
 
 Stage #2 分帳並行準入政策（取代舊全域 K=2/3）：
-  · 每隻歐路帳號擁有獨立 5 槽位池（main 與 fleet6591 互不干擾），且新版背壓引擎單船即可吃滿 5/5 槽
+  · 每隻目標平台帳號擁有獨立 5 槽位池（main 與 fleet6591 互不干擾），且新版背壓引擎單船即可吃滿 5/5 槽
   · per-account admission：每帳獨立允許 PER_ACCOUNT_LIMIT=1 條全速填坑線並跑
     （例：main 跑 ob-backfill 時，fleet6591 同時滿速跑新船，雙帳 10 槽全速並進）
   · 同帳號內按 backlog 降序派發；同船 10 分鐘冷卻（防 API 登記延遲重派）
@@ -109,7 +109,7 @@ def resolve_ship_account(
     policies: dict | None = None,
     acct_state: dict | None = None,
 ) -> str:
-    """解析節目船隻歸屬之歐路帳號（離線讀 policies + channel_accounts + sidecar + trail）。"""
+    """解析節目船隻歸屬之目標平台帳號（離線讀 policies + channel_accounts + sidecar + trail）。"""
     root = repo_root or _REPO
     pol = policies if policies is not None else (_read_json(os.path.join(root, "policies", "policies.json"), {}) or {})
     st = acct_state if acct_state is not None else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})

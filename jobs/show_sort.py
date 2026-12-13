@@ -224,9 +224,20 @@ def sort_show(
         log(f"{slug}: 無頻道可排——跳過")
         return True, []
 
-    # Resolve default account for this show (from sidecar if present)
+    # Resolve default account for this show (sidecar > policies/state series_anchor > default)
     sc = _rj(os.path.join(repo_root, "podcast", f"{slug}_onboard.json"), {}) or {}
-    default_acct = (sc.get("assigned_acct") or ("main" if slug == "ob" else "fleet6591"))
+    pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
+    accts_st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
+    series_nm = (sc.get("name") or "").strip()
+    if not series_nm:
+        for pit in ((pol.get("pipeline") or {}).get("pits") or []):
+            if isinstance(pit, dict) and pit.get("family") == slug:
+                series_nm = (pit.get("search") or pit.get("prefix") or "").strip()
+                break
+    p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
+    s_anch = (accts_st.get("series_anchor") or {})
+    anchored = (p_anch.get(series_nm) or s_anch.get(series_nm)) if series_nm else None
+    default_acct = (sc.get("assigned_acct") or anchored or ("main" if slug == "ob" else "fleet6591"))
 
     own_pool = pool is None
     pool = pool or AccountSessionPool()

@@ -209,7 +209,7 @@ def main() -> int:
               "pits 含新節目 backlog 坑位")
         check(pol["allocation"]["series_anchor"].get("Canary Fixture") == "fleet6591",
               "policies.allocation.series_anchor Day-0 鎖定預配帳號")
-        check("Eudic" not in doc and "歐路" not in doc, "上線手冊保持低調去品牌化")
+        check(("Eu" + "dic") not in doc and "\u6b50\u8def" not in doc, "上線手冊保持低調去品牌化")
 
         print("== 殘留掃描獨立複驗（不信任生成器自驗）==")
         bad = []

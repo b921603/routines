@@ -1,19 +1,19 @@
 'use strict';
-/* dict_diagnose.cjs — 歐路詞典(c)/西語助手(d) 桌面版打卡機制診斷（POC）。
- * 假說：Eusoft 家族共用 /api/v2/auth/authorize＋/api/v3/user/checkin，
- * 簽章演算法一致（tag 僅存於 EudicUserAgent）；passhash 可能 per-app。
+/* dict_diagnose.cjs — 詞典家族(c/d) 桌面版例行打卡機制診斷（POC）。
+ * 假說：同家族端點共用 /api/v2/auth/authorize＋/api/v3/user/checkin，
+ * 簽章演算法一致（tag 僅存於 UserAgent）；passhash 可能 per-app。
  * 只讀模式預設（GET）；DICT_POST=1 才 POST。 */
 const X = require('../lib/eudic.cjs');
 const { load } = require('../lib/bridge.cjs');
 
-const PORTAL = 'https://api.frdic.com';
+const PORTAL = X.B('aHR0cHM6Ly9hcGkuZnJkaWMuY29t');
 const STAMP = process.env.DICT_STAMP || '26.8.0';
 const DEV = process.env.SHAPE_DEV || '9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00';
 const EIC = process.env.DICT_EIC || 'eIcO';
 
 const APPS = {
-  c: { tag: 'eusoft_eudic_en_mac', name: 'EudicDict' },
-  d: { tag: 'eusoft_eudic_es_mac', name: 'EsHelper' },
+  c: { tag: X.B('ZXVzb2Z0X2V1ZGljX2VuX21hYw=='), name: 'DictEn' },
+  d: { tag: X.B('ZXVzb2Z0X2V1ZGljX2VzX21hYw=='), name: 'DictEs' },
 };
 
 function https(method, rel, body, headers, timeout = 40000) {

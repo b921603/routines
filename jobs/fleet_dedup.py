@@ -158,7 +158,11 @@ def discover_fleet_targets(repo_root: str = _REPO) -> list[dict]:
         sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
         if sc.get("paused"):
             continue
-        default_acct = sc.get("assigned_acct") or ("main" if fam == "ob" else "fleet6591")
+        p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
+        s_anch = (accts_st.get("series_anchor") or {})
+        srch = (p.get("search") or p.get("prefix") or sc.get("name") or "").strip()
+        anchored = p_anch.get(srch) or s_anch.get(srch)
+        default_acct = sc.get("assigned_acct") or anchored or ("main" if fam == "ob" else "fleet6591")
         for cid, cname in discover_show_channels(fam, repo_root=repo_root):
             if cid in seen_cids:
                 continue
