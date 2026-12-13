@@ -1096,8 +1096,9 @@ def main():
 
     gs.pop("month_decided", None)
 
+    demo_env = bool(os.environ.get("GATE_NET_DEMO"))
     dec = None
-    if open_gate and top:
+    if open_gate and top and not demo_env:
         dec = net_decide(pits, steady, top, pol, gs, demo=False)
         if dec and dec["valid"] and dec["recommend"]:
             c = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
@@ -1109,16 +1110,16 @@ def main():
                 if AL is not None and isinstance(full_pol.get("allocation"), dict):
                     preview_acct, _ = AL.assign_new_dynamic(c["name"], cand_meta=c, policies=full_pol, persist=False)
                     dec["assigned_acct"] = preview_acct or "fleet6591"
-            gs.setdefault("approvals", []).append({
-                "at": now, "itunes_id": dec["recommend"], "name": c["name"],
-                "slug": dec.get("slug") or _safe_slug("", c["name"]),
-                "assigned_acct": dec.get("assigned_acct") or "",
-                "reasons": dec["reasons"], "done_when": dec["done_when"],
-                "model": dec.get("model"),
-                "perennial": c.get("perennial"),
-                "score": c.get("score"), "auto": autonomy == "full",
-            })
             if autonomy == "full" and wo_emitted:
+                gs.setdefault("approvals", []).append({
+                    "at": now, "itunes_id": dec["recommend"], "name": c["name"],
+                    "slug": dec.get("slug") or _safe_slug("", c["name"]),
+                    "assigned_acct": dec.get("assigned_acct") or "",
+                    "reasons": dec["reasons"], "done_when": dec["done_when"],
+                    "model": dec.get("model"),
+                    "perennial": c.get("perennial"),
+                    "score": c.get("score"), "auto": True,
+                })
                 ntfy(
                     f"gate: 全權核准開坑 {c['name']}",
                     f"裁決網絡（{dec.get('model')}）：\n"
@@ -1148,8 +1149,8 @@ def main():
                      "開坑許可 OPEN。Top 候選：\n" +
                      "\n".join(f"• {c['name']} v2={c['score']}" for c in top[:3]), 3)
 
-    # DEMO（GATE_NET_DEMO=1）：獨立 demo_llm_calls 計數，零消耗生產配額
-    if os.environ.get("GATE_NET_DEMO") and not dec and top:
+    # DEMO（GATE_NET_DEMO=1）：無論 open_gate 真偽皆只記 demo_llm_calls，絕不消耗生產額度、不寫 approvals 或工單
+    if demo_env and not dec and top:
         dec = net_decide(pits, steady, top, pol, gs, demo=True)
         if dec:
             dec["demo"] = True

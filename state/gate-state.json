@@ -1294,7 +1294,7 @@
  "net_calls": 6,
  "llm_calls": {
   "ym": "2026-12",
-  "n": 53
+  "n": 47
  },
  "tier_map": {
   "gemini-4-argon": "top",
@@ -1327,21 +1327,7 @@
  "llm_model": "gemini-4-hydrogen",
  "demo_llm_calls": {
   "ym": "2026-12",
-  "n": 6
+  "n": 12
  },
- "approvals": [
-  {
-   "at": 1797180242.6915712,
-   "itunes_id": 1537788786,
-   "name": "The Rest Is History",
-   "slug": "rest_is_history",
-   "assigned_acct": "fleet6591",
-   "reasons": "[網絡] The Rest Is History：由兩位歷史學者深度拆解羅馬帝國、水門案、越戰等關鍵轉折，兼具史料脈絡與多集長篇敘事（均長 67.8 分鐘），學習密度極高且具英式口音聽力訓練價值。｜五判詞：歷史縱深與長篇敘事屬於跨世代不衰的最高等級長青資產（perennial 15），無論是羅馬興衰或近代冷戰專題皆具極高重聽價值；749 集僅需約 2.5 天即可補齊目標平台 28% 的覆蓋缺口，且以英式學者對談為艦隊注入道地 GB 口音與史學深度，五年維護價值無可替代。",
-   "done_when": "full 模式自動出 work order；propose 模式待確認",
-   "model": "gemini-4-hydrogen",
-   "perennial": 15,
-   "score": 102,
-   "auto": false
-  }
- ]
+ "approvals": []
 }

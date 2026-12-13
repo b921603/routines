@@ -271,6 +271,6 @@
    "Q5 放行公開 RSS 大廠（無付費牆 MP3）；事後由 retire.yml 一鍵否決（保留頻道、返還額度、寫入負面記憶）"
   ],
   "core_value": "雋永的亮點：5 年後仍值得聽；深度長訪談與高製作人文科學歷史商業專題；艦隊題材互補性",
-  "gate_autonomy": "propose"
+  "gate_autonomy": "full"
  }
 }

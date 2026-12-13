@@ -26,7 +26,6 @@ os.environ.setdefault("SVC_PASS", "smoke")
 import account_alloc as AL  # noqa: E402
 import auto_onboard as AO  # noqa: E402
 import context_enrich as CE  # noqa: E402
-import fleet_conductor as FC  # noqa: E402
 import fleet_dedup as FD  # noqa: E402
 import fleet_upgrade as FU  # noqa: E402
 import gate as GATE  # noqa: E402
@@ -700,6 +699,50 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
         self.assertFalse(CE._wiki_title_relevant("The Rest Is History (podcast)", "Short History Of", "Noiser"))
         self.assertTrue(CE._wiki_title_relevant("The Rest Is History (podcast)", "The Rest Is History", "Goalhanger"))
         self.assertTrue(CE._wiki_title_relevant("Tim Harford", "Cautionary Tales", "Tim Harford"))
+
+        # 3) GATE_NET_DEMO=1 MUST stay demo-only even when open_gate=True and autonomy='full'
+        with tempfile.TemporaryDirectory() as td:
+            old_cwd = os.getcwd()
+            os.chdir(td)
+            try:
+                Path("policies").mkdir(parents=True)
+                Path("state").mkdir(parents=True)
+                pol = {
+                    "allocation": {"managed_accounts": ["main", "fleet6591"], "account_series_caps": {"main": 6, "fleet6591": 6}, "account_max_buckets": 45},
+                    "pipeline": {
+                        "backlog_wip_limit": 0, "fleet_max_active_shows": 12, "monthly_pit_budget": 2,
+                        "gate_autonomy": "full",
+                        "steady_criteria": {"completion_target": 1.0, "audit_green_days": 7},
+                        "pits": [{"family": "ob", "mode": "backlog", "prefix": "On Being", "search": "On Being"}],
+                    },
+                }
+                Path("policies/policies.json").write_text(json.dumps(pol), encoding="utf-8")
+                run_ok = {"verdict": "GREEN", "pits": [{"family": "ob", "completion": 1.0, "true_missing": 0, "follow_lag_days": 0.0, "source": "engine"}]}
+                Path("state/patrol-state.json").write_text(json.dumps({"runs": [run_ok] * 8}), encoding="utf-8")
+                Path("state/gate-state.json").write_text(json.dumps({"llm_calls": {"ym": "2026-12", "n": 10}, "approvals": []}), encoding="utf-8")
+                fake_top = [{"itunes_id": 1537788786, "name": "The Rest Is History", "artist": "Goalhanger", "score": 102, "perennial": 15, "coverage_status": "incomplete_or_stale", "est_backfill_days": 2.5, "median_min": 60, "feed_url": "https://feeds.megaphone.fm/test"}]
+                seen_demo_flags = []
+
+                def fake_net_decide(pits, steady, top, p, gs, *, demo=False):
+                    seen_demo_flags.append(demo)
+                    return {"recommend": 1537788786, "valid": True, "confidence": "high", "model": "mock", "reasons": "ok", "risks": "", "done_when": "", "evidence": "", "short_name": "The Rest Is History", "slug": "rest_is_history", "ch_desc": "desc"}
+
+                with mock.patch.object(GATE, "POL", "policies/policies.json"), \
+                     mock.patch.object(GATE, "PSTATE", "state/patrol-state.json"), \
+                     mock.patch.object(GATE, "GSTATE", "state/gate-state.json"), \
+                     mock.patch.object(GATE, "eligible_top", return_value=fake_top), \
+                     mock.patch.object(GATE, "net_decide", side_effect=fake_net_decide), \
+                     mock.patch.object(GATE, "ntfy"), \
+                     mock.patch.dict(os.environ, {"GATE_NET_DEMO": "1", "GEMINI_API_KEY": ""}):
+                    GATE.main()
+
+                self.assertEqual(seen_demo_flags, [True])
+                self.assertFalse(Path("state/pit-work-order.json").exists())
+                gs_after = json.loads(Path("state/gate-state.json").read_text(encoding="utf-8"))
+                self.assertEqual(gs_after.get("approvals"), [])
+                self.assertEqual(gs_after["llm_calls"]["n"], 10)
+            finally:
+                os.chdir(old_cwd)
 
 
 if __name__ == "__main__":
