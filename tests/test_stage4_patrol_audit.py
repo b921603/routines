@@ -408,6 +408,10 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
             }
             pol = self._base_policy()
             pol["allocation"] = {"managed_accounts": ["main"]}
+            import io
+            from contextlib import redirect_stdout
+
+            buf = io.StringIO()
             with mock.patch.object(PT, "STATE_PATH", state_path), \
                  mock.patch.object(PT, "HEAL_LOG_PATH", heal_path), \
                  mock.patch.object(PT, "TING_AUDIT_PATH", audit_path), \
@@ -419,13 +423,14 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
                  mock.patch.object(PT, "shared_modules_drift", return_value={"eudic_slots.py": {"status": "ok"}}), \
                  mock.patch.object(PT, "slots_summary", return_value={"live": 0, "cap": 5, "by_acct": {}}), \
                  mock.patch.object(PT, "ntfy"), \
-                 mock.patch.dict(os.environ, {"PATROL_WRITE": "0", "TING_AUDIT_PATH": audit_path}):
+                 mock.patch.dict(os.environ, {"PATROL_WRITE": "0", "TING_AUDIT_PATH": audit_path}), \
+                 redirect_stdout(buf):
                 PT.main()
             run0 = json.loads(Path(state_path).read_text(encoding="utf-8"))["runs"][0]
             self.assertEqual(run0["verdict"], "GREEN")
             self.assertEqual(run0["channels"]["On Being 501-600"]["api_audit"]["no_audio_count"], 0)
             self.assertEqual(run0["channels"]["On Being 501-600"]["api_audit"]["missing_lrc_count"], 1)
-            self.assertTrue(any("已刪除快取殘留" in note for note in run0.get("notes", [])))
+            self.assertIn("已刪除快取殘留", buf.getvalue())
 
             # P4.1 must also drop deleted ghost from ai_subtitle_requeue candidates
             res = PT.plan_and_apply_p41(
