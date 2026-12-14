@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T05:05:47.362Z",
+ "at": "2026-12-14T13:08:23.435Z",
  "mode": "reward",
  "results": {
   "a": {
@@ -114,7 +114,7 @@
       "gold_type": 2,
       "title": "每日分享内容",
       "gold": 5,
-      "finish": false
+      "finish": true
      }
     ]
    }
@@ -231,7 +231,7 @@
       "gold_type": 2,
       "title": "每日分享内容",
       "gold": 5,
-      "finish": false
+      "finish": true
      }
     ]
    }
