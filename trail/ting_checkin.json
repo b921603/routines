@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T08:46:30.726Z",
+ "at": "2026-12-14T13:07:48.873Z",
  "mode": "checkin",
  "results": {
   "a": {
@@ -8,7 +8,7 @@
    "get_body": {
     "count": 444,
     "continuous": 4,
-    "goldcount": 14045,
+    "goldcount": 14050,
     "ischeckin": true,
     "checkin_date": "2026-12-14",
     "checkins": [
@@ -42,7 +42,7 @@
    "stats": {
     "count": 444,
     "continuous": 4,
-    "goldcount": 14045,
+    "goldcount": 14050,
     "badge_challenge": {
      "title": "继续打卡 8 天",
      "excerpt": "可获得 12月挑战 徽章",
@@ -50,7 +50,17 @@
     }
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-14"
+   "checkin_date": "2026-12-14",
+   "share": {
+    "logical_day": "2026-12-14",
+    "code": 403,
+    "ok": true,
+    "status": "already_claimed",
+    "claimed": false,
+    "already": true,
+    "share_date": "2026-12-14",
+    "golds": 14050
+   }
   },
   "b": {
    "logical_day": "2026-12-14",
@@ -58,7 +68,7 @@
    "get_body": {
     "count": 462,
     "continuous": 37,
-    "goldcount": 17200,
+    "goldcount": 17205,
     "ischeckin": true,
     "checkin_date": "2026-12-14",
     "checkins": [
@@ -93,7 +103,7 @@
    "stats": {
     "count": 462,
     "continuous": 37,
-    "goldcount": 17200,
+    "goldcount": 17205,
     "badge_challenge": {
      "title": "继续打卡 7 天",
      "excerpt": "可获得 12月挑战 徽章",
@@ -101,7 +111,17 @@
     }
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-14"
+   "checkin_date": "2026-12-14",
+   "share": {
+    "logical_day": "2026-12-14",
+    "code": 403,
+    "ok": true,
+    "status": "already_claimed",
+    "claimed": false,
+    "already": true,
+    "share_date": "2026-12-14",
+    "golds": 17205
+   }
   },
   "c": {
    "logical_day": "2026-12-14",
