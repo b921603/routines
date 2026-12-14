@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "checkin=簽到狀態+簽到 / reward=唯讀徽章與每日積分任務摘要 / export=訂閱+分類匯出"
+        description: "checkin=簽到+每日分享+5積分 / share=僅每日分享+5積分(a,b) / reward=唯讀徽章與每日積分任務摘要 / export=訂閱+分類匯出"
         required: false
         default: "checkin"
       products:
-        description: "空=自動(checkin跑a,b,c,d / reward與export跑a,b)，或逗號指定 a,b,c,d"
+        description: "空=自動(checkin跑a,b,c,d / share,reward,export跑a,b)，或逗號指定 a,b,c,d"
         required: false
         default: ""
       post:
-        description: "未簽時真的 POST 簽到？1=是"
+        description: "實際發送簽到/分享 POST？1=是 / 0=唯讀乾跑"
         required: false
         default: "1"
   schedule:
@@ -50,6 +50,7 @@ jobs:
           TING_MODE: ${{ github.event.inputs.mode || 'checkin' }}
           TING_PRODUCTS: ${{ github.event.inputs.products || '' }}
           TING_CHECKIN_POST: ${{ github.event.inputs.post || '1' }}
+          TING_SHARE_POST: ${{ github.event.inputs.post || '1' }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
       - name: commit trail
         if: always()

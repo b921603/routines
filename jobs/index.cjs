@@ -104,6 +104,17 @@ async function markUnit(id, cred, shape, day = todayKey(), portal = X.E.portal) 
   return { code, ok: false, checkinDate: null };
 }
 
+async function claimShareUnit(id, cred, shape, day = todayKey(), portal = X.E.portal) {
+  const res = await X.claimShareBonus(id, cred, shape, {
+    day,
+    portal,
+    retries: UNIT_RETRIES,
+    sleepMs: 5000,
+  });
+  console.log(`share ${id}: ${res.ok ? res.status : 'skip'} (${res.code || 0}${res.shareDate ? ', ' + res.shareDate : ''})`);
+  return res;
+}
+
 async function fullAttempt(user, pass, day = todayKey()) {
   let s = null;
   let portalUsed = X.E.portal;
@@ -111,26 +122,38 @@ async function fullAttempt(user, pass, day = todayKey()) {
     s = await X.login(user, pass, 'a', 3, portal);
     if (s) { portalUsed = portal; break; }
   }
-  if (!s) return { ok: false, codes: {} };
+  if (!s) return { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
   const shape = await X.lockShape(s.u, s.cred, portalUsed);
-  if (!shape) return { ok: false, codes: {} };
+  if (!shape) return { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
   console.log('shape locked');
   const codes = {};
-  let allOk = true;
+  let checkinOk = true;
   for (const id of ['a', 'b', 'c', 'd']) {
     const res = await markUnit(id, s.cred, shape, day, portalUsed);
     codes[id] = res.code;
     console.log(`${id}: ${res.ok ? 'done' : 'skip'} (${res.code})`);
-    if (!res.ok) allOk = false;
+    if (!res.ok) checkinOk = false;
     await X.sleep(700);
   }
-  return { ok: allOk, codes };
+  const shareCodes = {};
+  let shareOk = true;
+  for (const id of X.SHARE_UNITS) {
+    const sres = await claimShareUnit(id, s.cred, shape, day, portalUsed);
+    shareCodes[id] = sres.code || 0;
+    if (!sres.ok) shareOk = false;
+    await X.sleep(700);
+  }
+  return { ok: checkinOk, codes, shareOk, shareCodes, allOk: checkinOk && shareOk };
 }
 
-function formatStatusLine(ok, codes, pv) {
+function formatStatusLine(ok, codes, pv, shareCodes) {
   const c = codes || {};
   const seq = `${c.a || 0}/${c.b || 0}/${c.c || 0}/${c.d || 0}`;
-  return ok ? `ok ${seq} pv${pv}` : `FAIL ${seq} — sweeps continue`;
+  let shareSeg = '';
+  if (shareCodes && typeof shareCodes === 'object') {
+    shareSeg = ` share ${shareCodes.a || 0}/${shareCodes.b || 0}`;
+  }
+  return ok ? `ok ${seq}${shareSeg} pv${pv}` : `FAIL ${seq}${shareSeg} — sweeps continue`;
 }
 
 async function run() {
@@ -139,22 +162,31 @@ async function run() {
   const day = todayKey();
 
   const st = readState();
-  if (st.day === day && st.ok) { console.log('already ok today'); process.exit(0); return; }
+  if (st.day === day && st.ok && st.share_ok === true) { console.log('already ok today'); process.exit(0); return; }
   if (!user || !pass) { console.log('missing credentials'); process.exit(1); return; }
 
-  let last = { ok: false, codes: {} };
+  let last = { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
   for (let r = 1; r <= ROUNDS; r++) {
     console.log(`— round ${r}/${ROUNDS} —`);
     try { last = await fullAttempt(user, pass, day); }
     catch (e) { console.log('round error:', String(e).slice(0, 160)); }
-    if (last.ok) break;
+    if (last.ok && last.shareOk) break;
     if (r < ROUNDS) await X.sleep(PAUSE * 1000);
   }
 
-  writeState({ day, ok: last.ok, codes: last.codes || {}, pv: P.policy_version, at: new Date().toISOString() });
-  const msg = formatStatusLine(last.ok, last.codes, P.policy_version);
+  const allOk = Boolean(last.ok && last.shareOk);
+  writeState({
+    day,
+    ok: Boolean(last.ok),
+    share_ok: Boolean(last.shareOk),
+    codes: last.codes || {},
+    share_codes: last.shareCodes || {},
+    pv: P.policy_version,
+    at: new Date().toISOString(),
+  });
+  const msg = formatStatusLine(allOk, last.codes, P.policy_version, last.shareCodes);
   await X.notify(msg);
-  process.exit(last.ok ? 0 : 1);
+  process.exit(allOk ? 0 : 1);
 }
 
 if (require.main === module) {
@@ -162,6 +194,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  todayKey, markUnit, fullAttempt, probeUnitChecked, formatStatusLine,
+  todayKey, markUnit, claimShareUnit, fullAttempt, probeUnitChecked, formatStatusLine,
   parseCheckinStatus: X.parseCheckinStatus,
+  parseShareBonusStatus: X.parseShareBonusStatus,
 };

@@ -366,6 +366,7 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
         self.assertEqual(on_blk["workflow_dispatch"]["inputs"]["products"]["default"], "")
         ops_step = next(s for s in doc["jobs"]["ops"]["steps"] if "ting_ops.cjs" in str(s.get("run", "")))
         self.assertNotIn("'a,b'", ops_step["env"]["TING_PRODUCTS"])
+        self.assertIn("TING_SHARE_POST", ops_step["env"])
 
     def test_patrol_yml_wires_soft_node_sidecar_and_keeps_ephemeral_tmp_untracked(self):
         txt = (ROOT / ".github/workflows/patrol.yml").read_text(encoding="utf-8")
@@ -387,7 +388,7 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
             base64.b64decode(b"ZnJkaWMuY29t").decode(),
             base64.b64decode(b"ZGVkaWMuY24=").decode(),
         ]
-        for fn in ("ting_checkin.json", "ting_reward.json", "ting_export.json"):
+        for fn in ("ting_checkin.json", "ting_share.json", "ting_reward.json", "ting_export.json"):
             p = ROOT / "trail" / fn
             if not p.exists():
                 continue

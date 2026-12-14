@@ -1,8 +1,9 @@
 'use strict';
-/* ting_ops.cjs — daily sync, read-only reward/badge/gold-task observability, and catalog export.
- * Uses lib/eudic.cjs (dual-portal call + login + lockShape) and lib/bridge.cjs (dynamic runtime).
+/* ting_ops.cjs — daily sync, daily share bonus, read-only reward/badge observability, and catalog export.
+ * Uses lib/eudic.cjs (dual-portal call + login + lockShape + claimShareBonus) and lib/bridge.cjs (dynamic runtime).
  * Modes:
- *   checkin — GET /api/v3/user/checkin per product (a/b/c/d); POST only if unchecked & TING_CHECKIN_POST=1
+ *   checkin — GET/POST check-in per product (a/b/c/d) + daily share bonus (a/b) when TING_CHECKIN_POST=1
+ *   share   — daily share bonus (+5 EN / +5 ES) for independent pools (a/b); idempotent 200/403
  *   reward  — strictly read-only GET summary (todayplan, purchased, homepage, badges, daily gold tasks)
  *   export  — subscription collections + flat subscribes -> sanitized trail/ting_export.json
  */
@@ -26,6 +27,9 @@ function resolveProducts(mode, rawProducts) {
 
 const PRODUCTS = resolveProducts(MODE, process.env.TING_PRODUCTS);
 const POST_OK = process.env.TING_CHECKIN_POST === '1';
+const SHARE_OK = process.env.TING_SHARE_POST !== undefined
+  ? process.env.TING_SHARE_POST === '1'
+  : POST_OK;
 
 const PII_KEYS = new Set([
   'userid', 'user_id', 'nick_name', 'nickname', 'avatar_url', 'avatar',
@@ -46,12 +50,7 @@ const UID_PARAM_RE = /([?&]userid=)[0-9a-f-]{16,40}/gi;
 const TOKEN_PARAM_RE = /([?&](?:token|access_token)=)[^&\s"'<>]+/gi;
 const JSON_PII_RE = /("(?:userid|user_id|token|access_token|nick_name|nickname|passhash|password)"\s*:\s*")[^"]*(")/gi;
 
-const MOBILE_UA_TAGS = {
-  a: X.B('ZXVzb2Z0X3RpbmdfZW5fYW5kcm9pZA=='),
-  b: X.B('ZXVzb2Z0X3RpbmdfZXNfYW5kcm9pZA=='),
-  c: X.B('ZXVzb2Z0X2V1ZGljX2VuX2FuZHJvaWQ='),
-  d: X.B('ZXVzb2Z0X2VzaGVscGVyX2VzX2FuZHJvaWQ='),
-};
+const MOBILE_UA_TAGS = X.MOBILE_TAGS;
 
 function sanitizeString(s) {
   return String(s)
@@ -347,6 +346,42 @@ async function opCheckin(sess, portal, tag, opts = {}) {
   return res;
 }
 
+async function opShare(sess, portal, tag, opts = {}) {
+  const { u, cred } = sess;
+  const callFn = opts.callPortal
+    ? (m, rel, b, h, t, p) => opts.callPortal(p, m, rel, b, h, t)
+    : undefined;
+  const postOk = opts.postOk !== undefined ? opts.postOk : SHARE_OK;
+  const day = opts.day || X.logicalDay();
+  if (!X.SHARE_UNITS.includes(u.id)) {
+    return { logical_day: day, unit: u.id, skipped: 'shared_pool_unit', ok: true };
+  }
+  const shape = opts.shape || await X.lockShape(u, cred, portal);
+  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
+  if (!postOk) {
+    return { logical_day: day, unit: u.id, skipped: 'post disabled', ok: true };
+  }
+  const res = await X.claimShareBonus(u.id, cred, shape, {
+    day,
+    portal,
+    portals: opts.portals,
+    retries: opts.retries !== undefined ? opts.retries : 2,
+    sleepMs: opts.sleepMs !== undefined ? opts.sleepMs : 800,
+    callFn,
+  });
+  console.log(`[${tag}] share POST ${res.code} (${res.status}${res.golds !== null ? ', +' + res.golds : ''})`);
+  return {
+    logical_day: day,
+    code: res.code,
+    ok: res.ok,
+    status: res.status,
+    claimed: res.claimed,
+    already: res.already,
+    share_date: res.shareDate,
+    golds: res.golds,
+  };
+}
+
 function formatBrief(mode, results) {
   return Object.entries(results || {}).map(([k, v]) => {
     if (!v) return `${k}:null`;
@@ -359,7 +394,19 @@ function formatBrief(mode, results) {
       const gold = st.goldcount ? ` 金${st.goldcount}` : '';
       const badge = st.badge_challenge && st.badge_challenge.days_left !== null
         ? ` 徽章剩${st.badge_challenge.days_left}天` : '';
-      return `${k}:GET${v.get_code}${status}${post}${streak}${gold}${badge}`;
+      let share = '';
+      if (v.share && typeof v.share === 'object') {
+        if (v.share.claimed) share = ` 分享+${v.share.golds ?? 5}`;
+        else if (v.share.already) share = ' 分享已領';
+        else if (!v.share.ok) share = ` 分享失敗${v.share.code || 0}`;
+      }
+      return `${k}:GET${v.get_code}${status}${post}${streak}${gold}${badge}${share}`;
+    }
+    if (mode === 'share') {
+      if (v.claimed) return `${k}:POST${v.code}分享+${v.golds ?? 5}`;
+      if (v.already) return `${k}:POST${v.code}分享已領`;
+      if (v.skipped) return `${k}:跳過(${v.skipped})`;
+      return `${k}:失敗(${v.code || 0}/${v.status || 'err'})`;
     }
     if (mode === 'reward') {
       const owned = v.badges && typeof v.badges.owned === 'number' ? `${v.badges.owned}/${v.badges.total}` : '?';
@@ -389,11 +436,20 @@ async function main() {
     }
     if (!sess) { results[id] = { error: 'login failed on all portals' }; continue; }
     console.log(`[${tag}] login OK`);
-    results[id] = MODE === 'export'
-      ? await opExport(sess, portalUsed, tag)
-      : MODE === 'reward'
-        ? await opReward(sess, portalUsed, tag)
-        : await opCheckin(sess, portalUsed, tag);
+    if (MODE === 'export') {
+      results[id] = await opExport(sess, portalUsed, tag);
+    } else if (MODE === 'reward') {
+      results[id] = await opReward(sess, portalUsed, tag);
+    } else if (MODE === 'share') {
+      results[id] = await opShare(sess, portalUsed, tag);
+    } else {
+      const ck = await opCheckin(sess, portalUsed, tag);
+      if (ck && SHARE_OK && X.SHARE_UNITS.includes(id)) {
+        await X.sleep(500);
+        ck.share = await opShare(sess, portalUsed, tag);
+      }
+      results[id] = ck;
+    }
   }
 
   fs.mkdirSync(TRAIL_DIR, { recursive: true });
@@ -417,6 +473,7 @@ if (require.main === module) {
 module.exports = {
   resolveProducts,
   opCheckin,
+  opShare,
   opReward,
   opExport,
   sanitizeTrail,
@@ -427,4 +484,5 @@ module.exports = {
   formatBrief,
   logicalDay: X.logicalDay,
   parseCheckinStatus: X.parseCheckinStatus,
+  parseShareBonusStatus: X.parseShareBonusStatus,
 };
