@@ -8,9 +8,9 @@ on:
         required: false
         default: "checkin"
       products:
-        description: "a=英语听力 b=西语听力 c=词典EN d=词典ES（逗號分隔）"
+        description: "空=自動(checkin跑a,b,c,d / reward與export跑a,b)，或逗號指定 a,b,c,d"
         required: false
-        default: "a,b"
+        default: ""
       post:
         description: "未簽時真的 POST 簽到？1=是"
         required: false
@@ -48,7 +48,7 @@ jobs:
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
           TING_MODE: ${{ github.event.inputs.mode || 'checkin' }}
-          TING_PRODUCTS: ${{ github.event.inputs.products || 'a,b' }}
+          TING_PRODUCTS: ${{ github.event.inputs.products || '' }}
           TING_CHECKIN_POST: ${{ github.event.inputs.post || '1' }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
       - name: commit trail

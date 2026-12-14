@@ -96,8 +96,8 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
                     "has_audited": True,
                     "public_count": 70,
                     "private_count": 102,
-                    "no_audio_mids": [],
-                    "missing_lrc_mids": ["m-proc", "m-miss1", "m-miss2"],
+                    "no_audio_mids": [{"mid": "m-orphan", "title": "Broken Audio"}],
+                    "missing_lrc_mids": ["m-proc", "m-orphan", "m-miss1", "m-miss2"],
                 },
                 "cid-f65": {
                     "cid": "cid-f65",
@@ -129,6 +129,7 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
         self.assertEqual(sub_shadows[0]["sampled"], 102)
         self.assertEqual(sub_shadows[0]["missing_mids"], ["m-miss1", "m-miss2"])
         self.assertNotIn("m-proc", sub_shadows[0]["missing_mids"])
+        self.assertNotIn("m-orphan", sub_shadows[0]["missing_mids"])
 
         non_vip_skips = [x for x in res["skipped"] if x.get("reason") == "non_vip_excluded"]
         self.assertEqual(len(non_vip_skips), 1)
@@ -251,6 +252,120 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
             })
             self.assertEqual(r_amber["verdict"], "AMBER")
             self.assertEqual(r_amber["channels"]["On Being 001-100"]["api_audit"]["no_audio_count"], 1)
+
+    def test_p41_falls_back_to_html_when_api_audit_partial_or_failed(self):
+        pol = self._base_policy()
+        accts = self._base_accts()
+        cli_main = mock.MagicMock()
+        cli_main.get_edit_page.return_value = {"lrc": ""}
+
+        scanned_all = {
+            "On Being 001-100": (
+                {"Id": "cid-ob", "Name": "On Being 001-100", "Description": "Clean description."},
+                10,
+                [],
+                set(),
+                "main",
+                [{"mid": "m-1", "title": "Ep 1", "processing": False, "has_lrc": False}],
+            ),
+        }
+        partial_audit = {
+            "v": 1,
+            "by_cid": {
+                "cid-ob": {
+                    "cid": "cid-ob",
+                    "fetch_ok": False,
+                    "partial": True,
+                    "audited_articles": 5,
+                    "missing_lrc_mids": [],
+                }
+            },
+        }
+        res = PT.plan_and_apply_p41(
+            pol=pol,
+            accts_state=accts,
+            scanned_all=scanned_all,
+            groups={},
+            group_accts_map={},
+            clients={"main": cli_main},
+            prev_gr={},
+            patrol_write=True,
+            api_audit=partial_audit,
+        )
+        cli_main.get_edit_page.assert_called_once_with("cid-ob", "m-1")
+        sub_shadows = [x for x in res["shadowed"] if x["action"] == "ai_subtitle_requeue"]
+        self.assertEqual(len(sub_shadows), 1)
+        self.assertEqual(sub_shadows[0]["source"], "html_sample")
+
+    def test_patrol_main_ignores_processing_episode_in_no_audio_mids_and_flags_partial(self):
+        with tempfile.TemporaryDirectory() as td:
+            audit_path = os.path.join(td, "ting_audit.json")
+            state_path = os.path.join(td, "patrol-state.json")
+            heal_path = os.path.join(td, "patrol-heal-log.json")
+            Path(audit_path).write_text(json.dumps({
+                "v": 1,
+                "at": "2026-12-14T00:00:00Z",
+                "by_cid": {
+                    "cid-ob": {
+                        "cid": "cid-ob",
+                        "fetch_ok": False,
+                        "partial": True,
+                        "has_audited": True,
+                        "public_count": 9,
+                        "private_count": 10,
+                        "audited_articles": 10,
+                        "no_audio_mids": [{"mid": "m-proc", "title": "Still Transcoding"}],
+                        "missing_lrc_mids": ["m-proc"],
+                    }
+                },
+            }), encoding="utf-8")
+            fake_cli = mock.MagicMock()
+            fake_sc = {
+                "On Being 001-100": (
+                    {"Id": "cid-ob", "Name": "On Being 001-100", "Description": "Clean text.", "Thumb": "https://img/ok.jpg"},
+                    10,
+                    [],
+                    set(),
+                    "main",
+                    [{"mid": "m-proc", "title": "Still Transcoding", "processing": True, "has_lrc": False}],
+                )
+            }
+            fake_gr = {
+                "On Being with Krista Tippett": {
+                    "Id": "gid-ob",
+                    "Name": "On Being with Krista Tippett",
+                    "TotalMediaCount": 1,
+                    "Description": "Clean group.",
+                    "Thumb": "https://img/g.jpg",
+                }
+            }
+            pol = self._base_policy()
+            pol["allocation"] = {"managed_accounts": ["main"]}
+            with mock.patch.object(PT, "STATE_PATH", state_path), \
+                 mock.patch.object(PT, "HEAL_LOG_PATH", heal_path), \
+                 mock.patch.object(PT, "TING_AUDIT_PATH", audit_path), \
+                 mock.patch.object(PT, "_load_policies", return_value=pol), \
+                 mock.patch.object(PT, "_load_accounts", return_value=self._base_accts()), \
+                 mock.patch.object(PT, "_scan_account", return_value=(fake_sc, fake_gr, fake_cli)), \
+                 mock.patch.object(PT, "fleet_heartbeat", return_value=("ok", [])), \
+                 mock.patch.object(PT, "pits_report", side_effect=lambda r, _p=None: r.__setitem__("pits", [])), \
+                 mock.patch.object(PT, "shared_modules_drift", return_value={"eudic_slots.py": {"status": "ok"}}), \
+                 mock.patch.object(PT, "slots_summary", return_value={"live": 0, "cap": 5, "by_acct": {}}), \
+                 mock.patch.object(PT, "ntfy"), \
+                 mock.patch.dict(os.environ, {"PATROL_WRITE": "0", "TING_AUDIT_PATH": audit_path}):
+                PT.main()
+            run0 = json.loads(Path(state_path).read_text(encoding="utf-8"))["runs"][0]
+            self.assertEqual(run0["verdict"], "GREEN")
+            self.assertEqual(run0["channels"]["On Being 001-100"]["api_audit"]["no_audio_count"], 0)
+            self.assertEqual(run0["channels"]["On Being 001-100"]["api_audit"]["missing_lrc_count"], 0)
+            self.assertTrue(run0["channels"]["On Being 001-100"]["api_audit"]["partial"])
+
+    def test_ting_ops_yml_defaults_products_empty_for_4unit_scheduled_checkin(self):
+        doc = yaml.safe_load((ROOT / ".github/workflows/ting-ops.yml").read_text(encoding="utf-8"))
+        on_blk = doc.get("on") or doc.get(True)
+        self.assertEqual(on_blk["workflow_dispatch"]["inputs"]["products"]["default"], "")
+        ops_step = next(s for s in doc["jobs"]["ops"]["steps"] if "ting_ops.cjs" in str(s.get("run", "")))
+        self.assertNotIn("'a,b'", ops_step["env"]["TING_PRODUCTS"])
 
     def test_patrol_yml_wires_soft_node_sidecar_and_keeps_ephemeral_tmp_untracked(self):
         txt = (ROOT / ".github/workflows/patrol.yml").read_text(encoding="utf-8")

@@ -667,11 +667,27 @@ def plan_and_apply_p41(
                 sampled = 0
                 audit_source = "html_sample"
                 aud = _lookup_audit(api_audit, cid, cname)
-                if aud is not None and isinstance(aud.get("missing_lrc_mids"), list) and int(aud.get("audited_articles") or 0) > 0:
-                    # 100%-coverage API audit sidecar (word_count==0 correlates 100% with empty LRC)
+                aud_complete = (
+                    aud is not None
+                    and aud.get("fetch_ok", True) is not False
+                    and not aud.get("partial", False)
+                    and isinstance(aud.get("missing_lrc_mids"), list)
+                    and int(aud.get("audited_articles") or 0) > 0
+                )
+                if aud_complete:
+                    # 100%-coverage API audit sidecar (word_count==0 correlates 100% with empty LRC);
+                    # always exclude processing and audio-less orphan episodes from AI subtitle requeue.
                     audit_source = "api_audit"
                     sampled = int(aud.get("audited_articles") or 0)
-                    missing_mids = [m for m in aud["missing_lrc_mids"] if m and m not in proc_mids]
+                    no_aud_mids = {
+                        (x.get("mid") if isinstance(x, dict) else x)
+                        for x in (aud.get("no_audio_mids") or [])
+                        if x
+                    }
+                    missing_mids = [
+                        m for m in aud["missing_lrc_mids"]
+                        if m and m not in proc_mids and m not in no_aud_mids
+                    ]
                 elif cli is not None and hasattr(cli, "get_edit_page") and cid:
                     for it in non_proc[:max(1, max_sub_sample)]:
                         mid = it.get("mid") or ""
@@ -938,10 +954,25 @@ def main():
             }
             if acct != "main":
                 entry["acct"] = acct
+            proc_mids = {it.get("mid") for it in (_items or []) if it.get("processing") and it.get("mid")}
             aud = _lookup_audit(api_audit, c.get("Id") or "", n)
             if aud is not None:
-                no_aud = aud.get("no_audio_mids") or []
-                no_lrc = aud.get("missing_lrc_mids") or []
+                raw_no_aud = aud.get("no_audio_mids") or []
+                # Ignore episodes still actively transcoding ("正在处理") to prevent transient false AMBER
+                no_aud = [
+                    x for x in raw_no_aud
+                    if (x.get("mid") if isinstance(x, dict) else x) not in proc_mids
+                ]
+                no_aud_mids = {
+                    (x.get("mid") if isinstance(x, dict) else x)
+                    for x in raw_no_aud
+                    if x
+                }
+                no_lrc = [
+                    m for m in (aud.get("missing_lrc_mids") or [])
+                    if m and m not in no_aud_mids
+                ]
+                aud_complete = aud.get("fetch_ok", True) is not False and not aud.get("partial", False)
                 entry["api_audit"] = {
                     "has_audited": aud.get("has_audited"),
                     "public_count": aud.get("public_count"),
@@ -949,6 +980,9 @@ def main():
                     "no_audio_count": len(no_aud),
                     "missing_lrc_count": len(no_lrc),
                 }
+                if not aud_complete:
+                    entry["api_audit"]["partial"] = True
+                    rep.setdefault("notes", []).append(f"API稽核: {n} 單集分頁未完整抓取")
                 if no_aud:
                     sample_t = (no_aud[0].get("title") if isinstance(no_aud[0], dict) else str(no_aud[0]))[:40]
                     amber.append(f"{n}: API偵測 {len(no_aud)} 篇缺音檔孤兒（例：{sample_t}）")

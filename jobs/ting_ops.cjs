@@ -13,19 +13,27 @@ const X = require('../lib/eudic.cjs');
 
 const TRAIL_DIR = path.join(__dirname, '..', 'trail');
 const MODE = process.env.TING_MODE || 'checkin';
-const PRODUCTS = (process.env.TING_PRODUCTS || 'a,b')
-  .split(',')
-  .map((s) => s.trim())
-  .filter((id) => Boolean(X.UNITS[id]));
+
+function resolveProducts(mode, rawProducts) {
+  const raw = String(rawProducts || '').trim();
+  const fallback = mode === 'checkin' ? 'a,b,c,d' : 'a,b';
+  const list = (raw || fallback)
+    .split(',')
+    .map((s) => s.trim())
+    .filter((id) => Boolean(X.UNITS[id]));
+  return list.length ? list : fallback.split(',');
+}
+
+const PRODUCTS = resolveProducts(MODE, process.env.TING_PRODUCTS);
 const POST_OK = process.env.TING_CHECKIN_POST === '1';
 
 const PII_KEYS = new Set([
   'userid', 'user_id', 'nick_name', 'nickname', 'avatar_url', 'avatar',
-  'email', 'phone', 'token', 'passhash', 'password',
+  'email', 'phone', 'token', 'access_token', 'passhash', 'password',
 ]);
 
 const HOST_SCRUB_RE = new RegExp(
-  'https?://[A-Za-z0-9._-]+\\.(?:' + [
+  'https?://(?:[A-Za-z0-9._-]+\\.)?(?:' + [
     X.B('ZnJkaWMuY29t'),
     X.B('ZXVkaWMubmV0'),
     X.B('ZXNkaWN0LmNu'),
@@ -35,6 +43,8 @@ const HOST_SCRUB_RE = new RegExp(
   'gi'
 );
 const UID_PARAM_RE = /([?&]userid=)[0-9a-f-]{16,40}/gi;
+const TOKEN_PARAM_RE = /([?&](?:token|access_token)=)[^&\s"'<>]+/gi;
+const JSON_PII_RE = /("(?:userid|user_id|token|access_token|nick_name|nickname|passhash|password)"\s*:\s*")[^"]*(")/gi;
 
 const MOBILE_UA_TAGS = {
   a: X.B('ZXVzb2Z0X3RpbmdfZW5fYW5kcm9pZA=='),
@@ -46,6 +56,8 @@ const MOBILE_UA_TAGS = {
 function sanitizeString(s) {
   return String(s)
     .replace(UID_PARAM_RE, '$1{userid}')
+    .replace(TOKEN_PARAM_RE, '$1{token}')
+    .replace(JSON_PII_RE, '$1{redacted}$2')
     .replace(HOST_SCRUB_RE, 'https://<host>');
 }
 
@@ -105,7 +117,7 @@ function parseGoldTasksHtml(html) {
     }));
 }
 
-function fetchWebText(urlStr, timeout = 20000) {
+function fetchWebText(urlStr, timeout = 20000, maxRedirects = 3) {
   return new Promise((resolve, reject) => {
     const u = new URL(urlStr);
     const req = https.request({
@@ -115,6 +127,11 @@ function fetchWebText(urlStr, timeout = 20000) {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       timeout,
     }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && maxRedirects > 0) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, u).toString();
+        return fetchWebText(nextUrl, timeout, maxRedirects - 1).then(resolve, reject);
+      }
       let buf = '';
       res.on('data', (c) => { buf += c; });
       res.on('end', () => resolve({ code: res.statusCode, text: buf }));
@@ -315,7 +332,11 @@ async function opCheckin(sess, portal, tag, opts = {}) {
     console.log(`[${tag}] checkin POST ${p.code} (${(p.text || '').length} B)`);
     res.post_code = p.code;
     res.post_body = X.jparse(p.text);
-    res.post_raw = sanitizeString((p.text || '').slice(0, 600));
+    if (res.post_body) {
+      res.post_verified = X.parseCheckinStatus(res.post_body, day).checked;
+    } else {
+      res.post_raw = sanitizeString((p.text || '').slice(0, 400));
+    }
     const postStats = extractCheckinStats(res.post_body);
     if (postStats && (postStats.continuous !== null || postStats.goldcount !== null)) {
       res.stats = postStats;
@@ -367,8 +388,7 @@ async function main() {
       if (sess) { portalUsed = portal; break; }
     }
     if (!sess) { results[id] = { error: 'login failed on all portals' }; continue; }
-    const maskedUid = sess.cred.user ? `${String(sess.cred.user).slice(0, 8)}...` : 'none';
-    console.log(`[${tag}] login OK uid=${maskedUid}`);
+    console.log(`[${tag}] login OK`);
     results[id] = MODE === 'export'
       ? await opExport(sess, portalUsed, tag)
       : MODE === 'reward'
@@ -395,6 +415,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  resolveProducts,
   opCheckin,
   opReward,
   opExport,

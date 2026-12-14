@@ -25,15 +25,15 @@ function writeState(st) {
   } catch (_) { /* silent */ }
 }
 
-async function probeUnitChecked(u, cred, shape, day) {
+async function probeUnitChecked(u, cred, shape, day, portal = X.E.portal) {
   const probe = X.E.visit + '?' + X.E.kZone + '=' + X.E.zone;
-  const gr = await X.call('GET', probe, null, X.hdrs(u, probe, cred, shape));
+  const gr = await X.call('GET', probe, null, X.hdrs(u, probe, cred, shape), 40000, portal);
   if (gr.code !== 200) return { ok: false, getCode: gr.code, checked: false, checkinDate: null, hasFields: false };
   const parsed = X.parseCheckinStatus(X.jparse(gr.text), day);
   return { ok: true, getCode: gr.code, checked: parsed.checked, checkinDate: parsed.checkinDate, hasFields: parsed.hasFields };
 }
 
-async function markUnit(id, cred, shape, day = todayKey()) {
+async function markUnit(id, cred, shape, day = todayKey(), portal = X.E.portal) {
   const u = X.unit(id);
   let code = 0;
   for (let k = 0; k < UNIT_RETRIES; k++) {
@@ -41,7 +41,7 @@ async function markUnit(id, cred, shape, day = todayKey()) {
       // 1) Pre-check GET status so already-checked-in units skip redundant POST,
       //    while stale previous-day check-ins still proceed to POST.
       try {
-        const pre = await probeUnitChecked(u, cred, shape, day);
+        const pre = await probeUnitChecked(u, cred, shape, day, portal);
         if (pre.ok && pre.checked) {
           console.log(`${id} already checked in for ${day}`);
           return { code: 200, ok: true, already: true, checkinDate: pre.checkinDate };
@@ -52,7 +52,7 @@ async function markUnit(id, cred, shape, day = todayKey()) {
 
       // 2) Submit POST check-in
       const r = await X.call('POST', X.E.visit, { [X.E.kZone]: Number(X.E.zone) },
-        X.hdrs(u, X.E.visit, cred, shape));
+        X.hdrs(u, X.E.visit, cred, shape), 40000, portal);
       code = r.code;
       if (code === 200) {
         const j = X.jparse(r.text);
@@ -71,7 +71,7 @@ async function markUnit(id, cred, shape, day = todayKey()) {
           // Opaque 200 response (no checkin_date/ischeckin in POST body): confirm via GET
           let postGet = { ok: false, checked: false, checkinDate: null, hasFields: false };
           try {
-            postGet = await probeUnitChecked(u, cred, shape, day);
+            postGet = await probeUnitChecked(u, cred, shape, day, portal);
           } catch (ge2) {
             console.log(`${id} post-200 GET error:`, String(ge2).slice(0, 80));
           }
@@ -89,7 +89,7 @@ async function markUnit(id, cred, shape, day = todayKey()) {
       } else if (code === 409) {
         // NEVER blindly trust 409 — around 00:00-02:59 TPE or clock skew, 409 can
         // belong to yesterday! Verify via GET that checkin_date === logical day.
-        const postGet = await probeUnitChecked(u, cred, shape, day);
+        const postGet = await probeUnitChecked(u, cred, shape, day, portal);
         if (postGet.ok && postGet.checked) {
           console.log(`${id} confirmed 409 for ${day}`);
           return { code: 409, ok: true, checkinDate: postGet.checkinDate };
@@ -105,15 +105,20 @@ async function markUnit(id, cred, shape, day = todayKey()) {
 }
 
 async function fullAttempt(user, pass, day = todayKey()) {
-  const s = await X.login(user, pass, 'a');
+  let s = null;
+  let portalUsed = X.E.portal;
+  for (const portal of X.PORTALS) {
+    s = await X.login(user, pass, 'a', 3, portal);
+    if (s) { portalUsed = portal; break; }
+  }
   if (!s) return { ok: false, codes: {} };
-  const shape = await X.lockShape(s.u, s.cred);
+  const shape = await X.lockShape(s.u, s.cred, portalUsed);
   if (!shape) return { ok: false, codes: {} };
   console.log('shape locked');
   const codes = {};
   let allOk = true;
   for (const id of ['a', 'b', 'c', 'd']) {
-    const res = await markUnit(id, s.cred, shape, day);
+    const res = await markUnit(id, s.cred, shape, day, portalUsed);
     codes[id] = res.code;
     console.log(`${id}: ${res.ok ? 'done' : 'skip'} (${res.code})`);
     if (!res.ok) allOk = false;

@@ -81,8 +81,8 @@ function auditArticles(articles) {
       || (!ep.has_audio && !Number(ep.duration || 0) && !Number(ep.file_size || 0));
     if (missingAudio) {
       noAudioMids.push({ mid, title });
-    }
-    if (!Number(ep.word_count || 0)) {
+    } else if (!Number(ep.word_count || 0)) {
+      // Only episodes with valid audio are eligible for AI subtitle generation
       missingLrcMids.push(mid);
     }
     const thumb = String(ep.image_url_thumbnail || '').trim();
@@ -109,16 +109,41 @@ function credsForAccount(acct, env = process.env) {
   };
 }
 
-async function fetchChannelArticles(u, cred, shape, portal, cid, opts = {}) {
+async function fetchChannelArticlesDetailed(u, cred, shape, portal, cid, opts = {}) {
   const callFn = opts.callFn || ((m, rel, b, h) => X.call(m, rel, b, h, 30000, portal));
   const sleepMs = opts.sleepMs !== undefined ? opts.sleepMs : 250;
   const maxPages = opts.maxPages || MAX_PAGES_PER_CH;
+  const pageRetries = opts.pageRetries !== undefined ? opts.pageRetries : 2;
   const all = [];
   const seen = new Set();
+  let fetchOk = true;
+  let partial = false;
+  let error = null;
+  let pagesFetched = 0;
+
   for (let page = 0; page < maxPages; page++) {
     const rel = `/api/v4/ting/articles/${encodeURIComponent(cid)}/${page}?page_size=${PAGE_SIZE}&sort=0`;
-    const r = await callFn('GET', rel, null, X.hdrs(u, rel, cred, shape));
-    if (r.code !== 200) break;
+    let r = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < Math.max(1, pageRetries); attempt++) {
+      try {
+        r = await callFn('GET', rel, null, X.hdrs(u, rel, cred, shape));
+        if (r && r.code === 200) break;
+        lastErr = `http_${r ? r.code : 0}`;
+        if (r && r.code < 500 && r.code !== 429) break;
+      } catch (e) {
+        lastErr = String(e.message || e).slice(0, 80);
+        r = null;
+      }
+      if (attempt < pageRetries - 1 && sleepMs > 0) await X.sleep(sleepMs * 2);
+    }
+    if (!r || r.code !== 200) {
+      fetchOk = false;
+      partial = page > 0;
+      error = lastErr || 'fetch_failed';
+      break;
+    }
+    pagesFetched++;
     const parsed = X.jparse(r.text);
     const items = Array.isArray(parsed)
       ? parsed
@@ -134,9 +159,17 @@ async function fetchChannelArticles(u, cred, shape, portal, cid, opts = {}) {
       }
     }
     if (items.length < PAGE_SIZE || added === 0) break;
+    if (page === maxPages - 1) {
+      partial = true;
+    }
     if (sleepMs > 0) await X.sleep(sleepMs);
   }
-  return all;
+  return { items: all, fetch_ok: fetchOk, partial, pages_fetched: pagesFetched, error };
+}
+
+async function fetchChannelArticles(u, cred, shape, portal, cid, opts = {}) {
+  const res = await fetchChannelArticlesDetailed(u, cred, shape, portal, cid, opts);
+  return res.items;
 }
 
 async function auditAccount(acct, creds, scope, opts = {}) {
@@ -169,9 +202,32 @@ async function auditAccount(acct, creds, scope, opts = {}) {
     const cid = String(ch.uuid || ch.id || '').trim();
     const title = String(ch.title || ch.name || '').trim();
     const meta = parseChannelMeta(ch.meta);
-    const articles = await fetchChannelArticles(sess.u, sess.cred, shape, portalUsed, cid, opts);
-    const artAudit = auditArticles(articles);
-    channels.push(Object.assign({ cid, title, acct }, meta, artAudit));
+    try {
+      const fetched = await fetchChannelArticlesDetailed(sess.u, sess.cred, shape, portalUsed, cid, opts);
+      const artAudit = auditArticles(fetched.items);
+      channels.push(Object.assign(
+        { cid, title, acct, fetch_ok: fetched.fetch_ok, partial: fetched.partial },
+        fetched.error ? { fetch_error: fetched.error } : {},
+        meta,
+        artAudit
+      ));
+    } catch (ce) {
+      channels.push(Object.assign(
+        {
+          cid,
+          title,
+          acct,
+          fetch_ok: false,
+          partial: false,
+          fetch_error: String(ce.message || ce).slice(0, 80),
+          audited_articles: 0,
+          no_audio_mids: [],
+          missing_lrc_mids: [],
+          missing_thumb_count: 0,
+        },
+        meta
+      ));
+    }
     if (opts.sleepMs !== 0) await X.sleep(200);
   }
   return {
@@ -197,7 +253,7 @@ function buildAuditReport(accountResults) {
     for (const ch of ((res && res.channels) || [])) {
       if (!ch || !ch.cid) continue;
       byCid[ch.cid] = ch;
-      if (ch.title) byTitle[ch.title] = ch.cid;
+      if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = ch.cid;
     }
   }
   return {
@@ -253,6 +309,7 @@ module.exports = {
   filterFleetChannels,
   auditArticles,
   credsForAccount,
+  fetchChannelArticlesDetailed,
   fetchChannelArticles,
   buildAuditReport,
 };

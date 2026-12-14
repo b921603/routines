@@ -50,7 +50,7 @@ const SAMPLE_YML = [
   "releaseDate: '2026-11-05T04:23:46.632Z'",
 ].join('\n');
 
-test('setup-runtime: parseLinuxYml and findYmlEntry strip query strings', () => {
+test('setup-runtime: parseLinuxYml handles arbitrary key order and strips query strings', () => {
   const parsed = RT.parseLinuxYml(SAMPLE_YML);
   assert.equal(parsed.version, '26.10.1');
   assert.equal(parsed.files.length, 2);
@@ -61,6 +61,15 @@ test('setup-runtime: parseLinuxYml and findYmlEntry strip query strings', () => 
   assert.equal(appImg.size, 344045932);
   assert.equal(appImg.sha512, 'AAAA==');
   assert.equal(RT.findYmlEntry(parsed, 'missing.deb'), null);
+
+  // Key order where sha512/size precede url inside files list item
+  const reordered = RT.parseLinuxYml(
+    'version: 26.11.1\nfiles:\n  - sha512: ZZZZ==\n    size: 123456\n    url: ting_en.deb?v=99\n'
+  );
+  const deb2 = RT.findYmlEntry(reordered, 'ting_en.deb');
+  assert.ok(deb2);
+  assert.equal(deb2.size, 123456);
+  assert.equal(deb2.sha512, 'ZZZZ==');
 });
 
 test('setup-runtime: candidateSources prioritizes .deb over AppImage and keeps ?v=', () => {
@@ -185,14 +194,75 @@ test('setup-runtime: extractPackage invokes dpkg-deb -x for .deb packages', () =
   }
 });
 
-test('eudic.cjs exports PORTALS and WEB_PORTALS and supports dual-portal lockShape/login in mock mode', async () => {
+test('eudic.cjs exports PORTALS/WEB_PORTALS, forwards portal, and isolates lockShape cache per account & portal', async () => {
   assert.equal(X.PORTALS.length, 2);
   assert.ok(X.WEB_PORTALS.a && X.WEB_PORTALS.b && X.WEB_PORTALS.c && X.WEB_PORTALS.d);
-  const sess = await X.login('u', 'p', 'b', 1, X.PORTALS[1]);
-  assert.ok(sess && sess.cred.token === 'T0K');
-  sess.u.shape = null;
-  const shape = await X.lockShape(sess.u, sess.cred, X.PORTALS[1]);
-  assert.ok(shape && typeof shape.vip === 'boolean');
+  const origCall = X.call;
+  const seen = [];
+  X.call = async (method, rel, body, headers, timeout, portal) => {
+    seen.push({ method, rel, portal });
+    if (rel === X.E.entry) {
+      const uid = body && body[X.E.kUser] === 'main-user' ? 'UID_MAIN' : 'UID_FLEET';
+      return { code: 200, text: JSON.stringify({ status: 200, data: { token: 'TOK', userid: uid } }) };
+    }
+    if (rel === X.E.profile) {
+      const isMain = headers && String(headers[X.E.kAuth] || '').includes('UID_MAIN');
+      return { code: 200, text: JSON.stringify({ status: 200, data: { ting: { istingvip: isMain } } }) };
+    }
+    if (rel.startsWith(X.E.visit)) {
+      return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-14' }) };
+    }
+    return { code: 404, text: '{}' };
+  };
+  try {
+    const sessMain = await X.login('main-user', 'p', 'a', 1, X.PORTALS[0]);
+    sessMain.u.shape = null;
+    const shapeMain = await X.lockShape(sessMain.u, sessMain.cred, X.PORTALS[0]);
+    assert.equal(shapeMain.vip, true);
+
+    // Second account (non-VIP) on the SAME unit 'a' MUST re-probe instead of inheriting main's vip=true!
+    const sessFleet = await X.login('fleet-user', 'p', 'a', 1, X.PORTALS[0]);
+    const shapeFleet = await X.lockShape(sessFleet.u, sessFleet.cred, X.PORTALS[0]);
+    assert.equal(shapeFleet.vip, false, 'non-VIP second account must NOT inherit main cached vip=true shape');
+
+    // Switching portal for same account MUST re-probe on the alt portal
+    const callsBeforeAlt = seen.length;
+    const shapeAlt = await X.lockShape(sessFleet.u, sessFleet.cred, X.PORTALS[1]);
+    assert.equal(shapeAlt.vip, false);
+    const altCalls = seen.slice(callsBeforeAlt);
+    assert.ok(altCalls.length >= 2);
+    assert.ok(altCalls.every((c) => c.portal === X.PORTALS[1]), 'lockShape must forward alt portal to X.call');
+  } finally {
+    X.call = origCall;
+  }
+});
+
+test('index.cjs fullAttempt fails over across PORTALS and forwards active portal', async () => {
+  const origCall = X.call;
+  const origSleep = X.sleep;
+  const calls = [];
+  X.sleep = async () => {};
+  X.call = async (method, rel, body, headers, timeout, portal) => {
+    calls.push({ method, rel, portal });
+    if (portal === X.PORTALS[0]) return { code: 503, text: '{}' };
+    if (rel === X.E.entry) return { code: 200, text: JSON.stringify({ token: 'TOK2', userid: 'UID2' }) };
+    if (rel === X.E.profile) return { code: 200, text: JSON.stringify({ ting: { istingvip: true } }) };
+    if (rel.startsWith(X.E.visit)) {
+      return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-14' }) };
+    }
+    return { code: 404, text: '{}' };
+  };
+  try {
+    X.unit('a').shape = null;
+    const res = await idx.fullAttempt('u', 'p', '2026-12-14');
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.codes, { a: 200, b: 200, c: 200, d: 200 });
+    const checkinCalls = calls.filter((c) => c.rel.startsWith(X.E.visit) && c.portal === X.PORTALS[1]);
+    assert.ok(checkinCalls.length >= 4, 'markUnit must use failover portal');
+  } finally {
+    X.call = origCall;
+    X.sleep = origSleep;
+  }
 });
 
 test('index.cjs formatStatusLine includes all 4 units a/b/c/d', () => {
@@ -206,6 +276,7 @@ test('ting_ops.cjs: sanitizeTrail strips PII and upstream hostnames while preser
   const webHost = X.WEB_PORTALS.a;
   const esHost = X.WEB_PORTALS.b;
   const cdnHost = `https://static.${X.B('ZGVkaWMuY24=')}`;
+  const bareWebHost = `https://${X.B('ZXVkaWMubmV0')}`;
   const sample = {
     a: {
       subscribes_flat: [
@@ -215,7 +286,9 @@ test('ting_ops.cjs: sanitizeTrail strips PII and upstream hostnames while preser
           child_count: 100,
           media_latest_time: '2026-12-14T00:00:00Z',
           author_info: { user_id: synthUid, nick_name: 'secret_nick', avatar_url: `${esHost}/av` },
-          source_url: `${webHost}/StudyPlan/StudyCourse?id=123&userid=${synthUid}`,
+          source_url: `${webHost}/StudyPlan/StudyCourse?id=123&userid=${synthUid}&token=SECRET_JWT_TOKEN`,
+          bare_url: `${bareWebHost}/ting/index`,
+          raw_err: `{"userid":"${synthUid}","token":"RAW_TOK_99"}`,
           image_url_thumbnail: `${cdnHost}/MediaPool/ChannelImg/test.jpg`,
         },
       ],
@@ -233,10 +306,23 @@ test('ting_ops.cjs: sanitizeTrail strips PII and upstream hostnames while preser
   assert.equal(clean.a.nick_name, undefined);
   assert.ok(!dump.includes(synthUid));
   assert.ok(!dump.includes('secret_nick'));
+  assert.ok(!dump.includes('SECRET_JWT_TOKEN'));
+  assert.ok(!dump.includes('RAW_TOK_99'));
   assert.ok(!dump.includes(new URL(webHost).host));
+  assert.ok(!dump.includes(new URL(bareWebHost).host));
   assert.ok(!dump.includes(new URL(esHost).host));
   assert.ok(!dump.includes(new URL(cdnHost).host));
   assert.ok(dump.includes('userid={userid}'));
+  assert.ok(dump.includes('token={token}'));
+  assert.equal(clean.a.subscribes_flat[0].bare_url, 'https://<host>/ting/index');
+});
+
+test('ting_ops.cjs: resolveProducts defaults checkin to a,b,c,d and reward/export to a,b', () => {
+  assert.deepEqual(tingOps.resolveProducts('checkin', ''), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(tingOps.resolveProducts('reward', ''), ['a', 'b']);
+  assert.deepEqual(tingOps.resolveProducts('export', undefined), ['a', 'b']);
+  assert.deepEqual(tingOps.resolveProducts('checkin', 'a,c'), ['a', 'c']);
+  assert.deepEqual(tingOps.resolveProducts('checkin', 'invalid'), ['a', 'b', 'c', 'd']);
 });
 
 test('ting_ops.cjs: extractCheckinStats, parseGoldTasksHtml, summarizeBadges, opReward, formatBrief', async () => {
@@ -331,7 +417,8 @@ test('ting_audit.cjs: parses channel meta, filters active fleet prefixes, detect
   assert.equal(res.audited_articles, 5);
   assert.equal(res.no_audio_mids.length, 1);
   assert.equal(res.no_audio_mids[0].mid, 'ep-orphan');
-  assert.deepEqual(res.missing_lrc_mids, ['ep-orphan', 'ep-nolrc']);
+  // Audio-less orphan MUST be excluded from missing_lrc_mids (cannot run AI subtitle on missing audio)
+  assert.deepEqual(res.missing_lrc_mids, ['ep-nolrc']);
   assert.equal(res.missing_thumb_count, 2);
 
   // Pagination test (2 pages: 100 items + 2 items, deduped)
@@ -349,4 +436,28 @@ test('ting_audit.cjs: parses channel meta, filters active fleet prefixes, detect
   });
   assert.equal(pagesCalled.length, 2);
   assert.equal(fetched.length, 101);
+
+  // Partial fetch error tracking: HTTP 500 on page 1 must flag fetch_ok=false & partial=true
+  const detErr = await audit.fetchChannelArticlesDetailed(sessU, { user: 'U', token: 'T' }, { vip: true, first: 0, launch: 1 }, X.PORTALS[0], 'cid-1', {
+    sleepMs: 0,
+    pageRetries: 2,
+    callFn: async (_m, rel) => {
+      if (rel.includes('/0?')) {
+        return { code: 200, text: JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ uuid: `m-${i}` }))) };
+      }
+      return { code: 500, text: 'err' };
+    },
+  });
+  assert.equal(detErr.fetch_ok, false);
+  assert.equal(detErr.partial, true);
+  assert.equal(detErr.items.length, 100);
+  assert.equal(detErr.error, 'http_500');
+
+  // buildAuditReport must not let secondary account ghost channel overwrite main's by_title
+  const rep = audit.buildAuditReport({
+    main: { ok: true, channels: [{ cid: 'cid-main', title: 'On Being 001-100', acct: 'main' }] },
+    fleet6591: { ok: true, channels: [{ cid: 'cid-ghost', title: 'On Being 001-100', acct: 'fleet6591' }] },
+  });
+  assert.equal(rep.by_title['On Being 001-100'], 'cid-main');
+  assert.ok(rep.by_cid['cid-main'] && rep.by_cid['cid-ghost']);
 });
