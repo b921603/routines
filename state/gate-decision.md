@@ -1,4 +1,4 @@
-# Gate 決策過程 2026-12-14 05:40:46
+# Gate 決策過程 2026-12-14 09:43:29
 
 **裁定：⌛ HOLD** ｜ 連綠 streak 0/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
 
@@ -22,14 +22,7 @@
 | Cautionary Tales with Tim Harford | 98.4 | 13 | 6.9 | absent | 0.4d | 38.8min |
 
 ## 3. 決策
-- 基座：`gemini-3.8-flash` ｜ recommend：**1537788786** ｜ valid：True ｜ confidence：high ｜ autonomy：**full**
-- 動態配帳：**fleet6591** （min_managed_load: shows=0/6, backfills=0, wk_eps=0.0, buckets=0/45, vip=False）
-- 上艦命名：short_name=`Rest Is History` ｜ slug=`the_rest_is_history`
-- ⚠ **DEMO 運行**：獨立計入 `demo_llm_calls`，零消耗生產配額，無開坑副作用
-- 理由：《The Rest Is History》是當前全球英語世界頂級歷史敘事播客（Dominic Sandbrook 與 Tom Holland 主持），perennial 15/15 與 learning 15/15 均為滿分，兼具學術厚度與敘事魅力，具備極強的長青抗衰退價值（5年後聽依然是經典史學饗宴）。艦隊多樣性評分達 10.0，完美補齊艦隊目前缺乏的大型人文歷史專題板塊。預估回填僅需 2.5 天，投入產出比極高。
-- 風險：Megaphone RSS 可能存在早期集數付費牆/俱樂部會員限定修剪（rss_vs_apple_ratio 為 0.725），需防範付費預告短音訊干擾；單集篇幅多在 60-100 分鐘以上，長音訊分段轉錄若遇動態廣告切換需確保分段完整。
-- 簡介：The Rest Is History：深度英語原聲節目，適合精聽與長期複習。
-- 證據引用：[降級 N1_empty] perennial=15, learning=15, fleet_diversity_score=10.0, GB Top 1 / 全球歷史榜首，750 集預計 2.5 天即可消化完畢。
+- HOLD 狀態，未觸發開坑決策
 
 ## 4. 歷史事後否決記憶
 - （尚無否決紀錄）
