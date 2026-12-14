@@ -1,0 +1,26 @@
+{
+ "at": "2026-12-14T13:03:08.580Z",
+ "mode": "share",
+ "results": {
+  "a": {
+   "logical_day": "2026-12-14",
+   "code": 200,
+   "ok": true,
+   "status": "claimed",
+   "claimed": true,
+   "already": false,
+   "share_date": "2026-12-14",
+   "golds": 14050
+  },
+  "b": {
+   "logical_day": "2026-12-14",
+   "code": 200,
+   "ok": true,
+   "status": "claimed",
+   "claimed": true,
+   "already": false,
+   "share_date": "2026-12-14",
+   "golds": 17205
+  }
+ }
+}
