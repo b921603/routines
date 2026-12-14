@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-13T18:40:23Z",
+ "updated_at": "2026-12-14T04:29:03Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -136,8 +136,8 @@
    "diversity_note": "補齊艦隊空白題材：history, arts_literature, documentary_narrative；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature, documentary_narrative",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.279,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "覆蓋率 28% < 70% (209/749)",
+   "coverage_stale_days": 4,
+   "coverage_gap_summary": "覆蓋率 28% < 70% (209/750)",
    "est_backfill_days": 2.5
   },
   "1520403988": {
@@ -265,9 +265,9 @@
    ],
    "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, interview_biography；契合用戶歷史偏好：technology, interview_biography, history",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.262,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "覆蓋率 26% < 70% (179/683)",
+   "coverage_ratio": 0.264,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "覆蓋率 26% < 70% (180/683)",
    "est_backfill_days": 1.1
   },
   "928350893": {
@@ -403,7 +403,7 @@
    "diversity_note": "與現役艦隊重疊：psychology, technology, society_culture, interview_biography；契合用戶歷史偏好：society_culture, technology, interview_biography, psychology",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.245,
-   "coverage_stale_days": 2,
+   "coverage_stale_days": 3,
    "coverage_gap_summary": "覆蓋率 25% < 70% (398/1623)",
    "est_backfill_days": 2.7
   },
@@ -541,8 +541,8 @@
    "diversity_note": "補齊艦隊空白題材：history, science, documentary_narrative；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, science, history, documentary_narrative",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.134,
-   "coverage_stale_days": 2,
-   "coverage_gap_summary": "覆蓋率 13% < 70% (210/1572)",
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "覆蓋率 13% < 70% (210/1573)",
    "est_backfill_days": 2.6
   },
   "1579040306": {
@@ -670,9 +670,9 @@
    ],
    "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.32,
-   "coverage_stale_days": 6,
-   "coverage_gap_summary": "覆蓋率 32% < 70% (94/294)",
+   "coverage_ratio": 0.319,
+   "coverage_stale_days": 7,
+   "coverage_gap_summary": "覆蓋率 32% < 70% (94/295)",
    "est_backfill_days": 0.5
   },
   "1779133177": {
@@ -1221,9 +1221,9 @@
    ],
    "diversity_note": "補齊艦隊空白題材：history, science, arts_literature；與現役艦隊重疊：technology, society_culture；契合用戶歷史偏好：society_culture, technology, science, history",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.202,
-   "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 20% < 70% (476/2351)",
+   "coverage_ratio": 0.203,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (477/2351)",
    "est_backfill_days": 3.9
   },
   "1564113746": {
@@ -1751,7 +1751,7 @@
    "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：society_culture；契合用戶歷史偏好：society_culture, history",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.124,
-   "coverage_stale_days": 0,
+   "coverage_stale_days": 1,
    "coverage_gap_summary": "覆蓋率 12% < 70% (350/2815)",
    "est_backfill_days": 4.7
   },
@@ -1880,8 +1880,8 @@
    "diversity_note": "與現役艦隊重疊：technology, society_culture, interview_biography；契合用戶歷史偏好：society_culture, technology, interview_biography",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.197,
-   "coverage_stale_days": 6,
-   "coverage_gap_summary": "覆蓋率 20% < 70% (147/747)",
+   "coverage_stale_days": 7,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (147/748)",
    "est_backfill_days": 1.2
   },
   "256580326": {
@@ -2426,14 +2426,14 @@
    "health_longevity"
   ],
   "fleet_topic_counts": {
-   "economics_business": 1,
-   "psychology": 2,
    "health_longevity": 1,
+   "economics_business": 1,
    "interview_biography": 3,
+   "psychology": 2,
    "society_culture": 2,
    "technology": 1,
-   "philosophy": 1,
-   "spirituality_religion": 1
+   "spirituality_religion": 1,
+   "philosophy": 1
   }
  }
 }
