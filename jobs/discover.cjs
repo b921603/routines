@@ -114,7 +114,8 @@ function loadLocalKnownChannels(rootDir = REPO_ROOT) {
     const tp = path.join(rootDir, 'trail', 'ting_export.json');
     if (fs.existsSync(tp)) {
       const te = JSON.parse(fs.readFileSync(tp, 'utf8'));
-      const subs = (te && te.a && Array.isArray(te.a.subscribes_flat)) ? te.a.subscribes_flat : [];
+      const unitA = (te && (te.a || (te.results && te.results.a))) || null;
+      const subs = (unitA && Array.isArray(unitA.subscribes_flat)) ? unitA.subscribes_flat : [];
       for (const s of subs) {
         if (!s || !s.title) continue;
         known.push({

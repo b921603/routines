@@ -28,11 +28,33 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+      - name: cache ting runtime
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ting-runtime
+          key: ting-runtime-linux-v26.11.1
+      - name: setup ting runtime
+        continue-on-error: true
+        run: node lib/setup-runtime.cjs
+      - name: ting private-channel JSON audit (read-only sidecar)
+        continue-on-error: true
+        run: node jobs/ting_audit.cjs
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          PODCAST_CID: ${{ secrets.PODCAST_CID }}
+          TING_AUDIT_OUT: /tmp/ting_audit.json
       - name: patrol (multi-account + P4.1 guarded heal)
         run: python podcast/patrol.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PATROL_WRITE: "1"
+          TING_AUDIT_PATH: /tmp/ting_audit.json
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}

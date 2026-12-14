@@ -1,110 +1,182 @@
 'use strict';
-/* ting_ops.cjs — 英語／西語聽力 App API 自動化（11-28 用戶指定）。
- * 地基：lib/eudic.cjs（login+lockShape）＋ lib/bridge.cjs（由 lib/setup-runtime.cjs 動態抽取之 runtime.node）。
- * 模式：
- *   export  — 訂閱收藏夾（subscribecollections）＋分類樹（channelgroup）→ trail/ting_export.json
- *   checkin — a/b 兩產品逐個：GET 簽到狀態→未簽且 TING_CHECKIN_POST=1 才 POST；回應全記錄
- *             （伺服器是否核實 15 分鐘聽力＝POST 回應直接給答案）
- * 端點（desktop JS 逆向實證）：/api/v2/auth/authorize、/api/v3/user/checkin、
- *   /api/v5/ting/subscribecollections、/api/v5/ting/channelgroup/
+/* ting_ops.cjs — daily sync, read-only reward/badge/gold-task observability, and catalog export.
+ * Uses lib/eudic.cjs (dual-portal call + login + lockShape) and lib/bridge.cjs (dynamic runtime).
+ * Modes:
+ *   checkin — GET /api/v3/user/checkin per product (a/b/c/d); POST only if unchecked & TING_CHECKIN_POST=1
+ *   reward  — strictly read-only GET summary (todayplan, purchased, homepage, badges, daily gold tasks)
+ *   export  — subscription collections + flat subscribes -> sanitized trail/ting_export.json
  */
 const fs = require('fs');
+const https = require('https');
 const path = require('path');
 const X = require('../lib/eudic.cjs');
-const { load } = require('../lib/bridge.cjs');
 
-const OUT = path.join(__dirname, '..', 'trail', 'ting_export.json');
-const PORTALS = ['https://api.frdic.com', 'https://api.esdict.cn'];
+const TRAIL_DIR = path.join(__dirname, '..', 'trail');
 const MODE = process.env.TING_MODE || 'checkin';
-const PRODUCTS = (process.env.TING_PRODUCTS || 'a,b').split(',');   // a=ting_en b=ting_es
+const PRODUCTS = (process.env.TING_PRODUCTS || 'a,b')
+  .split(',')
+  .map((s) => s.trim())
+  .filter((id) => Boolean(X.UNITS[id]));
 const POST_OK = process.env.TING_CHECKIN_POST === '1';
 
-// 統一走 bridge.load()（identity 在 UA tag，runtime 僅簽名器）
-function useLinuxCore(u) {
-  if (!u.api) u.api = load();
-  return u;
+const PII_KEYS = new Set([
+  'userid', 'user_id', 'nick_name', 'nickname', 'avatar_url', 'avatar',
+  'email', 'phone', 'token', 'passhash', 'password',
+]);
+
+const HOST_SCRUB_RE = new RegExp(
+  'https?://[A-Za-z0-9._-]+\\.(?:' + [
+    X.B('ZnJkaWMuY29t'),
+    X.B('ZXVkaWMubmV0'),
+    X.B('ZXNkaWN0LmNu'),
+    X.B('ZGVkaWMuY24='),
+    X.B('Z29kaWMubmV0'),
+  ].map((d) => d.replace(/\./g, '\\.')).join('|') + ')',
+  'gi'
+);
+const UID_PARAM_RE = /([?&]userid=)[0-9a-f-]{16,40}/gi;
+
+const MOBILE_UA_TAGS = {
+  a: X.B('ZXVzb2Z0X3RpbmdfZW5fYW5kcm9pZA=='),
+  b: X.B('ZXVzb2Z0X3RpbmdfZXNfYW5kcm9pZA=='),
+  c: X.B('ZXVzb2Z0X2V1ZGljX2VuX2FuZHJvaWQ='),
+  d: X.B('ZXVzb2Z0X2VzaGVscGVyX2VzX2FuZHJvaWQ='),
+};
+
+function sanitizeString(s) {
+  return String(s)
+    .replace(UID_PARAM_RE, '$1{userid}')
+    .replace(HOST_SCRUB_RE, 'https://<host>');
 }
 
-async function withPortal(u, cred, shape, fn) {
-  let lastErr = null;
-  for (const portal of PORTALS) {
-    try {
-      const r = await fn(portal);
-      if (r && r.code === 401 && portal === PORTALS[0]) { lastErr = r; continue; }
-      return r;
-    } catch (e) { lastErr = { code: 0, text: String(e).slice(0, 120) }; }
+function sanitizeTrail(val) {
+  if (val === null || val === undefined) return val;
+  if (typeof val === 'string') return sanitizeString(val);
+  if (Array.isArray(val)) return val.map((item) => sanitizeTrail(item));
+  if (typeof val !== 'object') return val;
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    const kl = k.toLowerCase();
+    if (PII_KEYS.has(kl)) continue;
+    if (kl === 'author_info') continue;
+    out[k] = sanitizeTrail(v);
   }
-  return lastErr;
+  return out;
 }
 
-// call() 固定 portal——這裡複刻一份支援 portal 切換
-const https = require('https');
-function callPortal(portal, method, rel, body, headers, timeout = 40000) {
+function extractCheckinStats(body) {
+  if (!body || typeof body !== 'object') return null;
+  const payload = (body.ischeckin === undefined && body.count === undefined &&
+    body.data && typeof body.data === 'object') ? body.data : body;
+  const stats = {
+    count: typeof payload.count === 'number' ? payload.count : null,
+    continuous: typeof payload.continuous === 'number' ? payload.continuous : null,
+    goldcount: typeof payload.goldcount === 'number' ? payload.goldcount : null,
+    badge_challenge: null,
+  };
+  const tips = Array.isArray(payload.tip_items) ? payload.tip_items : [];
+  const badgeTip = tips.find((t) => t && Number(t.item_action) === 43);
+  if (badgeTip) {
+    const title = String(badgeTip.title || '').trim();
+    const excerpt = String(badgeTip.excerpt || '').trim();
+    const m = title.match(/(\d+)/);
+    stats.badge_challenge = {
+      title,
+      excerpt,
+      days_left: m ? Number(m[1]) : null,
+    };
+  }
+  return stats;
+}
+
+function parseGoldTasksHtml(html) {
+  if (!html || typeof html !== 'string') return null;
+  const m = html.match(/var\s+tasksData\s*=\s*(\[[\s\S]*?\]);/);
+  if (!m) return null;
+  const arr = X.jparse(m[1]);
+  if (!Array.isArray(arr)) return null;
+  return arr
+    .filter((t) => t && typeof t === 'object' && Number(t.gold_type) < 100)
+    .map((t) => ({
+      gold_type: Number(t.gold_type),
+      title: String(t.title || '').trim(),
+      gold: Number(t.gold || 0),
+      finish: Boolean(t.finish),
+    }));
+}
+
+function fetchWebText(urlStr, timeout = 20000) {
   return new Promise((resolve, reject) => {
-    const payload = body ? Buffer.from(JSON.stringify(body)) : null;
-    const u = new URL(portal + rel);
-    const h = Object.assign({}, headers);
-    if (payload) { h['Content-Type'] = 'application/json'; h['Content-Length'] = payload.length; }
-    else h['Content-Length'] = 0;
-    const req = https.request({ hostname: u.hostname, path: u.pathname + u.search,
-      method, headers: h, timeout }, (res) => {
+    const u = new URL(urlStr);
+    const req = https.request({
+      hostname: u.hostname,
+      path: u.pathname + u.search,
+      method: 'GET',
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      timeout,
+    }, (res) => {
       let buf = '';
       res.on('data', (c) => { buf += c; });
       res.on('end', () => resolve({ code: res.statusCode, text: buf }));
     });
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
-    if (payload) req.write(payload);
     req.end();
   });
 }
 
-function rel(portal, path) { return path; }
-
-async function loginPortal(portal, user, pass, id) {
-  const u = useLinuxCore(X.UNITS[id]);
-  for (let i = 0; i < 3; i++) {
-    let r = null;
-    try {
-      r = await callPortal(portal, 'POST', X.E.entry,
-        { username: user, passhash: String(u.api.pwd(pass)) },
-        X.hdrs(u, X.E.entry, {}, X.shapes()[0]));
-    } catch (e) { r = null; }
-    const j = X.jparse(r && r.text);
-    const d = (j && j.data) || {};
-    const tok = (j && j.token) || d.token || (d.user && d.user.token) || '';
-    const uid = (j && j.userid) || d.userid || (d.user && d.user.userid) || '';
-    if (r && r.code === 200 && tok) return { u, cred: { user: uid, token: tok } };
-    console.log(`[${id}@${new URL(portal).host}] login ${r ? r.code + ' ' + (r.text || '').slice(0, 80) : 'err'}`);
-    if (r && r.code === 200 && !tok) break;      // 200 但無 token＝形狀異常，換 portal
-    await X.sleep(2500);
-  }
-  return null;
+function summarizeBadges(parsed) {
+  if (!parsed || typeof parsed !== 'object') return null;
+  const badges = Array.isArray(parsed.badges) ? parsed.badges : [];
+  const sections = Array.isArray(parsed.sections) ? parsed.sections : [];
+  const owned = badges.filter((b) => b && b.owned).length;
+  const monthly = badges
+    .filter((b) => b && typeof b.section === 'string' && b.section.includes('每月'))
+    .slice(0, 12)
+    .map((b) => ({
+      title: String(b.title || ''),
+      owned: Boolean(b.owned),
+      progress: b.badge_progress || null,
+    }));
+  return {
+    total: badges.length,
+    owned,
+    sections_count: sections.length,
+    monthly_sample: monthly,
+  };
 }
 
-async function opExport(sess, portal, tag) {
+function defaultCallPortal(portal, method, rel, body, headers, timeout = 40000) {
+  return X.call(method, rel, body, headers, timeout, portal);
+}
+
+async function loginPortal(portal, user, pass, id) {
+  return X.login(user, pass, id, 3, portal);
+}
+
+async function opExport(sess, portal, tag, opts = {}) {
   const { u, cred } = sess;
-  const shape = await X.lockShape(u, cred);
-  if (!shape) { console.log(`[${tag}] lockShape 全滅——簽名形狀待對齊`); return null; }
+  const callFn = opts.callPortal || defaultCallPortal;
+  const shape = opts.shape || await X.lockShape(u, cred, portal);
+  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   const H = (rel) => X.hdrs(u, rel, cred, shape);
   const out = {};
-  const subs = await callPortal(portal, 'GET', '/api/v5/ting/subscribecollections', null,
+  const subs = await callFn(portal, 'GET', '/api/v5/ting/subscribecollections', null,
     H('/api/v5/ting/subscribecollections'));
   const sj = X.jparse(subs.text) || {};
   const cols = sj.collections || [];
-  if (cols[0]) {
-    console.log(`[${tag}] collection[0] keys=${JSON.stringify(Object.keys(cols[0]))} ` +
-      `id欄=${JSON.stringify({ id: cols[0].id, uuid: cols[0].uuid, collection_id: cols[0].collection_id })} ` +
-      `name=${JSON.stringify(cols[0].name || cols[0].title)} channels=${(cols[0].channels || []).length}`);
-  }
-  const flat = await callPortal(portal, 'GET', '/api/v5/ting/subscribes', null, H('/api/v5/ting/subscribes'));
-  console.log(`[${tag}] subscribes: ${flat.code} ${flat.text.slice(0, 350)}`);
+  const flat = await callFn(portal, 'GET', '/api/v5/ting/subscribes', null, H('/api/v5/ting/subscribes'));
+  console.log(`[${tag}] subscribes: ${flat.code} len=${(flat.text || '').length}`);
   out.subscribes_flat = X.jparse(flat.text);
   const tree = [];
   for (const c of cols) {
     const cid = c.id || c.uuid || c.collection_id || '';
-    const entry = { collection: c.name || c.title || '', collection_id: cid,
-                    via: '', channels: [] };
+    const entry = {
+      collection: c.name || c.title || '',
+      collection_id: cid,
+      via: '',
+      channels: [],
+    };
     if (cid) {
       const tries = [
         `/api/v5/ting/channelgroups/${cid}/0?pagesize=200`,
@@ -112,13 +184,11 @@ async function opExport(sess, portal, tag) {
         `/api/v5/ting/subscribecollection/${cid}`,
       ];
       for (const rel of tries) {
-        await X.sleep(300);
-        const r = await callPortal(portal, 'GET', rel, null, H(rel));
+        await X.sleep(opts.sleepMs !== undefined ? opts.sleepMs : 300);
+        const r = await callFn(portal, 'GET', rel, null, H(rel));
         const j = r.code === 200 ? X.jparse(r.text) : null;
         const chans = j ? (j.channels || j.items || j.list ||
-                          (Array.isArray(j) ? j : null)) : null;
-        console.log(`[${tag}] ${rel.replace('/api/v5/ting/', '').slice(0, 58)} → ${r.code}` +
-          (chans && chans.length ? ` ${chans.length} items` : (r.code !== 200 ? ' ' + r.text.slice(0, 60) : '')));
+          (Array.isArray(j) ? j : null)) : null;
         if (Array.isArray(chans) && chans.length) {
           entry.channels = chans.map((ch) => ({
             name: ch.name || ch.title || '',
@@ -134,70 +204,82 @@ async function opExport(sess, portal, tag) {
   }
   out.subscription_tree = tree;
   const n = tree.reduce((a, t) => a + t.channels.length, 0);
-  console.log(`[${tag}] 匯出完成：${tree.length} 收藏夾 / ${n} 頻道`);
+  console.log(`[${tag}] export done: ${tree.length} collections / ${n} channels`);
   return out;
 }
 
-// 精聽學習計畫獎勵偵察：todayplan→bookId/dayIndex→簽到狀態→分享資訊→（閘門）分享回報
-async function opReward(sess, portal, tag) {
+/* Strictly read-only GET summary for study plan, purchased books, badges, and daily gold tasks.
+ * Never performs automated reward-farming writes. */
+async function opReward(sess, portal, tag, opts = {}) {
   const { u, cred } = sess;
-  const shape = await X.lockShape(u, cred);
-  if (!shape) { console.log(`[${tag}] lockShape 全滅`); return null; }
+  const callFn = opts.callPortal || defaultCallPortal;
+  const webFn = opts.fetchWeb || fetchWebText;
+  const shape = opts.shape || await X.lockShape(u, cred, portal);
+  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   const g = async (rel) => {
-    const r = await callPortal(portal, 'GET', rel, null, X.hdrs(u, rel, cred, shape));
-    console.log(`[${tag}] GET ${rel.slice(0, 70)} → ${r.code} ${r.text.slice(0, 500)}`);
+    const r = await callFn(portal, 'GET', rel, null, X.hdrs(u, rel, cred, shape));
+    console.log(`[${tag}] GET ${rel.split('?')[0]} -> ${r.code} (${(r.text || '').length} B)`);
     return r;
   };
-  const out = {};
+
+  const out = { read_only: true };
   const tp = await g('/api/v5/ting/todayplan');
-  out.todayplan = X.jparse(tp.text);
-  const ej = await g('/api/v5/ting/eicojingtinghomepage');
-  out.jt_home = X.jparse(ej.text);
+  const tpj = X.jparse(tp.text) || {};
+  out.todayplan = {
+    http: tp.code,
+    plan_duration: tpj.plan_duration ?? null,
+    channels_count: Array.isArray(tpj.channels) ? tpj.channels.length : 0,
+    courses_total_count: tpj.courses_total_count ?? null,
+    purchased_count: Array.isArray(tpj.purchased_courses) ? tpj.purchased_courses.length : 0,
+  };
+
   const pd = await g('/api/v5/jingting/purchased');
-  out.purchased = X.jparse(pd.text);
-  // 從 todayplan/jt_home 挖 bookId/dayIndex
-  const blob = JSON.stringify(out);
-  const bookIds = [...new Set([...blob.matchAll(/"(?:book_?[Ii]d|uuid)"\s*:\s*"([0-9a-f-]{36})"/g)].map(m => m[1]))];
-  const dayIdx = [...new Set([...blob.matchAll(/"(?:day_?[Ii]ndex|period_?[Ii]ndex|current_?day)"\s*:\s*"?([0-9]+)"?/g)].map(m => m[1]))];
-  out.detected = { bookIds, dayIdx };
-  console.log(`[${tag}] detected bookIds=${JSON.stringify(bookIds)} dayIdx=${JSON.stringify(dayIdx)}`);
-  // shareinfo 逐 bookId 試探（200＋含 user 卡＝真書）
-  let realBook = null;
-  for (const bid of bookIds.slice(0, 6)) {
-    await X.sleep(300);
-    const si = await g(`/api/v5/ting/jingtingshareinfo?bookId=${bid}&dayIndex=1`);
-    const sj = X.jparse(si.text);
-    if (si.code === 200 && sj && sj.user && sj.date) {
-      realBook = bid;
-      out.shareinfo = sj;
-      out.real_book = { bookId: bid, desc: sj.desc, date: sj.date, attachs: sj.attachs };
-      console.log(`[${tag}] 真書鎖定: ${bid} (${sj.desc})`);
-      break;
-    }
+  const pdj = X.jparse(pd.text) || {};
+  out.purchased = {
+    http: pd.code,
+    courses_total_count: pdj.courses_total_count ?? null,
+    purchased_count: Array.isArray(pdj.purchased_courses) ? pdj.purchased_courses.length : 0,
+    purchased_books: Array.isArray(pdj.purchased_courses)
+      ? pdj.purchased_courses.map((b) => ({ book_id: b.book_id || b.uuid || '', title: b.title || '' }))
+      : [],
+  };
+
+  const ej = await g('/api/v5/ting/eicojingtinghomepage');
+  const ejj = X.jparse(ej.text);
+  out.jt_home = {
+    http: ej.code,
+    has_data: Boolean(ejj && Object.keys(ejj).length > 0),
+  };
+
+  const sh = await g('/api/v2/dicts/studyhomepage');
+  const shj = X.jparse(sh.text) || {};
+  out.study_homepage = {
+    http: sh.code,
+    classmate_status: shj.classmate ? shj.classmate.status : null,
+  };
+
+  const sc = await g('/api/v2/appsupport/shareconfig');
+  const scj = X.jparse(sc.text);
+  out.share_config = {
+    http: sc.code,
+    keys: scj && typeof scj === 'object' ? Object.keys(scj).slice(0, 12) : [],
+  };
+
+  if (cred.user) {
+    const bg = await g(`/api/v3/user/badges?withsection=true&userid=${encodeURIComponent(cred.user)}`);
+    out.badges = Object.assign({ http: bg.code }, summarizeBadges(X.jparse(bg.text)) || {});
   }
-  if (realBook) {
-    for (const di of dayIdx.length ? dayIdx : ['1']) {
-      await X.sleep(300);
-      const ck = await g(`/api/v5/ting/GetJingTingCheckIn?bookId=${realBook}&dayIndex=${di}`);
-      out.checkin_detail = { dayIndex: di, http: ck.code, body: X.jparse(ck.text) };
-      if (ck.code === 200) break;
-    }
-    // studyplan 簽到狀態（閱讀計畫的本體）
-    const sp = await g('/api/v5/getstudyplancheckIn?planType=0');
-    out.studyplan_checkin = { http: sp.code, body: X.jparse(sp.text) };
-    if (process.env.TING_SHARE_POST === '1') {
-      // dayIndex 格式掃描（404=無害；中 200 即鎖定格式）
-      out.share_post = [];
-      for (const di of dayIdx.length ? dayIdx : ['1', '2', '8', '1-2', '0']) {
-        await X.sleep(500);
-        const rel = `/api/v5/ting/UpdateJingTingShareStatus?bookId=${realBook}&dayIndex=${di}`;
-        const p = await callPortal(portal, 'POST', rel, null, X.hdrs(u, rel, cred, shape));
-        console.log(`[${tag}] share(book=${realBook.slice(0, 8)},day=${di}) → ${p.code} ${p.text.slice(0, 200)}`);
-        out.share_post.push({ dayIndex: di, code: p.code, body: p.text.slice(0, 200) });
-        if (p.code === 200) break;
-      }
-    } else {
-      out.share_post = 'skipped (TING_SHARE_POST 未開)';
+
+  const webRoot = X.WEB_PORTALS[u.id] || X.WEB_PORTALS.a;
+  const mobileTag = MOBILE_UA_TAGS[u.id] || MOBILE_UA_TAGS.a;
+  if (!X.MOCK && opts.fetchWeb !== false && cred.user && webRoot) {
+    try {
+      const uaStr = `/${mobileTag}/26.12.1/00000000-0000-0000-0000-000000000000_and_00:00:00:00:00:00/eico//`;
+      const gr = await webFn(`${webRoot}/account/gold?userid=${encodeURIComponent(cred.user)}&useragent=${encodeURIComponent(uaStr)}`);
+      const tasks = gr.code === 200 ? parseGoldTasksHtml(gr.text) : null;
+      out.gold_tasks = { http: gr.code, daily: tasks || [] };
+    } catch (_) {
+      out.gold_tasks = { http: 0, daily: [] };
     }
   }
   return out;
@@ -205,15 +287,21 @@ async function opReward(sess, portal, tag) {
 
 async function opCheckin(sess, portal, tag, opts = {}) {
   const { u, cred } = sess;
-  const callFn = opts.callPortal || callPortal;
+  const callFn = opts.callPortal || defaultCallPortal;
   const postOk = opts.postOk !== undefined ? opts.postOk : POST_OK;
   const day = opts.day || X.logicalDay();
-  const shape = opts.shape || await X.lockShape(u, cred);
-  if (!shape) { console.log(`[${tag}] lockShape 全滅`); return null; }
+  const shape = opts.shape || await X.lockShape(u, cred, portal);
+  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   const probe = '/api/v3/user/checkin?timezone=8';
   const st = await callFn(portal, 'GET', probe, null, X.hdrs(u, probe, cred, shape));
-  console.log(`[${tag}] checkin GET ${st.code}: ${st.text.slice(0, 500)}`);
-  const res = { logical_day: day, get_code: st.code, get_body: X.jparse(st.text) };
+  console.log(`[${tag}] checkin GET ${st.code} (${(st.text || '').length} B)`);
+  const parsedBody = X.jparse(st.text);
+  const res = {
+    logical_day: day,
+    get_code: st.code,
+    get_body: parsedBody,
+    stats: extractCheckinStats(parsedBody),
+  };
   if (st.code !== 200) return res;
   // Real API returns flat JSON { ischeckin, checkin_date, ... } (safe fallback for .data wrapper)
   const parsed = X.parseCheckinStatus(res.get_body, day);
@@ -224,14 +312,45 @@ async function opCheckin(sess, portal, tag, opts = {}) {
     await X.sleep(opts.sleepMs !== undefined ? opts.sleepMs : 800);
     const p = await callFn(portal, 'POST', '/api/v3/user/checkin',
       { timezone: 8 }, X.hdrs(u, '/api/v3/user/checkin', cred, shape));
-    console.log(`[${tag}] checkin POST ${p.code}: ${p.text.slice(0, 600)}`);
+    console.log(`[${tag}] checkin POST ${p.code} (${(p.text || '').length} B)`);
     res.post_code = p.code;
     res.post_body = X.jparse(p.text);
-    res.post_raw = p.text.slice(0, 600);
+    res.post_raw = sanitizeString((p.text || '').slice(0, 600));
+    const postStats = extractCheckinStats(res.post_body);
+    if (postStats && (postStats.continuous !== null || postStats.goldcount !== null)) {
+      res.stats = postStats;
+    }
   } else if (!checked) {
-    res.post_skipped = 'TING_CHECKIN_POST 未開';
+    res.post_skipped = 'TING_CHECKIN_POST disabled';
   }
   return res;
+}
+
+function formatBrief(mode, results) {
+  return Object.entries(results || {}).map(([k, v]) => {
+    if (!v) return `${k}:null`;
+    if (v.error) return `${k}:login_err`;
+    if (mode === 'checkin') {
+      const st = v.stats || {};
+      const status = v.checked_in_today === undefined ? '' : (v.checked_in_today ? '已簽' : '未簽');
+      const post = v.post_code ? `→POST${v.post_code}` : '';
+      const streak = st.continuous !== null && st.continuous !== undefined ? ` 連${st.continuous}天` : '';
+      const gold = st.goldcount ? ` 金${st.goldcount}` : '';
+      const badge = st.badge_challenge && st.badge_challenge.days_left !== null
+        ? ` 徽章剩${st.badge_challenge.days_left}天` : '';
+      return `${k}:GET${v.get_code}${status}${post}${streak}${gold}${badge}`;
+    }
+    if (mode === 'reward') {
+      const owned = v.badges && typeof v.badges.owned === 'number' ? `${v.badges.owned}/${v.badges.total}` : '?';
+      const pur = v.purchased && typeof v.purchased.purchased_count === 'number' ? v.purchased.purchased_count : 0;
+      const daily = (v.gold_tasks && Array.isArray(v.gold_tasks.daily)) ? v.gold_tasks.daily : [];
+      const shareTask = daily.find((t) => t.gold_type === 2);
+      const shareFlag = shareTask ? (shareTask.finish ? '分享✓' : '分享待領') : '';
+      return `${k}:徽章${owned} 精聽購${pur}${shareFlag ? ' ' + shareFlag : ''}`;
+    }
+    const tr = v.subscription_tree || [];
+    return `${k}:${tr.length}夾/${tr.reduce((a, t) => a + t.channels.length, 0)}頻道`;
+  }).join('｜');
 }
 
 async function main() {
@@ -241,31 +360,32 @@ async function main() {
   const results = {};
   for (const id of PRODUCTS) {
     const tag = `unit-${id}`;
-    let sess = null, portalUsed = null;
-    for (const portal of PORTALS) {
+    let sess = null;
+    let portalUsed = null;
+    for (const portal of X.PORTALS) {
       sess = await loginPortal(portal, user, pass, id);
       if (sess) { portalUsed = portal; break; }
     }
     if (!sess) { results[id] = { error: 'login failed on all portals' }; continue; }
-    console.log(`[${tag}] login OK via ${new URL(portalUsed).host} userid=${sess.cred.user}`);
+    const maskedUid = sess.cred.user ? `${String(sess.cred.user).slice(0, 8)}...` : 'none';
+    console.log(`[${tag}] login OK uid=${maskedUid}`);
     results[id] = MODE === 'export'
       ? await opExport(sess, portalUsed, tag)
       : MODE === 'reward'
         ? await opReward(sess, portalUsed, tag)
         : await opCheckin(sess, portalUsed, tag);
   }
-  fs.writeFileSync(path.join(__dirname, '..', 'trail', `ting_${MODE}.json`),
-    JSON.stringify({ at: new Date().toISOString(), mode: MODE, results }, null, 1));
-  if (MODE === 'export') {
-    fs.writeFileSync(OUT, JSON.stringify(results, null, 1));
-  }
-  const brief = Object.entries(results).map(([k, v]) => {
-    if (!v) return `${k}:null`;
-    if (v.error) return `${k}:登入失敗`;
-    if (MODE === 'checkin') return `${k}:GET${v.get_code}${v.checked_in_today === undefined ? '' : v.checked_in_today ? '已簽' : '未簽'}${v.post_code ? '→POST' + v.post_code : ''}`;
-    const tr = v.subscription_tree || [];
-    return `${k}:${tr.length}夾/${tr.reduce((a, t) => a + t.channels.length, 0)}頻道`;
-  }).join('｜');
+
+  fs.mkdirSync(TRAIL_DIR, { recursive: true });
+  const safeResults = sanitizeTrail(results);
+  const outPath = path.join(TRAIL_DIR, `ting_${MODE}.json`);
+  // Export preserves top-level unit keys (a/b) for discover.cjs compatibility in a single write
+  const payload = MODE === 'export'
+    ? Object.assign({ at: new Date().toISOString(), mode: MODE }, safeResults)
+    : { at: new Date().toISOString(), mode: MODE, results: safeResults };
+  fs.writeFileSync(outPath, JSON.stringify(payload, null, 1));
+
+  const brief = formatBrief(MODE, safeResults);
   console.log('SUMMARY ' + brief);
   await X.notify(`Ting ${MODE}: ${brief}`, '');
 }
@@ -274,4 +394,16 @@ if (require.main === module) {
   main().catch((e) => { console.error('FATAL', e); process.exit(1); });
 }
 
-module.exports = { opCheckin, logicalDay: X.logicalDay, parseCheckinStatus: X.parseCheckinStatus };
+module.exports = {
+  opCheckin,
+  opReward,
+  opExport,
+  sanitizeTrail,
+  sanitizeString,
+  extractCheckinStats,
+  parseGoldTasksHtml,
+  summarizeBadges,
+  formatBrief,
+  logicalDay: X.logicalDay,
+  parseCheckinStatus: X.parseCheckinStatus,
+};

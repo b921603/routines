@@ -118,8 +118,10 @@ async function run() {
       assert.deepStrictEqual(setupRt.findNodeFiles(tmpDir), [fake]);
 
       const urls = setupRt.candidateUrls();
-      assert.ok(urls[0].includes('ting_en.AppImage?v=26.11.1'));
-      assert.ok(urls[1].includes('ting_es.AppImage?v=26.11.1'));
+      assert.ok(urls[0].includes('ting_en.deb?v=26.11.1'));
+      assert.ok(urls[1].includes('ting_es.deb?v=26.11.1'));
+      assert.ok(urls[2].includes('ting_en.AppImage?v=26.11.1'));
+      assert.ok(urls[3].includes('ting_es.AppImage?v=26.11.1'));
       assert.strictEqual(setupRt.REFERER, 'https://dict.eudic.net/ting');
 
       // 7. bridge.resolveRuntimePath prefers TING_RUNTIME env when present

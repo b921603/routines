@@ -13,37 +13,37 @@
        "selected": true,
        "uuid": "8b924989-c5a1-11ea-a461-00505686c5e6",
        "title": "精听党-听力训练",
-       "source_url": "https://dict.eudic.net/StudyPlan/StudyCourse?id=8b924989-c5a1-11ea-a461-00505686c5e6&userid=b689dd06-f84d-11ee-bb64-00505686ae9b",
+       "source_url": "https://<host>/StudyPlan/StudyCourse?id=8b924989-c5a1-11ea-a461-00505686c5e6&userid={userid}",
        "item_type": 0,
        "item_action": 5,
-       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/300x216/740e6fa8-8b58-4bdd-b628-ec400fb6c2a7.png"
+       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/300x216/740e6fa8-8b58-4bdd-b628-ec400fb6c2a7.png"
       },
       {
        "selected": false,
        "uuid": "835036b4-c5a1-11ea-a461-00505686c5e6",
        "title": "精听党-口语进阶",
-       "source_url": "https://dict.eudic.net/StudyPlan/StudyCourse?id=835036b4-c5a1-11ea-a461-00505686c5e6&userid=b689dd06-f84d-11ee-bb64-00505686ae9b",
+       "source_url": "https://<host>/StudyPlan/StudyCourse?id=835036b4-c5a1-11ea-a461-00505686c5e6&userid={userid}",
        "item_type": 0,
        "item_action": 5,
-       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/300x216/4ed107b7-c46f-43cb-ab0b-bbc01fda5a6c.png"
+       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/300x216/4ed107b7-c46f-43cb-ab0b-bbc01fda5a6c.png"
       },
       {
        "selected": false,
        "uuid": "835036b5-c5a1-11ea-a461-00505686c5e6",
        "title": "精听党-阅读提升",
-       "source_url": "https://dict.eudic.net/StudyPlan/StudyCourse?id=835036b5-c5a1-11ea-a461-00505686c5e6&userid=b689dd06-f84d-11ee-bb64-00505686ae9b",
+       "source_url": "https://<host>/StudyPlan/StudyCourse?id=835036b5-c5a1-11ea-a461-00505686c5e6&userid={userid}",
        "item_type": 0,
        "item_action": 5,
-       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/300x216/fe8a87f2-7144-4ad0-8e59-51791b4619d3.png"
+       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/300x216/fe8a87f2-7144-4ad0-8e59-51791b4619d3.png"
       },
       {
        "selected": false,
        "uuid": "fc5c08b6-c5a0-11ea-a461-00505686c5e6",
        "title": "精听党-词汇表达",
-       "source_url": "https://dict.eudic.net/StudyPlan/StudyCourse?id=fc5c08b6-c5a0-11ea-a461-00505686c5e6&userid=b689dd06-f84d-11ee-bb64-00505686ae9b",
+       "source_url": "https://<host>/StudyPlan/StudyCourse?id=fc5c08b6-c5a0-11ea-a461-00505686c5e6&userid={userid}",
        "item_type": 0,
        "item_action": 5,
-       "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/300x216/2518f49a-67d7-45b8-bac7-9a082b0d8fe6.png"
+       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/300x216/2518f49a-67d7-45b8-bac7-9a082b0d8fe6.png"
       }
      ]
     },
@@ -76,22 +76,16 @@
       "file_size": 4082706498,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/04307c7b-fe84-11e8-8449-000c29ffef9b",
-       "user_id": "04307c7b-fe84-11e8-8449-000c29ffef9b",
-       "nick_name": "有来学",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 105507,
       "uuid": "0c7e6039-0113-476e-94c5-61f3f333dd39",
       "title": "不一样的新概念1册",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=0c7e6039-0113-476e-94c5-61f3f333dd39&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=0c7e6039-0113-476e-94c5-61f3f333dd39&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/0c7e6039-0113-476e-94c5-61f3f333dd39.png?stamp=1669816807000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/2be30528-5822-4e5c-83a0-24b0a8e59e70.jpg?stamp=1669816807000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/0c7e6039-0113-476e-94c5-61f3f333dd39.png?stamp=1669816807000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/2be30528-5822-4e5c-83a0-24b0a8e59e70.jpg?stamp=1669816807000"
      },
      {
       "book_id": "759df694-fb63-4cab-9a97-63484e3f7139",
@@ -119,21 +113,15 @@
       "file_size": 247024384,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "user_id": "225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "nick_name": "yiwen3003",
-       "gender": null
-      },
       "has_handout": false,
       "uuid": "759df694-fb63-4cab-9a97-63484e3f7139",
       "title": "句变英语第3辑（基础版）",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=759df694-fb63-4cab-9a97-63484e3f7139&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=759df694-fb63-4cab-9a97-63484e3f7139&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/de325674-9177-4fae-a4b5-3ae33e4a80c3.jpg?stamp=1624615200000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/61c50680-93bc-452c-85aa-fb4d1e07fd04.jpg?stamp=1624615200000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/de325674-9177-4fae-a4b5-3ae33e4a80c3.jpg?stamp=1624615200000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/61c50680-93bc-452c-85aa-fb4d1e07fd04.jpg?stamp=1624615200000"
      },
      {
       "book_id": "404a6ce8-a5d0-4bae-97bc-74ade7528b71",
@@ -161,22 +149,16 @@
       "file_size": 1483324874,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/6089b844-0fbe-4a75-b32e-390eda1907aa",
-       "user_id": "6089b844-0fbe-4a75-b32e-390eda1907aa",
-       "nick_name": "熊叔UncleBear",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 59115,
       "uuid": "404a6ce8-a5d0-4bae-97bc-74ade7528b71",
       "title": "60天打造流利口语",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=404a6ce8-a5d0-4bae-97bc-74ade7528b71&needlogin=true&purchaseactivity=jingting&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=404a6ce8-a5d0-4bae-97bc-74ade7528b71&needlogin=true&purchaseactivity=jingting&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/cb971a93-b658-4bc0-902a-70df0f09072a.jpg?stamp=1694628837564",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/fd47ca23-3981-4144-a926-ad5b0c434ce8.jpg?stamp=1694628837564"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/cb971a93-b658-4bc0-902a-70df0f09072a.jpg?stamp=1694628837564",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/fd47ca23-3981-4144-a926-ad5b0c434ce8.jpg?stamp=1694628837564"
      },
      {
       "book_id": "aed21ee9-5071-4229-8102-4c5e6e5319ef",
@@ -226,22 +208,16 @@
        "视频讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-       "user_id": "5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-       "nick_name": "大风哥Wind",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 23470,
       "uuid": "aed21ee9-5071-4229-8102-4c5e6e5319ef",
       "title": "看美剧《小谢尔顿》学英语 第二辑",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=aed21ee9-5071-4229-8102-4c5e6e5319ef&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=aed21ee9-5071-4229-8102-4c5e6e5319ef&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/ecec4f44-c3b7-4f8a-935f-3604cba95a9d.jpg?stamp=1612651050000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/3c56bdd4-2ad2-4bc3-8571-f9aee9adc3d1.jpg?stamp=1612651050000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/ecec4f44-c3b7-4f8a-935f-3604cba95a9d.jpg?stamp=1612651050000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/3c56bdd4-2ad2-4bc3-8571-f9aee9adc3d1.jpg?stamp=1612651050000"
      },
      {
       "book_id": "2de9dc47-beda-441a-ad92-dce17fe5eae6",
@@ -273,21 +249,15 @@
        "语音讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-       "user_id": "71531531-d110-11e8-8101-000c29055b24",
-       "nick_name": "英文早点",
-       "gender": null
-      },
       "has_handout": false,
       "uuid": "2de9dc47-beda-441a-ad92-dce17fe5eae6",
       "title": "大学英语_外刊精读 | Michael精选_第三季",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=2de9dc47-beda-441a-ad92-dce17fe5eae6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=2de9dc47-beda-441a-ad92-dce17fe5eae6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b1b96518-21ae-4f30-81c7-ff98526c74bd.jpg?stamp=1671839353000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/1bb307f3-02c9-451b-a271-4f07c1d0028f.jpg?stamp=1671839353000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/b1b96518-21ae-4f30-81c7-ff98526c74bd.jpg?stamp=1671839353000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/1bb307f3-02c9-451b-a271-4f07c1d0028f.jpg?stamp=1671839353000"
      },
      {
       "book_id": "1f7dd563-1cfc-40e5-a4cc-f8f003bb9c7e",
@@ -319,21 +289,15 @@
        "语音讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-       "user_id": "71531531-d110-11e8-8101-000c29055b24",
-       "nick_name": "英文早点",
-       "gender": null
-      },
       "has_handout": false,
       "uuid": "1f7dd563-1cfc-40e5-a4cc-f8f003bb9c7e",
       "title": "大学英语_外刊精读 | Wanderer选集",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=1f7dd563-1cfc-40e5-a4cc-f8f003bb9c7e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=1f7dd563-1cfc-40e5-a4cc-f8f003bb9c7e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/20fc9bd6-a076-42a3-afa5-5cab418cfa96.jpg?stamp=-62135596800000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/ec991081-8c80-4b8f-9283-7a596c06942f.jpg?stamp=-62135596800000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/20fc9bd6-a076-42a3-afa5-5cab418cfa96.jpg?stamp=-62135596800000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/ec991081-8c80-4b8f-9283-7a596c06942f.jpg?stamp=-62135596800000"
      },
      {
       "book_id": "95ae8203-6b47-44c1-8a84-56c7055d4f5c",
@@ -365,33 +329,23 @@
        "语音讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-       "user_id": "71531531-d110-11e8-8101-000c29055b24",
-       "nick_name": "英文早点",
-       "gender": null
-      },
       "has_handout": false,
       "uuid": "95ae8203-6b47-44c1-8a84-56c7055d4f5c",
       "title": "大学英语_外刊精读 | Echo精选_第五季",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=95ae8203-6b47-44c1-8a84-56c7055d4f5c&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=95ae8203-6b47-44c1-8a84-56c7055d4f5c&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/f751d1b7-7300-4ff3-b6af-1d17b9aed00f.jpg?stamp=1671839203000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/b218c397-dcec-4728-984d-0e3ced15ced4.jpg?stamp=1671839203000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/f751d1b7-7300-4ff3-b6af-1d17b9aed00f.jpg?stamp=1671839203000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/b218c397-dcec-4728-984d-0e3ced15ced4.jpg?stamp=1671839203000"
      }
     ],
     "class_info": {
      "name": "留学党必备",
      "intro": "世界那么大，我想去看看！雅思托福真题，留学党的备考资料尽在这里～",
-     "avatar": "https://static.eudic.net/studyplan/class/5db79963-396d-442c-acef-999c793595a7.png?_=112010523561",
      "owner": {
-      "userId": "cb258e4e-8fae-11e8-9331-000c29e6fad9",
       "userName": "ludi",
-      "avatarUrl": "https://api.frdic.com/api/v3/user/avatar/cb258e4e-8fae-11e8-9331-000c29e6fad9",
-      "email": "lld1995123@qq.com",
-      "phone": null,
+      "avatarUrl": "https://<host>/api/v3/user/avatar/cb258e4e-8fae-11e8-9331-000c29e6fad9",
       "CreationDate": "2018-07-25T02:02:35Z",
       "gender": ""
      },
@@ -578,32 +532,26 @@
      "student_count": 0,
      "in_class": false,
      "type": 0,
-     "class_detail_url": "https://dict.eudic.net/areas/userclass/en/?userid={userid}#/class-list",
+     "class_detail_url": "https://<host>/areas/userclass/en/?userid={userid}#/class-list",
      "jingting_url": null,
      "purchased_book": false,
      "other_class_info": null,
      "user_role": 0
     },
-    "study_plan_join_url": "https://dict.eudic.net/ting/studyplanpurchase?userid={userid}&appkey={appkey}&timezone={timezone}&needlogin=true&skiptheme=true&purchaseactivity=tingactivity",
-    "class_join_url": "https://dict.eudic.net/areas/userclass/en/?userid={userid}#/class-list",
+    "study_plan_join_url": "https://<host>/ting/studyplanpurchase?userid={userid}&appkey={appkey}&timezone={timezone}&needlogin=true&skiptheme=true&purchaseactivity=tingactivity",
+    "class_join_url": "https://<host>/areas/userclass/en/?userid={userid}#/class-list",
     "classmate": {
      "status": 3,
-     "url": "https://dict.eudic.net/studyplan/classmate?userid={userid}&timezone={timezone}&app=Ting",
+     "url": "https://<host>/studyplan/classmate?userid={userid}&timezone={timezone}&app=Ting",
      "classmates": [
       {
-       "avatar_url": "http://api.frdic.com/api/v3/user/avatar/b689dd06-f84d-11ee-bb64-00505686ae9b",
        "today_checkin": true,
        "failed": false,
-       "user_id": "b689dd06-f84d-11ee-bb64-00505686ae9b",
-       "nick_name": "心态好的树懒",
        "gender": ""
       },
       {
-       "avatar_url": "http://api.frdic.com/api/v3/user/avatar/68289d55-a0f9-11f1-bb6a-005056867705",
        "today_checkin": false,
        "failed": true,
-       "user_id": "68289d55-a0f9-11f1-bb6a-005056867705",
-       "nick_name": "木棉",
        "gender": "女"
       }
      ]
@@ -640,11 +588,11 @@
       "uuid": "106338fa-a784-11f1-8144-005056866eda",
       "title": "互动故事探索营",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=8ab2e1d6-a74a-11f1-8144-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=8ab2e1d6-a74a-11f1-8144-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 7,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/9ff26e82-f8a4-4987-84d4-1fc5d8801fea.jpg",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/9ff26e82-f8a4-4987-84d4-1fc5d8801fea.jpg"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/9ff26e82-f8a4-4987-84d4-1fc5d8801fea.jpg",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/9ff26e82-f8a4-4987-84d4-1fc5d8801fea.jpg"
      },
      {
       "liked": null,
@@ -675,11 +623,11 @@
       "uuid": "e07683e1-007d-11f0-8113-005056866eda",
       "title": "肖维青英文原著精读课-纳尼亚传奇篇",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=4c9515da-f0e9-469b-8906-aece3be7115f&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=4c9515da-f0e9-469b-8906-aece3be7115f&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 7,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/13c5e2a1-bfb2-437b-b47c-01bb19c5d7a7.jpg",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/13c5e2a1-bfb2-437b-b47c-01bb19c5d7a7.jpg"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/13c5e2a1-bfb2-437b-b47c-01bb19c5d7a7.jpg",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/13c5e2a1-bfb2-437b-b47c-01bb19c5d7a7.jpg"
      },
      {
       "liked": null,
@@ -710,11 +658,11 @@
       "uuid": "a237b3a8-6f88-11ec-9e35-00505686c5e6",
       "title": "看豆瓣高分纪录片学英语",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=88ec9bee-6ed5-11ec-9e35-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=88ec9bee-6ed5-11ec-9e35-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
       "item_type": 7,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/73d993e4-cc5c-4eb8-9b8b-dd79566e38c1.jpg",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/73d993e4-cc5c-4eb8-9b8b-dd79566e38c1.jpg"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/73d993e4-cc5c-4eb8-9b8b-dd79566e38c1.jpg",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/73d993e4-cc5c-4eb8-9b8b-dd79566e38c1.jpg"
      },
      {
       "liked": null,
@@ -745,11 +693,11 @@
       "uuid": "4f1a4264-012f-11ea-89b8-00505686c5e6",
       "title": "吴聊唐顿 | 经典英剧精讲",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=4f1a4263-012f-11ea-89b8-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=4f1a4263-012f-11ea-89b8-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true",
       "item_type": 7,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/30bd5fff-13de-4c2e-8a2e-d993edd794fd.jpg",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/30bd5fff-13de-4c2e-8a2e-d993edd794fd.jpg"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/30bd5fff-13de-4c2e-8a2e-d993edd794fd.jpg",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/30bd5fff-13de-4c2e-8a2e-d993edd794fd.jpg"
      }
     ],
     "recommendArticleChannel": [],
@@ -796,22 +744,16 @@
          "英音"
         ],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "word_count": 743733,
         "uuid": "eeff71eb-a9df-4c18-869c-bebdab02f85a",
         "title": "精听党 | 每日外刊",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=eeff71eb-a9df-4c18-869c-bebdab02f85a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=eeff71eb-a9df-4c18-869c-bebdab02f85a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/bab580e0-89c9-4a44-b93c-15e046cb74d7.jpg?stamp=1795817460000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/b5f5fb1c-f75d-49b0-bba2-573c6d040e54.jpg?stamp=1795817460000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/bab580e0-89c9-4a44-b93c-15e046cb74d7.jpg?stamp=1795817460000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/b5f5fb1c-f75d-49b0-bba2-573c6d040e54.jpg?stamp=1795817460000"
        },
        {
         "vocabulary": 0,
@@ -833,21 +775,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "33cfddb0-a3d8-4e3b-b5ea-6f8bc979135a",
         "title": "大学英语_外刊精读 | Wanderer选集_第二季",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=33cfddb0-a3d8-4e3b-b5ea-6f8bc979135a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=33cfddb0-a3d8-4e3b-b5ea-6f8bc979135a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/b143f09f-8df5-43c1-9d16-7cb9f59b8e19.jpg?stamp=1671839591000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/aad6d285-ef9f-46ea-bdf6-527ae25c29b1.jpg?stamp=1671839591000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/b143f09f-8df5-43c1-9d16-7cb9f59b8e19.jpg?stamp=1671839591000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/aad6d285-ef9f-46ea-bdf6-527ae25c29b1.jpg?stamp=1671839591000"
        },
        {
         "vocabulary": 0,
@@ -869,21 +805,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "7fadb371-049e-49f2-8390-2e89e0a95391",
         "title": "大学英语_外刊精读 | Echo精选_第二季",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=7fadb371-049e-49f2-8390-2e89e0a95391&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=7fadb371-049e-49f2-8390-2e89e0a95391&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/5fc35353-0e50-46e3-a4e5-4ed50c17f634.jpg?stamp=1671839139000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/d3cc09e7-cf84-4606-bb39-24594cffe02b.jpg?stamp=1671839139000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/5fc35353-0e50-46e3-a4e5-4ed50c17f634.jpg?stamp=1671839139000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/d3cc09e7-cf84-4606-bb39-24594cffe02b.jpg?stamp=1671839139000"
        },
        {
         "vocabulary": 0,
@@ -905,21 +835,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "0fcd0d73-65a0-4af3-b93e-b1588f0efe59",
         "title": "大学英语_外刊精读 | 熊叔精选_第二季",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=0fcd0d73-65a0-4af3-b93e-b1588f0efe59&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=0fcd0d73-65a0-4af3-b93e-b1588f0efe59&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/11c6fc2a-5ec6-438c-aca2-15d1700a2f4a.jpg?stamp=1671839723000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/31bc7594-ab04-451c-8694-b9d76172d9cd.jpg?stamp=1671839723000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/11c6fc2a-5ec6-438c-aca2-15d1700a2f4a.jpg?stamp=1671839723000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/31bc7594-ab04-451c-8694-b9d76172d9cd.jpg?stamp=1671839723000"
        },
        {
         "vocabulary": 0,
@@ -941,21 +865,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "9d832c74-1d70-4808-a44b-0da5da3f925a",
         "title": "大学英语_外刊精读 | Coco精选_第二季",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=9d832c74-1d70-4808-a44b-0da5da3f925a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=9d832c74-1d70-4808-a44b-0da5da3f925a&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/75c44c7e-3278-49d7-87d0-ef3c113a5020.jpg?stamp=1671839035000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/f63f28b9-0747-4df1-8095-40d6436debba.jpg?stamp=1671839035000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/75c44c7e-3278-49d7-87d0-ef3c113a5020.jpg?stamp=1671839035000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/f63f28b9-0747-4df1-8095-40d6436debba.jpg?stamp=1671839035000"
        },
        {
         "vocabulary": 0,
@@ -977,21 +895,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "ad5030a1-8f0d-4205-9602-9172386e161e",
         "title": "大学英语_外刊精读 | Michael精选_第二季",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=ad5030a1-8f0d-4205-9602-9172386e161e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=ad5030a1-8f0d-4205-9602-9172386e161e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/2947d391-310e-454f-a7dc-9cc7f8cbdce5.jpg?stamp=1671839332000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/4ff2ec41-03f0-49d1-8c1f-d4494c66a8f9.jpg?stamp=1671839332000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/2947d391-310e-454f-a7dc-9cc7f8cbdce5.jpg?stamp=1671839332000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/4ff2ec41-03f0-49d1-8c1f-d4494c66a8f9.jpg?stamp=1671839332000"
        }
       ],
       "media_list": [],
@@ -1028,21 +940,15 @@
         "purchase_type": 256,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-         "user_id": "5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-         "nick_name": "大风哥Wind",
-         "gender": null
-        },
         "has_handout": false,
         "uuid": "8b881471-4908-11ec-8804-00505686c5e6",
         "title": "看美剧《小谢尔顿》学英语 第3+4+5合辑",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=8b881471-4908-11ec-8804-00505686c5e6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=8b881471-4908-11ec-8804-00505686c5e6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/fb094f83-6e0b-4293-a00d-41d904735b08.jpg?stamp=1637334960000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/cb6702a8-fe41-4bc7-b196-b56492fb3298.jpg?stamp=1637334960000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/fb094f83-6e0b-4293-a00d-41d904735b08.jpg?stamp=1637334960000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/cb6702a8-fe41-4bc7-b196-b56492fb3298.jpg?stamp=1637334960000"
        },
        {
         "vocabulary": 3800,
@@ -1084,22 +990,16 @@
          "英音"
         ],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71a1f91c-6db3-11e7-93a3-e954ea2f9385",
-         "user_id": "71a1f91c-6db3-11e7-93a3-e954ea2f9385",
-         "nick_name": "船长Kevin",
-         "gender": null
-        },
         "has_handout": false,
         "word_count": 4490,
         "uuid": "4f1a4263-012f-11ea-89b8-00505686c5e6",
         "title": "吴聊唐顿 | 经典英剧精讲",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=4f1a4263-012f-11ea-89b8-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=4f1a4263-012f-11ea-89b8-00505686c5e6&needlogin=true&purchaseactivity=jingting&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/94f13791-62d6-476d-8da0-6dc4677adbf7.jpg?stamp=1606487528217",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/53f7da2c-48f6-46fc-8838-3910a1d99103.jpg?stamp=1606487528217"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/94f13791-62d6-476d-8da0-6dc4677adbf7.jpg?stamp=1606487528217",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/53f7da2c-48f6-46fc-8838-3910a1d99103.jpg?stamp=1606487528217"
        },
        {
         "vocabulary": 0,
@@ -1144,11 +1044,11 @@
         "uuid": "16b80d41-3b8e-11ec-9f8b-00505686c5e6",
         "title": "看美剧，学地道美式发音",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=16b80d41-3b8e-11ec-9f8b-00505686c5e6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=16b80d41-3b8e-11ec-9f8b-00505686c5e6&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 5,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/e5520fdd-f03e-4eda-a517-3bd44b8f8e9f.jpg?stamp=1645701954000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/29da11ea-6b20-4821-a4f1-c2cf4393e6dc.jpg?stamp=1645701954000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/e5520fdd-f03e-4eda-a517-3bd44b8f8e9f.jpg?stamp=1645701954000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/29da11ea-6b20-4821-a4f1-c2cf4393e6dc.jpg?stamp=1645701954000"
        },
        {
         "vocabulary": 2100,
@@ -1193,11 +1093,11 @@
         "uuid": "9953111b-2e76-11f1-8136-005056866eda",
         "title": "精听党 | 星际宝贝",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=9953111b-2e76-11f1-8136-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=9953111b-2e76-11f1-8136-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 5,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/5e9ab9cc-6f10-4797-a0ab-efddaab981be.jpg?stamp=1775705792672",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/a5901f44-81fb-465f-a219-ba87840012af.jpg?stamp=1775705792672"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/5e9ab9cc-6f10-4797-a0ab-efddaab981be.jpg?stamp=1775705792672",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/a5901f44-81fb-465f-a219-ba87840012af.jpg?stamp=1775705792672"
        },
        {
         "vocabulary": 9100,
@@ -1242,11 +1142,11 @@
         "uuid": "d4ff21a6-7469-11f1-813d-005056866eda",
         "title": "精听党 | 玩具总动员5",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=d4ff21a6-7469-11f1-813d-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=d4ff21a6-7469-11f1-813d-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 5,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/f4409c16-eec6-46ed-ade0-5aafa25f556a.jpg?stamp=1783602225746",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/a9191b6d-f803-4c85-90df-7fad049af16b.jpg?stamp=1783602225746"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/f4409c16-eec6-46ed-ade0-5aafa25f556a.jpg?stamp=1783602225746",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/a9191b6d-f803-4c85-90df-7fad049af16b.jpg?stamp=1783602225746"
        },
        {
         "vocabulary": 8300,
@@ -1291,11 +1191,11 @@
         "uuid": "3c59811a-16a2-11f0-8114-005056866eda",
         "title": "精听党 | 美国队长2：冬日战士",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=3c59811a-16a2-11f0-8114-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=3c59811a-16a2-11f0-8114-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 5,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/4d821805-bc9f-42fe-93e7-a734029957ae.jpg?stamp=1744383451000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/5482104d-8a11-4ed6-a1a3-e001a264b386.jpg?stamp=1744383451000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/4d821805-bc9f-42fe-93e7-a734029957ae.jpg?stamp=1744383451000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/5482104d-8a11-4ed6-a1a3-e001a264b386.jpg?stamp=1744383451000"
        }
       ],
       "media_list": [],
@@ -1338,11 +1238,11 @@
         "uuid": "8ab2e1d6-a74a-11f1-8144-005056866eda",
         "title": "互动故事探索营",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=8ab2e1d6-a74a-11f1-8144-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=8ab2e1d6-a74a-11f1-8144-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/7fe77f20-18d2-4b94-adfd-6805c46609f0.jpg?stamp=1788917303704",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/93f0c2fb-9b06-4fc8-93f9-81d556191fee.jpg?stamp=1788917303704"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/7fe77f20-18d2-4b94-adfd-6805c46609f0.jpg?stamp=1788917303704",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/93f0c2fb-9b06-4fc8-93f9-81d556191fee.jpg?stamp=1788917303704"
        },
        {
         "vocabulary": 7200,
@@ -1391,11 +1291,11 @@
         "uuid": "e94a6936-2389-11e8-8da6-876a87784c15",
         "title": "精听党 | 欧·亨利短篇小说精选",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=e94a6936-2389-11e8-8da6-876a87784c15&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=e94a6936-2389-11e8-8da6-876a87784c15&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/e880dc7a-9093-4d98-958c-9a7d47063dfa.jpg?stamp=1652962820791",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/2c10f28e-8a13-4cdc-8995-7700722b6cfd.jpg?stamp=1652962820791"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/e880dc7a-9093-4d98-958c-9a7d47063dfa.jpg?stamp=1652962820791",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/2c10f28e-8a13-4cdc-8995-7700722b6cfd.jpg?stamp=1652962820791"
        },
        {
         "vocabulary": 5100,
@@ -1439,22 +1339,16 @@
          "精听党"
         ],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://static.eudic.net/img/male.png",
-         "user_id": "00000000-0000-0000-0000-000000000000",
-         "nick_name": "时尚的山樱花",
-         "gender": null
-        },
         "has_handout": false,
         "word_count": 26670,
         "uuid": "2f22fbb8-f057-11e7-a0b0-000c29ffef9b",
         "title": "精听党 | 老人与海",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=2f22fbb8-f057-11e7-a0b0-000c29ffef9b&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=2f22fbb8-f057-11e7-a0b0-000c29ffef9b&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/21849ba5-5cd8-4998-8694-fcf4a9114b58.jpg?stamp=1647862954003",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/7837f155-b8c4-48c3-b557-5bd490097cfe.jpg?stamp=1647862954003"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/21849ba5-5cd8-4998-8694-fcf4a9114b58.jpg?stamp=1647862954003",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/7837f155-b8c4-48c3-b557-5bd490097cfe.jpg?stamp=1647862954003"
        },
        {
         "vocabulary": 4900,
@@ -1503,11 +1397,11 @@
         "uuid": "818ca937-c9b4-11e7-82f8-902b346f2ac5",
         "title": "精听党 | 小王子精读",
         "language": "en",
-        "source_url": "https://dict.eudic.net/jingting/bookdetail?appkey={appkey}&userid={userid}&needlogin=true&purchaseactivity=jingting&bookId=818ca937-c9b4-11e7-82f8-902b346f2ac5&skiptheme=true",
+        "source_url": "https://<host>/jingting/bookdetail?appkey={appkey}&userid={userid}&needlogin=true&purchaseactivity=jingting&bookId=818ca937-c9b4-11e7-82f8-902b346f2ac5&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/02967ebe-0733-40cd-8da4-fd755cfec52b.jpg?stamp=1650369947052",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/54605fe0-a487-419b-a9a1-ef589fd2e48d.jpg?stamp=1650369947052"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/02967ebe-0733-40cd-8da4-fd755cfec52b.jpg?stamp=1650369947052",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/54605fe0-a487-419b-a9a1-ef589fd2e48d.jpg?stamp=1650369947052"
        },
        {
         "vocabulary": 4400,
@@ -1556,11 +1450,11 @@
         "uuid": "5105d826-2128-11e8-9102-000c29ffef9b",
         "title": "精听党 | 爱丽丝梦游仙境",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=5105d826-2128-11e8-9102-000c29ffef9b&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=5105d826-2128-11e8-9102-000c29ffef9b&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/49b9fbbc-a33b-4192-87af-5504ea0ac26a.jpg?stamp=1650369942836",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/da55d4a3-d55c-4318-aead-87317c398407.jpg?stamp=1650369942836"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/49b9fbbc-a33b-4192-87af-5504ea0ac26a.jpg?stamp=1650369942836",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/da55d4a3-d55c-4318-aead-87317c398407.jpg?stamp=1650369942836"
        },
        {
         "vocabulary": 4900,
@@ -1602,22 +1496,16 @@
         "file_size": 2833899234,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/bebe10f3-9124-11e6-80d4-000c29055b24",
-         "user_id": "bebe10f3-9124-11e6-80d4-000c29055b24",
-         "nick_name": "ecustpress",
-         "gender": null
-        },
         "has_handout": false,
         "word_count": 128183,
         "uuid": "2a976f5c-8bdd-4818-8301-42fcb16aad49",
         "title": "肖维青英文原著精读课",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=2a976f5c-8bdd-4818-8301-42fcb16aad49&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=2a976f5c-8bdd-4818-8301-42fcb16aad49&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/aa8ac9b3-52f5-423b-bfc4-dad6d02143e8.jpg?stamp=1784381460000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/6c044751-4d70-4667-8951-7f2fdb1ccc35.jpg?stamp=1784381460000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/aa8ac9b3-52f5-423b-bfc4-dad6d02143e8.jpg?stamp=1784381460000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/6c044751-4d70-4667-8951-7f2fdb1ccc35.jpg?stamp=1784381460000"
        }
       ],
       "media_list": [],
@@ -1678,11 +1566,11 @@
         "uuid": "f859d731-dc45-11ee-80fb-005056866eda",
         "title": "每日双语精读",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=f859d731-dc45-11ee-80fb-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=f859d731-dc45-11ee-80fb-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/7e105868-32f7-4c48-a750-b736a169ff3b.jpg?stamp=1795737600000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/892c1d22-0da0-4f46-9a6a-2185042dcf9e.jpg?stamp=1795737600000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/7e105868-32f7-4c48-a750-b736a169ff3b.jpg?stamp=1795737600000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/892c1d22-0da0-4f46-9a6a-2185042dcf9e.jpg?stamp=1795737600000"
        },
        {
         "vocabulary": 4900,
@@ -1724,22 +1612,16 @@
         "file_size": 681217458,
         "tags": [],
         "scm": "1.5.1.1",
-        "author_info": {
-         "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-         "user_id": "71531531-d110-11e8-8101-000c29055b24",
-         "nick_name": "英文早点",
-         "gender": null
-        },
         "has_handout": false,
         "word_count": 7093,
         "uuid": "3fc67d17-0a58-4e78-9794-1ee26338326e",
         "title": "21天旅游口语速通班",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=3fc67d17-0a58-4e78-9794-1ee26338326e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=3fc67d17-0a58-4e78-9794-1ee26338326e&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/81a6b494-5c12-4f25-a67d-90a1a52886e6.jpg?stamp=1661337769279",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/eae697c7-038e-456f-bff3-8f3a1e5d0bc6.jpg?stamp=1661337769279"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/81a6b494-5c12-4f25-a67d-90a1a52886e6.jpg?stamp=1661337769279",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/eae697c7-038e-456f-bff3-8f3a1e5d0bc6.jpg?stamp=1661337769279"
        },
        {
         "vocabulary": 5600,
@@ -1786,11 +1668,11 @@
         "uuid": "8bea0281-dfd1-11f0-8132-005056866eda",
         "title": "2025年六级听力真题通关训练",
         "language": "en",
-        "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=8bea0281-dfd1-11f0-8132-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+        "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=8bea0281-dfd1-11f0-8132-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
         "item_type": 1,
         "item_action": 10,
-        "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/657b0f73-6748-4a98-960b-e5a6ff9f4e52.jpg?stamp=1776339708000",
-        "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/7b1535da-7f39-420d-9ce3-23dd713204e6.jpg?stamp=1776339708000"
+        "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/657b0f73-6748-4a98-960b-e5a6ff9f4e52.jpg?stamp=1776339708000",
+        "image_url_origin": "https://<host>/MediaPool/ChannelImg/7b1535da-7f39-420d-9ce3-23dd713204e6.jpg?stamp=1776339708000"
        }
       ],
       "media_list": [],
@@ -1840,21 +1722,15 @@
        "语音讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/71531531-d110-11e8-8101-000c29055b24",
-       "user_id": "71531531-d110-11e8-8101-000c29055b24",
-       "nick_name": "英文早点",
-       "gender": null
-      },
       "has_handout": false,
       "uuid": "f2897913-a779-4fce-a144-fa31327883e8",
       "title": "大学英语_外刊精读 | Michael精选_第四季",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=f2897913-a779-4fce-a144-fa31327883e8&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=f2897913-a779-4fce-a144-fa31327883e8&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/662efa2b-7784-4ebb-b22f-68df6d185b81.jpg?stamp=1671839375000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/f4aeba32-5138-4cbe-8b03-114f592e6e80.jpg?stamp=1671839375000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/662efa2b-7784-4ebb-b22f-68df6d185b81.jpg?stamp=1671839375000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/f4aeba32-5138-4cbe-8b03-114f592e6e80.jpg?stamp=1671839375000"
      },
      {
       "book_id": "9953111b-2e76-11f1-8136-005056866eda",
@@ -1909,11 +1785,11 @@
       "uuid": "9953111b-2e76-11f1-8136-005056866eda",
       "title": "精听党 | 星际宝贝",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=9953111b-2e76-11f1-8136-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=9953111b-2e76-11f1-8136-005056866eda&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
       "item_type": 1,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/5e9ab9cc-6f10-4797-a0ab-efddaab981be.jpg?stamp=1775705792672",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/a5901f44-81fb-465f-a219-ba87840012af.jpg?stamp=1775705792672"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/5e9ab9cc-6f10-4797-a0ab-efddaab981be.jpg?stamp=1775705792672",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/a5901f44-81fb-465f-a219-ba87840012af.jpg?stamp=1775705792672"
      },
      {
       "book_id": "cfaa8f1f-3035-423d-935c-c550c020f728",
@@ -1941,22 +1817,16 @@
       "file_size": 579268716,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "user_id": "225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "nick_name": "yiwen3003",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 1245,
       "uuid": "cfaa8f1f-3035-423d-935c-c550c020f728",
       "title": "句变英语第4辑（PLUS版）",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=cfaa8f1f-3035-423d-935c-c550c020f728&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=cfaa8f1f-3035-423d-935c-c550c020f728&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/a2f456c8-5047-4795-a1f4-fce482c7b1b7.jpg?stamp=1625220000000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/e45bc175-493f-4387-a64b-e80532f5deec.jpg?stamp=1625220000000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/a2f456c8-5047-4795-a1f4-fce482c7b1b7.jpg?stamp=1625220000000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/e45bc175-493f-4387-a64b-e80532f5deec.jpg?stamp=1625220000000"
      },
      {
       "book_id": "7829eb4d-a420-46b8-96c7-af10884758e0",
@@ -1989,22 +1859,16 @@
        "视频讲义"
       ],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-       "user_id": "5e9ee58c-a663-11e5-b2ce-000c29ffef9b",
-       "nick_name": "大风哥Wind",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 10672,
       "uuid": "7829eb4d-a420-46b8-96c7-af10884758e0",
       "title": "看电影《时空恋旅人》学英语",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=7829eb4d-a420-46b8-96c7-af10884758e0&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=7829eb4d-a420-46b8-96c7-af10884758e0&needlogin=true&purchaseactivity=jingting&timezone={timezone}&skiptheme=true&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/7119c68f-99f5-4019-9339-7671d91837b3.jpg?stamp=1683672000000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/80fa7177-4ef1-4ea7-a021-a70b559906a3.jpg?stamp=1683672000000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/7119c68f-99f5-4019-9339-7671d91837b3.jpg?stamp=1683672000000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/80fa7177-4ef1-4ea7-a021-a70b559906a3.jpg?stamp=1683672000000"
      },
      {
       "book_id": "76f27b0a-2399-4695-ba0e-976e1b194afa",
@@ -2032,22 +1896,16 @@
       "file_size": 1119928066,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/5a3ed31d-e1a6-11e8-8d79-000c29ffef9b",
-       "user_id": "5a3ed31d-e1a6-11e8-8d79-000c29ffef9b",
-       "nick_name": "意趣英语",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 1450,
       "uuid": "76f27b0a-2399-4695-ba0e-976e1b194afa",
       "title": "跟摩登家庭学地道口语",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=76f27b0a-2399-4695-ba0e-976e1b194afa&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=76f27b0a-2399-4695-ba0e-976e1b194afa&needlogin=true&purchaseactivity=jingting&skiptheme=true&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}",
       "item_type": 1,
       "item_action": 10,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/72862b80-0b22-4d68-9a0e-8bb895f3aede.jpg?stamp=1652884508000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/8af72ebc-3636-44b1-b73b-32dbf0220d88.jpg?stamp=1652884508000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/72862b80-0b22-4d68-9a0e-8bb895f3aede.jpg?stamp=1652884508000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/8af72ebc-3636-44b1-b73b-32dbf0220d88.jpg?stamp=1652884508000"
      },
      {
       "book_id": "1284c117-831b-4dd1-84e9-54b8232413cc",
@@ -2075,22 +1933,16 @@
       "file_size": 377283199,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "user_id": "225b5bd3-cca4-11e6-a1ed-000c29ffef9b",
-       "nick_name": "yiwen3003",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 365,
       "uuid": "1284c117-831b-4dd1-84e9-54b8232413cc",
       "title": "句变英语第1辑（基础版）",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=1284c117-831b-4dd1-84e9-54b8232413cc&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=1284c117-831b-4dd1-84e9-54b8232413cc&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/cce75858-5c6b-4508-bef3-0af390117131.jpg?stamp=1626272307000",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/415ce822-b62e-4a23-ad5e-114386019d4d.jpg?stamp=1626272307000"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/cce75858-5c6b-4508-bef3-0af390117131.jpg?stamp=1626272307000",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/415ce822-b62e-4a23-ad5e-114386019d4d.jpg?stamp=1626272307000"
      },
      {
       "book_id": "0a62eb4c-63e8-4ff9-9ea3-bc9b9fa3e91c",
@@ -2118,26 +1970,20 @@
       "file_size": 7573782976,
       "tags": [],
       "scm": "",
-      "author_info": {
-       "avatar_url": "https://api.frdic.com/api/v3/user/avatar/dde5b06b-d2a1-11ec-814e-000c29055b24",
-       "user_id": "dde5b06b-d2a1-11ec-814e-000c29055b24",
-       "nick_name": "零起点美语",
-       "gender": null
-      },
       "has_handout": false,
       "word_count": 8677,
       "uuid": "0a62eb4c-63e8-4ff9-9ea3-bc9b9fa3e91c",
       "title": "赖世雄中级美语上（视频课）",
       "language": "en",
-      "source_url": "https://dict.eudic.net/Courses/index/?appkey={appkey}&userid={userid}&courseId=0a62eb4c-63e8-4ff9-9ea3-bc9b9fa3e91c&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+      "source_url": "https://<host>/Courses/index/?appkey={appkey}&userid={userid}&courseId=0a62eb4c-63e8-4ff9-9ea3-bc9b9fa3e91c&needlogin=true&purchaseactivity=jingting&timezone={timezone}&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
       "item_type": 1,
       "item_action": 5,
-      "image_url_thumbnail": "https://static.dedic.cn/MediaPool/ChannelImg/8aec7499-13bd-4c54-b392-fb025d545381.jpg?stamp=1776048292592",
-      "image_url_origin": "https://static.dedic.cn/MediaPool/ChannelImg/dcefabd4-1103-4d56-93f8-1a33884bec59.jpg?stamp=1776048292592"
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/8aec7499-13bd-4c54-b392-fb025d545381.jpg?stamp=1776048292592",
+      "image_url_origin": "https://<host>/MediaPool/ChannelImg/dcefabd4-1103-4d56-93f8-1a33884bec59.jpg?stamp=1776048292592"
      }
     ],
-    "study_plan_join_url": "https://dict.eudic.net/ting/studyplanpurchase?userid={userid}&appkey={appkey}&timezone={timezone}&needlogin=true&skiptheme=true&purchaseactivity=tingactivity",
-    "class_join_url": "https://dict.eudic.net/areas/userclass/en/?userid={userid}#/class-list",
+    "study_plan_join_url": "https://<host>/ting/studyplanpurchase?userid={userid}&appkey={appkey}&timezone={timezone}&needlogin=true&skiptheme=true&purchaseactivity=tingactivity",
+    "class_join_url": "https://<host>/areas/userclass/en/?userid={userid}#/class-list",
     "classmate": null
    },
    "detected": {
@@ -2193,9 +2039,6 @@
    },
    "shareinfo": {
     "user": {
-     "avatar_url": "https://api.frdic.com/api/v3/user/avatar/b689dd06-f84d-11ee-bb64-00505686ae9b",
-     "user_id": "b689dd06-f84d-11ee-bb64-00505686ae9b",
-     "nick_name": "心态好的树懒",
      "gender": null
     },
     "desc": "我正在阅读《不一样的新概念1册》",
@@ -2216,11 +2059,11 @@
     ],
     "sentence": "",
     "sentence_cn": "",
-    "bg_image_url": "https://static.eudic.net/jingting/xwz/c8db22bb-ca1f-47e7-af8c-51a7a02cec3d.jpg",
-    "thumbnail_url": "https://static.dedic.cn/MediaPool/ChannelImg/2be30528-5822-4e5c-83a0-24b0a8e59e70.jpg?stamp=1669816807000",
+    "bg_image_url": "https://<host>/jingting/xwz/c8db22bb-ca1f-47e7-af8c-51a7a02cec3d.jpg",
+    "thumbnail_url": "https://<host>/MediaPool/ChannelImg/2be30528-5822-4e5c-83a0-24b0a8e59e70.jpg?stamp=1669816807000",
     "excerpt": "原声朗读，双语字幕，精编讲义\r\n每天一刻钟，名著轻松读\r\n更有每日配套习题\r\n学习效果同步追踪，见证你的改变",
     "bottom_left_corner": "坚持学习获赠精编版PDF讲义\r\n扫码跟我一起阅读",
-    "book_url": "https://dict.eudic.net/Courses/index/?appkey=eusoft_ting_en_android&userid={userid}&courseId=0c7e6039-0113-476e-94c5-61f3f333dd39&needlogin=true&purchaseactivity=jingting&timezone=8&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
+    "book_url": "https://<host>/Courses/index/?appkey=eusoft_ting_en_android&userid={userid}&courseId=0c7e6039-0113-476e-94c5-61f3f333dd39&needlogin=true&purchaseactivity=jingting&timezone=8&vc={vc}&lt={lt}&ft={ft}&tw={tw}&useragent={useragent}&skiptheme=true",
     "new_excerpt": "用几周时间，精听一本英语名著",
     "date_position": "left"
    },

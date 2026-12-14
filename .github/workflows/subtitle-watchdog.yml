@@ -1,5 +1,5 @@
 name: subtitle-watchdog
-# Volf/Zoloth 字幕管線手動驗證（2026-12-09 停用 2h 排程；修正 001-100 頻道查表與動態 zmid 後改手動複驗）
+# Volf/Zoloth 字幕管線手動驗證（2026-12-09 停用 2h 排程；全艦缺 LRC 與缺音檔偵測已於 Stage #4 統一由 patrol.yml + jobs/ting_audit.cjs 覆蓋，本檔保留供手動複驗）
 on:
   workflow_dispatch:
 permissions:

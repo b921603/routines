@@ -1,5 +1,5 @@
 'use strict';
-/* routines — daily marks (win32 runner; x86 node).
+/* routines — daily marks (ubuntu-latest runner; dynamic runtime via lib/setup-runtime.cjs).
  * retries until the day is done, then later sweeps exit quietly. */
 const fs = require('fs');
 const path = require('path');
@@ -122,6 +122,12 @@ async function fullAttempt(user, pass, day = todayKey()) {
   return { ok: allOk, codes };
 }
 
+function formatStatusLine(ok, codes, pv) {
+  const c = codes || {};
+  const seq = `${c.a || 0}/${c.b || 0}/${c.c || 0}/${c.d || 0}`;
+  return ok ? `ok ${seq} pv${pv}` : `FAIL ${seq} — sweeps continue`;
+}
+
 async function run() {
   const user = process.env.SVC_USER || '';
   const pass = process.env.SVC_PASS || '';
@@ -141,19 +147,16 @@ async function run() {
   }
 
   writeState({ day, ok: last.ok, codes: last.codes || {}, pv: P.policy_version, at: new Date().toISOString() });
-  if (last.ok) {
-    const c = last.codes;
-    await X.notify(`ok ${c.a || 0}/${c.b || 0} pv${P.policy_version}`);
-    process.exit(0);
-  } else {
-    const cc = last.codes || {};
-    await X.notify(`FAIL ${cc.a || 0}/${cc.b || 0} — sweeps continue`);
-    process.exit(1);
-  }
+  const msg = formatStatusLine(last.ok, last.codes, P.policy_version);
+  await X.notify(msg);
+  process.exit(last.ok ? 0 : 1);
 }
 
 if (require.main === module) {
   run().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });
 }
 
-module.exports = { todayKey, markUnit, fullAttempt, probeUnitChecked, parseCheckinStatus: X.parseCheckinStatus };
+module.exports = {
+  todayKey, markUnit, fullAttempt, probeUnitChecked, formatStatusLine,
+  parseCheckinStatus: X.parseCheckinStatus,
+};

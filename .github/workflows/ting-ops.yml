@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "export=訂閱+分類匯出 / checkin=簽到狀態+簽到"
+        description: "checkin=簽到狀態+簽到 / reward=唯讀徽章與每日積分任務摘要 / export=訂閱+分類匯出"
         required: false
         default: "checkin"
       products:
-        description: "a=英语听力 b=西语听力（逗號分隔）"
+        description: "a=英语听力 b=西语听力 c=词典EN d=词典ES（逗號分隔）"
         required: false
         default: "a,b"
       post:
@@ -50,7 +50,6 @@ jobs:
           TING_MODE: ${{ github.event.inputs.mode || 'checkin' }}
           TING_PRODUCTS: ${{ github.event.inputs.products || 'a,b' }}
           TING_CHECKIN_POST: ${{ github.event.inputs.post || '1' }}
-          TING_SHARE_POST: ${{ github.event.inputs.post || '1' }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
       - name: commit trail
         if: always()

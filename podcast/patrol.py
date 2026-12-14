@@ -36,6 +36,7 @@ POL_PATH = os.path.join(_REPO, "policies", "policies.json")
 ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
 STATE_PATH = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
 HEAL_LOG_PATH = os.environ.get("PATROL_HEAL_LOG", os.path.join(_REPO, "state", "patrol-heal-log.json"))
+TING_AUDIT_PATH = os.environ.get("TING_AUDIT_PATH", "")
 BUL_CID = os.environ.get("PODCAST_CID", "")
 
 MAX_PAGES = int(os.environ.get("PATROL_MAX_PAGES", "50"))
@@ -100,6 +101,32 @@ def _load_policies():
 
 def _load_accounts():
     return _rj(ACCTS_PATH, {}) or {}
+
+
+def load_ting_audit(path=None):
+    """Load optional read-only JSON audit sidecar produced by jobs/ting_audit.cjs.
+
+    Returns {} cleanly when unset, absent, or unreadable so offline tests and
+    standalone runs have zero Node dependency.
+    """
+    p = path if path is not None else (os.environ.get("TING_AUDIT_PATH") or TING_AUDIT_PATH)
+    if not p or not os.path.exists(p):
+        return {}
+    data = _rj(p, {})
+    return data if isinstance(data, dict) else {}
+
+
+def _lookup_audit(api_audit: dict | None, cid: str, title: str) -> dict | None:
+    if not isinstance(api_audit, dict) or not api_audit:
+        return None
+    by_cid = api_audit.get("by_cid") or {}
+    if cid and cid in by_cid and isinstance(by_cid[cid], dict):
+        return by_cid[cid]
+    by_title = api_audit.get("by_title") or {}
+    mapped = by_title.get(title) if title else None
+    if mapped and mapped in by_cid and isinstance(by_cid[mapped], dict):
+        return by_cid[mapped]
+    return None
 
 
 def group_accounts(pol=None, accts_state=None):
@@ -540,6 +567,7 @@ def plan_and_apply_p41(
     clients: dict,
     prev_gr: dict,
     patrol_write: bool = False,
+    api_audit: dict | None = None,
 ) -> dict:
     """P4.1 分階段守衛自癒引擎（純資料可單測＋實戰雙閘保護）。
 
@@ -632,11 +660,19 @@ def plan_and_apply_p41(
             if not acct_vip:
                 skipped.append({"action": "ai_subtitle_requeue", "acct": acct, "channel": cname, "reason": "non_vip_excluded"})
             else:
+                proc_mids = {it.get("mid") for it in (items or []) if it.get("processing") and it.get("mid")}
                 non_proc = [it for it in (items or []) if not it.get("processing") and not it.get("has_lrc")]
                 cli = clients.get(acct)
                 missing_mids = []
                 sampled = 0
-                if cli is not None and hasattr(cli, "get_edit_page") and cid:
+                audit_source = "html_sample"
+                aud = _lookup_audit(api_audit, cid, cname)
+                if aud is not None and isinstance(aud.get("missing_lrc_mids"), list) and int(aud.get("audited_articles") or 0) > 0:
+                    # 100%-coverage API audit sidecar (word_count==0 correlates 100% with empty LRC)
+                    audit_source = "api_audit"
+                    sampled = int(aud.get("audited_articles") or 0)
+                    missing_mids = [m for m in aud["missing_lrc_mids"] if m and m not in proc_mids]
+                elif cli is not None and hasattr(cli, "get_edit_page") and cid:
                     for it in non_proc[:max(1, max_sub_sample)]:
                         mid = it.get("mid") or ""
                         if not mid:
@@ -667,6 +703,7 @@ def plan_and_apply_p41(
                         executed.append({
                             "action": "ai_subtitle_requeue",
                             "mode": "live",
+                            "source": audit_source,
                             "acct": acct,
                             "vip": True,
                             "channel": cname,
@@ -679,6 +716,7 @@ def plan_and_apply_p41(
                         shadowed.append({
                             "action": "ai_subtitle_requeue",
                             "mode": "shadow",
+                            "source": audit_source,
                             "acct": acct,
                             "vip": True,
                             "channel": cname,
@@ -884,6 +922,9 @@ def main():
         prev = runs[0] if runs else {}
         prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
         prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
+        api_audit = load_ting_audit()
+        if api_audit and api_audit.get("by_cid"):
+            rep["api_audit_at"] = api_audit.get("at")
 
         red, amber = [], []
         for n, (c, count, nocover, _titles, acct, _items) in sorted(scanned_all.items()):
@@ -897,6 +938,22 @@ def main():
             }
             if acct != "main":
                 entry["acct"] = acct
+            aud = _lookup_audit(api_audit, c.get("Id") or "", n)
+            if aud is not None:
+                no_aud = aud.get("no_audio_mids") or []
+                no_lrc = aud.get("missing_lrc_mids") or []
+                entry["api_audit"] = {
+                    "has_audited": aud.get("has_audited"),
+                    "public_count": aud.get("public_count"),
+                    "private_count": aud.get("private_count"),
+                    "no_audio_count": len(no_aud),
+                    "missing_lrc_count": len(no_lrc),
+                }
+                if no_aud:
+                    sample_t = (no_aud[0].get("title") if isinstance(no_aud[0], dict) else str(no_aud[0]))[:40]
+                    amber.append(f"{n}: API偵測 {len(no_aud)} 篇缺音檔孤兒（例：{sample_t}）")
+                if aud.get("has_audited") is False:
+                    rep.setdefault("notes", []).append(f"API稽核: {n} 尚未通過公開審核 (HasAudited=false)")
             p = prev_ch.get(n) or {}
             if count < (p.get("count") or 0):
                 d = f"{n}: 篇數 {p.get('count')}→{count}（回落）"
@@ -954,6 +1011,7 @@ def main():
             clients=clients,
             prev_gr=prev_gr,
             patrol_write=patrol_write,
+            api_audit=api_audit,
         )
         rep["p41_heal"] = {
             "patrol_write": heal_res["patrol_write"],
