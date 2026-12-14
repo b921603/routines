@@ -369,7 +369,7 @@ async function opShare(sess, portal, tag, opts = {}) {
     sleepMs: opts.sleepMs !== undefined ? opts.sleepMs : 800,
     callFn,
   });
-  console.log(`[${tag}] share POST ${res.code} (${res.status}${res.golds !== null ? ', +' + res.golds : ''})`);
+  console.log(`[${tag}] share POST ${res.code} (${res.status}${res.golds !== null ? ', gold=' + res.golds : ''})`);
   return {
     logical_day: day,
     code: res.code,
@@ -396,15 +396,16 @@ function formatBrief(mode, results) {
         ? ` 徽章剩${st.badge_challenge.days_left}天` : '';
       let share = '';
       if (v.share && typeof v.share === 'object') {
-        if (v.share.claimed) share = ` 分享+${v.share.golds ?? 5}`;
+        if (v.share.claimed) share = ' 分享+5';
         else if (v.share.already) share = ' 分享已領';
         else if (!v.share.ok) share = ` 分享失敗${v.share.code || 0}`;
       }
       return `${k}:GET${v.get_code}${status}${post}${streak}${gold}${badge}${share}`;
     }
     if (mode === 'share') {
-      if (v.claimed) return `${k}:POST${v.code}分享+${v.golds ?? 5}`;
-      if (v.already) return `${k}:POST${v.code}分享已領`;
+      const bal = typeof v.golds === 'number' && v.golds > 0 ? `(金${v.golds})` : '';
+      if (v.claimed) return `${k}:POST${v.code}分享+5${bal}`;
+      if (v.already) return `${k}:POST${v.code}分享已領${bal}`;
       if (v.skipped) return `${k}:跳過(${v.skipped})`;
       return `${k}:失敗(${v.code || 0}/${v.status || 'err'})`;
     }

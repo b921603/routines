@@ -585,7 +585,7 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
   assert.deepEqual(tingOps.resolveProducts('share', ''), ['a', 'b']);
 
   const shape = { vip: true, first: 0, launch: 1, camp: '' };
-  // Unit a: HTTP 200 claimed
+  // Unit a: HTTP 200 claimed (note: server returns post-claim total gold balance in golds)
   const resA = await tingOps.opShare({ u: X.unit('a'), cred: { user: 'U1', token: 'T1' } }, X.PORTALS[0], 'unit-a', {
     day: '2026-12-14',
     postOk: true,
@@ -595,12 +595,12 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
       assert.equal(method, 'POST');
       assert.equal(rel, X.E.shareBonus);
       assert.ok(headers[X.E.kUa].includes(X.MOBILE_TAGS.a));
-      return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 5 }) };
+      return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 14050 }) };
     },
   });
   assert.equal(resA.ok, true);
   assert.equal(resA.claimed, true);
-  assert.equal(resA.golds, 5);
+  assert.equal(resA.golds, 14050);
 
   // Unit b: HTTP 403 already claimed today
   const resB = await tingOps.opShare({ u: X.unit('b'), cred: { user: 'U1', token: 'T1' } }, X.PORTALS[0], 'unit-b', {
@@ -608,7 +608,7 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
     postOk: true,
     shape,
     sleepMs: 0,
-    callPortal: async () => ({ code: 403, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 5 }) }),
+    callPortal: async () => ({ code: 403, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 17205 }) }),
   });
   assert.equal(resB.ok, true);
   assert.equal(resB.already, true);
@@ -635,9 +635,9 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
   assert.equal(calledDry, 0);
   assert.equal(resDry.skipped, 'post disabled');
 
-  // Sanitization & brief formatting
+  // Sanitization & brief formatting (golds is total balance, delta is +5)
   const cleanShare = tingOps.sanitizeTrail({ a: resA, b: resB });
-  assert.equal(tingOps.formatBrief('share', cleanShare), 'a:POST200分享+5｜b:POST403分享已領');
+  assert.equal(tingOps.formatBrief('share', cleanShare), 'a:POST200分享+5(金14050)｜b:POST403分享已領(金17205)');
   const briefCkWithShare = tingOps.formatBrief('checkin', {
     a: { get_code: 200, checked_in_today: true, stats: { continuous: 5, goldcount: 14050 }, share: resA },
     b: { get_code: 200, checked_in_today: true, stats: { continuous: 38, goldcount: 17205 }, share: resB },
