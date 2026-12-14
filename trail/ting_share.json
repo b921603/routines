@@ -1,26 +1,30 @@
 {
- "at": "2026-12-14T13:03:08.580Z",
+ "at": "2026-12-14T14:06:26.195Z",
  "mode": "share",
  "results": {
   "a": {
    "logical_day": "2026-12-14",
-   "code": 200,
-   "ok": true,
-   "status": "claimed",
-   "claimed": true,
-   "already": false,
-   "share_date": "2026-12-14",
-   "golds": 14050
+   "unit": "a",
+   "skipped": "post disabled",
+   "ok": true
   },
   "b": {
    "logical_day": "2026-12-14",
-   "code": 200,
-   "ok": true,
-   "status": "claimed",
-   "claimed": true,
-   "already": false,
-   "share_date": "2026-12-14",
-   "golds": 17205
+   "unit": "b",
+   "skipped": "post disabled",
+   "ok": true
+  },
+  "c": {
+   "logical_day": "2026-12-14",
+   "unit": "c",
+   "skipped": "shared_pool_unit",
+   "ok": true
+  },
+  "d": {
+   "logical_day": "2026-12-14",
+   "unit": "d",
+   "skipped": "shared_pool_unit",
+   "ok": true
   }
  }
 }
