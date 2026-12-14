@@ -1,12 +1,12 @@
-# Gate 決策過程 2026-12-14 13:37:38
+# Gate 決策過程 2026-12-14 13:49:50
 
-**裁定：⌛ HOLD** ｜ 連綠 streak 0/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
+**裁定：⌛ HOLD** ｜ 連綠 streak 1/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
 
 ## 1. 坑位債務判定（補完前提）
-- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
-- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
+- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
+- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
 - **bulwark**: ✅ steady — paused——不計入補完條件
-- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
+- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
 
 ## 2. 合格候選 Top8（absent / incomplete_or_stale、過 Q1 紅線）
 
