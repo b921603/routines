@@ -250,15 +250,24 @@ test('index.cjs fullAttempt fails over across PORTALS and forwards active portal
     if (rel.startsWith(X.E.visit)) {
       return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-14' }) };
     }
+    if (rel === X.E.shareBonus) {
+      return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 14050 }) };
+    }
     return { code: 404, text: '{}' };
   };
   try {
     X.unit('a').shape = null;
     const res = await idx.fullAttempt('u', 'p', '2026-12-14');
     assert.equal(res.ok, true);
+    assert.equal(res.shareOk, true);
+    assert.equal(res.allOk, true);
     assert.deepEqual(res.codes, { a: 200, b: 200, c: 200, d: 200 });
+    assert.deepEqual(res.shareCodes, { a: 200, b: 200 });
     const checkinCalls = calls.filter((c) => c.rel.startsWith(X.E.visit) && c.portal === X.PORTALS[1]);
     assert.ok(checkinCalls.length >= 4, 'markUnit must use failover portal');
+    const shareCalls = calls.filter((c) => c.rel === X.E.shareBonus);
+    assert.equal(shareCalls.length, 2, 'share must succeed on active failover portal without hitting dead primary');
+    assert.ok(shareCalls.every((c) => c.portal === X.PORTALS[1]), 'claimShareUnit must use failover portal first');
   } finally {
     X.call = origCall;
     X.sleep = origSleep;
@@ -494,23 +503,45 @@ test('eudic.cjs: parseShareBonusStatus enforces 03:00 TPE day boundary and rejec
   assert.equal(waf403.ok, false);
   assert.equal(waf403.status, 'unverified_403');
 
-  // 6) HTTP 200 with error payload MUST be rejected
+  // 6) HTTP 200 with error payload / WAF HTML / empty body / missing share_date MUST be rejected
   const err200 = X.parseShareBonusStatus(200, JSON.stringify({ status: 500, msg: 'busy' }), day);
   assert.equal(err200.ok, false);
   assert.equal(err200.status, 'error_payload');
+  const errSuccessFalse = X.parseShareBonusStatus(200, JSON.stringify({ success: false, msg: 'rate limited' }), day);
+  assert.equal(errSuccessFalse.ok, false);
+  assert.equal(errSuccessFalse.status, 'error_payload');
+  const errNested = X.parseShareBonusStatus(200, JSON.stringify({ status: 200, data: { status: 500 } }), day);
+  assert.equal(errNested.ok, false);
+  assert.equal(errNested.status, 'error_payload');
+  const waf200 = X.parseShareBonusStatus(200, '<html>WAF Challenge</html>', day);
+  assert.equal(waf200.ok, false);
+  assert.equal(waf200.status, 'invalid_200');
+  const empty200 = X.parseShareBonusStatus(200, '', day);
+  assert.equal(empty200.ok, false);
+  assert.equal(empty200.status, 'invalid_200');
+  const opaque200 = X.parseShareBonusStatus(200, '{}', day);
+  assert.equal(opaque200.ok, false);
+  assert.equal(opaque200.status, 'unverified_200');
 
-  // 7) Wrapped .data fallback & ISO timestamp prefix
-  const wrapped = X.parseShareBonusStatus(200, { data: { share_date: '2026-12-14T03:15:00+08:00', golds: 5 } }, day);
+  // 7) Omitted golds on valid HTTP 200 stays null (never fabricates fake balance 5)
+  const noGolds = X.parseShareBonusStatus(200, JSON.stringify({ msg: 'ok', share_date: '2026-12-14' }), day);
+  assert.equal(noGolds.ok, true);
+  assert.equal(noGolds.claimed, true);
+  assert.equal(noGolds.golds, null);
+
+  // 8) Wrapped .data fallback & ISO timestamp prefix
+  const wrapped = X.parseShareBonusStatus(200, { data: { share_date: '2026-12-14T03:15:00+08:00', golds: 14050 } }, day);
   assert.equal(wrapped.ok, true);
   assert.equal(wrapped.claimed, true);
   assert.equal(wrapped.shareDate, '2026-12-14');
+  assert.equal(wrapped.golds, 14050);
 
-  // 8) HTTP 500 / 401 / 405
+  // 9) HTTP 500 / 401 / 405
   assert.equal(X.parseShareBonusStatus(500, '{}', day).ok, false);
   assert.equal(X.parseShareBonusStatus(405, '{}', day).ok, false);
 });
 
-test('eudic.cjs: mobileUnit + claimShareBonus uses mobile UA, fails over portals, and never mutates UNITS', async () => {
+test('eudic.cjs: mobileUnit + claimShareBonus uses mobile UA, fails over portals (incl. WAF 200), blocks shared-pool c/d, and never mutates UNITS', async () => {
   const origTagA = X.UNITS.a.tag;
   const muA = X.mobileUnit('a');
   const muB = X.mobileUnit('b');
@@ -519,6 +550,20 @@ test('eudic.cjs: mobileUnit + claimShareBonus uses mobile UA, fails over portals
   assert.equal(X.UNITS.a.tag, origTagA, 'mobileUnit must NOT mutate desktop UNITS.a');
   assert.equal(X.mobileUnit('z'), null);
 
+  // Shared-pool units c/d MUST be rejected with zero HTTP calls
+  let sharedCalls = 0;
+  for (const uid of ['c', 'd']) {
+    const rs = await X.claimShareBonus(uid, { user: 'U1', token: 'T1' }, { vip: true, first: 0, launch: 1, camp: '' }, {
+      day: '2026-12-14',
+      retries: 1,
+      sleepMs: 0,
+      callFn: async () => { sharedCalls++; return { code: 200, text: '{}' }; },
+    });
+    assert.equal(rs.ok, false);
+    assert.equal(rs.status, 'unsupported_unit');
+  }
+  assert.equal(sharedCalls, 0);
+
   const seen = [];
   const res = await X.claimShareBonus('a', { user: 'U1', token: 'T1' }, { vip: true, first: 0, launch: 1, camp: '' }, {
     day: '2026-12-14',
@@ -526,14 +571,14 @@ test('eudic.cjs: mobileUnit + claimShareBonus uses mobile UA, fails over portals
     sleepMs: 0,
     callFn: async (method, rel, body, headers, _timeout, portal) => {
       seen.push({ method, rel, body, ua: headers[X.E.kUa], portal });
-      if (portal === X.PORTALS[0]) return { code: 503, text: '{}' };
-      return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 5 }) };
+      if (portal === X.PORTALS[0]) return { code: 200, text: '<html>WAF Challenge</html>' };
+      return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: '2026-12-14', golds: 14050 }) };
     },
   });
   assert.equal(res.ok, true);
   assert.equal(res.claimed, true);
-  assert.equal(res.golds, 5);
-  assert.equal(seen.length, 2, 'must fail over from primary portal to alt portal');
+  assert.equal(res.golds, 14050);
+  assert.equal(seen.length, 2, 'must fail over from primary portal WAF 200 HTML to alt portal');
   assert.equal(seen[0].method, 'POST');
   assert.equal(seen[0].rel, X.E.shareBonus);
   assert.equal(seen[0].body, null);
@@ -624,16 +669,29 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
   assert.equal(calledC, 0);
   assert.equal(resC.skipped, 'shared_pool_unit');
 
-  // Dry-run postOk=false skips POST
+  // Dry-run postOk=false WITHOUT pre-supplied shape MUST skip BEFORE lockShape (0 network calls)
   let calledDry = 0;
-  const resDry = await tingOps.opShare({ u: X.unit('a'), cred: { user: 'U1', token: 'T1' } }, X.PORTALS[0], 'unit-a', {
-    day: '2026-12-14',
-    postOk: false,
-    shape,
-    callPortal: async () => { calledDry++; return { code: 200, text: '{}' }; },
-  });
-  assert.equal(calledDry, 0);
-  assert.equal(resDry.skipped, 'post disabled');
+  const origCall = X.call;
+  X.call = async () => { calledDry++; return { code: 500, text: '{}' }; };
+  X.unit('a').shape = null;
+  try {
+    const resDry = await tingOps.opShare({ u: X.unit('a'), cred: { user: 'U1', token: 'T1' } }, X.PORTALS[0], 'unit-a', {
+      day: '2026-12-14',
+      postOk: false,
+      callPortal: async () => { calledDry++; return { code: 200, text: '{}' }; },
+    });
+    assert.equal(calledDry, 0, 'dry-run postOk=false must make zero network calls including lockShape');
+    assert.equal(resDry.ok, true);
+    assert.equal(resDry.skipped, 'post disabled');
+  } finally {
+    X.call = origCall;
+  }
+
+  // resolvePostFlags handles explicit 0/1 and empty fallback
+  assert.deepEqual(tingOps.resolvePostFlags({ TING_CHECKIN_POST: '1' }), { postOk: true, shareOk: true });
+  assert.deepEqual(tingOps.resolvePostFlags({ TING_CHECKIN_POST: '1', TING_SHARE_POST: '' }), { postOk: true, shareOk: true });
+  assert.deepEqual(tingOps.resolvePostFlags({ TING_CHECKIN_POST: '1', TING_SHARE_POST: '0' }), { postOk: true, shareOk: false });
+  assert.deepEqual(tingOps.resolvePostFlags({ TING_CHECKIN_POST: '0', TING_SHARE_POST: '1' }), { postOk: false, shareOk: true });
 
   // Sanitization & brief formatting (golds is total balance, delta is +5)
   const cleanShare = tingOps.sanitizeTrail({ a: resA, b: resB });
@@ -644,4 +702,127 @@ test('ting_ops.cjs: opShare handles 200/403/dry-run/shared-pool skip, resolvePro
   });
   assert.match(briefCkWithShare, /分享\+5/);
   assert.match(briefCkWithShare, /分享已領/);
+
+  // Explicit null share MUST be surfaced as failure in formatBrief and hasModeFailure
+  const briefNullShare = tingOps.formatBrief('checkin', {
+    a: { get_code: 200, checked_in_today: true, stats: { continuous: 5, goldcount: 14050 }, share: null },
+  });
+  assert.match(briefNullShare, /分享失敗0/);
+  assert.equal(tingOps.hasModeFailure('checkin', {
+    a: { get_code: 200, checked_in_today: true, share: null },
+  }), true);
+  assert.equal(tingOps.hasModeFailure('share', { a: resA, b: resB }), false);
+  assert.equal(tingOps.hasModeFailure('share', { a: { ok: false, code: 500, status: 'http_500' } }), true);
+  assert.equal(tingOps.hasModeFailure('share', { a: { ok: true, skipped: 'post disabled' } }), false);
+  assert.equal(tingOps.hasModeFailure('checkin', {
+    a: { get_code: 200, checked_in_today: true, share: { ok: true, skipped: 'post disabled' } },
+  }), false);
+
+  // opCheckin racing 409 verified by follow-up GET sets post_verified=true
+  let ckGetCount = 0;
+  const raceCk = await tingOps.opCheckin({ u: X.unit('a'), cred: { user: 'U1', token: 'T1' } }, X.PORTALS[0], 'unit-a', {
+    day: '2026-12-14',
+    postOk: true,
+    shape,
+    sleepMs: 0,
+    callPortal: async (_p, method) => {
+      if (method === 'GET') {
+        ckGetCount++;
+        return ckGetCount === 1
+          ? { code: 200, text: JSON.stringify({ ischeckin: false, checkin_date: '2026-12-13' }) }
+          : { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: '2026-12-14', continuous: 5, goldcount: 14050 }) };
+      }
+      return { code: 409, text: JSON.stringify({ msg: 'already checked in' }) };
+    },
+  });
+  assert.equal(raceCk.post_code, 409);
+  assert.equal(raceCk.post_verified, true);
+  assert.equal(tingOps.hasModeFailure('checkin', { a: raceCk }), false);
+});
+
+test('index.cjs: shouldSkipToday + run() early exit, legacy state upgrade, and multi-round partial recovery', async () => {
+  const day = '2026-12-14';
+  assert.equal(idx.shouldSkipToday({ day, ok: true, share_ok: true }, day), true);
+  assert.equal(idx.shouldSkipToday({ day, ok: true }, day), false, 'legacy state without share_ok must NOT early-exit');
+  assert.equal(idx.shouldSkipToday({ day, ok: true, share_ok: false }, day), false);
+  assert.equal(idx.shouldSkipToday({ day: '2026-12-13', ok: true, share_ok: true }, day), false);
+
+  // 1) Early exit when state already has ok=true and share_ok=true for today
+  let attempts1 = 0;
+  let exitCode1 = null;
+  const r1 = await idx.run({
+    user: 'u',
+    pass: 'p',
+    day,
+    readState: () => ({ day, ok: true, share_ok: true }),
+    writeState: () => { throw new Error('must not writeState on early exit'); },
+    fullAttempt: async () => { attempts1++; return {}; },
+    notify: async () => { throw new Error('must not notify on early exit'); },
+    exit: (c) => { exitCode1 = c; },
+  });
+  assert.equal(r1.skipped, true);
+  assert.equal(attempts1, 0);
+  assert.equal(exitCode1, 0);
+
+  // 2) Legacy state (missing share_ok) does NOT skip, and multi-round carries verified successes
+  const origCall = X.call;
+  const origSleep = X.sleep;
+  const sharePosts = [];
+  let bShareTries = 0;
+  let checkinCalls = 0;
+  X.sleep = async () => {};
+  X.call = async (method, rel, _body, headers) => {
+    if (rel === X.E.entry) return { code: 200, text: JSON.stringify({ token: 'TOK', userid: 'UID' }) };
+    if (rel === X.E.profile) return { code: 200, text: JSON.stringify({ ting: { istingvip: true } }) };
+    if (rel.startsWith(X.E.visit)) {
+      checkinCalls++;
+      return { code: 200, text: JSON.stringify({ ischeckin: true, checkin_date: day }) };
+    }
+    if (rel === X.E.shareBonus) {
+      const uaHdr = headers[X.E.kUa] || '';
+      if (uaHdr.includes(X.MOBILE_TAGS.a)) {
+        sharePosts.push('a');
+        return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: day, golds: 14050 }) };
+      }
+      if (uaHdr.includes(X.MOBILE_TAGS.b)) {
+        sharePosts.push('b');
+        bShareTries++;
+        // Fail on round 1 (all retries), succeed on round 2
+        if (bShareTries <= 6) return { code: 500, text: '{}' };
+        return { code: 200, text: JSON.stringify({ msg: 'ok', share_date: day, golds: 17205 }) };
+      }
+    }
+    return { code: 404, text: '{}' };
+  };
+  let written = null;
+  let notified = '';
+  let exitCode2 = null;
+  try {
+    X.unit('a').shape = null;
+    const r2 = await idx.run({
+      user: 'u',
+      pass: 'p',
+      day,
+      rounds: 2,
+      pauseMs: 0,
+      readState: () => ({ day, ok: true }),
+      writeState: (st) => { written = st; },
+      notify: async (m) => { notified = m; },
+      sleep: async () => {},
+      exit: (c) => { exitCode2 = c; },
+    });
+    assert.equal(r2.skipped, false);
+    assert.equal(r2.allOk, true);
+    assert.equal(exitCode2, 0);
+    assert.equal(written.ok, true);
+    assert.equal(written.share_ok, true);
+    assert.deepEqual(written.share_codes, { a: 200, b: 200 }, 'round 1 share a=200 must be preserved without re-POSTing');
+    assert.equal(sharePosts.filter((x) => x === 'a').length, 1, 'already-verified share a must NOT be re-POSTed in round 2');
+    // 1 lockShape probe + 4 markUnit GETs in round 1; round 2 skips already-verified check-ins!
+    assert.equal(checkinCalls, 5, 'round 2 must skip already-verified a/b/c/d check-ins');
+    assert.match(notified, /^ok 200\/200\/200\/200 share 200\/200 pv/);
+  } finally {
+    X.call = origCall;
+    X.sleep = origSleep;
+  }
 });

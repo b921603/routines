@@ -129,6 +129,14 @@ def _lookup_audit(api_audit: dict | None, cid: str, title: str) -> dict | None:
     return None
 
 
+def _live_web_mids(items, count: int) -> set[str] | None:
+    """Return authoritative live Web mid set when full channel episode list was scanned."""
+    if not items or not count or count <= 0:
+        return None
+    mids = {it.get("mid") for it in items if isinstance(it, dict) and it.get("mid")}
+    return mids if len(mids) >= count else None
+
+
 def group_accounts(pol=None, accts_state=None):
     """Map each active pit's display group name → owning account (defaults to 'main')."""
     pol = pol if pol is not None else _load_policies()
@@ -684,9 +692,13 @@ def plan_and_apply_p41(
                         for x in (aud.get("no_audio_mids") or [])
                         if x
                     }
+                    live_mids = _live_web_mids(items, _cnt)
                     missing_mids = [
                         m for m in aud["missing_lrc_mids"]
-                        if m and m not in proc_mids and m not in no_aud_mids
+                        if m
+                        and m not in proc_mids
+                        and m not in no_aud_mids
+                        and (live_mids is None or m in live_mids)
                     ]
                 elif cli is not None and hasattr(cli, "get_edit_page") and cid:
                     for it in non_proc[:max(1, max_sub_sample)]:
@@ -955,14 +967,22 @@ def main():
             if acct != "main":
                 entry["acct"] = acct
             proc_mids = {it.get("mid") for it in (_items or []) if it.get("processing") and it.get("mid")}
+            live_mids = _live_web_mids(_items, count)
             aud = _lookup_audit(api_audit, c.get("Id") or "", n)
             if aud is not None:
                 raw_no_aud = aud.get("no_audio_mids") or []
-                # Ignore episodes still actively transcoding ("正在处理") to prevent transient false AMBER
-                no_aud = [
-                    x for x in raw_no_aud
-                    if (x.get("mid") if isinstance(x, dict) else x) not in proc_mids
-                ]
+                # Ignore episodes still actively transcoding ("正在处理") and deleted API-cache ghosts
+                # already evicted from authoritative Web listing to prevent transient false AMBER.
+                no_aud = []
+                evicted_ghosts = 0
+                for x in raw_no_aud:
+                    x_mid = x.get("mid") if isinstance(x, dict) else x
+                    if x_mid in proc_mids:
+                        continue
+                    if live_mids is not None and x_mid and x_mid not in live_mids:
+                        evicted_ghosts += 1
+                        continue
+                    no_aud.append(x)
                 no_aud_mids = {
                     (x.get("mid") if isinstance(x, dict) else x)
                     for x in raw_no_aud
@@ -970,7 +990,10 @@ def main():
                 }
                 no_lrc = [
                     m for m in (aud.get("missing_lrc_mids") or [])
-                    if m and m not in no_aud_mids
+                    if m
+                    and m not in no_aud_mids
+                    and m not in proc_mids
+                    and (live_mids is None or m in live_mids)
                 ]
                 aud_complete = aud.get("fetch_ok", True) is not False and not aud.get("partial", False)
                 entry["api_audit"] = {
@@ -980,6 +1003,8 @@ def main():
                     "no_audio_count": len(no_aud),
                     "missing_lrc_count": len(no_lrc),
                 }
+                if evicted_ghosts:
+                    rep.setdefault("notes", []).append(f"API稽核: {n} 略過 {evicted_ghosts} 篇已刪除快取殘留")
                 if not aud_complete:
                     entry["api_audit"]["partial"] = True
                     rep.setdefault("notes", []).append(f"API稽核: {n} 單集分頁未完整抓取")

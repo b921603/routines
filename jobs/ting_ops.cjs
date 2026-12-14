@@ -2,7 +2,7 @@
 /* ting_ops.cjs — daily sync, daily share bonus, read-only reward/badge observability, and catalog export.
  * Uses lib/eudic.cjs (dual-portal call + login + lockShape + claimShareBonus) and lib/bridge.cjs (dynamic runtime).
  * Modes:
- *   checkin — GET/POST check-in per product (a/b/c/d) + daily share bonus (a/b) when TING_CHECKIN_POST=1
+ *   checkin — GET/POST check-in per product (a/b/c/d) + daily share bonus (a/b) when TING_SHARE_POST=1
  *   share   — daily share bonus (+5 EN / +5 ES) for independent pools (a/b); idempotent 200/403
  *   reward  — strictly read-only GET summary (todayplan, purchased, homepage, badges, daily gold tasks)
  *   export  — subscription collections + flat subscribes -> sanitized trail/ting_export.json
@@ -25,11 +25,17 @@ function resolveProducts(mode, rawProducts) {
   return list.length ? list : fallback.split(',');
 }
 
+function resolvePostFlags(env = process.env) {
+  const postOk = env.TING_CHECKIN_POST === '1';
+  const rawShare = env.TING_SHARE_POST;
+  const shareOk = (rawShare !== undefined && String(rawShare).trim() !== '')
+    ? String(rawShare).trim() === '1'
+    : postOk;
+  return { postOk, shareOk };
+}
+
 const PRODUCTS = resolveProducts(MODE, process.env.TING_PRODUCTS);
-const POST_OK = process.env.TING_CHECKIN_POST === '1';
-const SHARE_OK = process.env.TING_SHARE_POST !== undefined
-  ? process.env.TING_SHARE_POST === '1'
-  : POST_OK;
+const { postOk: POST_OK, shareOk: SHARE_OK } = resolvePostFlags(process.env);
 
 const PII_KEYS = new Set([
   'userid', 'user_id', 'nick_name', 'nickname', 'avatar_url', 'avatar',
@@ -335,6 +341,24 @@ async function opCheckin(sess, portal, tag, opts = {}) {
       res.post_verified = X.parseCheckinStatus(res.post_body, day).checked;
     } else {
       res.post_raw = sanitizeString((p.text || '').slice(0, 400));
+      res.post_verified = false;
+    }
+    if (!res.post_verified && (p.code === 200 || p.code === 409)) {
+      try {
+        const g2 = await callFn(portal, 'GET', probe, null, X.hdrs(u, probe, cred, shape));
+        if (g2 && g2.code === 200) {
+          const g2Body = X.jparse(g2.text);
+          const g2Parsed = X.parseCheckinStatus(g2Body, day);
+          if (g2Parsed.checked) {
+            res.post_verified = true;
+            res.checkin_date = g2Parsed.checkinDate;
+            const g2Stats = extractCheckinStats(g2Body);
+            if (g2Stats && (g2Stats.continuous !== null || g2Stats.goldcount !== null)) {
+              res.stats = g2Stats;
+            }
+          }
+        }
+      } catch (_) { /* keep unverified */ }
     }
     const postStats = extractCheckinStats(res.post_body);
     if (postStats && (postStats.continuous !== null || postStats.goldcount !== null)) {
@@ -356,11 +380,11 @@ async function opShare(sess, portal, tag, opts = {}) {
   if (!X.SHARE_UNITS.includes(u.id)) {
     return { logical_day: day, unit: u.id, skipped: 'shared_pool_unit', ok: true };
   }
-  const shape = opts.shape || await X.lockShape(u, cred, portal);
-  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   if (!postOk) {
     return { logical_day: day, unit: u.id, skipped: 'post disabled', ok: true };
   }
+  const shape = opts.shape || await X.lockShape(u, cred, portal);
+  if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   const res = await X.claimShareBonus(u.id, cred, shape, {
     day,
     portal,
@@ -382,6 +406,24 @@ async function opShare(sess, portal, tag, opts = {}) {
   };
 }
 
+function hasModeFailure(mode, results) {
+  const entries = Object.entries(results || {});
+  if (!entries.length) return true;
+  for (const [, v] of entries) {
+    if (!v || typeof v !== 'object' || v.error) return true;
+    if (mode === 'share') {
+      if (v.ok !== true) return true;
+    } else if (mode === 'checkin') {
+      if (v.get_code !== 200) return true;
+      if (v.post_code !== undefined && v.post_verified !== true) return true;
+      if (Object.prototype.hasOwnProperty.call(v, 'share')) {
+        if (!v.share || typeof v.share !== 'object' || v.share.ok !== true) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function formatBrief(mode, results) {
   return Object.entries(results || {}).map(([k, v]) => {
     if (!v) return `${k}:null`;
@@ -395,9 +437,11 @@ function formatBrief(mode, results) {
       const badge = st.badge_challenge && st.badge_challenge.days_left !== null
         ? ` 徽章剩${st.badge_challenge.days_left}天` : '';
       let share = '';
-      if (v.share && typeof v.share === 'object') {
-        if (v.share.claimed) share = ' 分享+5';
+      if (Object.prototype.hasOwnProperty.call(v, 'share')) {
+        if (!v.share || typeof v.share !== 'object') share = ' 分享失敗0';
+        else if (v.share.claimed) share = ' 分享+5';
         else if (v.share.already) share = ' 分享已領';
+        else if (v.share.skipped) share = '';
         else if (!v.share.ok) share = ` 分享失敗${v.share.code || 0}`;
       }
       return `${k}:GET${v.get_code}${status}${post}${streak}${gold}${badge}${share}`;
@@ -429,6 +473,16 @@ async function main() {
   const results = {};
   for (const id of PRODUCTS) {
     const tag = `unit-${id}`;
+    if (MODE === 'share') {
+      if (!X.SHARE_UNITS.includes(id)) {
+        results[id] = { logical_day: X.logicalDay(), unit: id, skipped: 'shared_pool_unit', ok: true };
+        continue;
+      }
+      if (!SHARE_OK) {
+        results[id] = { logical_day: X.logicalDay(), unit: id, skipped: 'post disabled', ok: true };
+        continue;
+      }
+    }
     let sess = null;
     let portalUsed = null;
     for (const portal of X.PORTALS) {
@@ -445,8 +499,8 @@ async function main() {
       results[id] = await opShare(sess, portalUsed, tag);
     } else {
       const ck = await opCheckin(sess, portalUsed, tag);
-      if (ck && SHARE_OK && X.SHARE_UNITS.includes(id)) {
-        await X.sleep(500);
+      if (ck && X.SHARE_UNITS.includes(id)) {
+        if (SHARE_OK) await X.sleep(500);
         ck.share = await opShare(sess, portalUsed, tag);
       }
       results[id] = ck;
@@ -465,6 +519,9 @@ async function main() {
   const brief = formatBrief(MODE, safeResults);
   console.log('SUMMARY ' + brief);
   await X.notify(`Ting ${MODE}: ${brief}`, '');
+  if (hasModeFailure(MODE, safeResults)) {
+    process.exitCode = 1;
+  }
 }
 
 if (require.main === module) {
@@ -473,10 +530,12 @@ if (require.main === module) {
 
 module.exports = {
   resolveProducts,
+  resolvePostFlags,
   opCheckin,
   opShare,
   opReward,
   opExport,
+  hasModeFailure,
   sanitizeTrail,
   sanitizeString,
   extractCheckinStats,

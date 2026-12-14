@@ -360,6 +360,89 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
             self.assertEqual(run0["channels"]["On Being 001-100"]["api_audit"]["missing_lrc_count"], 0)
             self.assertTrue(run0["channels"]["On Being 001-100"]["api_audit"]["partial"])
 
+    def test_patrol_filters_deleted_api_cache_ghosts_when_web_scan_is_complete(self):
+        with tempfile.TemporaryDirectory() as td:
+            audit_path = os.path.join(td, "ting_audit.json")
+            state_path = os.path.join(td, "patrol-state.json")
+            heal_path = os.path.join(td, "patrol-heal-log.json")
+            audit_payload = {
+                "v": 1,
+                "at": "2026-12-14T13:26:00Z",
+                "by_cid": {
+                    "cid-ob": {
+                        "cid": "cid-ob",
+                        "fetch_ok": True,
+                        "partial": False,
+                        "has_audited": True,
+                        "public_count": 2,
+                        "private_count": 3,
+                        "audited_articles": 3,
+                        "no_audio_mids": [{"mid": "m-deleted-orphan", "title": "Recently Deleted Orphan"}],
+                        "missing_lrc_mids": ["m-deleted-lrc", "m-live-nolrc"],
+                    }
+                },
+            }
+            Path(audit_path).write_text(json.dumps(audit_payload), encoding="utf-8")
+            fake_cli = mock.MagicMock()
+            fake_sc = {
+                "On Being 501-600": (
+                    {"Id": "cid-ob", "Name": "On Being 501-600", "Description": "Clean text.", "Thumb": "https://img/ok.jpg"},
+                    2,
+                    [],
+                    set(),
+                    "main",
+                    [
+                        {"mid": "m-live-ok", "title": "Repaired Ep", "processing": False, "has_lrc": True},
+                        {"mid": "m-live-nolrc", "title": "Live No LRC", "processing": False, "has_lrc": False},
+                    ],
+                )
+            }
+            fake_gr = {
+                "On Being with Krista Tippett": {
+                    "Id": "gid-ob",
+                    "Name": "On Being with Krista Tippett",
+                    "TotalMediaCount": 1,
+                    "Description": "Clean group.",
+                    "Thumb": "https://img/g.jpg",
+                }
+            }
+            pol = self._base_policy()
+            pol["allocation"] = {"managed_accounts": ["main"]}
+            with mock.patch.object(PT, "STATE_PATH", state_path), \
+                 mock.patch.object(PT, "HEAL_LOG_PATH", heal_path), \
+                 mock.patch.object(PT, "TING_AUDIT_PATH", audit_path), \
+                 mock.patch.object(PT, "_load_policies", return_value=pol), \
+                 mock.patch.object(PT, "_load_accounts", return_value=self._base_accts()), \
+                 mock.patch.object(PT, "_scan_account", return_value=(fake_sc, fake_gr, fake_cli)), \
+                 mock.patch.object(PT, "fleet_heartbeat", return_value=("ok", [])), \
+                 mock.patch.object(PT, "pits_report", side_effect=lambda r, _p=None: r.__setitem__("pits", [])), \
+                 mock.patch.object(PT, "shared_modules_drift", return_value={"eudic_slots.py": {"status": "ok"}}), \
+                 mock.patch.object(PT, "slots_summary", return_value={"live": 0, "cap": 5, "by_acct": {}}), \
+                 mock.patch.object(PT, "ntfy"), \
+                 mock.patch.dict(os.environ, {"PATROL_WRITE": "0", "TING_AUDIT_PATH": audit_path}):
+                PT.main()
+            run0 = json.loads(Path(state_path).read_text(encoding="utf-8"))["runs"][0]
+            self.assertEqual(run0["verdict"], "GREEN")
+            self.assertEqual(run0["channels"]["On Being 501-600"]["api_audit"]["no_audio_count"], 0)
+            self.assertEqual(run0["channels"]["On Being 501-600"]["api_audit"]["missing_lrc_count"], 1)
+            self.assertTrue(any("已刪除快取殘留" in note for note in run0.get("notes", [])))
+
+            # P4.1 must also drop deleted ghost from ai_subtitle_requeue candidates
+            res = PT.plan_and_apply_p41(
+                pol=pol,
+                accts_state=self._base_accts(),
+                scanned_all=fake_sc,
+                groups=fake_gr,
+                group_accts_map={},
+                clients={"main": fake_cli},
+                prev_gr={},
+                patrol_write=True,
+                api_audit=audit_payload,
+            )
+            sub_shadows = [x for x in res["shadowed"] if x["action"] == "ai_subtitle_requeue"]
+            self.assertEqual(len(sub_shadows), 1)
+            self.assertEqual(sub_shadows[0]["missing_mids"], ["m-live-nolrc"])
+
     def test_ting_ops_yml_defaults_products_empty_for_4unit_scheduled_checkin(self):
         doc = yaml.safe_load((ROOT / ".github/workflows/ting-ops.yml").read_text(encoding="utf-8"))
         on_blk = doc.get("on") or doc.get(True)

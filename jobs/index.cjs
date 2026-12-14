@@ -104,6 +104,12 @@ async function markUnit(id, cred, shape, day = todayKey(), portal = X.E.portal) 
   return { code, ok: false, checkinDate: null };
 }
 
+const CHECKIN_UNITS = ['a', 'b', 'c', 'd'];
+
+function shouldSkipToday(st, day = todayKey()) {
+  return Boolean(st && st.day === day && st.ok === true && st.share_ok === true);
+}
+
 async function claimShareUnit(id, cred, shape, day = todayKey(), portal = X.E.portal) {
   const res = await X.claimShareBonus(id, cred, shape, {
     day,
@@ -115,35 +121,75 @@ async function claimShareUnit(id, cred, shape, day = todayKey(), portal = X.E.po
   return res;
 }
 
-async function fullAttempt(user, pass, day = todayKey()) {
+async function fullAttempt(user, pass, day = todayKey(), prev = null) {
+  const doneCheckin = Object.assign({}, (prev && prev.doneCheckin) || {});
+  const doneShare = Object.assign({}, (prev && prev.doneShare) || {});
   let s = null;
   let portalUsed = X.E.portal;
   for (const portal of X.PORTALS) {
     s = await X.login(user, pass, 'a', 3, portal);
     if (s) { portalUsed = portal; break; }
   }
-  if (!s) return { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
+  if (!s) {
+    return {
+      ok: CHECKIN_UNITS.every((id) => Boolean(doneCheckin[id])),
+      codes: Object.assign({}, doneCheckin),
+      shareOk: X.SHARE_UNITS.every((id) => Boolean(doneShare[id])),
+      shareCodes: Object.assign({}, doneShare),
+      allOk: false,
+      doneCheckin,
+      doneShare,
+    };
+  }
   const shape = await X.lockShape(s.u, s.cred, portalUsed);
-  if (!shape) return { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
+  if (!shape) {
+    return {
+      ok: CHECKIN_UNITS.every((id) => Boolean(doneCheckin[id])),
+      codes: Object.assign({}, doneCheckin),
+      shareOk: X.SHARE_UNITS.every((id) => Boolean(doneShare[id])),
+      shareCodes: Object.assign({}, doneShare),
+      allOk: false,
+      doneCheckin,
+      doneShare,
+    };
+  }
   console.log('shape locked');
-  const codes = {};
+  const codes = Object.assign({}, doneCheckin);
   let checkinOk = true;
-  for (const id of ['a', 'b', 'c', 'd']) {
+  for (const id of CHECKIN_UNITS) {
+    if (doneCheckin[id]) {
+      codes[id] = doneCheckin[id];
+      continue;
+    }
     const res = await markUnit(id, s.cred, shape, day, portalUsed);
     codes[id] = res.code;
     console.log(`${id}: ${res.ok ? 'done' : 'skip'} (${res.code})`);
-    if (!res.ok) checkinOk = false;
+    if (res.ok) doneCheckin[id] = res.code;
+    else checkinOk = false;
     await X.sleep(700);
   }
-  const shareCodes = {};
+  const shareCodes = Object.assign({}, doneShare);
   let shareOk = true;
   for (const id of X.SHARE_UNITS) {
+    if (doneShare[id]) {
+      shareCodes[id] = doneShare[id];
+      continue;
+    }
     const sres = await claimShareUnit(id, s.cred, shape, day, portalUsed);
     shareCodes[id] = sres.code || 0;
-    if (!sres.ok) shareOk = false;
+    if (sres.ok) doneShare[id] = sres.code || 200;
+    else shareOk = false;
     await X.sleep(700);
   }
-  return { ok: checkinOk, codes, shareOk, shareCodes, allOk: checkinOk && shareOk };
+  return {
+    ok: checkinOk,
+    codes,
+    shareOk,
+    shareCodes,
+    allOk: checkinOk && shareOk,
+    doneCheckin,
+    doneShare,
+  };
 }
 
 function formatStatusLine(ok, codes, pv, shareCodes) {
@@ -156,37 +202,68 @@ function formatStatusLine(ok, codes, pv, shareCodes) {
   return ok ? `ok ${seq}${shareSeg} pv${pv}` : `FAIL ${seq}${shareSeg} — sweeps continue`;
 }
 
-async function run() {
-  const user = process.env.SVC_USER || '';
-  const pass = process.env.SVC_PASS || '';
-  const day = todayKey();
+async function run(opts = {}) {
+  const user = opts.user !== undefined ? opts.user : (process.env.SVC_USER || '');
+  const pass = opts.pass !== undefined ? opts.pass : (process.env.SVC_PASS || '');
+  const day = opts.day || todayKey();
+  const readSt = opts.readState || readState;
+  const writeSt = opts.writeState || writeState;
+  const attemptFn = opts.fullAttempt || fullAttempt;
+  const notifyFn = opts.notify || X.notify;
+  const sleepFn = opts.sleep || X.sleep;
+  const rounds = opts.rounds !== undefined ? opts.rounds : ROUNDS;
+  const pauseMs = opts.pauseMs !== undefined ? opts.pauseMs : (PAUSE * 1000);
+  const exitFn = opts.exit || ((code) => process.exit(code));
 
-  const st = readState();
-  if (st.day === day && st.ok && st.share_ok === true) { console.log('already ok today'); process.exit(0); return; }
-  if (!user || !pass) { console.log('missing credentials'); process.exit(1); return; }
-
-  let last = { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
-  for (let r = 1; r <= ROUNDS; r++) {
-    console.log(`— round ${r}/${ROUNDS} —`);
-    try { last = await fullAttempt(user, pass, day); }
-    catch (e) { console.log('round error:', String(e).slice(0, 160)); }
-    if (last.ok && last.shareOk) break;
-    if (r < ROUNDS) await X.sleep(PAUSE * 1000);
+  const st = readSt();
+  if (shouldSkipToday(st, day)) {
+    console.log('already ok today');
+    exitFn(0);
+    return { skipped: true, allOk: true };
+  }
+  if (!user || !pass) {
+    console.log('missing credentials');
+    exitFn(1);
+    return { skipped: false, allOk: false };
   }
 
-  const allOk = Boolean(last.ok && last.shareOk);
-  writeState({
+  const carried = { doneCheckin: {}, doneShare: {} };
+  const lastCodes = {};
+  const lastShareCodes = {};
+  let last = { ok: false, codes: {}, shareOk: false, shareCodes: {}, allOk: false };
+  for (let r = 1; r <= rounds; r++) {
+    console.log(`— round ${r}/${rounds} —`);
+    try {
+      last = await attemptFn(user, pass, day, carried);
+      if (last && last.doneCheckin) Object.assign(carried.doneCheckin, last.doneCheckin);
+      if (last && last.doneShare) Object.assign(carried.doneShare, last.doneShare);
+      if (last && last.codes) Object.assign(lastCodes, last.codes);
+      if (last && last.shareCodes) Object.assign(lastShareCodes, last.shareCodes);
+    } catch (e) { console.log('round error:', String(e).slice(0, 160)); }
+    const stepOk = Boolean((last && last.ok) || CHECKIN_UNITS.every((id) => Boolean(carried.doneCheckin[id])));
+    const stepShareOk = Boolean((last && last.shareOk) || X.SHARE_UNITS.every((id) => Boolean(carried.doneShare[id])));
+    if (stepOk && stepShareOk) break;
+    if (r < rounds && pauseMs > 0) await sleepFn(pauseMs);
+  }
+
+  const finalCodes = Object.assign({}, lastCodes, carried.doneCheckin);
+  const finalShareCodes = Object.assign({}, lastShareCodes, carried.doneShare);
+  const finalOk = Boolean((last && last.ok) || CHECKIN_UNITS.every((id) => Boolean(carried.doneCheckin[id])));
+  const finalShareOk = Boolean((last && last.shareOk) || X.SHARE_UNITS.every((id) => Boolean(carried.doneShare[id])));
+  const allOk = Boolean(finalOk && finalShareOk);
+  writeSt({
     day,
-    ok: Boolean(last.ok),
-    share_ok: Boolean(last.shareOk),
-    codes: last.codes || {},
-    share_codes: last.shareCodes || {},
+    ok: finalOk,
+    share_ok: finalShareOk,
+    codes: finalCodes,
+    share_codes: finalShareCodes,
     pv: P.policy_version,
     at: new Date().toISOString(),
   });
-  const msg = formatStatusLine(allOk, last.codes, P.policy_version, last.shareCodes);
-  await X.notify(msg);
-  process.exit(allOk ? 0 : 1);
+  const msg = formatStatusLine(allOk, finalCodes, P.policy_version, finalShareCodes);
+  await notifyFn(msg);
+  exitFn(allOk ? 0 : 1);
+  return { skipped: false, ok: finalOk, shareOk: finalShareOk, allOk, codes: finalCodes, shareCodes: finalShareCodes };
 }
 
 if (require.main === module) {
@@ -194,7 +271,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  todayKey, markUnit, claimShareUnit, fullAttempt, probeUnitChecked, formatStatusLine,
+  todayKey, shouldSkipToday, markUnit, claimShareUnit, fullAttempt, probeUnitChecked, formatStatusLine, run,
   parseCheckinStatus: X.parseCheckinStatus,
   parseShareBonusStatus: X.parseShareBonusStatus,
 };
