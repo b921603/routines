@@ -34,15 +34,32 @@ try:
     import account_alloc as AL  # noqa: E402
 except Exception:
     AL = None
+try:
+    import gate as GATE  # noqa: E402
+except Exception:
+    GATE = None
 
 DOCS_DIR = os.path.join(_REPO, "docs")
 REPORTS_DIR = os.path.join(DOCS_DIR, "reports")
 CAND_PATH = os.path.join(_REPO, "state", "candidates.json")
 CTX_PATH = os.path.join(_REPO, "state", "candidate_context.json")
 POL_PATH = os.path.join(_REPO, "policies", "policies.json")
+TASTE_PATH = os.path.join(_REPO, "policies", "taste_profile.json")
 GSTATE_PATH = os.path.join(_REPO, "state", "gate-state.json")
 PSTATE_PATH = os.path.join(_REPO, "state", "patrol-state.json")
 ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
+
+TRACK_META = {
+    "overall": ("綜合高分", "b-t1"),
+    "gap_longtail": ("缺口長尾", "b-t2"),
+    "s_tier_upgrade": ("S 級補完", "b-t3"),
+    "chaos_wildcard": ("混沌野卡", "b-t4"),
+}
+GRAY_ZONE_LABELS = {
+    "longform_policy_investigative": "灰區：長篇政策／調查",
+    "english_flow_exam": "灰區：全英心流／檢定",
+    "nonfiction_humanities_analysis": "灰區：非虛構人文拆解",
+}
 
 ROBOTS_META = (
     '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">\n'
@@ -126,6 +143,17 @@ h2{margin:28px 0 12px;font-size:19px;color:var(--accent)}
 .b-warn{background:var(--warn-bg);color:var(--warn);border-color:transparent;font-weight:600}
 .b-bad{background:var(--bad-bg);color:var(--bad);border-color:transparent;font-weight:600}
 .b-acc{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
+.b-t1{background:#dbeafe;color:#1d4ed8;border-color:transparent;font-weight:600}
+.b-t2{background:#d1fae5;color:#047857;border-color:transparent;font-weight:600}
+.b-t3{background:#fef3c7;color:#b45309;border-color:transparent;font-weight:600}
+.b-t4{background:#f3e8ff;color:#7e22ce;border-color:transparent;font-weight:600}
+@media (prefers-color-scheme:dark){.b-t1{background:#1e3a8a;color:#93c5fd}.b-t2{background:#064e3b;color:#6ee7b7}.b-t3{background:#78350f;color:#fcd34d}.b-t4{background:#581c87;color:#d8b4fe}}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.dom-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.dom-gap{border-left:4px solid var(--warn)}
+.dom-ok{border-left:4px solid var(--ok)}
+.dom-sat{border-left:4px solid var(--accent)}
+.track-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .meta-row{font-size:13px;color:var(--muted);margin:6px 0}
 .desc{font-size:13.5px;margin:8px 0;color:var(--ink)}
 .box{background:var(--bg);border-left:3px solid var(--accent);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:13px}
@@ -231,6 +259,178 @@ def _fleet_load_summary(pol: dict, accts_state: dict, patrol_state: dict) -> lis
     return rows
 
 
+def _render_domain_heatmap(taste_profile: dict, pol: dict, gstate: dict) -> str:
+    """Render 9-domain fleet coverage, 5 priority 0-show gaps & 2-round soft cooldown dashboard."""
+    domains = (taste_profile or {}).get("domains") or []
+    subcats = (taste_profile or {}).get("subcategories") or []
+    if not domains:
+        return '<div class="card"><p class="meta-row">尚未載入 9×39 品味設定檔。</p></div>'
+
+    fv3 = (((pol.get("pipeline") or {}).get("curation") or {}).get("funnel_v3") or {})
+    cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
+    cooldown_list = CE.active_cooldown_subcats(gstate, rounds=cooldown_rounds)
+    cooldown_set = set(cooldown_list)
+    priority_gaps = set((taste_profile or {}).get("priority_gap_subcats") or [])
+    saturated = set((taste_profile or {}).get("saturated_subcats") or [])
+    fleet_sub_map = (taste_profile or {}).get("active_fleet_subcats") or {}
+
+    # Count active fleet shows per domain (active non-paused pits + non-refunded approvals with target_subcat)
+    active_pits = [
+        p for p in (((pol.get("pipeline") or {}).get("pits") or []))
+        if isinstance(p, dict) and p.get("status") != "paused"
+    ]
+    dom_shows: dict[int, list[str]] = {int(d["id"]): [] for d in domains}
+    for p in active_pits:
+        fam = str(p.get("family") or "")
+        label = str(p.get("search") or p.get("prefix") or fam)
+        mapped_subs = fleet_sub_map.get(fam) or []
+        seen_d = set()
+        for sc in mapped_subs:
+            try:
+                did = int(str(sc).split("-")[0])
+                if did in dom_shows and did not in seen_d:
+                    dom_shows[did].append(f"{label}({sc})")
+                    seen_d.add(did)
+            except Exception:
+                pass
+    for a in (gstate.get("approvals") or []):
+        if not isinstance(a, dict) or a.get("refunded"):
+            continue
+        sc = str(a.get("target_subcat") or "").strip()
+        if sc and "-" in sc:
+            try:
+                did = int(sc.split("-")[0])
+                nm = str(a.get("name") or a.get("slug") or "")
+                entry = f"{nm}({sc})"
+                if did in dom_shows and entry not in dom_shows[did]:
+                    dom_shows[did].append(entry)
+            except Exception:
+                pass
+
+    subs_by_dom: dict[int, list[dict]] = {}
+    for s in subcats:
+        if isinstance(s, dict):
+            subs_by_dom.setdefault(int(s.get("domain_id") or 0), []).append(s)
+
+    cards = []
+    for d in domains:
+        did = int(d["id"])
+        shows = dom_shows.get(did) or []
+        d_subs = subs_by_dom.get(did) or []
+        d_gaps = [s["code"] for s in d_subs if s.get("code") in priority_gaps]
+        d_cool = [s["code"] for s in d_subs if s.get("code") in cooldown_set]
+        d_sat = [s["code"] for s in d_subs if s.get("code") in saturated]
+
+        cls = "dom-sat" if d_sat else ("dom-ok" if shows else ("dom-gap" if d_gaps else ""))
+        badges = [f'<span class="badge {"b-ok" if shows else "b-warn"}">現役 {len(shows)} 檔</span>']
+        if d_gaps:
+            badges.append(f'<span class="badge b-t2">優先缺口 {_esc("/".join(d_gaps))}</span>')
+        if d_sat:
+            badges.append(f'<span class="badge b-acc">已飽和 {_esc("/".join(d_sat))}</span>')
+        if d_cool:
+            badges.append(f'<span class="badge b-bad">冷卻中 {_esc("/".join(d_cool))}</span>')
+
+        show_txt = "、".join(shows) if shows else "（現役 0 檔）"
+        cards.append(
+            f"""<div class="dom-card {cls}">
+  <div class="card-head">
+    <b>D{did} {_esc(d.get('name'))}</b>
+  </div>
+  <div class="badges">{''.join(badges)}</div>
+  <div class="meta-row">{_esc(show_txt)}</div>
+</div>"""
+        )
+
+    cool_txt = "、".join(cooldown_list) if cooldown_list else "（無冷卻子類，五大缺口全開輪動）"
+    gap_groups = (taste_profile or {}).get("priority_gap_groups") or []
+    gap_pills = "".join(
+        f'<span class="badge b-t2">{_esc("/".join(g.get("subcats") or []))} {_esc(g.get("label"))}</span>'
+        for g in gap_groups
+    )
+    return (
+        f'<div class="card" style="margin-bottom:12px">'
+        f'<div class="meta-row"><b>5 大零覆蓋高親和優先缺口</b></div>'
+        f'<div class="badges">{gap_pills}</div>'
+        f'<div class="meta-row"><b>近 {cooldown_rounds} 輪軟性領域冷卻子類</b>：{_esc(cool_txt)}</div>'
+        f'</div>'
+        f'<section class="grid3">{"".join(cards)}</section>'
+    )
+
+
+def _render_latest_decision_block(gstate: dict) -> str:
+    """Render latest Gate decision (live or demo) with N2 4-dim subjective taste scores & N4 rationale."""
+    ld = gstate.get("latest_decision") if isinstance(gstate, dict) else None
+    if not isinstance(ld, dict) or not (ld.get("recommend") or ld.get("n2_ranked")):
+        return '<p class="meta-row">尚無本版四軌 4 維主觀品味裁決紀錄（將於下次 patrol / demo 運行後更新）。</p>'
+
+    is_demo = bool(ld.get("demo"))
+    trk = str(ld.get("selected_track") or "")
+    trk_lbl, trk_cls = TRACK_META.get(trk, (trk or "—", ""))
+    sub = str(ld.get("target_subcat") or "—")
+
+    n2_rows = []
+    for r in (ld.get("n2_ranked") or []):
+        if not isinstance(r, dict):
+            continue
+        r_trk_lbl, r_trk_cls = TRACK_META.get(str(r.get("track") or ""), (str(r.get("track") or "—"), ""))
+        n2_rows.append(
+            f"<tr>"
+            f"<td><b>{_esc(r.get('name'))}</b></td>"
+            f"<td><span class=\"badge {r_trk_cls}\">{_esc(r_trk_lbl)}</span></td>"
+            f"<td>{_esc(r.get('subcat') or '—')}</td>"
+            f"<td>{_esc(r.get('intellectual_density', '—'))}/25</td>"
+            f"<td>{_esc(r.get('five_year_evergreen', '—'))}/25</td>"
+            f"<td>{_esc(r.get('craft_and_voice', '—'))}/25</td>"
+            f"<td>{_esc(r.get('complementarity_or_spark', '—'))}/25</td>"
+            f"<td><b>{_esc(r.get('taste_score_100', '—'))}</b></td>"
+            f"<td>{_esc((r.get('archetype_comparison') or '—')[:160])}</td>"
+            f"</tr>"
+        )
+    n2_table = ""
+    if n2_rows:
+        n2_table = (
+            '<div class="tbl-wrap" style="margin-top:10px"><table>'
+            '<thead><tr><th>深評候選</th><th>軌道</th><th>子類</th><th>思想密度</th><th>5年雋永</th>'
+            '<th>敘事工藝</th><th>互補驚喜</th><th>品味總分</th><th>S/C 原型對照</th></tr></thead>'
+            f'<tbody>{"".join(n2_rows)}</tbody></table></div>'
+        )
+
+    why_html = ""
+    if ld.get("why_not_top_numeric"):
+        why_html = (
+            f'<div class="box"><b>總策展人破格／終審論據（why_not_top_numeric）</b>：'
+            f'{_esc(ld.get("why_not_top_numeric"))}</div>'
+        )
+    cool_html = ""
+    if ld.get("cooldown_override_reason"):
+        cool_html = (
+            f'<div class="box"><b>冷卻破例覆蓋理由</b>：{_esc(ld.get("cooldown_override_reason"))}</div>'
+        )
+    rt_parts = [
+        f"{_esc(r.get('name'))}: {'VETO' if r.get('veto') else 'PASS'}"
+        for r in (ld.get("redteam") or []) if isinstance(r, dict)
+    ]
+    rt_line = f'<div class="meta-row"><b>強制紅隊（N3）</b>：{" ｜ ".join(rt_parts)}</div>' if rt_parts else ""
+
+    return (
+        f'<div class="box" style="margin-top:10px">'
+        f'<div class="badges">'
+        f'<span class="badge {"b-warn" if is_demo else "b-ok"}">{"DEMO 預演（零副作用）" if is_demo else "LIVE 決策"}</span>'
+        f'<span class="badge {trk_cls}">軌道：{_esc(trk_lbl)}</span>'
+        f'<span class="badge b-acc">目標子類：{_esc(sub)}</span>'
+        f'<span class="badge">模型：{_esc(ld.get("model") or "—")}</span>'
+        f'<span class="badge">時間：{_esc(ld.get("at") or "—")}</span>'
+        f'</div>'
+        f'<div class="meta-row"><b>N4 總策展人欽點</b>：<b>{_esc(ld.get("name") or ld.get("recommend"))}</b>'
+        f'（slug: <code>{_esc(ld.get("slug") or "—")}</code> ｜ 預判配帳：{_esc(ld.get("assigned_acct") or "—")}）</div>'
+        f'<div class="meta-row"><b>5 年判詞</b>：{_esc(ld.get("five_year_case") or "—")}</div>'
+        f'<div class="meta-row"><b>策展評語</b>：{_esc(ld.get("taste_note") or "—")}</div>'
+        f'{rt_line}'
+        f'</div>'
+        f'{why_html}{cool_html}{n2_table}'
+    )
+
+
 def build_report_html(
     week: str,
     db: dict,
@@ -239,9 +439,11 @@ def build_report_html(
     gstate: dict,
     pstate: dict,
     accts_state: dict,
+    taste_profile: dict | None = None,
 ) -> tuple[str, dict]:
     items = (db.get("items") if isinstance(db, dict) else {}) or {}
     ctx_items = (ctx_db.get("items") if isinstance(ctx_db, dict) else {}) or {}
+    tp = taste_profile if isinstance(taste_profile, dict) else CE.load_taste_profile(TASTE_PATH)
 
     actionable, rejected, complete_cnt, unknown_cnt, vetoed_cnt = [], [], 0, 0, 0
     for k, v in items.items():
@@ -271,8 +473,54 @@ def build_report_html(
     latest_log = ((gstate.get("log") or [None])[-1] or {})
     gen_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
+    # Build 4-track stratified finalist pool (exact parity with gate.py)
+    pool = []
+    if GATE is not None:
+        try:
+            pool = GATE.build_stratified_pool(
+                pol=pol,
+                gs=gstate,
+                taste_profile=tp,
+                allow_on_demand=False,
+                entries_override=items,
+                ctx_override=ctx_items,
+            )
+        except Exception:
+            pool = []
+
+    # Build display list: stratified 4-track pool (or actionable fallback for minimal fixtures)
+    display_rows = []
+    if pool:
+        for c in pool:
+            k = str(c["itunes_id"])
+            v = items.get(k) or {}
+            cov = CE.latest_coverage_of(v) if v else {"status": c.get("coverage_status") or "absent", "gap_summary": c.get("coverage_gap") or ""}
+            display_rows.append((float(c.get("score") or 0), k, v, cov, c))
+    else:
+        for tot, k, v, cov in actionable[:15]:
+            sub = CE.classify_candidate_subcat(v, ctx_items.get(str(k)) or {}, tp) if tp else {}
+            display_rows.append((tot, k, v, cov, {
+                "entry_track": "overall",
+                "track_reason": "",
+                "inferred_subcat": sub.get("subcat") or "",
+                "inferred_subcat_name": sub.get("subcat_name") or "",
+                "is_priority_gap": bool(sub.get("is_priority_gap")),
+                "is_s_tier_archetype": bool(sub.get("is_s_tier_archetype")),
+                "gray_zone": v.get("gray_zone") or "",
+                "domain_cooldown": False,
+            }))
+
+    track_counts = {tk: 0 for tk in ("overall", "gap_longtail", "s_tier_upgrade", "chaos_wildcard")}
+    for _, _, _, _, meta in display_rows:
+        tk = meta.get("entry_track") or "overall"
+        track_counts[tk] = track_counts.get(tk, 0) + 1
+    track_bar_html = "".join(
+        f'<span class="badge {TRACK_META[tk][1]}">{TRACK_META[tk][0]}：{track_counts.get(tk, 0)} 檔</span>'
+        for tk in ("overall", "gap_longtail", "s_tier_upgrade", "chaos_wildcard")
+    )
+
     top_cards_html = []
-    for rank_i, (tot, k, v, cov) in enumerate(actionable[:15], 1):
+    for rank_i, (tot, k, v, cov, meta) in enumerate(display_rows, 1):
         ctx = ctx_items.get(str(k)) or {}
         v2 = (v.get("score") or {}).get("v2") or {}
         rss = v.get("rss") or {}
@@ -282,6 +530,24 @@ def build_report_html(
             if cov_st == "absent"
             else '<span class="badge b-warn">覆蓋不足 / 停更落後</span>'
         )
+        trk = str(meta.get("entry_track") or "overall")
+        trk_lbl, trk_cls = TRACK_META.get(trk, (trk, ""))
+        sub_code = str(meta.get("inferred_subcat") or ctx.get("inferred_subcat") or "")
+        sub_name = str(meta.get("inferred_subcat_name") or ctx.get("inferred_subcat_name") or "")
+        gz = str(meta.get("gray_zone") or v.get("gray_zone") or ctx.get("gray_zone") or "")
+
+        extra_badges = [f'<span class="badge {trk_cls}">{_esc(trk_lbl)}</span>']
+        if sub_code:
+            extra_badges.append(f'<span class="badge">{_esc(sub_code)} {_esc(sub_name[:12])}</span>')
+        if meta.get("is_priority_gap"):
+            extra_badges.append('<span class="badge b-t2">0 檔優先缺口</span>')
+        if meta.get("is_s_tier_archetype"):
+            extra_badges.append('<span class="badge b-t3">S 級黃金原型</span>')
+        if gz:
+            extra_badges.append(f'<span class="badge b-t4">{_esc(GRAY_ZONE_LABELS.get(gz, gz))}</span>')
+        if meta.get("domain_cooldown"):
+            extra_badges.append('<span class="badge b-bad">領域冷卻中</span>')
+
         est_days = ctx.get("est_backfill_days", v.get("est_backfill_days"))
         div_sc = ctx.get("fleet_diversity_score")
         peren = v2.get("perennial") if isinstance(v2, dict) else None
@@ -299,6 +565,9 @@ def build_report_html(
         div_html = ""
         if ctx.get("diversity_note"):
             div_html = f'<div class="meta-row"><b>艦隊互補性</b>：{_esc(ctx.get("diversity_note"))}</div>'
+        trk_reason_html = ""
+        if meta.get("track_reason"):
+            trk_reason_html = f'<div class="meta-row"><b>入圍軌道理由</b>：{_esc(meta.get("track_reason"))}</div>'
         rev_html = ""
         if reviews:
             lis = "".join(
@@ -310,8 +579,9 @@ def build_report_html(
         card = f"""<article class="card">
   <div class="card-head">
     <h3 class="card-title">#{rank_i} {_esc(v.get('name'))}</h3>
-    <div><span class="badge b-acc">總分 {tot:.1f}</span></div>
+    <div><span class="badge b-acc">規則分 {tot:.1f}</span></div>
   </div>
+  <div class="badges">{''.join(extra_badges)}</div>
   <div class="meta-row">製作／主持：{_esc(v.get('artist') or '—')} ｜ 類型：{_esc(', '.join(ctx.get('genres') or v.get('genres') or [v.get('genre') or '—']))} ｜ 發行分級：{_esc(v.get('publisher_class') or '—')}</div>
   <div class="badges">
     {cov_badge}
@@ -322,6 +592,7 @@ def build_report_html(
     <span class="badge">預估回填 {f'{est_days} 天' if est_days is not None else '—'}</span>
     <span class="badge">多樣性 {f'{div_sc}/10' if div_sc is not None else '—'}</span>
   </div>
+  {trk_reason_html}
   <div class="meta-row"><b>平台覆蓋詳情</b>：{_esc(cov.get('gap_summary') or cov_st)}</div>
   {div_html}
   <p class="desc">{_esc(desc[:420] + ('…' if len(desc) > 420 else ''))}</p>
@@ -332,6 +603,9 @@ def build_report_html(
 
     if not top_cards_html:
         top_cards_html.append('<div class="card">本週無符合條件的新增候選。</div>')
+
+    heatmap_html = _render_domain_heatmap(tp, pol, gstate)
+    latest_dec_html = _render_latest_decision_block(gstate)
 
     rej_rows_html = []
     for tot, _k, v, _cov in rejected[:35]:
@@ -385,42 +659,49 @@ def build_report_html(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {ROBOTS_META}
-<title>每週策展海選報告 · {_esc(week)}</title>
+<title>每週策展海選報告 v3 · {_esc(week)}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <main class="wrap">
   <header>
-    <h1>每週策展海選報告 · {_esc(week)}</h1>
-    <p class="sub">多區英語榜單（US/GB/AU/CA）× 六大長青分榜 × 上下文畫像與艦隊多樣性 ｜ 生成於 {_esc(gen_at)} ｜ <a href="index.html">歷週索引</a></p>
+    <h1>每週策展海選報告 v3 · {_esc(week)}</h1>
+    <p class="sub">四區英語榜單（US/GB/AU/CA）× 九大真實長青分榜 × S 級原型反掃 × 四軌分層入圍池 ｜ 生成於 {_esc(gen_at)} ｜ <a href="index.html">歷週索引</a></p>
   </header>
 
   <section class="kpis">
     <div class="kpi"><b>{len(items)}</b><span>候選總庫</span></div>
     <div class="kpi"><b>{len(actionable)}</b><span>本週可選（空缺 {absent_cnt} / 殘缺 {incomp_cnt}）</span></div>
+    <div class="kpi"><b>{len(display_rows)}</b><span>四軌決賽入圍池</span></div>
     <div class="kpi"><b>{len(rejected)}</b><span>硬紅線淘汰（透明審計）</span></div>
     <div class="kpi"><b>{complete_cnt}</b><span>平台已有完整歸檔</span></div>
     <div class="kpi"><b>{unknown_cnt}</b><span>探測未知（禁止入選）</span></div>
     <div class="kpi"><b>{vetoed_cnt}</b><span>歷史否決 / 排除</span></div>
   </section>
 
-  <h2>1. 本週深度候選 Top 15</h2>
+  <h2>1. 四軌決賽候選分欄視圖（綜合高分 × 缺口長尾 × S 級補完 × 混沌野卡）</h2>
+  <div class="track-bar">{track_bar_html}</div>
   <section class="cards">
     {''.join(top_cards_html)}
   </section>
 
-  <h2>2. 現役艦隊負載儀表板</h2>
+  <h2>2. 艦隊 9 大領域覆蓋與軟性冷卻儀表板</h2>
+  {heatmap_html}
+
+  <h2>3. 現役艦隊負載儀表板</h2>
   <section class="grid2">
     {''.join(fleet_cards)}
   </section>
 
-  <h2>3. Gate 裁決與事後否決記憶</h2>
+  <h2>4. 最新 Gate 決策摘要（4 維主觀品味量表 × N4 破格論據）與否決記憶</h2>
   <section class="card">
     <p class="meta-row">{gate_info}</p>
+    {latest_dec_html}
+    <h3 style="margin:18px 0 8px;font-size:15px">歷史事後否決記憶</h3>
     {veto_html}
   </section>
 
-  <h2>4. 硬紅線淘汰透明清單（Q1 四紅線＋英語門檻）</h2>
+  <h2>5. 硬紅線淘汰透明清單（Q1 四紅線＋英語門檻＋機械帶讀）</h2>
   <div class="tbl-wrap">
     <table>
       <thead><tr><th>節目名稱</th><th>主分類</th><th>參考分</th><th>淘汰原因</th></tr></thead>
@@ -429,7 +710,7 @@ def build_report_html(
   </div>
 
   <footer>
-    本頁為自動化策展週報（零外連 CDN、零機密資訊、已設定搜尋引擎禁止索引）。
+    本頁為自動化策展週報 v3（零外連 CDN、零機密資訊、已設定搜尋引擎禁止索引）。
   </footer>
 </main>
 </body>
@@ -441,10 +722,12 @@ def build_report_html(
         "actionable": len(actionable),
         "absent": absent_cnt,
         "incomplete_or_stale": incomp_cnt,
+        "pool_size": len(display_rows),
+        "track_counts": track_counts,
         "rejected": len(rejected),
         "complete": complete_cnt,
         "unknown": unknown_cnt,
-        "top_names": [v.get("name") for _, _, v, _ in actionable[:5]],
+        "top_names": [v.get("name") for _, _, v, _, _ in display_rows[:5] if v.get("name")],
     }
     return page, stats
 
@@ -488,6 +771,7 @@ def generate_weekly_report(
     cand_path: str = CAND_PATH,
     ctx_path: str = CTX_PATH,
     pol_path: str = POL_PATH,
+    taste_profile_path: str = TASTE_PATH,
     gstate_path: str = GSTATE_PATH,
     pstate_path: str = PSTATE_PATH,
     accts_path: str = ACCTS_PATH,
@@ -506,8 +790,9 @@ def generate_weekly_report(
     gstate = _rj(gstate_path, {}) or {}
     pstate = _rj(pstate_path, {}) or {}
     accts_state = _rj(accts_path, {}) or {}
+    tp = CE.load_taste_profile(taste_profile_path)
 
-    page_html, stats = build_report_html(week, db, ctx_db, pol, gstate, pstate, accts_state)
+    page_html, stats = build_report_html(week, db, ctx_db, pol, gstate, pstate, accts_state, taste_profile=tp)
     wk_file = os.path.join(reports_dir, f"weekly-report-{week}.html")
     latest_file = os.path.join(reports_dir, "latest.html")
     index_file = os.path.join(reports_dir, "index.html")
@@ -519,9 +804,12 @@ def generate_weekly_report(
     with open(index_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(build_index_html(reports_dir))
 
+    tc = stats.get("track_counts") or {}
     print(
         f"[weekly_report] wrote {wk_file} + latest.html + index.html "
-        f"(actionable={stats['actionable']}, rejected={stats['rejected']}, unknown={stats['unknown']})"
+        f"(actionable={stats['actionable']}, pool={stats.get('pool_size', 0)} "
+        f"[t1={tc.get('overall',0)}/t2={tc.get('gap_longtail',0)}/t3={tc.get('s_tier_upgrade',0)}/t4={tc.get('chaos_wildcard',0)}], "
+        f"rejected={stats['rejected']}, unknown={stats['unknown']})"
     )
 
     if notify:
@@ -530,8 +818,10 @@ def generate_weekly_report(
         top_line = " · ".join(stats["top_names"][:4]) or "無"
         body = (
             f"本週可選 {stats['actionable']} 檔（空缺 {stats['absent']}／殘缺 {stats['incomplete_or_stale']}）｜"
+            f"四軌決賽池 {stats.get('pool_size', 0)} 檔（高分 {tc.get('overall',0)}／長尾 {tc.get('gap_longtail',0)}／"
+            f"S原型 {tc.get('s_tier_upgrade',0)}／野卡 {tc.get('chaos_wildcard',0)}）｜"
             f"硬紅線淘汰 {stats['rejected']}｜未知 {stats['unknown']}\n"
-            f"Top：{top_line}"
+            f"焦點：{top_line}"
         )
         if click_url:
             body += f"\n點擊開啟行動版週報：{click_url}"

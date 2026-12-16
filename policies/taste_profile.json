@@ -1,0 +1,1752 @@
+{
+  "schema": "curation-taste-profile/v1",
+  "version": "1.0.0",
+  "generated_at": "2026-12-16",
+  "domains": [
+    {
+      "id": 1,
+      "name": "語言習得、口語心流與應試",
+      "en": "Language Acquisition, Spoken Flow & Exam Prep"
+    },
+    {
+      "id": 2,
+      "name": "新聞時事、政治與法政國際",
+      "en": "News, Politics, Law & International Affairs"
+    },
+    {
+      "id": 3,
+      "name": "商業、經濟與金融投資",
+      "en": "Business, Economics & Finance"
+    },
+    {
+      "id": 4,
+      "name": "科技、工程與自然硬科學",
+      "en": "Technology, Engineering & Hard Sciences"
+    },
+    {
+      "id": 5,
+      "name": "健康長壽、生醫科學與自然",
+      "en": "Longevity, Biomedical Science & Nature"
+    },
+    {
+      "id": 6,
+      "name": "歷史、哲學、人文與公開課",
+      "en": "History, Philosophy, Humanities & Open Courses"
+    },
+    {
+      "id": 7,
+      "name": "心理成長、人際與風格生活",
+      "en": "Psychology, Relationships & Intentional Living"
+    },
+    {
+      "id": 8,
+      "name": "深度訪談、流行文化與娛樂",
+      "en": "Deep Interviews, Pop Culture & Entertainment"
+    },
+    {
+      "id": 9,
+      "name": "敘事紀實、有聲書與影視原聲",
+      "en": "Narrative Nonfiction, Audiobooks & Screen Audio"
+    }
+  ],
+  "subcategories": [
+    {
+      "code": "1-1",
+      "domain_id": 1,
+      "name": "英語思維、道地口語與發音",
+      "routines_tier": "secondary",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1304,
+        1498
+      ],
+      "keywords": [
+        "thinking in english",
+        "fluency",
+        "pronunciation",
+        "spoken english",
+        "accent",
+        "idioms",
+        "natural speech",
+        "esl",
+        "英語思維",
+        "道地口語",
+        "發音",
+        "英音",
+        "美音",
+        "語感",
+        "口語心流"
+      ]
+    },
+    {
+      "code": "1-2",
+      "domain_id": 1,
+      "name": "專業檢定考試聽說",
+      "routines_tier": "secondary",
+      "priority_bias": "A",
+      "apple_genre_ids": [
+        1304,
+        1498
+      ],
+      "keywords": [
+        "ielts",
+        "toefl",
+        "pte",
+        "speaking test",
+        "band 7",
+        "band 8",
+        "exam prep",
+        "academic speaking",
+        "雅思",
+        "托福",
+        "PTE",
+        "檢定",
+        "口語考試",
+        "高分範本"
+      ]
+    },
+    {
+      "code": "1-3",
+      "domain_id": 1,
+      "name": "雙語精讀、外刊拆解與影劇學口語",
+      "routines_tier": "low",
+      "priority_bias": "B",
+      "apple_genre_ids": [
+        1304,
+        1498
+      ],
+      "keywords": [
+        "bilingual",
+        "intensive reading",
+        "tv dialogue",
+        "news breakdown",
+        "vocabulary",
+        "雙語精讀",
+        "外刊",
+        "美劇台詞",
+        "講解",
+        "雙語對談",
+        "早讀"
+      ]
+    },
+    {
+      "code": "1-4",
+      "domain_id": 1,
+      "name": "分級閱讀、泛聽與原版教材",
+      "routines_tier": "low",
+      "priority_bias": "B",
+      "apple_genre_ids": [
+        1304,
+        1498,
+        1504
+      ],
+      "keywords": [
+        "reading explorer",
+        "graded reader",
+        "textbook",
+        "special english",
+        "bbc learning english",
+        "voa",
+        "分級閱讀",
+        "原版教材",
+        "常速",
+        "慢速",
+        "泛聽",
+        "語文教材"
+      ]
+    },
+    {
+      "code": "2-1",
+      "domain_id": 2,
+      "name": "每日頭條與即時簡報",
+      "routines_tier": "excluded",
+      "priority_bias": "B/C",
+      "apple_genre_ids": [
+        1489,
+        1526
+      ],
+      "keywords": [
+        "daily news",
+        "headlines",
+        "briefing",
+        "up first",
+        "news now",
+        "this morning",
+        "global news",
+        "每日頭條",
+        "即時簡報",
+        "晨報",
+        "要聞",
+        "快訊"
+      ]
+    },
+    {
+      "code": "2-2",
+      "domain_id": 2,
+      "name": "深度新聞報導與調查專題",
+      "routines_tier": "low",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1489,
+        1528
+      ],
+      "keywords": [
+        "60 minutes",
+        "economist",
+        "guardian",
+        "investigative",
+        "special report",
+        "longform journalism",
+        "深度報導",
+        "專題",
+        "經濟學人",
+        "衛報",
+        "調查新聞"
+      ]
+    },
+    {
+      "code": "2-3",
+      "domain_id": 2,
+      "name": "政治評論、公共政策與地緣國際",
+      "routines_tier": "excluded",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1489,
+        1527,
+        1511
+      ],
+      "keywords": [
+        "politics",
+        "geopolitics",
+        "public policy",
+        "ezra klein",
+        "rest is politics",
+        "governance",
+        "政治評論",
+        "公共政策",
+        "地緣政治",
+        "國際政局"
+      ]
+    },
+    {
+      "code": "2-4",
+      "domain_id": 2,
+      "name": "法律、司法制度與國際事務",
+      "routines_tier": "secondary",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1511,
+        1489
+      ],
+      "keywords": [
+        "law",
+        "arbitration",
+        "judiciary",
+        "international affairs",
+        "diplomacy",
+        "defense",
+        "treaty",
+        "法律",
+        "國際仲裁",
+        "司法",
+        "國際事務",
+        "國防外交"
+      ]
+    },
+    {
+      "code": "3-1",
+      "domain_id": 3,
+      "name": "總體經濟、金融市場與商業思辨",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1321,
+        1490
+      ],
+      "keywords": [
+        "macroeconomics",
+        "odd lots",
+        "planet money",
+        "economics",
+        "financial markets",
+        "complex systems",
+        "bloomberg",
+        "總體經濟",
+        "金融市場",
+        "商業思辨",
+        "經濟學",
+        "彭博",
+        "金融時報"
+      ]
+    },
+    {
+      "code": "3-2",
+      "domain_id": 3,
+      "name": "企業戰略、組織管理與職場領導",
+      "routines_tier": "core",
+      "priority_bias": "A",
+      "apple_genre_ids": [
+        1321,
+        1491,
+        1471
+      ],
+      "keywords": [
+        "strategy",
+        "management",
+        "leadership",
+        "hbr",
+        "organization",
+        "worklife",
+        "careers",
+        "企業戰略",
+        "組織管理",
+        "領導力",
+        "職場",
+        "哈佛商業評論"
+      ]
+    },
+    {
+      "code": "3-3",
+      "domain_id": 3,
+      "name": "創業故事、品牌行銷與商業模式",
+      "routines_tier": "core",
+      "priority_bias": "A",
+      "apple_genre_ids": [
+        1321,
+        1493,
+        1492
+      ],
+      "keywords": [
+        "entrepreneurship",
+        "startup",
+        "founder",
+        "marketing",
+        "brand",
+        "business model",
+        "how i built this",
+        "創業",
+        "創始人",
+        "品牌",
+        "行銷",
+        "商業模式",
+        "AI 商業"
+      ]
+    },
+    {
+      "code": "3-4",
+      "domain_id": 3,
+      "name": "資本投資、資產配置與個人理財",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1321,
+        1412
+      ],
+      "keywords": [
+        "investing",
+        "capital allocation",
+        "masters in business",
+        "invest like the best",
+        "wealth",
+        "personal finance",
+        "資本投資",
+        "資產配置",
+        "個人理財",
+        "投資大師",
+        "財富"
+      ]
+    },
+    {
+      "code": "4-1",
+      "domain_id": 4,
+      "name": "人工智慧與前沿科技產業",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1318,
+        1529
+      ],
+      "keywords": [
+        "artificial intelligence",
+        "ai",
+        "hard fork",
+        "decoder",
+        "frontier tech",
+        "silicon valley",
+        "semiconductor",
+        "人工智慧",
+        "AI",
+        "前沿科技",
+        "科技產業",
+        "黃仁勳",
+        "微軟"
+      ]
+    },
+    {
+      "code": "4-2",
+      "domain_id": 4,
+      "name": "消費電子、軟體產品與工程航太",
+      "routines_tier": "secondary",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1318
+      ],
+      "keywords": [
+        "consumer tech",
+        "hardware",
+        "software",
+        "vergecast",
+        "mkbhd",
+        "aerospace",
+        "aviation",
+        "engineering",
+        "消費電子",
+        "硬體評測",
+        "軟體產品",
+        "工程",
+        "航空航天"
+      ]
+    },
+    {
+      "code": "4-3",
+      "domain_id": 4,
+      "name": "數理天文、物理與硬核科普",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1533,
+        1534,
+        1539,
+        1541
+      ],
+      "keywords": [
+        "physics",
+        "astronomy",
+        "mathematics",
+        "cosmos",
+        "numberphile",
+        "kurzgesagt",
+        "startalk",
+        "數理",
+        "天文",
+        "物理",
+        "硬核科普",
+        "數學",
+        "宇宙"
+      ]
+    },
+    {
+      "code": "4-4",
+      "domain_id": 4,
+      "name": "跨領域生活科普與好奇心探索",
+      "routines_tier": "secondary",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1533,
+        1540
+      ],
+      "keywords": [
+        "curiosity",
+        "be smart",
+        "bbc ideas",
+        "everyday science",
+        "explainer",
+        "cheddar",
+        "生活科普",
+        "好奇心",
+        "跨領域",
+        "科學解讀",
+        "變得智慧"
+      ]
+    },
+    {
+      "code": "5-1",
+      "domain_id": 5,
+      "name": "長壽科學、抗老預防與臨床醫學",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1512,
+        1519
+      ],
+      "keywords": [
+        "longevity",
+        "preventive medicine",
+        "anti-aging",
+        "peter attia",
+        "healthspan",
+        "clinical medicine",
+        "biomarkers",
+        "長壽科學",
+        "抗老",
+        "預防醫學",
+        "臨床醫學",
+        "健康壽命"
+      ]
+    },
+    {
+      "code": "5-2",
+      "domain_id": 5,
+      "name": "神經科學、營養運動與體能優化",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1512,
+        1518,
+        1515,
+        1538
+      ],
+      "keywords": [
+        "neuroscience",
+        "huberman",
+        "brain",
+        "nutrition",
+        "fitness",
+        "sleep",
+        "biochemistry",
+        "performance",
+        "神經科學",
+        "大腦",
+        "營養",
+        "運動",
+        "體能優化",
+        "睡眠科學"
+      ]
+    },
+    {
+      "code": "5-3",
+      "domain_id": 5,
+      "name": "生命科學、自然生態與環境永續",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1533,
+        1538,
+        1542
+      ],
+      "keywords": [
+        "biology",
+        "botany",
+        "ecology",
+        "nature",
+        "planet earth",
+        "our planet",
+        "national geographic",
+        "environment",
+        "生命科學",
+        "生物學",
+        "自然生態",
+        "紀錄片",
+        "國家地理",
+        "環境永續"
+      ]
+    },
+    {
+      "code": "5-4",
+      "domain_id": 5,
+      "name": "身心靈療癒、正念冥想與助眠",
+      "routines_tier": "low",
+      "priority_bias": "B/C",
+      "apple_genre_ids": [
+        1512,
+        1517,
+        1314,
+        1444
+      ],
+      "keywords": [
+        "mindfulness",
+        "meditation",
+        "sleep",
+        "headspace",
+        "healing",
+        "wellness",
+        "astrology",
+        "正念",
+        "冥想",
+        "助眠",
+        "身心靈",
+        "療癒",
+        "占星"
+      ]
+    },
+    {
+      "code": "6-1",
+      "domain_id": 6,
+      "name": "世界歷史、戰爭史與文明傳記",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1487
+      ],
+      "keywords": [
+        "history",
+        "hardcore history",
+        "rest is history",
+        "civilization",
+        "war",
+        "empire",
+        "biography",
+        "ancient",
+        "世界歷史",
+        "戰爭史",
+        "文明",
+        "傳記",
+        "歐洲文明",
+        "歷史"
+      ]
+    },
+    {
+      "code": "6-2",
+      "domain_id": 6,
+      "name": "哲學、倫理學與宗教靈性思辨",
+      "routines_tier": "core",
+      "priority_bias": "S",
+      "apple_genre_ids": [
+        1324,
+        1443,
+        1314
+      ],
+      "keywords": [
+        "philosophy",
+        "ethics",
+        "on being",
+        "making sense",
+        "philosophize this",
+        "justice",
+        "meaning",
+        "wisdom",
+        "哲學",
+        "倫理學",
+        "公正",
+        "靈性思辨",
+        "生命意義",
+        "宗教哲學"
+      ]
+    },
+    {
+      "code": "6-3",
+      "domain_id": 6,
+      "name": "社會科學、行為經濟與語言文化",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1324,
+        1533,
+        1543
+      ],
+      "keywords": [
+        "freakonomics",
+        "hidden brain",
+        "behavioral economics",
+        "linguistics",
+        "sociology",
+        "anthropology",
+        "culture",
+        "社會科學",
+        "行為經濟",
+        "語言學",
+        "社會現象",
+        "人類學",
+        "文化"
+      ]
+    },
+    {
+      "code": "6-4",
+      "domain_id": 6,
+      "name": "設計、建築、藝術與深度書評",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1301,
+        1306,
+        1482,
+        1406
+      ],
+      "keywords": [
+        "design",
+        "architecture",
+        "99% invisible",
+        "literature",
+        "book review",
+        "criticism",
+        "art",
+        "設計",
+        "建築",
+        "藝術",
+        "深度書評",
+        "文學評論",
+        "讀書"
+      ]
+    },
+    {
+      "code": "6-5",
+      "domain_id": 6,
+      "name": "大學通識公開課、TED 與公共辯論",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1304,
+        1504,
+        1324
+      ],
+      "keywords": [
+        "ted",
+        "open course",
+        "oxford union",
+        "intelligence squared",
+        "debate",
+        "lecture",
+        "harvard",
+        "stanford",
+        "yale",
+        "公開課",
+        "TED",
+        "辯論",
+        "牛津辯論",
+        "通識",
+        "演講"
+      ]
+    },
+    {
+      "code": "7-1",
+      "domain_id": 7,
+      "name": "心理諮商、親密關係與家庭育兒",
+      "routines_tier": "secondary",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1512,
+        1517,
+        1324,
+        1454
+      ],
+      "keywords": [
+        "therapy",
+        "relationships",
+        "esther perel",
+        "mental health",
+        "emotional",
+        "family",
+        "psychology",
+        "心理諮商",
+        "親密關係",
+        "情感",
+        "家庭",
+        "人際心理"
+      ]
+    },
+    {
+      "code": "7-2",
+      "domain_id": 7,
+      "name": "深度工作、學習方法與個人效能",
+      "routines_tier": "secondary",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1304,
+        1500
+      ],
+      "keywords": [
+        "deep work",
+        "cal newport",
+        "learning how to learn",
+        "productivity",
+        "habits",
+        "communication",
+        "focus",
+        "深度工作",
+        "學習方法",
+        "個人效能",
+        "專注力",
+        "習慣",
+        "溝通"
+      ]
+    },
+    {
+      "code": "7-3",
+      "domain_id": 7,
+      "name": "世界旅行、地理探險與異國文化",
+      "routines_tier": "low",
+      "priority_bias": "B",
+      "apple_genre_ids": [
+        1324,
+        1441
+      ],
+      "keywords": [
+        "travel",
+        "rick steves",
+        "europe",
+        "hotels",
+        "culture",
+        "adventure",
+        "dw travel",
+        "世界旅行",
+        "歐洲行",
+        "異國文化",
+        "旅途",
+        "地理探險"
+      ]
+    },
+    {
+      "code": "7-4",
+      "domain_id": 7,
+      "name": "美食烹飪、戶外運動與生活風格",
+      "routines_tier": "low",
+      "priority_bias": "B",
+      "apple_genre_ids": [
+        1301,
+        1306,
+        1502
+      ],
+      "keywords": [
+        "food",
+        "cooking",
+        "babish",
+        "off menu",
+        "lifestyle",
+        "slow living",
+        "vlog",
+        "美食",
+        "烹飪",
+        "生活風格",
+        "慢生活",
+        "日常"
+      ]
+    },
+    {
+      "code": "8-1",
+      "domain_id": 8,
+      "name": "深度思想與跨領域長訪談",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1324,
+        1304,
+        1321
+      ],
+      "keywords": [
+        "long-form interview",
+        "tim ferriss",
+        "lex fridman",
+        "how to fail",
+        "people i mostly admire",
+        "modern wisdom",
+        "diary of a ceo",
+        "深度長訪談",
+        "跨領域訪談",
+        "諾貝爾",
+        "思想對話",
+        "艦隊核心"
+      ]
+    },
+    {
+      "code": "8-2",
+      "domain_id": 8,
+      "name": "影視評論、名人對談與流行文化",
+      "routines_tier": "excluded",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1309,
+        1561,
+        1564
+      ],
+      "keywords": [
+        "film",
+        "tv",
+        "cinema",
+        "pop culture",
+        "actors on actors",
+        "prestige tv",
+        "film comment",
+        "電影評論",
+        "影集",
+        "演員對談",
+        "流行文化",
+        "名人"
+      ]
+    },
+    {
+      "code": "8-3",
+      "domain_id": 8,
+      "name": "幽默脫口秀、諷刺與喜劇對談",
+      "routines_tier": "excluded",
+      "priority_bias": "B/C",
+      "apple_genre_ids": [
+        1303,
+        1495,
+        1496
+      ],
+      "keywords": [
+        "comedy",
+        "satire",
+        "stand-up",
+        "conan",
+        "bugle",
+        "good one",
+        "bbc radio 4",
+        "脫口秀",
+        "諷刺喜劇",
+        "單口喜劇",
+        "搞笑對談"
+      ]
+    },
+    {
+      "code": "8-4",
+      "domain_id": 8,
+      "name": "遊戲、動漫與數位次文化",
+      "routines_tier": "excluded",
+      "priority_bias": "B/C",
+      "apple_genre_ids": [
+        1502,
+        1509,
+        1506
+      ],
+      "keywords": [
+        "gaming",
+        "anime",
+        "nintendo",
+        "ign",
+        "trash taste",
+        "manga",
+        "otaku",
+        "遊戲",
+        "動漫",
+        "任天堂",
+        "御宅",
+        "數位次文化"
+      ]
+    },
+    {
+      "code": "8-5",
+      "domain_id": 8,
+      "name": "音樂賞析、表演藝術與體育賽事",
+      "routines_tier": "low",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1310,
+        1524,
+        1405,
+        1545
+      ],
+      "keywords": [
+        "music",
+        "switched on pop",
+        "all songs considered",
+        "performing arts",
+        "choir",
+        "sports",
+        "音樂賞析",
+        "樂理",
+        "表演藝術",
+        "合唱",
+        "體育"
+      ]
+    },
+    {
+      "code": "9-1",
+      "domain_id": 9,
+      "name": "非虛構敘事、口述故事與深度紀錄",
+      "routines_tier": "core",
+      "priority_bias": "S/A",
+      "apple_genre_ids": [
+        1324,
+        1544,
+        1302
+      ],
+      "keywords": [
+        "this american life",
+        "the moth",
+        "documentary",
+        "storytelling",
+        "nonfiction narrative",
+        "oral history",
+        "非虛構敘事",
+        "口述故事",
+        "深度紀錄",
+        "真實人生"
+      ]
+    },
+    {
+      "code": "9-2",
+      "domain_id": 9,
+      "name": "真實犯罪與懸疑調查",
+      "routines_tier": "excluded",
+      "priority_bias": "B/C",
+      "apple_genre_ids": [
+        1488
+      ],
+      "keywords": [
+        "true crime",
+        "serial",
+        "casefile",
+        "crime junkie",
+        "park predators",
+        "investigation",
+        "真實犯罪",
+        "懸疑調查",
+        "案件"
+      ]
+    },
+    {
+      "code": "9-3",
+      "domain_id": 9,
+      "name": "文學名著、小說與非虛構有聲書",
+      "routines_tier": "secondary",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1301,
+        1482,
+        1483
+      ],
+      "keywords": [
+        "audiobook",
+        "classic literature",
+        "novel",
+        "atomic habits",
+        "born a crime",
+        "brave new world",
+        "有聲書",
+        "文學名著",
+        "小說",
+        "非虛構書籍",
+        "原著"
+      ]
+    },
+    {
+      "code": "9-4",
+      "domain_id": 9,
+      "name": "廣播劇、音頻劇與神話傳說",
+      "routines_tier": "excluded",
+      "priority_bias": "A/B",
+      "apple_genre_ids": [
+        1483,
+        1485,
+        1324
+      ],
+      "keywords": [
+        "audio drama",
+        "sandman",
+        "night vale",
+        "mythology",
+        "greek myths",
+        "nordic",
+        "folklore",
+        "廣播劇",
+        "音頻劇",
+        "神話",
+        "民間傳說",
+        "希臘神話",
+        "北歐神話"
+      ]
+    },
+    {
+      "code": "9-5",
+      "domain_id": 9,
+      "name": "影視劇原聲與雙語動畫",
+      "routines_tier": "excluded",
+      "priority_bias": "B",
+      "apple_genre_ids": [
+        1309
+      ],
+      "keywords": [
+        "friends",
+        "sherlock",
+        "rick and morty",
+        "desperate housewives",
+        "tv soundtrack",
+        "sitcom",
+        "影視劇原聲",
+        "美劇",
+        "英劇",
+        "雙語動畫",
+        "老友記",
+        "神探夏洛克"
+      ]
+    }
+  ],
+  "topic_keywords": {
+    "language_flow_exam": [
+      "ielts",
+      "toefl",
+      "fluency",
+      "pronunciation",
+      "thinking in english",
+      "英語思維",
+      "口語",
+      "雅思",
+      "托福"
+    ],
+    "history": [
+      "history",
+      "ancient",
+      "medieval",
+      "empire",
+      "war",
+      "civilization",
+      "歷史",
+      "历史"
+    ],
+    "science_hard": [
+      "science",
+      "physics",
+      "astronomy",
+      "mathematics",
+      "cosmos",
+      "數理",
+      "物理",
+      "天文",
+      "科學",
+      "科学"
+    ],
+    "longevity_biomed": [
+      "longevity",
+      "anti-aging",
+      "preventive medicine",
+      "biochemistry",
+      "healthspan",
+      "clinical",
+      "長壽",
+      "抗老",
+      "預防醫學",
+      "生醫"
+    ],
+    "neuro_nutrition": [
+      "neuroscience",
+      "nutrition",
+      "metabolism",
+      "sleep",
+      "fitness",
+      "brain",
+      "神經科學",
+      "營養",
+      "體能"
+    ],
+    "nature_ecology": [
+      "biology",
+      "botany",
+      "ecology",
+      "wildlife",
+      "planet earth",
+      "自然生態",
+      "生命科學"
+    ],
+    "philosophy_ethics": [
+      "philosophy",
+      "ethics",
+      "meaning",
+      "wisdom",
+      "consciousness",
+      "justice",
+      "哲學",
+      "倫理",
+      "思辨"
+    ],
+    "economics_finance": [
+      "macroeconomics",
+      "investing",
+      "capital allocation",
+      "business",
+      "strategy",
+      "entrepreneurship",
+      "經濟",
+      "金融",
+      "投資",
+      "商業"
+    ],
+    "technology_ai": [
+      "technology",
+      "ai",
+      "artificial intelligence",
+      "semiconductor",
+      "engineering",
+      "aerospace",
+      "人工智慧",
+      "科技",
+      "航太"
+    ],
+    "society_behavioral": [
+      "society",
+      "culture",
+      "behavioral economics",
+      "linguistics",
+      "anthropology",
+      "社會科學",
+      "行為經濟",
+      "語言"
+    ],
+    "design_arts_books": [
+      "design",
+      "architecture",
+      "literature",
+      "books",
+      "art",
+      "設計",
+      "建築",
+      "書評",
+      "藝術"
+    ],
+    "documentary_narrative": [
+      "documentary",
+      "narrative",
+      "oral history",
+      "storytelling",
+      "nonfiction",
+      "敘事",
+      "紀實",
+      "紀錄"
+    ],
+    "deep_interview": [
+      "long-form interview",
+      "conversation",
+      "biography",
+      "portrait",
+      "深度訪談",
+      "長訪談"
+    ],
+    "psychology_learning": [
+      "psychology",
+      "therapy",
+      "relationships",
+      "deep work",
+      "learning",
+      "心理",
+      "深度工作",
+      "學習方法"
+    ]
+  },
+  "priority_gap_subcats": [
+    "6-1",
+    "5-1",
+    "5-2",
+    "4-3",
+    "5-3",
+    "3-1",
+    "3-4",
+    "6-4",
+    "9-1"
+  ],
+  "priority_gap_groups": [
+    {
+      "id": "history_war",
+      "label": "世界歷史、戰爭史與文明傳記",
+      "subcats": [
+        "6-1"
+      ]
+    },
+    {
+      "id": "longevity_neuro",
+      "label": "長壽生醫、抗老與神經營養",
+      "subcats": [
+        "5-1",
+        "5-2"
+      ]
+    },
+    {
+      "id": "hard_science_nature",
+      "label": "數理物理硬科普與生命生態",
+      "subcats": [
+        "4-3",
+        "5-3"
+      ]
+    },
+    {
+      "id": "macro_capital",
+      "label": "總體經濟、市場結構與資本配置",
+      "subcats": [
+        "3-1",
+        "3-4"
+      ]
+    },
+    {
+      "id": "design_nonfiction",
+      "label": "設計建築、經典文學與非虛構敘事",
+      "subcats": [
+        "6-4",
+        "9-1"
+      ]
+    }
+  ],
+  "saturated_subcats": [
+    "8-1"
+  ],
+  "active_fleet_subcats": {
+    "tff": [
+      "8-1",
+      "7-2"
+    ],
+    "htf": [
+      "8-1",
+      "7-1"
+    ],
+    "ob": [
+      "6-2",
+      "8-1"
+    ]
+  },
+  "s_tier_rss_archetypes": [
+    {
+      "name": "Thinking in English",
+      "subcat": "1-1",
+      "secondary_subcats": [
+        "6-3"
+      ],
+      "tags": [
+        "flow-speaking",
+        "english-thinking"
+      ]
+    },
+    {
+      "name": "Luke's English Podcast",
+      "subcat": "1-1",
+      "secondary_subcats": [],
+      "tags": [
+        "flow-speaking",
+        "british-accent",
+        "long-form"
+      ]
+    },
+    {
+      "name": "IELTS Speaking for Success",
+      "subcat": "1-2",
+      "secondary_subcats": [],
+      "tags": [
+        "ielts",
+        "exam-speaking",
+        "articulate"
+      ]
+    },
+    {
+      "name": "60 Minutes",
+      "subcat": "2-2",
+      "secondary_subcats": [],
+      "tags": [
+        "investigative",
+        "journalism",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "The Ezra Klein Show",
+      "subcat": "2-3",
+      "secondary_subcats": [
+        "8-1"
+      ],
+      "tags": [
+        "public-policy",
+        "deep-interview"
+      ]
+    },
+    {
+      "name": "Odd Lots",
+      "subcat": "3-1",
+      "secondary_subcats": [],
+      "tags": [
+        "macro-finance",
+        "high-signal",
+        "bloomberg"
+      ]
+    },
+    {
+      "name": "Complex Systems with Patrick McKenzie (patio11)",
+      "subcat": "3-1",
+      "secondary_subcats": [],
+      "tags": [
+        "systems-thinking",
+        "finance-infra",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "The Economics Show",
+      "subcat": "3-1",
+      "secondary_subcats": [],
+      "tags": [
+        "macro-economics",
+        "ft",
+        "high-signal"
+      ]
+    },
+    {
+      "name": "Planet Money",
+      "subcat": "3-1",
+      "secondary_subcats": [],
+      "tags": [
+        "economics",
+        "npr",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "HBR On Strategy",
+      "subcat": "3-2",
+      "secondary_subcats": [],
+      "tags": [
+        "strategy",
+        "hbr",
+        "high-signal"
+      ]
+    },
+    {
+      "name": "HBR IdeaCast",
+      "subcat": "3-2",
+      "secondary_subcats": [],
+      "tags": [
+        "management",
+        "hbr",
+        "high-signal"
+      ]
+    },
+    {
+      "name": "Worklife with Adam Grant",
+      "subcat": "3-2",
+      "secondary_subcats": [],
+      "tags": [
+        "org-psychology",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "How I Built This with Guy Raz",
+      "subcat": "3-3",
+      "secondary_subcats": [],
+      "tags": [
+        "founder-stories",
+        "npr"
+      ]
+    },
+    {
+      "name": "Invest Like the Best with Patrick O'Shaughnessy",
+      "subcat": "3-4",
+      "secondary_subcats": [
+        "8-1"
+      ],
+      "tags": [
+        "capital-allocation",
+        "deep-interview"
+      ]
+    },
+    {
+      "name": "Masters in Business",
+      "subcat": "3-4",
+      "secondary_subcats": [],
+      "tags": [
+        "investing",
+        "bloomberg",
+        "long-form"
+      ]
+    },
+    {
+      "name": "StarTalk Radio",
+      "subcat": "4-3",
+      "secondary_subcats": [],
+      "tags": [
+        "astrophysics",
+        "cosmos",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "The Peter Attia Drive",
+      "subcat": "5-1",
+      "secondary_subcats": [
+        "8-1"
+      ],
+      "tags": [
+        "longevity",
+        "preventive-medicine",
+        "biochemistry"
+      ]
+    },
+    {
+      "name": "Huberman Lab",
+      "subcat": "5-2",
+      "secondary_subcats": [
+        "8-1"
+      ],
+      "tags": [
+        "neuroscience",
+        "nutrition",
+        "sleep-protocol"
+      ]
+    },
+    {
+      "name": "All In The Mind",
+      "subcat": "5-2",
+      "secondary_subcats": [],
+      "tags": [
+        "neuroscience",
+        "abc-rn",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Dan Carlin's Hardcore History",
+      "subcat": "6-1",
+      "secondary_subcats": [],
+      "tags": [
+        "history",
+        "war-history",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "The Rest Is History",
+      "subcat": "6-1",
+      "secondary_subcats": [],
+      "tags": [
+        "history",
+        "british-accent",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Dan Carlin's Hardcore History: Addendum",
+      "subcat": "6-1",
+      "secondary_subcats": [],
+      "tags": [
+        "history",
+        "deep-interview",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Making Sense with Sam Harris",
+      "subcat": "6-2",
+      "secondary_subcats": [
+        "8-1"
+      ],
+      "tags": [
+        "philosophy",
+        "ethics",
+        "rationality"
+      ]
+    },
+    {
+      "name": "Philosophize This!",
+      "subcat": "6-2",
+      "secondary_subcats": [],
+      "tags": [
+        "philosophy-history",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Freakonomics Radio",
+      "subcat": "6-3",
+      "secondary_subcats": [],
+      "tags": [
+        "behavioral-econ",
+        "evergreen",
+        "high-signal"
+      ]
+    },
+    {
+      "name": "Hidden Brain",
+      "subcat": "6-3",
+      "secondary_subcats": [],
+      "tags": [
+        "social-psych",
+        "npr",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "99% Invisible",
+      "subcat": "6-4",
+      "secondary_subcats": [
+        "9-1"
+      ],
+      "tags": [
+        "design",
+        "architecture",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Hardcore Literature",
+      "subcat": "6-4",
+      "secondary_subcats": [
+        "9-3"
+      ],
+      "tags": [
+        "literary-criticism",
+        "classics",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Intelligence Squared",
+      "subcat": "6-5",
+      "secondary_subcats": [],
+      "tags": [
+        "public-debate",
+        "intellectual",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "TED Radio Hour",
+      "subcat": "6-5",
+      "secondary_subcats": [],
+      "tags": [
+        "ted",
+        "npr",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Where Should We Begin? with Esther Perel",
+      "subcat": "7-1",
+      "secondary_subcats": [],
+      "tags": [
+        "therapy",
+        "relationships",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Deep Questions with Cal Newport",
+      "subcat": "7-2",
+      "secondary_subcats": [],
+      "tags": [
+        "deep-work",
+        "digital-minimalism",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "Lex Fridman Podcast",
+      "subcat": "8-1",
+      "secondary_subcats": [
+        "4-1"
+      ],
+      "tags": [
+        "deep-interview",
+        "ai-philosophy",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "People I (Mostly) Admire",
+      "subcat": "8-1",
+      "secondary_subcats": [],
+      "tags": [
+        "deep-interview",
+        "intellectual",
+        "evergreen"
+      ]
+    },
+    {
+      "name": "This American Life",
+      "subcat": "9-1",
+      "secondary_subcats": [],
+      "tags": [
+        "nonfiction-narrative",
+        "evergreen",
+        "gold-standard"
+      ]
+    },
+    {
+      "name": "The Moth",
+      "subcat": "9-1",
+      "secondary_subcats": [],
+      "tags": [
+        "oral-storytelling",
+        "peabody",
+        "evergreen"
+      ]
+    }
+  ],
+  "c_tier_anti_patterns": [
+    {
+      "code": "short_daily_digest",
+      "label": "高頻碎片快訊與日更頭條",
+      "guidance": "短時效新聞快報、每日晨報或 1–15 分鐘碎片摘要，48 小時後即喪失重聽價值。",
+      "signals": [
+        "daily-news",
+        "short-digest",
+        "daily-digest",
+        "kids-news",
+        "tabloid-news"
+      ]
+    },
+    {
+      "code": "rote_bilingual_drill",
+      "label": "機械單句跟讀與雙語早讀帶讀",
+      "guidance": "背誦式每日一句、中文逐句翻譯帶讀或基礎課本重複朗讀，缺乏全英語思維心流與認知增量。",
+      "signals": [
+        "rote-drill",
+        "daily-sentence",
+        "basic-drill",
+        "basic-spoken",
+        "bilingual-radio",
+        "slow-english"
+      ]
+    },
+    {
+      "code": "banter_raunchy_comedy",
+      "label": "純喜劇閒聊、重口幽默與吐槽綜藝",
+      "guidance": "無知識主軸的熟人插科打諢、廁所幽默或純搞笑脫口秀，難以形成 5 年長青典藏。",
+      "signals": [
+        "banter",
+        "raunchy-comedy",
+        "comedy",
+        "comedy-adjacent"
+      ]
+    },
+    {
+      "code": "formulaic_true_crime",
+      "label": "流水線真實犯罪與獵奇懸疑",
+      "guidance": "以聳動罪案獵奇為核心的常規真實犯罪節目（排除於自動開坑紅線之外）。",
+      "signals": [
+        "true-crime"
+      ]
+    },
+    {
+      "code": "new_age_astrology",
+      "label": "占星玄學與空泛新時代療癒",
+      "guidance": "缺乏實證或嚴肅哲學根基的占星、靈性揚升或重複心靈雞湯。",
+      "signals": [
+        "astrology",
+        "new-age"
+      ]
+    },
+    {
+      "code": "partisan_callin_noise",
+      "label": "高頻黨派口水政論與熱線雜談",
+      "guidance": "日更黨派站隊、選舉口水戰、聽眾 Call-in 情緒宣洩與情緒化政論節目。",
+      "signals": [
+        "partisan",
+        "daily-politics",
+        "call-in",
+        "political-comedy"
+      ]
+    }
+  ],
+  "taste_manifesto": {
+    "north_star": "雋永的亮點：5 年後依然值得反覆重聽的高思想密度英語原聲播客。",
+    "order_vs_chaos": "秩序與混沌平衡：一方面系統性填補艦隊 5 大零覆蓋高親和缺口（歷史戰爭史、長壽生醫與神經營養、硬核科學與自然、總經資本配置、設計文學與非虛構敘事）並遵守 2 輪軟性領域冷卻；另一方面刻意保留混沌野卡名額，允許總策展人在遇到極具感官敘事魅力或跨界思想火花的節目時破格欽點。",
+    "subjective_rubric_100": {
+      "intellectual_density": {
+        "max": 25,
+        "desc": "思想密度、第一性原理深度與真實認知增量"
+      },
+      "five_year_evergreen": {
+        "max": 25,
+        "desc": "抗時效衰減能力：5 年後重聽是否依然成立且迷人"
+      },
+      "craft_and_voice": {
+        "max": 25,
+        "desc": "敘事結構、英語語感、口音魅力與聲音製作工藝"
+      },
+      "complementarity_or_spark": {
+        "max": 25,
+        "desc": "對現有艦隊的題材互補性，或打破常規的跨界驚喜火花"
+      }
+    },
+    "gray_zone_rules": [
+      "2-2/2-3 低頻長篇深度政策與調查報導（週更 <= 2.5 集且中位時長 >= 40 分鐘，非日更短訊／非黨派口水）：放行交由紅隊嚴審 5 年雋永性。",
+      "1-1/1-2 全英語思維心流與高階檢定口語（中位時長 >= 15 分鐘，嚴格排除機械每日一句與中文雙語帶讀）：正常入池。",
+      "6-4/8-5/9-4 非虛構人文拆解（經典文學精讀、音樂學結構分析、神話史學解析）：免受娛樂／虛構紅線誤殺；純廣播劇、真實犯罪、純喜劇閒聊維持硬殺。"
+    ],
+    "fleet_saturation_note": "8-1 深度長訪談已有三檔主力重疊，新開坑須具鮮明學科深度或跨界獨特性，避免同質化擴張。"
+  }
+}

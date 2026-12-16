@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""podcast/gate.py — 開坑裁決閘 Gate v2（Stage #3 治理層）。
+"""podcast/gate.py — 開坑裁決閘 Gate v3（海選漏斗 v3 × 四軌分層池 × 兩段混合制 LLM × 2 輪軟性冷卻）。
 
-權責三層：政策硬門在代碼 → 4 節點上下文 LLM 裁決（N1 初篩 → N2 深評 → 強制 N3 紅隊 → N4 品味＋命名）→ 事後否決記憶閉環。
+權責三層：政策硬門與四軌分層池在代碼 → 4 節點兩段混合制 LLM 裁決（N1 跨軌初篩 → N2 4 維主觀品味量表 → 強制 N3 紅隊 → N4 總策展人破格終審＋命名）→ 領域冷卻與事後否決記憶閉環。
 防無限開坑硬不變式：
   1. 全部非 paused 活躍坑位 true_missing == 0（backlog_wip_limit == 0）且連綠達標
   2. 無尚未消費的 state/pit-work-order.json
@@ -36,11 +36,19 @@ except Exception:
     CE = None
 
 POL = os.path.join(_REPO, "policies", "policies.json")
+TASTE_PROFILE = os.path.join(_REPO, "policies", "taste_profile.json")
 PSTATE = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
 GSTATE = os.path.join(_REPO, "state", "gate-state.json")
 CAND = os.path.join(_REPO, "state", "candidates.json")
 CTX = os.path.join(_REPO, "state", "candidate_context.json")
 WORK_ORDER = os.path.join(_REPO, "state", "pit-work-order.json")
+
+TRACK_LABELS = {
+    "overall": "綜合高分",
+    "gap_longtail": "缺口長尾",
+    "s_tier_upgrade": "S 級補完",
+    "chaos_wildcard": "混沌野卡",
+}
 
 _BANNED_DESC_RE = re.compile(
     r"(RSS|同步|AI ?字幕|AI ?逐字稿|逐字稿|搬运|搬運|uploadprivatemedia|needAISubtitle|官方同步)",
@@ -136,21 +144,62 @@ def _clean_desc(raw_desc, show_name):
     return s[:280]
 
 
-def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
-    """候選 DB → 合格開坑候選（Q1-Q5 全面過濾＋上下文畫像整合）。
+def load_taste_profile(pol=None):
+    """Load sanitized public taste_profile.json (graceful {} fallback)."""
+    full_pol = pol if isinstance(pol, dict) else (_rj(POL, {}) or {})
+    pipe = full_pol.get("pipeline") if isinstance(full_pol.get("pipeline"), dict) else full_pol
+    fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
+    rel = fv3.get("taste_profile") or ""
+    cand_path = os.path.join(_REPO, rel) if rel else TASTE_PROFILE
+    if CE is not None:
+        tp = CE.load_taste_profile(cand_path)
+        if tp:
+            return tp
+    return _rj(cand_path, {}) or {}
 
-    硬門：
-      - 覆蓋狀態嚴格限定 absent 或 incomplete_or_stale（徹底封死 present=None / unknown）
-      - 過濾所有 active、paused、vetoed 節目與命中 Q1 硬紅線者
-      - 放行公開 RSS 大廠（不再硬擋 publisher_class == 'major'，由 N3 紅隊把關）
-    """
-    db = _rj(CAND)
-    if not isinstance(db, dict):
+
+def active_cooldown_subcats(gs, rounds=2):
+    """Return recently approved non-refunded target_subcats subject to soft domain cooldown."""
+    if CE is not None:
+        return CE.active_cooldown_subcats(gs, rounds=rounds)
+    if not isinstance(gs, dict) or rounds <= 0:
         return []
+    effective = [
+        a for a in (gs.get("approvals") or [])
+        if isinstance(a, dict) and not a.get("refunded") and (a.get("target_subcat") or "").strip()
+    ]
+    out = []
+    for a in reversed(effective[-rounds:]):
+        sc = str(a.get("target_subcat") or "").strip()
+        if sc and sc not in out:
+            out.append(sc)
+    return out
+
+
+def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override=None, ctx_override=None):
+    """Collect all hard-gate eligible candidates enriched with 9×39 subcat & cooldown metadata."""
     full_pol = pol if isinstance(pol, dict) else (_rj(POL, {}) or {})
     pipe = full_pol.get("pipeline") if isinstance(full_pol.get("pipeline"), dict) else full_pol
     gs = gs if isinstance(gs, dict) else (_rj(GSTATE, {}) or {})
-    ctx_db = (_rj(CTX, {}) or {}).get("items") or {}
+    tp = taste_profile if isinstance(taste_profile, dict) else load_taste_profile(full_pol)
+
+    if entries_override is not None:
+        entries = entries_override
+    else:
+        db = _rj(CAND)
+        if not isinstance(db, dict):
+            return [], full_pol, gs, tp, []
+        raw = db.get("items") if isinstance(db, dict) else None
+        entries = raw if isinstance(raw, dict) else {
+            k: v for k, v in (db or {}).items()
+            if isinstance(v, dict) and "name" in v
+        }
+    ctx_db = ctx_override if isinstance(ctx_override, dict) else ((_rj(CTX, {}) or {}).get("items") or {})
+
+    fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
+    cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
+    cooldown_list = active_cooldown_subcats(gs, rounds=cooldown_rounds)
+    cooldown_set = set(cooldown_list)
 
     # Build exclusion sets: active + paused pits + historical vetoes
     excluded_names = set()
@@ -172,11 +221,6 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
             if nm and len(nm) >= 3:
                 excluded_names.add(nm)
 
-    raw = db.get("items") if isinstance(db, dict) else None
-    entries = raw if isinstance(raw, dict) else {
-        k: v for k, v in (db or {}).items()
-        if isinstance(v, dict) and "name" in v
-    }
     out = []
     for k, v in entries.items():
         if not isinstance(v, dict) or not str(k).isdigit():
@@ -198,13 +242,35 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
 
         rss = v.get("rss") or {}
         if not (rss.get("eps_week") or 0) > 0:
-            # Allow explicitly completed classic serial only if >=6 items
             if not (rss.get("itunes_type") == "serial" and (rss.get("items") or 0) >= 6):
                 continue
 
         v2 = (v.get("score") or {}).get("v2")
         sc = v2.get("total") if isinstance(v2, dict) else v2
         ctx = ctx_db.get(str(k)) or {}
+        gray_zone = str(v.get("gray_zone") or ctx.get("gray_zone") or "")
+
+        if CE is not None and tp:
+            sub_info = CE.classify_candidate_subcat(v, ctx, tp)
+        else:
+            sub_info = {
+                "subcat": str(ctx.get("inferred_subcat") or v.get("s_tier_subcat") or ""),
+                "domain_id": int(ctx.get("inferred_domain_id") or 0),
+                "subcat_name": str(ctx.get("inferred_subcat_name") or ""),
+                "routines_tier": str(ctx.get("routines_tier") or "secondary"),
+                "is_priority_gap": bool(ctx.get("is_priority_gap")),
+                "is_saturated": bool(ctx.get("is_saturated")),
+                "is_s_tier_archetype": bool(v.get("s_tier_archetype") or ctx.get("is_s_tier_archetype")),
+                "matched_archetype": str(ctx.get("matched_archetype") or ""),
+            }
+
+        # Exclude hard-excluded taxonomy tiers UNLESS explicitly admitted via Q3 gray_zone
+        if sub_info.get("routines_tier") == "excluded" and not gray_zone:
+            continue
+
+        subcode = sub_info.get("subcat") or ""
+        cov_ratio = cov_entry.get("best_ratio", ctx.get("coverage_ratio"))
+        cov_stale = cov_entry.get("stale_days", ctx.get("coverage_stale_days"))
 
         out.append({
             "itunes_id": int(k),
@@ -215,13 +281,29 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
             "score": sc,
             "perennial": v2.get("perennial") if isinstance(v2, dict) else None,
             "learning": v2.get("learning") if isinstance(v2, dict) else None,
+            "heat": v2.get("heat") if isinstance(v2, dict) else None,
             "cadence": rss.get("eps_week"),
             "legal": v.get("publisher_class") or "independent",
             "median_min": rss.get("median_min"),
             "items": rss.get("items") or v.get("track_count") or 0,
             "transcript_tag": rss.get("transcript_tag"),
+            "rating": v.get("rating"),
+            "rating_count": v.get("rating_count"),
             "chart_rank": (v.get("chart_rank") or {}),
+            "seed_source": v.get("seed_source") or "",
+            "gray_zone": gray_zone,
+            "inferred_subcat": subcode,
+            "inferred_domain_id": sub_info.get("domain_id") or 0,
+            "inferred_subcat_name": sub_info.get("subcat_name") or "",
+            "routines_tier": sub_info.get("routines_tier") or "secondary",
+            "is_priority_gap": bool(sub_info.get("is_priority_gap")),
+            "is_saturated": bool(sub_info.get("is_saturated")),
+            "is_s_tier_archetype": bool(sub_info.get("is_s_tier_archetype")),
+            "matched_archetype": sub_info.get("matched_archetype") or "",
+            "domain_cooldown": bool(subcode and subcode in cooldown_set),
             "coverage_status": cov_st,
+            "coverage_ratio": cov_ratio,
+            "coverage_stale_days": cov_stale,
             "coverage_gap": cov_entry.get("gap_summary") or ctx.get("coverage_gap_summary") or "",
             "est_backfill_days": ctx.get("est_backfill_days", v.get("est_backfill_days")),
             "fleet_diversity_score": ctx.get("fleet_diversity_score"),
@@ -242,14 +324,13 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
             "_raw_item": v,
             "_has_ctx": bool(ctx),
         })
+    return out, full_pol, gs, tp, cooldown_list
 
-    out.sort(key=lambda x: -(x["score"] or 0))
-    picked = out[:n]
 
-    # On-demand lightweight enrichment for Top candidates missing fresh context dossier
+def _apply_on_demand_enrichment(picked, allow_on_demand=False):
     if allow_on_demand and CE is not None:
         for c in picked:
-            if not c["_has_ctx"]:
+            if not c.get("_has_ctx") and isinstance(c.get("_raw_item"), dict):
                 try:
                     doss = CE.enrich_candidate_on_demand(c["itunes_id"], c["_raw_item"])
                     if isinstance(doss, dict):
@@ -260,6 +341,11 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
                         c["user_affinity_tags"] = doss.get("user_affinity_tags") or []
                         c["rss_vs_apple_ratio"] = doss.get("rss_vs_apple_ratio")
                         c["est_backfill_days"] = doss.get("est_backfill_days", c["est_backfill_days"])
+                        if doss.get("inferred_subcat") and not c.get("inferred_subcat"):
+                            c["inferred_subcat"] = doss.get("inferred_subcat")
+                            c["inferred_subcat_name"] = doss.get("inferred_subcat_name") or ""
+                            c["is_priority_gap"] = bool(doss.get("is_priority_gap"))
+                            c["is_saturated"] = bool(doss.get("is_saturated"))
                         c["reviews_sample"] = [
                             f"★{r.get('rating')} {r.get('title')}: {(r.get('summary') or '')[:100]}"
                             for r in (doss.get("apple_reviews") or [])[:3]
@@ -274,6 +360,267 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False):
         c.pop("_raw_item", None)
         c.pop("_has_ctx", None)
     return picked
+
+
+def _longtail_score(c):
+    """Heat-agnostic quality score for Track 2 (Gap Longtail): ignores Apple chart heat."""
+    peren = float(c.get("perennial") or 0)
+    learn = float(c.get("learning") or 0)
+    div_sc = float(c.get("fleet_diversity_score") or (7.5 if c.get("is_priority_gap") else 5.0))
+    rk_vals = [int(x) for x in (c.get("chart_rank") or {}).values() if isinstance(x, (int, float)) and x > 0]
+    best_rk = min(rk_vals) if rk_vals else 99
+    non_chart_bonus = 6.0 if (c.get("seed_source") == "search_hints" or best_rk > 15) else 0.0
+    gap_bonus = 4.0 if c.get("is_priority_gap") else 0.0
+    return round(peren * 2.2 + learn * 1.8 + div_sc * 2.5 + non_chart_bonus + gap_bonus, 2)
+
+
+def build_stratified_pool(
+    pol=None,
+    gs=None,
+    taste_profile=None,
+    *,
+    allow_on_demand=False,
+    pool_size=None,
+    entries_override=None,
+    ctx_override=None,
+):
+    """Build 14-16 finalist 4-track stratified pool (overall / gap_longtail / s_tier_upgrade / chaos_wildcard)."""
+    eligible, full_pol, gs, tp, _cooldown_list = _collect_eligible(
+        pol=pol,
+        gs=gs,
+        taste_profile=taste_profile,
+        entries_override=entries_override,
+        ctx_override=ctx_override,
+    )
+    if not eligible:
+        return []
+
+    pipe = full_pol.get("pipeline") if isinstance(full_pol.get("pipeline"), dict) else full_pol
+    fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
+    tracks_cfg = fv3.get("tracks") or {}
+    q_overall = int(tracks_cfg.get("overall", 5))
+    q_gap = int(tracks_cfg.get("gap_longtail", 5))
+    q_stier = int(tracks_cfg.get("s_tier_upgrade", 3))
+    q_wild = int(tracks_cfg.get("chaos_wildcard", 2))
+    target_size = int(pool_size or fv3.get("pool_size") or (q_overall + q_gap + q_stier + q_wild))
+
+    gap_groups = tp.get("priority_gap_groups") or [
+        {"id": "history_war", "subcats": ["6-1"]},
+        {"id": "longevity_neuro", "subcats": ["5-1", "5-2"]},
+        {"id": "hard_science_nature", "subcats": ["4-3", "5-3"]},
+        {"id": "macro_capital", "subcats": ["3-1", "3-4"]},
+        {"id": "design_nonfiction", "subcats": ["6-4", "9-1"]},
+    ]
+    subcat_to_group = {}
+    for g in gap_groups:
+        for sc in (g.get("subcats") or []):
+            subcat_to_group[sc] = g.get("id") or sc
+
+    picked = []
+    picked_ids = set()
+    pool_sub_counts = {}
+
+    def _add(cand, track, reason):
+        cid = cand["itunes_id"]
+        if cid in picked_ids:
+            return False
+        picked_ids.add(cid)
+        cand["entry_track"] = track
+        cand["track_reason"] = reason
+        picked.append(cand)
+        sc = cand.get("inferred_subcat") or ""
+        if sc:
+            pool_sub_counts[sc] = pool_sub_counts.get(sc, 0) + 1
+        return True
+
+    # Reserve Track 3 first so high-scoring S-tier archetypes get their dedicated fast-track
+    # instead of crowding out non-archetype discoveries in Track 1 (display order remains T1->T2->T3->T4).
+    t3_pool = [
+        c for c in eligible
+        if c["itunes_id"] not in picked_ids and c.get("is_s_tier_archetype")
+    ]
+
+    def _cov_severity(c):
+        if c.get("coverage_status") == "absent":
+            return 0.0
+        r = c.get("coverage_ratio")
+        return float(r) if isinstance(r, (int, float)) else 0.5
+
+    t3_pool.sort(key=lambda c: (
+        1 if c.get("domain_cooldown") else 0,
+        _cov_severity(c),
+        -(c.get("coverage_stale_days") or 0),
+        -(c.get("perennial") or 0),
+        -(c.get("score") or 0),
+    ))
+    t3_n = 0
+    for c in t3_pool:
+        if t3_n >= q_stier:
+            break
+        cov_txt = c.get("coverage_gap") or c.get("coverage_status") or "缺口"
+        sc = c.get("inferred_subcat") or "—"
+        if _add(c, "s_tier_upgrade", f"S 級補完軌（黃金原型 {sc}｜{cov_txt}）"):
+            t3_n += 1
+
+    # Track 1: Overall strong performers (scoreV2, cooling subcats penalized & capped <=2 per subcat)
+    t1_sorted = sorted(
+        [c for c in eligible if c["itunes_id"] not in picked_ids],
+        key=lambda c: -((c.get("score") or 0) - (6.0 if c.get("domain_cooldown") else 0.0)),
+    )
+    t1_sub_counts = {}
+    t1_n = 0
+    for c in t1_sorted:
+        if t1_n >= q_overall:
+            break
+        sc = c.get("inferred_subcat") or ""
+        cap = 1 if c.get("domain_cooldown") else 2
+        if sc and t1_sub_counts.get(sc, 0) >= cap:
+            continue
+        reason = f"綜合高分軌（規則分 {c.get('score')}｜子類 {sc or '—'}{'｜冷卻降權' if c.get('domain_cooldown') else ''}）"
+        if _add(c, "overall", reason):
+            t1_n += 1
+            if sc:
+                t1_sub_counts[sc] = t1_sub_counts.get(sc, 0) + 1
+    # Relax Track 1 cap to <=2 even for cooling only if strictly needed to reach q_overall
+    if t1_n < q_overall:
+        for c in t1_sorted:
+            if t1_n >= q_overall:
+                break
+            sc = c.get("inferred_subcat") or ""
+            if sc and t1_sub_counts.get(sc, 0) >= 2:
+                continue
+            reason = f"綜合高分軌（規則分 {c.get('score')}｜子類 {sc or '—'}{'｜冷卻降權' if c.get('domain_cooldown') else ''}）"
+            if _add(c, "overall", reason):
+                t1_n += 1
+                if sc:
+                    t1_sub_counts[sc] = t1_sub_counts.get(sc, 0) + 1
+
+    # Track 2: Priority 0-show gap & longtail (deliberately ignores Apple chart heat!)
+    t2_primary = [
+        c for c in eligible
+        if c["itunes_id"] not in picked_ids
+        and not c.get("domain_cooldown")
+        and (c.get("is_priority_gap") or c.get("seed_source") == "search_hints")
+    ]
+    t2_primary.sort(key=lambda c: -_longtail_score(c))
+    t2_sub_counts = {}
+    t2_groups_seen = set()
+    t2_n = 0
+    # Pass 2a: aim for 1 evergreen (perennial >= 6) representative from each of the 5 priority gap groups first
+    for c in t2_primary:
+        if t2_n >= q_gap:
+            break
+        if (c.get("perennial") or 0) < 6:
+            continue
+        sc = c.get("inferred_subcat") or ""
+        grp = subcat_to_group.get(sc)
+        if not grp or grp in t2_groups_seen:
+            continue
+        lt = _longtail_score(c)
+        if _add(c, "gap_longtail", f"缺口長尾軌（忽略熱度｜長尾分 {lt:.1f}｜優先缺口 {sc}）"):
+            t2_n += 1
+            t2_groups_seen.add(grp)
+            if sc:
+                t2_sub_counts[sc] = t2_sub_counts.get(sc, 0) + 1
+    # Pass 2b: fill rest of Track 2 from primary pool (max 2 per subcat)
+    for c in t2_primary:
+        if t2_n >= q_gap:
+            break
+        sc = c.get("inferred_subcat") or ""
+        if sc and t2_sub_counts.get(sc, 0) >= 2:
+            continue
+        lt = _longtail_score(c)
+        if _add(c, "gap_longtail", f"缺口長尾軌（忽略熱度｜長尾分 {lt:.1f}｜子類 {sc or '—'}）"):
+            t2_n += 1
+            if sc:
+                t2_sub_counts[sc] = t2_sub_counts.get(sc, 0) + 1
+    # Pass 2c: if primary pool had fewer than q_gap, draw from non-cooling non-saturated longtail
+    if t2_n < q_gap:
+        t2_fallback = [
+            c for c in eligible
+            if c["itunes_id"] not in picked_ids
+            and not c.get("domain_cooldown")
+            and not c.get("is_saturated")
+        ]
+        t2_fallback.sort(key=lambda c: -_longtail_score(c))
+        for c in t2_fallback:
+            if t2_n >= q_gap:
+                break
+            sc = c.get("inferred_subcat") or ""
+            if sc and t2_sub_counts.get(sc, 0) >= 2:
+                continue
+            lt = _longtail_score(c)
+            if _add(c, "gap_longtail", f"缺口長尾軌（忽略熱度｜長尾分 {lt:.1f}｜子類 {sc or '—'}）"):
+                t2_n += 1
+                if sc:
+                    t2_sub_counts[sc] = t2_sub_counts.get(sc, 0) + 1
+
+    # Track 4: Chaos wildcard (high acclaim + cross-domain novelty + non-saturated + gray-zone gems)
+    t4_pool = [
+        c for c in eligible
+        if c["itunes_id"] not in picked_ids and not c.get("is_saturated")
+    ]
+
+    def _wildcard_score(c):
+        rating = float(c.get("rating") or 0)
+        has_5star = any("★5" in str(r) for r in (c.get("reviews_sample") or []))
+        acclaim = 5.0 if (rating >= 4.5 or has_5star) else (2.5 if rating >= 4.2 else 0.0)
+        sc = c.get("inferred_subcat") or ""
+        cnt = pool_sub_counts.get(sc, 0) if sc else 0
+        novelty = 6.0 if cnt == 0 else (2.5 if cnt == 1 else -3.0)
+        gz_bonus = 4.0 if c.get("gray_zone") else 0.0
+        indie_bonus = 2.0 if c.get("legal") == "independent" else 0.0
+        cool_pen = -8.0 if c.get("domain_cooldown") else 0.0
+        return acclaim + novelty + gz_bonus + indie_bonus + cool_pen + float(c.get("perennial") or 0) * 0.8 + float(c.get("learning") or 0) * 0.6
+
+    t4_pool.sort(key=lambda c: -_wildcard_score(c))
+    t4_n = 0
+    t4_subs = set()
+    for c in t4_pool:
+        if t4_n >= q_wild:
+            break
+        sc = c.get("inferred_subcat") or ""
+        if sc and sc in t4_subs and len(t4_pool) > q_wild:
+            continue
+        gz = f"｜灰區 {c['gray_zone']}" if c.get("gray_zone") else ""
+        rt_str = f"{c['rating']:.1f}" if isinstance(c.get("rating"), (int, float)) else "—"
+        if _add(c, "chaos_wildcard", f"混沌野卡軌（口碑 {rt_str}｜跨界子類 {sc or '—'}{gz}）"):
+            t4_n += 1
+            if sc:
+                t4_subs.add(sc)
+
+    # Backfill if any track had fewer candidates than its quota (keep total up to target_size)
+    if len(picked) < target_size:
+        rem = [c for c in eligible if c["itunes_id"] not in picked_ids]
+        rem.sort(key=lambda c: (
+            1 if c.get("domain_cooldown") else 0,
+            1 if c.get("is_saturated") else 0,
+            pool_sub_counts.get(c.get("inferred_subcat") or "", 0),
+            -_longtail_score(c),
+        ))
+        for c in rem:
+            if len(picked) >= target_size:
+                break
+            sc = c.get("inferred_subcat") or ""
+            if c.get("domain_cooldown") and sc and pool_sub_counts.get(sc, 0) >= 2:
+                continue
+            track = "gap_longtail" if (c.get("is_priority_gap") and not c.get("domain_cooldown")) else "overall"
+            _add(c, track, f"遞補入圍（子類 {sc or '—'}｜規則分 {c.get('score')}）")
+
+    # Canonical display ordering: Track 1 (overall) -> Track 2 (gap_longtail) -> Track 3 (s_tier_upgrade) -> Track 4 (chaos_wildcard)
+    track_order = {"overall": 0, "gap_longtail": 1, "s_tier_upgrade": 2, "chaos_wildcard": 3}
+    picked.sort(key=lambda c: track_order.get(c.get("entry_track") or "overall", 9))
+
+    return _apply_on_demand_enrichment(picked[:target_size], allow_on_demand=allow_on_demand)
+
+
+def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False, stratified=False):
+    """候選 DB → 合格開坑候選（stratified=True 啟用四軌分層池；False 維持向後相容 Top-N）。"""
+    if stratified:
+        return build_stratified_pool(pol=pol, gs=gs, allow_on_demand=allow_on_demand, pool_size=n)
+    out, _full_pol, _gs, _tp, _cl = _collect_eligible(pol=pol, gs=gs)
+    out.sort(key=lambda x: -(x["score"] or 0))
+    return _apply_on_demand_enrichment(out[:n], allow_on_demand=allow_on_demand)
 
 
 # —— 動態模型選擇（統一委託 lib/gemini_selector.py：「免費層可用，可用的當中最強的那個」）——
@@ -300,16 +647,57 @@ def _allowlist():
 
 
 FLEET_CONTEXT = (
-    "既有艦隊語義：TFF＝深度長訪談＋商業／健康／創作系統；"
-    "HTF＝情感共鳴與失敗美學名人訪談；On Being＝慢訪談與人文哲學長青原型；"
-    "Bulwark＝已停更時事坑（不再擴張強時效政治評論／每日新聞）。"
-    "策展偏好（Q1–Q5）：嚴格英語為主（支援 US/GB/AU/CA 多元口音）；"
-    "最強偏好深度長訪談與高製作水準人文／科學／歷史／商業敘事專題；"
-    "強制考量艦隊題材互補性（Diversity Score），避免連開同質節目；"
-    "開放具備公開無付費牆 MP3 的大廠 RSS（但紅隊須嚴查截斷／付費牆／防盜鏈風險）；"
-    "不硬封 >2000 集長青大坑，改依預估回填天數權衡價值與工時。"
-    "平台現實：雙帳獨立 5 併發槽位，每帳日吞吐 ~600 分段。"
+    "既有艦隊語義：TFF＝跨領域深度長訪談（商業／效能／健康）；"
+    "HTF＝英倫失敗美學與心理韌性訪談；On Being＝哲學與靈性慢訪談長青原型；"
+    "Bulwark＝已停更時事坑（嚴禁再開高頻黨派政論／日更頭條）。"
+    "9 大類×39 子類策展品味 DNA：核心高親和領域為長青人文歷史與非虛構敘事（6-1/6-2/6-4/9-1）、"
+    "高信噪比總經與資本配置（3-1/3-4）、實證長壽抗老與神經營養科學（5-1/5-2）、"
+    "硬核科學與自然生態（4-3/5-3）與全英心流／高階檢定口語（1-1/1-2）。"
+    "艦隊優先 0 檔缺口：歷史戰爭史（6-1）、長壽生醫與神經營養（5-1/5-2）、硬核科學自然（4-3/5-3）、"
+    "總經資本配置（3-1/3-4）、設計建築文學與非虛構敘事（6-4/9-1）；"
+    "8-1 一般名人長訪談已高度飽和（三檔重疊），新開坑須具高度題材區隔。"
+    "平台現實：雙帳獨立 5 併發槽位，每帳日吞吐 ~600 分段；開放公開無付費牆 MP3 大廠 RSS。"
 )
+
+
+def _build_fleet_context(taste_profile=None, cooldown_subcats=None):
+    """Build dynamic curation constitution injected into N1/N2/N3/N4 prompts."""
+    tp = taste_profile if isinstance(taste_profile, dict) else load_taste_profile()
+    parts = [FLEET_CONTEXT]
+    manifesto = tp.get("taste_manifesto") if isinstance(tp, dict) else None
+    if isinstance(manifesto, dict):
+        if manifesto.get("order_vs_chaos"):
+            parts.append("【秩序與混沌策展哲學】" + str(manifesto["order_vs_chaos"]))
+        gz_rules = manifesto.get("gray_zone_rules") or []
+        if gz_rules:
+            parts.append("【三處品味灰色地帶準則】" + "；".join(str(x) for x in gz_rules))
+    archetypes = tp.get("s_tier_rss_archetypes") if isinstance(tp, dict) else None
+    if isinstance(archetypes, list) and archetypes:
+        sample = []
+        seen_sub = set()
+        for a in archetypes:
+            if not isinstance(a, dict) or not a.get("name"):
+                continue
+            sc = a.get("subcat") or ""
+            if sc not in seen_sub or len(sample) < 18:
+                seen_sub.add(sc)
+                sample.append(f"{a['name']}({sc})")
+            if len(sample) >= 20:
+                break
+        parts.append("【S 級黃金原型對照】" + "、".join(sample))
+    anti = tp.get("c_tier_anti_patterns") if isinstance(tp, dict) else None
+    if isinstance(anti, list) and anti:
+        parts.append(
+            "【C 級反例特徵（高度警惕）】"
+            + "；".join(f"{x.get('label')}：{x.get('guidance')}" for x in anti if isinstance(x, dict))
+        )
+    if cooldown_subcats:
+        parts.append(
+            "【軟性領域冷卻中（近 2 輪剛開坑子類）】"
+            + ", ".join(cooldown_subcats)
+            + " — 預設降權輪動以補齊其餘 0 檔缺口；僅遇極端罕見神作時允許 N4 填寫 cooldown_override_reason 破例覆蓋。"
+        )
+    return "\n".join(parts)
 
 PROBE_SCHEMA = {"type": "OBJECT", "properties": {
     "ok": {"type": "BOOLEAN"}, "model": {"type": "STRING"}}}
@@ -430,27 +818,85 @@ SCHEMA = {
 }
 
 NET_SCHEMAS = {
-    "N1_screen": {"type": "OBJECT", "properties": {
-        "shortlist": {"type": "ARRAY", "items": {"type": "INTEGER"}},
-        "note": {"type": "STRING"}}, "required": ["shortlist"]},
-    "N2_deep": {"type": "OBJECT", "properties": {
-        "ranked": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-            "itunes_id": {"type": "INTEGER"}, "score_100": {"type": "INTEGER"},
-            "learn": {"type": "STRING"}, "perennial_arg": {"type": "STRING"},
-            "diversity_arg": {"type": "STRING"},
-            "risk": {"type": "STRING"}},
-            "required": ["itunes_id", "score_100"]}},
-        "note": {"type": "STRING"}}, "required": ["ranked"]},
-    "N3_redteam": {"type": "OBJECT", "properties": {
-        "veto": {"type": "BOOLEAN"}, "fatal_risks": {"type": "STRING"},
-        "hardening": {"type": "STRING"}}, "required": ["veto"]},
-    "N4_taste": {"type": "OBJECT", "properties": {
-        "final_pick": {"type": "INTEGER"}, "five_year_case": {"type": "STRING"},
-        "taste_note": {"type": "STRING"},
-        "short_name": {"type": "STRING"},
-        "slug": {"type": "STRING"},
-        "ch_desc": {"type": "STRING"}},
-        "required": ["final_pick", "five_year_case", "short_name", "slug", "ch_desc"]},
+    "N1_screen": {
+        "type": "OBJECT",
+        "properties": {
+            "shortlist": {"type": "ARRAY", "items": {"type": "INTEGER"}},
+            "note": {"type": "STRING"},
+            "track_balance_note": {"type": "STRING"},
+        },
+        "required": ["shortlist"],
+    },
+    "N2_deep": {
+        "type": "OBJECT",
+        "properties": {
+            "ranked": {
+                "type": "ARRAY",
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "itunes_id": {"type": "INTEGER"},
+                        "intellectual_density": {"type": "INTEGER"},
+                        "five_year_evergreen": {"type": "INTEGER"},
+                        "craft_and_voice": {"type": "INTEGER"},
+                        "complementarity_or_spark": {"type": "INTEGER"},
+                        "taste_score_100": {"type": "INTEGER"},
+                        "score_100": {"type": "INTEGER"},
+                        "archetype_comparison": {"type": "STRING"},
+                        "learn": {"type": "STRING"},
+                        "perennial_arg": {"type": "STRING"},
+                        "diversity_arg": {"type": "STRING"},
+                        "risk": {"type": "STRING"},
+                    },
+                    "required": [
+                        "itunes_id",
+                        "intellectual_density",
+                        "five_year_evergreen",
+                        "craft_and_voice",
+                        "complementarity_or_spark",
+                        "taste_score_100",
+                        "archetype_comparison",
+                    ],
+                },
+            },
+            "note": {"type": "STRING"},
+        },
+        "required": ["ranked"],
+    },
+    "N3_redteam": {
+        "type": "OBJECT",
+        "properties": {
+            "veto": {"type": "BOOLEAN"},
+            "fatal_risks": {"type": "STRING"},
+            "hardening": {"type": "STRING"},
+        },
+        "required": ["veto"],
+    },
+    "N4_taste": {
+        "type": "OBJECT",
+        "properties": {
+            "final_pick": {"type": "INTEGER"},
+            "selected_track": {"type": "STRING"},
+            "target_subcat": {"type": "STRING"},
+            "why_not_top_numeric": {"type": "STRING"},
+            "cooldown_override_reason": {"type": "STRING"},
+            "five_year_case": {"type": "STRING"},
+            "taste_note": {"type": "STRING"},
+            "short_name": {"type": "STRING"},
+            "slug": {"type": "STRING"},
+            "ch_desc": {"type": "STRING"},
+        },
+        "required": [
+            "final_pick",
+            "selected_track",
+            "target_subcat",
+            "why_not_top_numeric",
+            "five_year_case",
+            "short_name",
+            "slug",
+            "ch_desc",
+        ],
+    },
     "decision": SCHEMA,
 }
 
@@ -682,9 +1128,26 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
     return d if isinstance(d, dict) else None
 
 
-def node_screen(key, model, cands, gs, *, demo=False):
+def _clamp_int(val, lo, hi, default=0):
+    try:
+        return max(lo, min(hi, int(round(float(val)))))
+    except Exception:
+        return default
+
+
+def node_screen(key, model, cands, gs, *, demo=False, fleet_ctx=None):
+    ctx_str = fleet_ctx or _build_fleet_context(cooldown_subcats=active_cooldown_subcats(gs))
     rows = [{
-        "id": c["itunes_id"], "name": c["name"], "v2": c["score"],
+        "id": c["itunes_id"], "name": c["name"],
+        "track": c.get("entry_track") or "overall",
+        "track_reason": c.get("track_reason") or "",
+        "subcat": c.get("inferred_subcat") or "",
+        "subcat_name": c.get("inferred_subcat_name") or "",
+        "priority_gap": bool(c.get("is_priority_gap")),
+        "s_tier": bool(c.get("is_s_tier_archetype")),
+        "gray_zone": c.get("gray_zone") or "",
+        "cooldown": bool(c.get("domain_cooldown")),
+        "v2": c["score"],
         "perennial": c.get("perennial"), "learning": c.get("learning"),
         "genres": c.get("genres") or ([c.get("genre")] if c.get("genre") else []),
         "legal": c.get("legal"), "ep_wk": c.get("cadence"),
@@ -695,11 +1158,13 @@ def node_screen(key, model, cands, gs, *, demo=False):
         "desc": (c.get("desc") or "")[:200],
     } for c in cands]
     prompt = (
-        "你是播客開坑管線的初篩節點。策展核心＝雋永的亮點（5 年後仍值得聽）＋艦隊題材互補性。\n"
-        "任務：挑出值得深評的 3-6 個（排除：偽裝時事耗品、純娛樂閒聊、高度同質化重疊、明顯缺口不足者）。\n"
-        + FLEET_CONTEXT + _vetoes_context(gs)
-        + "\n候選：" + json.dumps(rows, ensure_ascii=False)
-        + '\n僅輸出 JSON：{"shortlist": [id...], "note": "一句話篩選邏輯"}'
+        "你是播客海選漏斗 v3 的跨軌初篩節點。策展核心＝雋永的亮點（5 年後仍值得聽）＋秩序與混沌平衡。\n"
+        "本次入圍池來自 4 條分層軌道（overall 綜合高分 / gap_longtail 缺口長尾 / s_tier_upgrade S 級殘缺補完 / chaos_wildcard 混沌野卡）。\n"
+        "任務：從四軌池中挑出值得深評的 **4–6 檔**（禁止只按 v2 規則分照抄前幾名！須刻意跨軌兼顧零覆蓋缺口、S 級殘缺與具驚喜感的野卡，"
+        "並簡述如何對待冷卻中子類與野卡候選）。\n"
+        + ctx_str + _vetoes_context(gs)
+        + "\n四軌入圍候選：" + json.dumps(rows, ensure_ascii=False)
+        + '\n僅輸出 JSON：{"shortlist": [id...], "note": "一句話初篩邏輯", "track_balance_note": "跨軌保留／淘汰與野卡處理說明"}'
     )
     d = _net_call(key, model, prompt, "N1_screen", gs, demo=demo)
     if not d:
@@ -711,12 +1176,24 @@ def node_screen(key, model, cands, gs, *, demo=False):
             val = int(i)
             if val in valid_ids and val not in ids:
                 ids.append(val)
-    return {"ids": ids, "note": (d.get("note") or "")[:200]}
+    return {
+        "ids": ids,
+        "note": (d.get("note") or "")[:240],
+        "track_balance_note": (d.get("track_balance_note") or "")[:240],
+    }
 
 
-def node_deep(key, model, short, gs, *, demo=False):
+def node_deep(key, model, short, gs, *, demo=False, fleet_ctx=None):
+    ctx_str = fleet_ctx or _build_fleet_context(cooldown_subcats=active_cooldown_subcats(gs))
     rows = [{
         "id": c["itunes_id"], "name": c["name"], "artist": c.get("artist"),
+        "track": c.get("entry_track") or "overall",
+        "subcat": c.get("inferred_subcat") or "",
+        "subcat_name": c.get("inferred_subcat_name") or "",
+        "priority_gap": bool(c.get("is_priority_gap")),
+        "s_tier": bool(c.get("is_s_tier_archetype")),
+        "gray_zone": c.get("gray_zone") or "",
+        "cooldown": bool(c.get("domain_cooldown")),
         "v2": c["score"], "perennial": c.get("perennial"), "learning": c.get("learning"),
         "genres": c.get("genres"), "legal": c.get("legal"),
         "ep_wk": c.get("cadence"), "min": c.get("median_min"),
@@ -731,12 +1208,19 @@ def node_deep(key, model, short, gs, *, demo=False):
         "episodes": c.get("sampled_episodes") or [],
     } for c in short]
     prompt = (
-        "你是開坑管線的深評節點。請結合完整節目簡介、百科背景、聽眾評論、抽樣舊／新集數、"
-        "目標平台缺口、預估回填天數與艦隊多樣性分數，對每個候選論證：學習價值、5 年雋永論證、"
-        "題材互補性與潛在風險，按綜合策展價值排序。\n"
-        + FLEET_CONTEXT + _vetoes_context(gs)
-        + "\n候選：" + json.dumps(rows, ensure_ascii=False)
-        + '\n僅輸出 JSON：{"ranked": [{"itunes_id": <id>, "score_100": <0-100>, '
+        "你是兩段混合制裁決的深評節點（N2_deep）。請結合完整簡介、百科、聽眾口碑、抽樣集數、"
+        "平台缺口與回填天數，依品味憲章為每檔打出 **4 維主觀品味量表**（每維 0–25 分，總計 0–100）：\n"
+        "1. intellectual_density (0-25)：思想密度、第一性原理深度與真實認知增量\n"
+        "2. five_year_evergreen (0-25)：5 年後重聽依然成立且雋永的抗衰減力\n"
+        "3. craft_and_voice (0-25)：敘事工藝、英語語感、口音魅力與聲音質感\n"
+        "4. complementarity_or_spark (0-25)：補齊艦隊 0 檔缺口的互補性，或打破常規的跨界靈感火花\n"
+        "5. taste_score_100 (0-100)：以上 4 維加總\n"
+        "6. archetype_comparison：顯式對照品味憲章中的 S 級黃金原型與 C 級反例特徵作定性比較。\n"
+        + ctx_str + _vetoes_context(gs)
+        + "\n待深評候選：" + json.dumps(rows, ensure_ascii=False)
+        + '\n僅輸出 JSON：{"ranked": [{"itunes_id": <id>, "intellectual_density": <0-25>, '
+        '"five_year_evergreen": <0-25>, "craft_and_voice": <0-25>, "complementarity_or_spark": <0-25>, '
+        '"taste_score_100": <0-100>, "archetype_comparison": "...", '
         '"learn": "...", "perennial_arg": "...", "diversity_arg": "...", "risk": "..."}], "note": "..."}'
     )
     d = _net_call(key, model, prompt, "N2_deep", gs, demo=demo)
@@ -750,9 +1234,27 @@ def node_deep(key, model, short, gs, *, demo=False):
             iid = int(r.get("itunes_id"))
             if iid in ids and iid not in seen:
                 seen.add(iid)
+                has_dims = any(
+                    r.get(dk) is not None
+                    for dk in ("intellectual_density", "five_year_evergreen", "craft_and_voice", "complementarity_or_spark")
+                )
+                idens = _clamp_int(r.get("intellectual_density"), 0, 25, 0)
+                fye = _clamp_int(r.get("five_year_evergreen"), 0, 25, 0)
+                craft = _clamp_int(r.get("craft_and_voice"), 0, 25, 0)
+                spark = _clamp_int(r.get("complementarity_or_spark"), 0, 25, 0)
+                if has_dims:
+                    taste_tot = idens + fye + craft + spark
+                else:
+                    taste_tot = _clamp_int(r.get("taste_score_100") if r.get("taste_score_100") is not None else r.get("score_100"), 0, 100, 0)
                 ranked.append({
                     "itunes_id": iid,
-                    "score_100": int(r.get("score_100") or 0),
+                    "intellectual_density": idens,
+                    "five_year_evergreen": fye,
+                    "craft_and_voice": craft,
+                    "complementarity_or_spark": spark,
+                    "taste_score_100": taste_tot,
+                    "score_100": taste_tot,
+                    "archetype_comparison": (r.get("archetype_comparison") or "")[:280],
                     "learn": (r.get("learn") or "")[:300],
                     "perennial_arg": (r.get("perennial_arg") or "")[:300],
                     "diversity_arg": (r.get("diversity_arg") or "")[:200],
@@ -760,21 +1262,31 @@ def node_deep(key, model, short, gs, *, demo=False):
                 })
         except Exception:
             continue
-    ranked.sort(key=lambda x: -x["score_100"])
-    return {"ranked": ranked, "note": (d.get("note") or "")[:200]}
+    ranked.sort(key=lambda x: -x["taste_score_100"])
+    return {"ranked": ranked, "note": (d.get("note") or "")[:240]}
 
 
-def node_redteam(key, model, pick, pits, steady, gs, *, demo=False):
-    """N3 強制紅隊審查：嚴查付費牆／截斷 RSS／DRM 防盜鏈／時效偽裝／棄坑／過高工時風險。"""
+def node_redteam(key, model, pick, pits, steady, gs, *, demo=False, fleet_ctx=None):
+    """N3 強制紅隊審查：嚴查付費牆／截斷 RSS／DRM 防盜鏈／灰色地帶時效偽裝／棄坑／過高工時風險。"""
+    ctx_str = fleet_ctx or _build_fleet_context(cooldown_subcats=active_cooldown_subcats(gs))
+    gz_note = ""
+    if pick.get("gray_zone"):
+        gz_note = (
+            f"\n⚠ 本候選經由灰色地帶放行（gray_zone={pick['gray_zone']}），請加嚴核查："
+            "① 若為 longform_policy_investigative：是否真正具備 5 年思想/調查雋永性，而非包裝成長訪談的短期黨派選戰口水？"
+            "② 若為 english_flow_exam：是否為高品質全英語心流或高階檢定思維，絕非機械單句帶讀？"
+            "③ 若為 nonfiction_humanities_analysis：是否為紮實非虛構文學／音樂學／史學解析，絕非純虛構廣播劇？"
+        )
     prompt = (
-        "你是強制紅隊審查節點。嚴厲攻擊以下開坑候選，檢查致命風險："
+        "你是強制紅隊審查節點（N3_redteam）。嚴厲攻擊以下開坑候選，檢查致命風險："
         "① 付費牆／截斷 RSS（對比 rss_vs_apple_ratio 與 items）"
         "② DRM／防盜鏈／無法公開下載 MP3 的高風險來源"
-        "③ 偽裝長青的時效新聞評論或純娛樂節目"
+        "③ 偽裝長青的時效新聞評論、機械帶讀或純娛樂虛構節目"
         "④ 目標平台其實已有高覆蓋活躍鏡像"
         "⑤ 歷史否決記憶中明確排除的同類風格"
-        "⑥ 過高回填工時卻價值不足。存在不可緩解的致命風險才 veto=true；否則給強化建議。\n"
-        + FLEET_CONTEXT + _vetoes_context(gs)
+        "⑥ 過高回填工時卻價值不足。存在不可緩解的致命風險才 veto=true；否則給強化建議。"
+        + gz_note + "\n"
+        + ctx_str + _vetoes_context(gs)
         + f"\n現有坑位：{json.dumps(pits, ensure_ascii=False)}"
         + f"\n穩定性：{json.dumps(steady, ensure_ascii=False)}"
         + "\n受審候選：" + json.dumps(pick, ensure_ascii=False)
@@ -790,26 +1302,47 @@ def node_redteam(key, model, pick, pits, steady, gs, *, demo=False):
     }
 
 
-def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False):
-    """N4 審美終審＋結構化上艦命名（short_name / slug / ch_desc）。"""
+def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=None, cooldown_subcats=None):
+    """N4 總策展人破格終審（不受最高分綁定）＋結構化上艦命名（short_name / slug / ch_desc）。"""
+    ctx_str = fleet_ctx or _build_fleet_context(cooldown_subcats=cooldown_subcats or active_cooldown_subcats(gs))
     rows = [{
         "id": c["itunes_id"], "name": c["name"], "artist": c.get("artist"),
+        "track": c.get("entry_track") or "overall",
+        "subcat": c.get("inferred_subcat") or "",
+        "subcat_name": c.get("inferred_subcat_name") or "",
+        "priority_gap": bool(c.get("is_priority_gap")),
+        "s_tier": bool(c.get("is_s_tier_archetype")),
+        "gray_zone": c.get("gray_zone") or "",
+        "cooldown": bool(c.get("domain_cooldown")),
+        "v2": c.get("score"),
         "perennial": c.get("perennial"), "div_score": c.get("fleet_diversity_score"),
         "est_days": c.get("est_backfill_days"), "cov_gap": c.get("coverage_gap"),
         "deep": deep_by_id.get(c["itunes_id"], {}),
     } for c in survivors]
+    top_num = max(
+        survivors,
+        key=lambda c: (deep_by_id.get(c["itunes_id"], {}).get("taste_score_100") or deep_by_id.get(c["itunes_id"], {}).get("score_100") or 0, c.get("score") or 0),
+    )
     prompt = (
-        "你是策展人終審節點，品味標準＝雋永的亮點＋艦隊題材互補性。"
-        "從通過紅隊審查的倖存候選中選出最終勝出者，並同時產出乾淨的上艦交付欄位：\n"
-        "1. final_pick: 勝出者 itunes_id\n"
-        "2. five_year_case: 5 年判詞（為何值得長期維護）\n"
-        "3. taste_note: 一句話品味與艦隊互補評語\n"
-        "4. short_name: 乾淨節目短名（去除冗長副標、不含敏感詞或「搬運/同步/RSS」字眼，適合建頻道前綴）\n"
-        "5. slug: 字界安全小寫英文底線模組名（3-21 字元，^[a-z][a-z0-9_]{2,20}$，不切斷單字，不以 ob 開頭）\n"
-        "6. ch_desc: 面向英語聽眾的精煉中文／雙語節目導讀（80-200 字，嚴禁出現 RSS/同步/搬運/逐字稿/AI字幕 等技術詞）\n"
-        + FLEET_CONTEXT + _vetoes_context(gs)
-        + "\n倖存候選：" + json.dumps(rows, ensure_ascii=False)
-        + '\n僅輸出 JSON：{"final_pick": <id>, "five_year_case": "...", "taste_note": "...", '
+        "你是總策展人終審節點（N4_taste）。你 **不受規則分 v2 或 N2 taste_score_100 最高者綁定**，"
+        "應從「秩序（填補艦隊 0 檔優先缺口、系統性長青、遵守 2 輪軟性領域冷卻）與混沌（令人眼睛一亮的跨界靈光、感官敘事魅力與聲音質感）」"
+        "的縱觀權衡中，破格或順勢欽點最終 1 檔勝出者，並產出乾淨的上艦交付欄位：\n"
+        f"（參考：當前數值最高倖存者為 {top_num['name']} [id={top_num['itunes_id']}]）\n"
+        "1. final_pick: 最終勝出者 itunes_id\n"
+        "2. selected_track: 勝出者來源軌道（overall | gap_longtail | s_tier_upgrade | chaos_wildcard）\n"
+        "3. target_subcat: 勝出者歸屬之 9×39 子類代碼（如 '6-1', '5-1', '3-1', '6-4'）\n"
+        "4. why_not_top_numeric: 必填策展論據——若破格未選最高分者，詳述為何這檔在品味／張力／艦隊佈局上勝出；若選中最高分者，亦須闡明其相較其餘野卡／缺口候選的不可替代性\n"
+        "5. cooldown_override_reason: 若選中冷卻中子類（cooldown=true）必填極罕見破例理由；否則留空字串\n"
+        "6. five_year_case: 5 年判詞（為何值得長期維護）\n"
+        "7. taste_note: 一句話總策展人品味評語\n"
+        "8. short_name: 乾淨節目短名（去除冗長副標、不含敏感詞或「搬運/同步/RSS」字眼，適合建頻道前綴）\n"
+        "9. slug: 字界安全小寫英文底線模組名（3-21 字元，^[a-z][a-z0-9_]{2,20}$，不切斷單字，不以 ob 開頭）\n"
+        "10. ch_desc: 面向英語聽眾的精煉中文／雙語節目導讀（80-200 字，嚴禁出現 RSS/同步/搬運/逐字稿/AI字幕 等技術詞）\n"
+        + ctx_str + _vetoes_context(gs)
+        + "\n通過強制紅隊之倖存候選：" + json.dumps(rows, ensure_ascii=False)
+        + '\n僅輸出 JSON：{"final_pick": <id>, "selected_track": "...", "target_subcat": "...", '
+        '"why_not_top_numeric": "...", "cooldown_override_reason": "...", '
+        '"five_year_case": "...", "taste_note": "...", '
         '"short_name": "...", "slug": "...", "ch_desc": "..."}'
     )
     d = _net_call(key, model, prompt, "N4_taste", gs, demo=demo)
@@ -822,10 +1355,20 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False):
     picked = next((c for c in survivors if c["itunes_id"] == fid), None)
     if not picked:
         return None
+    sel_track = str(d.get("selected_track") or picked.get("entry_track") or "overall").strip()
+    if sel_track not in TRACK_LABELS:
+        sel_track = picked.get("entry_track") or "overall"
+    tgt_sub = str(d.get("target_subcat") or picked.get("inferred_subcat") or "").strip()
+    if tgt_sub and not re.fullmatch(r"\d+-\d+", tgt_sub):
+        tgt_sub = picked.get("inferred_subcat") or ""
     return {
         "final_pick": fid,
+        "selected_track": sel_track,
+        "target_subcat": tgt_sub,
+        "why_not_top_numeric": (d.get("why_not_top_numeric") or "")[:400],
+        "cooldown_override_reason": (d.get("cooldown_override_reason") or "")[:300],
         "five_year_case": (d.get("five_year_case") or "")[:400],
-        "taste_note": (d.get("taste_note") or "")[:200],
+        "taste_note": (d.get("taste_note") or "")[:240],
         "short_name": _clean_short_name(d.get("short_name"), picked["name"]),
         "slug": _safe_slug(d.get("slug"), picked["name"]),
         "ch_desc": _clean_desc(d.get("ch_desc"), picked["name"]),
@@ -840,7 +1383,7 @@ def _fallback_decide(pits, steady, cands, pol, gs, why, *, demo=False):
 
 
 def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
-    """裁決網絡 v2：N1→N2→強制 N3 紅隊（絕不因剩 1 檔跳過）→N4 審美＋命名。"""
+    """裁決網絡 v3：N1 跨軌初篩 → N2 4 維主觀品味量表 → 強制 N3 紅隊 → N4 總策展人破格終審。"""
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key or not cands:
         return None
@@ -852,12 +1395,20 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     if not model:
         return None
     gs["net_calls"] = 0
-    s1 = node_screen(key, model, cands, gs, demo=demo)
+
+    pipe = pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol if isinstance(pol, dict) else {})
+    fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
+    cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
+    cooldown_list = active_cooldown_subcats(gs, rounds=cooldown_rounds)
+    tp = load_taste_profile(pol)
+    fleet_ctx = _build_fleet_context(tp, cooldown_subcats=cooldown_list)
+
+    s1 = node_screen(key, model, cands, gs, demo=demo, fleet_ctx=fleet_ctx)
     if not s1 or not s1["ids"]:
         log("net: N1 empty → single-node fallback")
         return _fallback_decide(pits, steady, cands, pol, gs, "N1_empty", demo=demo)
     short = [c for c in cands if c["itunes_id"] in s1["ids"]][:6]
-    r2 = node_deep(key, model, short, gs, demo=demo)
+    r2 = node_deep(key, model, short, gs, demo=demo, fleet_ctx=fleet_ctx)
     ranked = (r2 or {}).get("ranked") or []
     if not ranked:
         log("net: N2 empty → single-node fallback")
@@ -874,16 +1425,46 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
             seen_ord.add(iid)
             order.append(match)
 
-    # 強制 N3 紅隊審查（移除舊版 if len(survivors) <= 1: break 繞過漏洞！
-    # 即便只有 1 檔候選也必須經過紅隊攻擊；收齊 2 檔通過紅隊的倖存者或已審 3 檔即止以控延遲）
+    # Order N3 candidates so N4 sees top numeric contenders PLUS at least one non-overall track contender if present
+    n3_queue = list(order[:2])
+    q_ids = {c["itunes_id"] for c in n3_queue}
+    alt_track = next(
+        (c for c in order[2:] if c.get("entry_track") in ("chaos_wildcard", "s_tier_upgrade", "gap_longtail")),
+        None,
+    )
+    if alt_track and alt_track["itunes_id"] not in q_ids:
+        n3_queue.append(alt_track)
+        q_ids.add(alt_track["itunes_id"])
+    for c in order:
+        if c["itunes_id"] not in q_ids:
+            n3_queue.append(c)
+            q_ids.add(c["itunes_id"])
+
+    # 強制 N3 紅隊審查（絕不因剩 1 檔跳過；收齊最多 3 檔通過紅隊的倖存者或審滿 4 檔即止）
     survivors, rt_log = [], []
-    for pick in order:
-        if len(survivors) >= 2 or len(rt_log) >= 3:
+    for pick in n3_queue:
+        if len(survivors) >= 3 or len(rt_log) >= 4:
             break
-        rt = node_redteam(key, model, pick, pits, steady, gs, demo=demo)
-        rt_log.append({"pick": pick["itunes_id"], "name": pick["name"], **rt})
+        rt = node_redteam(key, model, pick, pits, steady, gs, demo=demo, fleet_ctx=fleet_ctx)
+        rt_log.append({"pick": pick["itunes_id"], "name": pick["name"], "track": pick.get("entry_track") or "", **rt})
         if not rt["veto"]:
             survivors.append(pick)
+
+    n2_summary = [
+        {
+            "itunes_id": r["itunes_id"],
+            "name": next((c["name"] for c in short if c["itunes_id"] == r["itunes_id"]), str(r["itunes_id"])),
+            "track": next((c.get("entry_track") or "" for c in short if c["itunes_id"] == r["itunes_id"]), ""),
+            "subcat": next((c.get("inferred_subcat") or "" for c in short if c["itunes_id"] == r["itunes_id"]), ""),
+            "intellectual_density": r.get("intellectual_density", 0),
+            "five_year_evergreen": r.get("five_year_evergreen", 0),
+            "craft_and_voice": r.get("craft_and_voice", 0),
+            "complementarity_or_spark": r.get("complementarity_or_spark", 0),
+            "taste_score_100": r.get("taste_score_100", r.get("score_100", 0)),
+            "archetype_comparison": r.get("archetype_comparison", ""),
+        }
+        for r in ranked
+    ]
 
     if not survivors:
         log("net: 紅隊全否決 → 觀望")
@@ -892,14 +1473,25 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
             "reasons": "紅隊否決全部深評推薦（詳見 gate-llm-trace.json）",
             "risks": "; ".join(r["fatal_risks"] for r in rt_log if r.get("fatal_risks"))[:300],
             "done_when": "出現更強候選或紅隊風險緩解後重審", "evidence": "N1→N2→強制 N3 全鏈",
-            "valid": True, "net": {"N1": s1["note"], "N2": r2["note"], "redteam": rt_log},
+            "valid": True,
+            "net": {
+                "N1": s1["note"], "N1_track_balance": s1.get("track_balance_note", ""),
+                "N2": r2["note"], "N2_ranked": n2_summary, "redteam": rt_log,
+            },
         }
-    t4 = node_taste(key, model, survivors, deep_by_id, gs, demo=demo)
+    t4 = node_taste(
+        key, model, survivors, deep_by_id, gs,
+        demo=demo, fleet_ctx=fleet_ctx, cooldown_subcats=cooldown_list,
+    )
     if not t4:
         log("net: N4 fallback → deep order top")
         final = survivors[0]
         five_year = deep_by_id.get(final["itunes_id"], {}).get("perennial_arg", "")
         taste_note = "(N4 失敗—沿用 N2 排序)"
+        selected_track = final.get("entry_track") or "overall"
+        target_subcat = final.get("inferred_subcat") or ""
+        why_not_top = "(N4 降級沿用 N2 數值最高者)"
+        cooldown_override = ""
         short_name = _clean_short_name("", final["name"])
         slug = _safe_slug("", final["name"])
         ch_desc = _clean_desc(final.get("desc"), final["name"])
@@ -907,29 +1499,50 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         final = next(c for c in survivors if c["itunes_id"] == t4["final_pick"])
         five_year = t4["five_year_case"]
         taste_note = t4["taste_note"]
+        selected_track = t4.get("selected_track") or final.get("entry_track") or "overall"
+        target_subcat = t4.get("target_subcat") or final.get("inferred_subcat") or ""
+        why_not_top = t4.get("why_not_top_numeric") or ""
+        cooldown_override = t4.get("cooldown_override_reason") or ""
         short_name = t4["short_name"]
         slug = t4["slug"]
         ch_desc = t4["ch_desc"]
     d2 = deep_by_id.get(final["itunes_id"], {})
+    taste_100 = d2.get("taste_score_100", d2.get("score_100"))
     return {
         "recommend": final["itunes_id"],
+        "name": final["name"],
         "confidence": "high",
         "model": model,
-        "reasons": (f"[網絡] {final['name']}：{d2.get('learn', '')}｜五判詞：{five_year}")[:400],
+        "selected_track": selected_track,
+        "target_subcat": target_subcat,
+        "why_not_top_numeric": why_not_top,
+        "cooldown_override_reason": cooldown_override,
+        "reasons": (f"[網絡] {final['name']}（{TRACK_LABELS.get(selected_track, selected_track)}｜{target_subcat or '—'}）：{d2.get('learn', '')}｜五判詞：{five_year}")[:400],
         "risks": (d2.get("risk", "") + "｜紅隊：" +
                   next((r["hardening"] for r in rt_log if r["pick"] == final["itunes_id"]), ""))[:300],
         "done_when": "full 模式自動出 work order；propose 模式待確認",
         "evidence": (
-            f"N1={s1['note']}｜N2 score={d2.get('score_100')}｜perennial={final.get('perennial')}｜"
-            f"div={final.get('fleet_diversity_score')}"
+            f"N1={s1['note']}｜N2 taste={taste_100}/100｜track={selected_track}｜subcat={target_subcat}｜"
+            f"perennial={final.get('perennial')}｜div={final.get('fleet_diversity_score')}"
         ),
         "short_name": short_name,
         "slug": slug,
         "ch_desc": ch_desc,
         "valid": True,
         "net": {
-            "N1": s1["note"], "N2": r2["note"], "redteam": rt_log,
-            "taste": taste_note, "short_name": short_name, "slug": slug,
+            "N1": s1["note"],
+            "N1_track_balance": s1.get("track_balance_note", ""),
+            "N2": r2["note"],
+            "N2_ranked": n2_summary,
+            "redteam": rt_log,
+            "taste": taste_note,
+            "five_year_case": five_year,
+            "selected_track": selected_track,
+            "target_subcat": target_subcat,
+            "why_not_top_numeric": why_not_top,
+            "cooldown_override_reason": cooldown_override,
+            "short_name": short_name,
+            "slug": slug,
         },
     }
 
@@ -988,7 +1601,11 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
             "eps_week": c.get("cadence"),
             "est_backfill_days": c.get("est_backfill_days"),
             "coverage_status": c.get("coverage_status"),
-            "approved_by": "gate-net-v2",
+            "selected_track": dec.get("selected_track") or c.get("entry_track") or "overall",
+            "target_subcat": dec.get("target_subcat") or c.get("inferred_subcat") or "",
+            "why_not_top_numeric": dec.get("why_not_top_numeric") or "",
+            "cooldown_override_reason": dec.get("cooldown_override_reason") or "",
+            "approved_by": "gate-net-v3",
             "nodes": dec.get("net"),
             "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
         }
@@ -1100,7 +1717,11 @@ def main():
     )
 
     allow_od = bool(os.environ.get("GEMINI_API_KEY"))
-    top = eligible_top(n=8, pol=full_pol, gs=gs, allow_on_demand=allow_od)
+    fv3 = ((pol.get("curation") or {}).get("funnel_v3") or {})
+    pool_sz = int(fv3.get("pool_size") or 15)
+    cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
+    cooldown_list = active_cooldown_subcats(gs, rounds=cooldown_rounds)
+    top = eligible_top(n=pool_sz, pol=full_pol, gs=gs, allow_on_demand=allow_od, stratified=True)
 
     if open_gate != gs.get("last_open"):
         if open_gate:
@@ -1147,21 +1768,29 @@ def main():
                     )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:
+                tgt_sub = dec.get("target_subcat") or c.get("inferred_subcat") or ""
+                sel_trk = dec.get("selected_track") or c.get("entry_track") or "overall"
                 gs.setdefault("approvals", []).append({
                     "at": now, "itunes_id": dec["recommend"], "name": c["name"],
                     "slug": dec.get("slug") or _safe_slug("", c["name"]),
                     "assigned_acct": dec.get("assigned_acct") or "",
+                    "selected_track": sel_trk,
+                    "target_subcat": tgt_sub,
+                    "why_not_top_numeric": dec.get("why_not_top_numeric") or "",
+                    "cooldown_override_reason": dec.get("cooldown_override_reason") or "",
                     "reasons": dec["reasons"], "done_when": dec["done_when"],
                     "model": dec.get("model"),
                     "perennial": c.get("perennial"),
                     "score": c.get("score"), "auto": True,
                 })
+                why_line = f"\n策展破格論據：{dec['why_not_top_numeric']}" if dec.get("why_not_top_numeric") else ""
                 ntfy(
                     f"gate: 全權核准開坑 {c['name']}",
-                    f"裁決網絡（{dec.get('model')}）：\n"
+                    f"裁決網絡 v3（{dec.get('model')}）：\n"
+                    f"軌道：{TRACK_LABELS.get(sel_trk, sel_trk)}｜子類：{tgt_sub or '—'}｜"
                     f"配帳：{dec.get('assigned_acct')}｜預估回填：{c.get('est_backfill_days')} 天｜"
                     f"短名：{dec.get('short_name')}（slug={dec.get('slug')}）\n"
-                    f"理由：{dec['reasons']}\n風險：{dec['risks']}\n"
+                    f"理由：{dec['reasons']}{why_line}\n風險：{dec['risks']}\n"
                     f"work order 已出 → 自動上艦並開始補庫。\n"
                     f"事後否決通道：GitHub Actions → retire.yml（slug={dec.get('slug')}）。",
                     3,
@@ -1199,11 +1828,38 @@ def main():
                     dec["assigned_acct"] = prev_acct or ""
                     dec["alloc_preview"] = prev_det.get("reason") or ""
 
+    if dec:
+        net_snap = dec.get("net") or {}
+        picked_rec = next((c for c in top if c["itunes_id"] == dec.get("recommend")), None)
+        gs["latest_decision"] = {
+            "at": time.strftime("%F %T"),
+            "demo": bool(dec.get("demo")),
+            "model": dec.get("model") or "",
+            "recommend": dec.get("recommend") or 0,
+            "name": dec.get("name") or (picked_rec["name"] if picked_rec else ""),
+            "valid": bool(dec.get("valid")),
+            "selected_track": dec.get("selected_track") or net_snap.get("selected_track") or "",
+            "target_subcat": dec.get("target_subcat") or net_snap.get("target_subcat") or "",
+            "why_not_top_numeric": dec.get("why_not_top_numeric") or net_snap.get("why_not_top_numeric") or "",
+            "cooldown_override_reason": dec.get("cooldown_override_reason") or net_snap.get("cooldown_override_reason") or "",
+            "five_year_case": net_snap.get("five_year_case") or "",
+            "taste_note": net_snap.get("taste") or "",
+            "assigned_acct": dec.get("assigned_acct") or "",
+            "short_name": dec.get("short_name") or "",
+            "slug": dec.get("slug") or "",
+            "n2_ranked": (net_snap.get("N2_ranked") or [])[:6],
+            "redteam": [
+                {"pick": r.get("pick"), "name": r.get("name"), "veto": bool(r.get("veto")), "hardening": (r.get("hardening") or "")[:140]}
+                for r in (net_snap.get("redteam") or [])
+            ],
+        }
+
     gs["last_open"] = open_gate
     gs.setdefault("log", []).append({
         "at": time.strftime("%F %T"), "open": open_gate, "streak": streak,
         "active": active, "wip": max_shows, "budget_used": len(appr),
         "pending_wo": bool(pending_wo),
+        "cooldown_subcats": cooldown_list,
         "pits": steady, "decision": dec and {k: dec[k] for k in ("recommend", "valid")},
     })
     gs["log"] = gs["log"][-60:]
@@ -1228,25 +1884,36 @@ def main():
         for s_ in steady:
             md.append(f"- **{s_['family']}**: {'✅ steady' if s_['steady'] else '⌛ 未穩'} — {s_['detail']}")
         md += [
-            "", f"## 2. 合格候選 Top{len(top)}（absent / incomplete_or_stale、過 Q1 紅線）",
-            "", "| 節目 | 總分 | 雋永 | 多樣性 | 覆蓋狀態 | 預估回填 | 時長中位 |",
-            "|---|---|---|---|---|---|---|",
+            "", f"## 2. 四軌分層入圍池 Top{len(top)}（absent / incomplete_or_stale、過紅線＋三灰區放行）",
+            f"- 當前軟性領域冷卻子類（近 {cooldown_rounds} 輪）：{', '.join(cooldown_list) if cooldown_list else '（無）'}",
+            "", "| 軌道 | 節目 | 子類 | 規則分 | 雋永 | 多樣性 | 覆蓋狀態 | 灰區／冷卻 | 回填 | 時長 |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         md += [
-            f"| {c['name']} | {c['score']} | {c.get('perennial')} | {c.get('fleet_diversity_score')} | "
-            f"{c.get('coverage_status')} | {c.get('est_backfill_days')}d | {c.get('median_min')}min |"
+            f"| {TRACK_LABELS.get(c.get('entry_track') or 'overall', c.get('entry_track') or 'overall')} "
+            f"| {c['name']} | {c.get('inferred_subcat') or '—'} | {c['score']} | {c.get('perennial')} "
+            f"| {c.get('fleet_diversity_score')} | {c.get('coverage_status')} "
+            f"| {' / '.join(x for x in [c.get('gray_zone') or '', '冷卻' if c.get('domain_cooldown') else '', 'S原型' if c.get('is_s_tier_archetype') else ''] if x) or '—'} "
+            f"| {c.get('est_backfill_days')}d | {c.get('median_min')}min |"
             for c in top
         ] or ["（無合格候選）"]
-        md += ["", "## 3. 決策"]
+        md += ["", "## 3. 決策（兩段混合制 N1 → N2 4 維量表 → 強制 N3 紅隊 → N4 總策展人終審）"]
         if dec:
+            sel_trk = dec.get("selected_track") or ""
+            tgt_sub = dec.get("target_subcat") or ""
             md += [
                 f"- 基座：`{dec.get('model')}` ｜ recommend：**{dec['recommend']}** ｜ valid：{dec['valid']} ｜ "
                 f"confidence：{dec.get('confidence')} ｜ autonomy：**{autonomy}**",
+                f"- 來源軌道：**{TRACK_LABELS.get(sel_trk, sel_trk or '—')}** ｜ 目標子類：**{tgt_sub or '—'}**",
                 f"- 動態配帳：**{dec.get('assigned_acct') or '—'}** {('（' + dec['alloc_preview'] + '）') if dec.get('alloc_preview') else ''}",
                 f"- 上艦命名：short_name=`{dec.get('short_name') or '—'}` ｜ slug=`{dec.get('slug') or '—'}`",
             ]
             if dec.get("demo"):
                 md += ["- ⚠ **DEMO 運行**：獨立計入 `demo_llm_calls`，零消耗生產配額，無開坑副作用"]
+            if dec.get("why_not_top_numeric"):
+                md += [f"- **N4 破格／總策展人論據（`why_not_top_numeric`）**：{dec.get('why_not_top_numeric')}"]
+            if dec.get("cooldown_override_reason"):
+                md += [f"- **冷卻覆蓋破例理由**：{dec.get('cooldown_override_reason')}"]
             md += [
                 f"- 理由：{dec.get('reasons')}",
                 f"- 風險：{dec.get('risks')}",
@@ -1256,10 +1923,28 @@ def main():
             net = dec.get("net") or {}
             if net:
                 md += [
-                    f"- **N1 初篩**：{net.get('N1')}",
-                    f"- **N2 深評**：{net.get('N2')}",
-                    f"- **N3 強制紅隊**：{json.dumps(net.get('redteam'), ensure_ascii=False)[:400]}",
-                    f"- **N4 審美**：{net.get('taste')}",
+                    f"- **N1 跨軌初篩**：{net.get('N1')} {('（' + net['N1_track_balance'] + '）') if net.get('N1_track_balance') else ''}",
+                    f"- **N2 深評總結**：{net.get('N2')}",
+                ]
+                n2r = net.get("N2_ranked") or []
+                if n2r:
+                    md += [
+                        "", "### N2 四維主觀品味量表（各 0–25，總計 100）",
+                        "| 節目 | 軌道 | 子類 | 思想密度 | 5年雋永 | 敘事工藝 | 互補驚喜 | 合計 | S/C 原型對照 |",
+                        "|---|---|---|---|---|---|---|---|---|",
+                    ]
+                    for r_ in n2r:
+                        md.append(
+                            f"| {r_.get('name')} | {TRACK_LABELS.get(r_.get('track') or '', r_.get('track') or '—')} "
+                            f"| {r_.get('subcat') or '—'} | {r_.get('intellectual_density', '—')}/25 "
+                            f"| {r_.get('five_year_evergreen', '—')}/25 | {r_.get('craft_and_voice', '—')}/25 "
+                            f"| {r_.get('complementarity_or_spark', '—')}/25 | **{r_.get('taste_score_100', '—')}** "
+                            f"| {(r_.get('archetype_comparison') or '—').replace('|', '/')} |"
+                        )
+                    md.append("")
+                md += [
+                    f"- **N3 強制紅隊**：{json.dumps(net.get('redteam'), ensure_ascii=False)[:500]}",
+                    f"- **N4 總策展人評語**：{net.get('taste')}",
                 ]
         elif open_gate:
             md += ["- （未產出 LLM 決策——見 ntfy 決策包或 key 狀態）"]

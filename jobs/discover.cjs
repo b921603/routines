@@ -1,7 +1,8 @@
 'use strict';
-/* sweep v2 — weekly candidate discovery + coverage probe + candidate DB merge.
- * Pulls 4 English-market charts (us/gb/au/ca) + 6 evergreen genre charts +
- * state/search_hints.json off-chart seeds, enriches via Apple Lookup & RSS,
+/* sweep v3 — weekly candidate discovery + S-tier archetype sweep + coverage probe + candidate DB merge.
+ * Pulls 4 English-market charts (us/gb/au/ca) + 9 verified evergreen genre charts +
+ * state/search_hints.json off-chart seeds + policies/taste_profile.json S-tier RSS archetypes,
+ * enriches via Apple Lookup & RSS, evaluates Q1/Q3 redlines & gray zones,
  * probes target catalog channel coverage (4-state: absent/incomplete_or_stale/complete/unknown),
  * merges into state/candidates.json, and writes state/discovery-<week>.json. */
 const fs = require('fs');
@@ -19,6 +20,9 @@ const GENRE_BONUS = Array.from(new Set([
   ...((P.pipeline && P.pipeline.genre_bonus) || []),
 ]));
 const WAF = (P.pacing && P.pacing.waf_ms) || 350;
+const DEFAULT_PERENNIAL_CHART_IDS = [1304, 1533, 1321, 1318, 1512, 1487, 1324, 1301, 1314];
+const FUNNEL_V3 = (CUR && CUR.funnel_v3) || {};
+const TASTE_PROFILE_PATH = path.join(REPO_ROOT, FUNNEL_V3.taste_profile || 'policies/taste_profile.json');
 
 function isojwk(d) {
   const dt = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -42,6 +46,130 @@ function score(entry, rank, total) {
 
 async function lookupJSON(id, mk) {
   return fetchJSON(`https://itunes.apple.com/lookup?id=${id}&country=${mk}&entity=podcast`);
+}
+
+async function searchItunesPodcast(term) {
+  const q = encodeURIComponent(String(term || '').trim());
+  if (!q) return [];
+  const j = await fetchJSON(`https://itunes.apple.com/search?term=${q}&media=podcast&entity=podcast&limit=3`);
+  return (j && Array.isArray(j.results)) ? j.results : [];
+}
+
+function matchArchetypeTitle(archName, candName) {
+  const a = norm(archName);
+  const b = norm(candName);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const bHead = norm(String(candName || '').split(/[:|—–]| - /)[0]);
+  if (bHead && a === bHead) return true;
+  if (/\b(summary|unofficial|recap|companion|fan club)\b/i.test(String(candName || ''))) return false;
+  return X.titleTokensMatch(archName, candName);
+}
+
+function loadSTierArchetypeSeeds(opts = {}) {
+  const profilePath = opts.profilePath || TASTE_PROFILE_PATH;
+  const managedPitNames = opts.managedPitNames || loadManagedPitNames(P);
+  const existingNames = opts.existingNames || [];
+  if (!fs.existsSync(profilePath)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
+    const list = Array.isArray(raw && raw.s_tier_rss_archetypes) ? raw.s_tier_rss_archetypes : [];
+    const seen = new Set();
+    const out = [];
+    for (const a of list) {
+      if (!a || !a.name) continue;
+      const nm = String(a.name).trim();
+      const k = norm(nm);
+      if (!k || seen.has(k)) continue;
+      if (managedPitNames.some((mn) => matchArchetypeTitle(mn, nm) || X.titleTokensMatch(nm, mn))) continue;
+      if (existingNames.some((en) => matchArchetypeTitle(nm, en))) continue;
+      seen.add(k);
+      out.push({
+        name: nm,
+        subcat: String(a.subcat || '').trim(),
+        secondary_subcats: Array.isArray(a.secondary_subcats) ? a.secondary_subcats : [],
+        tags: Array.isArray(a.tags) ? a.tags : [],
+      });
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
+async function resolveSTierArchetypeSeeds(archetypes, opts = {}) {
+  const dbItems = opts.dbItems || {};
+  const maxApiCalls = opts.maxApiCalls !== undefined ? Number(opts.maxApiCalls) : 18;
+  const searchFn = opts.searchFn || searchItunesPodcast;
+  const sleepFn = opts.sleepFn || X.sleep;
+  const wafMs = opts.wafMs !== undefined ? Number(opts.wafMs) : WAF;
+
+  const dbList = Object.entries(dbItems)
+    .filter(([k, v]) => /^\d+$/.test(String(k)) && v && v.name)
+    .map(([k, v]) => ({ key: String(k), item: v }));
+
+  const seeds = [];
+  let apiCalls = 0;
+  let cacheHits = 0;
+
+  for (const arch of (archetypes || [])) {
+    if (!arch || !arch.name) continue;
+    // 1) Reuse existing candidates.json itunes_id cache (0 Apple Search calls)
+    const cached = dbList.find((e) => matchArchetypeTitle(arch.name, e.item.name));
+    if (cached) {
+      cacheHits++;
+      const it = cached.item;
+      seeds.push({
+        name: String(it.name || arch.name).trim(),
+        artist: String(it.artist || '').trim(),
+        url: String(it.view_url || '').trim(),
+        view_url: String(it.view_url || '').trim(),
+        itunes_id: cached.key,
+        feed_url: String(it.feed_url || '').trim(),
+        track_count: Number(it.track_count || 0),
+        genre: String(it.genre || ''),
+        genres: Array.isArray(it.genres) ? it.genres : (it.genre ? [it.genre] : []),
+        score: 8.5,
+        market: 'us',
+        seed_source: 's_tier_archetype',
+        s_tier_archetype: true,
+        s_tier_subcat: arch.subcat || '',
+      });
+      continue;
+    }
+
+    // 2) Apple Search API fallback (capped at maxApiCalls per weekly sweep)
+    if (apiCalls >= maxApiCalls) continue;
+    apiCalls++;
+    try {
+      const results = await searchFn(arch.name);
+      const hit = (results || []).find((r) =>
+        r && matchArchetypeTitle(arch.name, r.collectionName || r.trackName || '')
+      );
+      if (hit && hit.collectionId) {
+        seeds.push({
+          name: String(hit.collectionName || hit.trackName || arch.name).trim(),
+          artist: String(hit.artistName || '').trim(),
+          url: String(hit.collectionViewUrl || '').trim(),
+          view_url: String(hit.collectionViewUrl || '').trim(),
+          itunes_id: String(hit.collectionId),
+          feed_url: String(hit.feedUrl || '').trim(),
+          track_count: Number(hit.trackCount || 0),
+          genre: String(hit.primaryGenreName || ''),
+          genres: Array.isArray(hit.genres) ? hit.genres.filter((g) => g && g !== 'Podcasts') : [],
+          artwork_url: String(hit.artworkUrl600 || ''),
+          score: 8.5,
+          market: 'us',
+          seed_source: 's_tier_archetype',
+          s_tier_archetype: true,
+          s_tier_subcat: arch.subcat || '',
+        });
+      }
+    } catch (_) { /* isolated */ }
+    if (wafMs > 0) await sleepFn(wafMs);
+  }
+
+  return { seeds, apiCalls, cacheHits };
 }
 
 async function enrich(c) {
@@ -168,14 +296,15 @@ async function main() {
   if (!user || !pass) { console.log('missing credentials'); process.exit(1); return; }
 
   const markets = CUR.markets || D.markets || ['us', 'gb', 'au', 'ca'];
-  const GENRE_IDS = D.perennial_chart_ids || [1325, 1324, 1487, 1301, 1404, 1465];
+  const GENRE_IDS = D.perennial_chart_ids || DEFAULT_PERENNIAL_CHART_IDS;
+  const grayZones = (FUNNEL_V3 && FUNNEL_V3.gray_zones) || {};
   const covCfg = CUR.eudic_coverage || {};
   const covThresholds = {
     minRatio: covCfg.min_ratio !== undefined ? Number(covCfg.min_ratio) : 0.70,
     staleDays: covCfg.stale_days !== undefined ? Number(covCfg.stale_days) : 60,
   };
 
-  // 1. Collect 4-market top charts + 6 evergreen genre charts + capture ALL chart ranks
+  // 1. Collect 4-market top charts + 9 verified evergreen genre charts + capture ALL chart ranks
   const charts = [];
   for (const mk of markets) {
     charts.push([mk, 'top', `https://itunes.apple.com/${mk}/rss/toppodcasts/limit=${D.candidates || 40}/json`]);
@@ -227,7 +356,32 @@ async function main() {
     cands.push(...hintSeeds);
   }
 
-  // Dedupe by itunes_id (or normalized title), keeping highest score and merging genres
+  // Track 3: Tag chart/hint matches against S-tier archetypes & sweep remaining off-chart S-tier archetypes
+  const managedPitNames = loadManagedPitNames(P);
+  const allArchetypes = loadSTierArchetypeSeeds({ managedPitNames, existingNames: [] });
+  for (const c of cands) {
+    const matchedArch = allArchetypes.find((a) => matchArchetypeTitle(a.name, c.name));
+    if (matchedArch) {
+      c.s_tier_archetype = true;
+      if (!c.s_tier_subcat) c.s_tier_subcat = matchedArch.subcat;
+    }
+  }
+  const existingNames = cands.map((c) => c.name);
+  const missingArchetypes = loadSTierArchetypeSeeds({ managedPitNames, existingNames });
+  if (missingArchetypes.length) {
+    const existingDb = DB.loadDB();
+    const resolved = await resolveSTierArchetypeSeeds(missingArchetypes, {
+      dbItems: (existingDb && existingDb.items) || {},
+      maxApiCalls: 18,
+    });
+    console.log(
+      `s_tier_archetypes sweep: missing=${missingArchetypes.length} resolved=${resolved.seeds.length} ` +
+      `cache_hits=${resolved.cacheHits} api_calls=${resolved.apiCalls}`
+    );
+    cands.push(...resolved.seeds);
+  }
+
+  // Dedupe by itunes_id (or normalized title), keeping highest score and merging genres/tags
   const byKey = new Map();
   for (const c of cands) {
     const k = c.itunes_id ? `id:${c.itunes_id}` : `nm:${norm(c.name)}`;
@@ -239,11 +393,20 @@ async function main() {
       prev.genres = Array.from(new Set([...(prev.genres || []), ...(c.genres || [])]));
       if (!prev.feed_url && c.feed_url) prev.feed_url = c.feed_url;
       if (c.seed_source === 'search_hints') prev.seed_source = 'search_hints';
+      else if (c.seed_source === 's_tier_archetype' && !prev.seed_source) prev.seed_source = 's_tier_archetype';
+      if (c.s_tier_archetype) prev.s_tier_archetype = true;
+      if (c.s_tier_subcat && !prev.s_tier_subcat) prev.s_tier_subcat = c.s_tier_subcat;
     }
   }
   const list = Array.from(byKey.values());
-  list.sort((a, b) => b.score - a.score);
-  console.log(`candidates (deduped across ${markets.join('/')} + 6 genre charts + hints): ${list.length}`);
+  // Prioritize S-tier archetypes & search_hints before overall score so detail probe quotas never starve them
+  list.sort((a, b) => {
+    const pa = (a.s_tier_archetype || a.seed_source === 'search_hints') ? 1 : 0;
+    const pb = (b.s_tier_archetype || b.seed_source === 'search_hints') ? 1 : 0;
+    if (pb !== pa) return pb - pa;
+    return b.score - a.score;
+  });
+  console.log(`candidates (deduped across ${markets.join('/')} + ${GENRE_IDS.length} genre charts + hints + S-tier): ${list.length}`);
 
   // 2. Apple Lookup enrichment + RSS metrics (needed before Q3 coverage ratio calc)
   for (const c of list) {
@@ -257,13 +420,13 @@ async function main() {
         }
       } catch (_) { /* isolated */ }
     }
-    const rl = DB.evaluateHardRedlines(c);
+    const rl = DB.evaluateHardRedlines(c, Date.now(), { grayZones });
     c.hard_reject_reason = rl.reason;
+    c.gray_zone = rl.gray_zone || '';
   }
 
   // 3. Session for signed catalog coverage probe (5-try exponential backoff)
   const localKnown = loadLocalKnownChannels();
-  const managedPitNames = loadManagedPitNames(P);
   const s = await X.login(user, pass, 'a', 5);
   let shape = null;
   if (s) shape = await X.lockShape(s.u, s.cred);
@@ -272,6 +435,7 @@ async function main() {
   // 4. 4-state coverage probe per candidate (channel-group only, word-boundary token matching)
   const results = [];
   let detailCalls = 0;
+  let priorityDetailCalls = 0;
   for (const c of list) {
     const feedMeta = {
       items: (c.rss && c.rss.items) || 0,
@@ -317,11 +481,16 @@ async function main() {
             }
           }
           const matched = Array.from(mergedMap.values());
-          // Lightweight detail probe for top non-rejected hits missing episode_count
-          if (!c.hard_reject_reason && matched.length > 0 && detailCalls < 25) {
+          // Dedicated detail probe quota for S-tier archetypes & search_hints + general quota for top charts
+          const isPrioritySeed = Boolean(c.s_tier_archetype || c.seed_source === 'search_hints' || c.seed_source === 's_tier_archetype');
+          const allowDetail = !c.hard_reject_reason && matched.length > 0 && (
+            isPrioritySeed ? (priorityDetailCalls < 25) : (detailCalls < 30)
+          );
+          if (allowDetail) {
             for (const m of matched.slice(0, 2)) {
               if (m.episode_count === null && m.uuid) {
-                detailCalls++;
+                if (isPrioritySeed) priorityDetailCalls++;
+                else detailCalls++;
                 const det = await X.channelDetail(s.u, s.cred, shape, m.uuid);
                 if (det) {
                   if (det.episode_count !== null) m.episode_count = det.episode_count;
@@ -356,12 +525,21 @@ async function main() {
   const actionable = results
     .filter((r) => !r.hard_reject_reason && (r.coverage_status === 'absent' || r.coverage_status === 'incomplete_or_stale'))
     .sort((a, b) => b.score - a.score);
-  for (const c of actionable.slice(0, 8)) await feedCheck(c);
+  const feedCheckTargets = [];
+  const fcSeen = new Set();
+  for (const c of [...actionable.filter((x) => x.s_tier_archetype).slice(0, 8), ...actionable.slice(0, 8)]) {
+    const fk = c.itunes_id || c.name;
+    if (!fcSeen.has(fk)) {
+      fcSeen.add(fk);
+      feedCheckTargets.push(c);
+    }
+  }
+  for (const c of feedCheckTargets) await feedCheck(c);
 
   // 5. Merge into state/candidates.json
   const week = DB.wk();
   try {
-    const db = await DB.mergeDB(results, rank, week);
+    const db = await DB.mergeDB(results, rank, week, { grayZones });
     console.log(`db merged: ${Object.keys(db.items).length} items`);
   } catch (e) {
     console.log('db merge error:', String(e).slice(0, 120));
@@ -375,6 +553,7 @@ async function main() {
     week: wk,
     pv: P.policy_version,
     markets,
+    genre_ids: GENRE_IDS,
     at: new Date().toISOString(),
     summary: {
       total: results.length,
@@ -383,6 +562,8 @@ async function main() {
       complete: results.filter((r) => r.coverage_status === 'complete').length,
       unknown: results.filter((r) => r.coverage_status === 'unknown').length,
       hard_rejected: results.filter((r) => !!r.hard_reject_reason).length,
+      gray_zones: results.filter((r) => !!r.gray_zone).length,
+      s_tier_archetypes: results.filter((r) => !!r.s_tier_archetype).length,
       actionable: actionable.length,
     },
     candidates: results,
@@ -403,7 +584,11 @@ async function main() {
   }
 }
 
-module.exports = { isojwk, norm, score, loadSearchHints, loadLocalKnownChannels, loadManagedPitNames };
+module.exports = {
+  DEFAULT_PERENNIAL_CHART_IDS, isojwk, norm, score,
+  loadSearchHints, loadLocalKnownChannels, loadManagedPitNames,
+  matchArchetypeTitle, loadSTierArchetypeSeeds, resolveSTierArchetypeSeeds,
+};
 
 if (require.main === module) {
   main().catch((e) => { console.log('fatal:', String(e).slice(0, 200)); process.exit(1); });

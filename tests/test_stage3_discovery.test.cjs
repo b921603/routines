@@ -135,3 +135,175 @@ test('fleet_provision.cjs: gmail_manual masks PII email and defaults to pending_
   assert.equal(entry.status, 'pending_phone_bind');
   assert.equal(entry.phone_bound, false);
 });
+
+test('discover.cjs: 9 verified perennial genre IDs & S-tier archetype sweep dedup/cache/cap', async () => {
+  const pol = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'policies', 'policies.json'), 'utf8'));
+  const expectedIds = [1304, 1533, 1321, 1318, 1512, 1487, 1324, 1301, 1314];
+  assert.deepEqual(DISC.DEFAULT_PERENNIAL_CHART_IDS, expectedIds);
+  assert.deepEqual(pol.discovery.perennial_chart_ids, expectedIds);
+  for (const dead of [1325, 1404, 1465]) {
+    assert.ok(!pol.discovery.perennial_chart_ids.includes(dead));
+  }
+
+  // loadSTierArchetypeSeeds skips managed fleet pits & already-collected chart names
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tp-'));
+  const tpPath = path.join(tmp, 'taste_profile.json');
+  fs.writeFileSync(tpPath, JSON.stringify({
+    s_tier_rss_archetypes: [
+      { name: 'On Being with Krista Tippett', subcat: '6-2', tags: ['philosophy'] },
+      { name: 'The Rest Is History', subcat: '6-1', tags: ['history'] },
+      { name: 'The Peter Attia Drive', subcat: '5-1', tags: ['longevity'] },
+      { name: 'Odd Lots', subcat: '3-1', tags: ['macro-finance'] },
+      { name: 'Thinking in English', subcat: '1-1', tags: ['flow-speaking'] },
+    ],
+  }));
+  const loaded = DISC.loadSTierArchetypeSeeds({
+    profilePath: tpPath,
+    managedPitNames: ['On Being with Krista Tippett', 'The Tim Ferriss Show'],
+    existingNames: ['The Rest Is History'],
+  });
+  assert.deepEqual(loaded.map((x) => x.name), ['The Peter Attia Drive', 'Odd Lots', 'Thinking in English']);
+
+  // resolveSTierArchetypeSeeds: reuses candidates.json cache first (0 API), caps Apple Search API calls
+  let apiCalls = 0;
+  const resolved = await DISC.resolveSTierArchetypeSeeds(loaded, {
+    dbItems: {
+      '1400828889': { name: 'The Peter Attia Drive', artist: 'Peter Attia', feed_url: 'https://a/rss', genre: 'Health & Fitness' },
+    },
+    maxApiCalls: 1,
+    wafMs: 0,
+    searchFn: async (term) => {
+      apiCalls++;
+      if (term === 'Odd Lots') {
+        return [{ collectionId: 1056200096, collectionName: 'Odd Lots', artistName: 'Bloomberg', feedUrl: 'https://b/rss', primaryGenreName: 'Business', genres: ['Business', 'Podcasts'] }];
+      }
+      return [];
+    },
+  });
+  assert.equal(resolved.cacheHits, 1);
+  assert.equal(resolved.apiCalls, 1);
+  assert.equal(apiCalls, 1, 'maxApiCalls=1 cap must be respected');
+  assert.equal(resolved.seeds.length, 2);
+  assert.equal(resolved.seeds[0].seed_source, 's_tier_archetype');
+  assert.equal(resolved.seeds[0].s_tier_archetype, true);
+  assert.equal(resolved.seeds[0].s_tier_subcat, '5-1');
+  assert.equal(resolved.seeds[1].itunes_id, '1056200096');
+  assert.equal(resolved.seeds[1].s_tier_subcat, '3-1');
+
+  fs.unlinkSync(tpPath);
+  fs.rmdirSync(tmp);
+});
+
+test('candidates.cjs: v3 scoring boosts longevity/neuroscience/investing & Q3 three gray zones precision', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+
+  // Upgraded perennial/learning weights for longevity, medicine, neuroscience, investing
+  const attia = {
+    name: 'The Peter Attia Drive',
+    genre: 'Health & Fitness',
+    genres: ['Health & Fitness', 'Medicine'],
+    description: 'Deep dives on longevity, healthspan, preventive medicine, biochemistry and metabolism.',
+    rss: { items: 320, enclosures: 320, eps_week: 1.0, median_min: 95, latest: '2026-12-10', language: 'en', sample_titles: ['Longevity and Biochemistry'] },
+  };
+  assert.ok(DB.perenScore(attia) >= 14, `expected longevity/medicine peren >= 14, got ${DB.perenScore(attia)}`);
+  assert.ok(DB.learnScore(attia) >= 12, `expected longevity/medicine learn >= 12, got ${DB.learnScore(attia)}`);
+
+  // Q3 Gray Zone #1: Longform low-cadence policy/investigative ALLOWED vs daily/short/partisan REJECTED
+  const ezra = DB.evaluateHardRedlines({
+    name: 'The Ezra Klein Show', genre: 'Politics', genres: ['Politics', 'News'],
+    description: 'Longform interviews on public policy, institutions, economics and ideas.',
+    rss: { items: 400, enclosures: 400, eps_week: 2.0, median_min: 68, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(ezra.rejected, false, `Ezra Klein longform policy must pass: ${ezra.reason}`);
+  assert.equal(ezra.gray_zone, 'longform_policy_investigative');
+
+  const sixty = DB.evaluateHardRedlines({
+    name: '60 Minutes', genre: 'News', genres: ['News'],
+    description: 'Longform investigative journalism and in-depth special reports.',
+    rss: { items: 300, enclosures: 300, eps_week: 1.0, median_min: 45, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(sixty.rejected, false, `60 Minutes investigative must pass: ${sixty.reason}`);
+  assert.equal(sixty.gray_zone, 'longform_policy_investigative');
+
+  const bulwark = DB.evaluateHardRedlines({
+    name: 'The Bulwark Daily', genre: 'Politics', genres: ['Politics'],
+    description: 'Daily political news and election commentary.',
+    rss: { items: 500, enclosures: 500, eps_week: 5.0, median_min: 55, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(bulwark.rejected, true, 'High-frequency daily politics must remain hard-rejected');
+
+  const shortPol = DB.evaluateHardRedlines({
+    name: 'Quick Policy Brief', genre: 'Politics', genres: ['Politics'],
+    rss: { items: 200, enclosures: 200, eps_week: 2.0, median_min: 22, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(shortPol.rejected, true, 'Short politics (<40m) must remain hard-rejected');
+
+  const partisanCallIn = DB.evaluateHardRedlines({
+    name: 'Outrage Hour', genre: 'Politics', genres: ['Politics'],
+    description: 'Live partisan talk radio call-in show with hot takes.',
+    rss: { items: 100, enclosures: 100, eps_week: 1.5, median_min: 55, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(partisanCallIn.rejected, true, 'Partisan call-in talk radio must remain hard-rejected');
+
+  // Q3 Gray Zone #2: English flow / IELTS ALLOWED vs rote bilingual drills REJECTED
+  const flow = DB.evaluateHardRedlines({
+    name: 'Thinking in English', genre: 'Language Learning', genres: ['Language Learning', 'Education'],
+    description: 'Develop English fluency by exploring philosophy, science and world affairs.',
+    rss: { items: 350, enclosures: 350, eps_week: 2.0, median_min: 24, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(flow.rejected, false, `Thinking in English must pass: ${flow.reason}`);
+  assert.equal(flow.gray_zone, 'english_flow_exam');
+
+  const rote = DB.evaluateHardRedlines({
+    name: 'Gwen每日早读英语', genre: 'Language Learning', genres: ['Language Learning'],
+    description: '每日一句英文早读跟读打卡。',
+    rss: { items: 500, enclosures: 500, eps_week: 7.0, median_min: 20, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(rote.rejected, true, 'Rote daily-sentence bilingual drill must be hard-rejected');
+
+  // Q3 Gray Zone #3: Nonfiction humanities analysis ALLOWED vs audio drama / true crime / comedy REJECTED
+  const lit = DB.evaluateHardRedlines({
+    name: 'Hardcore Literature', genre: 'Books', genres: ['Arts', 'Books'],
+    description: 'Deep close reading and literary criticism of classic literature.',
+    rss: { items: 180, enclosures: 180, eps_week: 1.0, median_min: 62, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(lit.rejected, false);
+  assert.equal(lit.gray_zone, 'nonfiction_humanities_analysis');
+
+  const musicology = DB.evaluateHardRedlines({
+    name: 'Switched on Pop', genre: 'Music', genres: ['Music', 'Leisure'],
+    description: 'A musicology podcast breaking down songwriting and music history.',
+    rss: { items: 260, enclosures: 260, eps_week: 1.0, median_min: 44, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(musicology.rejected, false, `Musicology analysis must pass: ${musicology.reason}`);
+  assert.equal(musicology.gray_zone, 'nonfiction_humanities_analysis');
+
+  const mythAnalysis = DB.evaluateHardRedlines({
+    name: 'Nordic Mythology Podcast', genre: 'Fiction', genres: ['Fiction'],
+    description: 'Academic scholarly analysis of ancient history, Norse myths and folklore.',
+    rss: { items: 200, enclosures: 200, eps_week: 1.0, median_min: 55, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(mythAnalysis.rejected, false, `Scholarly mythology analysis must pass: ${mythAnalysis.reason}`);
+  assert.equal(mythAnalysis.gray_zone, 'nonfiction_humanities_analysis');
+
+  const audioDrama = DB.evaluateHardRedlines({
+    name: 'The Sandman', genre: 'Fiction', genres: ['Fiction', 'Drama'],
+    description: 'Full cast scripted audio drama adaptation of mythology.',
+    rss: { items: 40, enclosures: 40, eps_week: 1.0, median_min: 50, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(audioDrama.rejected, true, 'Scripted audio drama must remain hard-rejected');
+
+  const oldRadio = DB.evaluateHardRedlines({
+    name: 'The Great Detectives of Old Time Radio | Daily Mystery Dramas', genre: 'Performing Arts', genres: ['Arts', 'Performing Arts'],
+    description: 'Classic old time radio mystery dramas.',
+    rss: { items: 300, enclosures: 300, eps_week: 6.0, median_min: 30, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(oldRadio.rejected, true, 'Old time radio mystery drama must be hard-rejected');
+
+  const comedy = DB.evaluateHardRedlines({
+    name: 'Spitballers Comedy Podcast', genre: 'Comedy', genres: ['Comedy'],
+    description: 'Hilarious banter and comedy chat.',
+    rss: { items: 300, enclosures: 300, eps_week: 1.0, median_min: 50, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(comedy.rejected, true, 'Pure comedy must remain hard-rejected');
+});
