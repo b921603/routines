@@ -1660,6 +1660,42 @@
     "recommend": 1537788786,
     "valid": true
    }
+  },
+  {
+   "at": "2026-12-16 04:42:03",
+   "open": false,
+   "streak": 5,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "cooldown_subcats": [],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7"
+    }
+   ],
+   "decision": {
+    "recommend": 1485574125,
+    "valid": true
+   }
   }
  ],
  "llm_model_at": 1797393208.9426095,
@@ -1698,118 +1734,118 @@
  },
  "demo_llm_calls": {
   "ym": "2026-12",
-  "n": 69
+  "n": 77
  },
  "approvals": [],
  "llm_model": "gemini-4-hydrogen",
  "latest_decision": {
-  "at": "2026-12-16 03:54:50",
+  "at": "2026-12-16 04:42:03",
   "demo": true,
   "model": "gemini-4-hydrogen",
-  "recommend": 1537788786,
-  "name": "The Rest Is History",
+  "recommend": 1485574125,
+  "name": "Hardcore Literature",
   "valid": true,
   "selected_track": "gap_longtail",
-  "target_subcat": "6-1",
-  "why_not_top_numeric": "本次順勢欽點數值與品味雙料榜首 The Rest Is History。相較另外兩檔候選：Hardcore Literature 雖具頂級經典文學深度，但已停更落後達 632 天，作為長期維護艦隊席位風險過高；The Peter Attia Drive 雖為 5-1 長壽黃金原型，但部分新藥與 AMA 集數隨臨床試驗迭代較快，且與既有艦隊 TFF 的健康效能維度略有鄰近。唯有本檔能直接填補 6-1 世界歷史與戰爭史零覆蓋缺口，以英倫雙人敘事與既有訪談、慢哲學頻道形成絕佳結構互補。",
+  "target_subcat": "6-4",
+  "why_not_top_numeric": "欽點品味分最高（93分）的 Hardcore Literature。相較同樣填補優先缺口的 Complex Systems（92分，3-1），後者在目標平台覆蓋率已達 65%，而本檔僅 20% 且既有鏡像停更達 632 天、官方仍持續推出百分鐘新作，補全邊際價值極大；相較規則分領先的 The Proof（v2=89.1、品味分 80，5-2），本檔完全無保健品置入與腳本質感疑慮，且在文學人文領域對既有商業、效能與靈性訪談艦隊具備高度互補性與不可替代的審美厚度。",
   "cooldown_override_reason": "",
-  "five_year_case": "歷史、戰爭與文明興衰具備極高抗衰減力，單集約 68 分鐘的宏觀史料與微觀人物敘事五至十年後重聽依然雋永；兼具穩定產出與高完成度，回填約 2.5 天即可交付一座可長期複利的英語人文歷史典藏庫。",
-  "taste_note": "把史學厚重感化作機智靈動的英倫雙人敘事，是秩序缺口與感官魅力完美合流的長青王牌。",
+  "five_year_case": "以托爾斯泰、莎士比亞、喬伊斯與奧古斯丁等跨越數百至數千年的經典文本為核心，具備極強的抗時效衰減力；單集逾一小時的原典細讀兼具文學批評、哲學思辨與高階修辭示範，五年乃至數十年後仍具備極高重聽與典藏價值。",
+  "taste_note": "在浮躁的短平快音訊時代裡，以百分鐘經典原典慢讀築起一座抗衰減的人文燈塔。",
   "assigned_acct": "fleet6591",
-  "short_name": "The Rest Is History",
-  "slug": "rest_is_history",
+  "short_name": "Hardcore Literature",
+  "slug": "hardcore_literature",
   "n2_ranked": [
-   {
-    "itunes_id": 1537788786,
-    "name": "The Rest Is History",
-    "track": "gap_longtail",
-    "subcat": "6-1",
-    "intellectual_density": 23,
-    "five_year_evergreen": 24,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 95,
-    "archetype_comparison": "對照 S 級黃金原型 Dan Carlin's Hardcore History(6-1)，具備同等宏觀史學縱深與第一手史料底蘊，但以英倫雙人對談取代單口史詩，敘事更靈動；完全避開 C 級日更快訊與黨派口水，僅須留意少數集數的英式黑色幽默偶有輕佻感。"
-   },
    {
     "itunes_id": 1485574125,
     "name": "Hardcore Literature",
     "track": "gap_longtail",
     "subcat": "6-4",
-    "intellectual_density": 24,
+    "intellectual_density": 23,
     "five_year_evergreen": 25,
-    "craft_and_voice": 22,
+    "craft_and_voice": 23,
     "complementarity_or_spark": 22,
     "taste_score_100": 93,
-    "archetype_comparison": "高度契合 S 級原型 Hardcore History(6-1) 與 Making Sense(6-2) 的長篇單口思辨工藝，並符合 6-4 非虛構人文拆解灰色地帶豁免；與 C 級碎片書摘或心靈雞湯形成強烈對比，屬於典藏級經典精讀。"
+    "archetype_comparison": "高度契合 S 級非虛構人文拆解原型，兼具 Dan Carlin 式長篇深挖與經典文本精讀厚度；與 C 級碎片朗讀或純娛樂閒聊截然不同。注意平台鏡像雖停更 632 天，但官方 RSS 於 2026-11-20 仍有百分鐘長集更新，屬極高價值補全標的。"
    },
    {
-    "itunes_id": 1400828889,
-    "name": "The Peter Attia Drive",
-    "track": "s_tier_upgrade",
-    "subcat": "5-1",
+    "itunes_id": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "track": "gap_longtail",
+    "subcat": "3-1",
     "intellectual_density": 24,
-    "five_year_evergreen": 21,
+    "five_year_evergreen": 23,
     "craft_and_voice": 21,
-    "complementarity_or_spark": 23,
-    "taste_score_100": 89,
-    "archetype_comparison": "本身即為 S 級黃金原型 The Peter Attia Drive(5-1)，在實證深度上與 Huberman Lab(5-2) 並駕齊驅；以嚴謹臨床文獻與生理機制對話，徹底區隔於 C 級占星玄學與偽科學養生雜談。"
+    "complementarity_or_spark": 24,
+    "taste_score_100": 92,
+    "archetype_comparison": "本身即為 S 級黃金原型（Complex Systems），比肩 Odd Lots 與 Invest Like the Best 的系統性認知密度，完全免疫 C 級短線財經新聞快報的時效衰減；註：背景欄位誤植同名南非政治人物維基資料，實際主持為 Stripe 與網路基建名家 patio11。"
    },
    {
-    "itunes_id": 1278815517,
-    "name": "Ologies with Alie Ward",
+    "itunes_id": 1520403988,
+    "name": "The Ancients",
     "track": "overall",
-    "subcat": "4-3",
-    "intellectual_density": 20,
-    "five_year_evergreen": 22,
-    "craft_and_voice": 21,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 85,
-    "archetype_comparison": "神似 S 級原型 StarTalk Radio(4-3) 的科普親和力與幽默感，但將焦點轉向第一線冷門學科博士專訪；雖帶有 Comedy 分類標籤，但全程緊扣實證學術脈絡，未落入 C 級純喜劇閒聊的空洞套路。"
+    "subcat": "6-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 24,
+    "craft_and_voice": 20,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 88,
+    "archetype_comparison": "對標 S 級歷史原型 Dan Carlin's Hardcore History，雖採學者訪談而非單人史詩敘事，但考據嚴謹、主題橫跨古希臘悲劇至朝鮮三國，遠離 C 級穿鑿附會或娛樂八卦。"
    },
    {
-    "itunes_id": 730188152,
-    "name": "Masters in Business",
-    "track": "s_tier_upgrade",
-    "subcat": "3-4",
-    "intellectual_density": 21,
-    "five_year_evergreen": 18,
-    "craft_and_voice": 17,
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 20,
+    "five_year_evergreen": 19,
+    "craft_and_voice": 19,
     "complementarity_or_spark": 22,
-    "taste_score_100": 78,
-    "archetype_comparison": "身為 S 級黃金原型 Masters in Business(3-4)，具備與 Invest Like the Best(3-4) 同等級的華爾街頂級來賓資源與完整逐字稿；然而音質穩定度與提問銳利度明顯遜於 Odd Lots(3-1)，且穿插的短評單元略近 C 級時效性市場快訊。"
+    "taste_score_100": 80,
+    "archetype_comparison": "對標 S 級生醫健康原型 The Peter Attia Drive 與 Huberman Lab，以臨床實證醫學與營養生理為骨幹，避開 C 級無根據靈性養生與偽科學雞湯；惟帶貨置入感略高於 Peter Attia。"
+   },
+   {
+    "itunes_id": 325404506,
+    "name": "StarTalk with Neil deGrasse Tyson",
+    "track": "s_tier_upgrade",
+    "subcat": "4-3",
+    "intellectual_density": 18,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 18,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 79,
+    "archetype_comparison": "雖列 S 級科普原型 StarTalk Radio，具備 Neil deGrasse Tyson 的硬核天文背景，但因引入喜劇搭檔插科打諢，認知密度與純粹度不如 Making Sense 或 Hardcore History，略帶 C 級綜藝閒聊的邊緣風險。"
    },
    {
     "itunes_id": 990897842,
     "name": "Myths and Legends",
     "track": "chaos_wildcard",
     "subcat": "6-4",
-    "intellectual_density": 16,
+    "intellectual_density": 14,
     "five_year_evergreen": 21,
     "craft_and_voice": 20,
-    "complementarity_or_spark": 18,
-    "taste_score_100": 75,
-    "archetype_comparison": "雖以 6-4/9-4 神話史學灰色地帶豁免入池並作為混沌野卡，但相較 S 級原型 Hardcore History(6-1) 的嚴肅考據或 Hardcore Literature 的哲學剖析，本節目更偏重溫馨口語說書娛樂；所幸無 C 級純搞笑吐槽或獵奇罪案問題。"
+    "complementarity_or_spark": 19,
+    "taste_score_100": 74,
+    "archetype_comparison": "受惠於非虛構人文拆解灰區保護（神話民俗重述），聲音敘事流暢具感官魅力，可作混沌野卡候選；但相較 S 級文學精讀 Hardcore Literature，其現代改寫口吻偏向故事娛樂，第一性原理與學術解析密度明顯較弱。"
    }
   ],
   "redteam": [
    {
-    "pick": 1537788786,
-    "name": "The Rest Is History",
-    "veto": false,
-    "hardening": "建議入庫硬化措施：(1) 抓取 https://feeds.megaphone.fm/GLT4787413333 時設定時長下限過濾（如排除 <10 分鐘之 Club 付費導購預告或單純宣發短音軌），確保 750 集正片純淨度；(2) 對齊平台既有 210 集與 Megaphon"
-   },
-   {
     "pick": 1485574125,
     "name": "Hardcore Literature",
     "veto": false,
-    "hardening": "1. RSS 內含極少數讀書會排程公告短集（如 Ep 48 僅 18.8 分鐘），建議入庫後標記為非正片或低權重；2. 更新頻率極低（cadence=0.2）且節目可能包含 Patreon 讀書會導流口播，需監控未來是否混入付費試聽短片（teaser）；3. transcript"
+    "hardening": "1. 抽檢樣本出現 Ep 48 Book Club Schedule 等 18 分鐘級別行政預告集，入庫前建議設定時長或關鍵字過濾規則，標記或剔除純書友會排程公告與潛在的 Patreon 試聽短片；2. 本節目屬低頻長尾更新（cadence 0.2、熱度 2.6），開坑後應將監控"
    },
    {
-    "pick": 1400828889,
-    "name": "The Peter Attia Drive",
+    "pick": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
     "veto": false,
-    "hardening": "1. AMA試聽截斷過濾：針對標題含AMA且非rebroadcast、時長低於30分鐘的單集（例如#419），建議標記為paywall_preview或選擇性略過，避免殘缺預覽污染長青知識庫並浪費轉錄算力。2. 重播集數去重：針對標題含rebroadcast或Ep.#重播的集數（"
+    "hardening": "1. 目標平台已有 65.2%（75/115）鏡像且停滯 21 天，開坑前確認去重與增量補齊策略，避免重複分段耗費吞吐並確保追平最新集（2026-12-11）。2. 候選元資料中的 wiki_summary 誤抓同名南非政治人物（Patrick Cecil McKenzie），建"
+   },
+   {
+    "pick": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "veto": false,
+    "hardening": "1. Megaphone 託管常含動態廣告插入（DAI）及頻繁贊助商口播（如評論提及之營養補充品推廣），建議於分段／摘要流程設定商業業配與片頭尾廣告過濾規則。2. 留意個別評論反映之單人腳本化集數（如部分 solo protocol 集）及現場活動錄音（Live from Eud"
    }
   ]
  }

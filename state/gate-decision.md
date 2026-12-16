@@ -1,60 +1,60 @@
-# Gate 決策過程 2026-12-16 03:54:50
+# Gate 決策過程 2026-12-16 04:42:03
 
-**裁定：⌛ HOLD** ｜ 連綠 streak 4/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
+**裁定：⌛ HOLD** ｜ 連綠 streak 5/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
 
 ## 1. 坑位債務判定（補完前提）
-- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/7
-- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/7
+- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7
+- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7
 - **bulwark**: ✅ steady — paused——不計入補完條件
-- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/7
+- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/7
 
 ## 2. 四軌分層入圍池 Top15（absent / incomplete_or_stale、過紅線＋三灰區放行）
 - 當前軟性領域冷卻子類（近 2 輪）：（無）
 
 | 軌道 | 節目 | 子類 | 規則分 | 雋永 | 多樣性 | 覆蓋狀態 | 灰區／冷卻 | 回填 | 時長 |
 |---|---|---|---|---|---|---|---|---|---|
-| 綜合高分 | Ologies with Alie Ward | 4-3 | 104.6 | 15 | 10.0 | incomplete_or_stale | — | 1.8d | 73.4min |
-| 綜合高分 | Next Level Soul Podcast with Alex Ferrari | 5-4 | 104.6 | 15 | 10.0 | absent | — | 3.3d | 77.8min |
-| 綜合高分 | The Ancients | 6-1 | 103.3 | 15 | 9.6 | incomplete_or_stale | — | 1.1d | 57.1min |
+| 綜合高分 | Ologies with Alie Ward | 4-3 | 104.1 | 15 | 10.0 | incomplete_or_stale | — | 1.8d | 73.4min |
 | 綜合高分 | Mamamia Out Loud | 6-3 | 103 | 10 | 3.4 | incomplete_or_stale | — | 2.7d | 43.9min |
-| 綜合高分 | Dan Snow's History Hit | 6-1 | 102.7 | 13 | 10.0 | incomplete_or_stale | — | 2.6d | 44.3min |
+| 綜合高分 | The Ancients | 6-1 | 102.8 | 15 | 9.6 | incomplete_or_stale | — | 1.1d | 57.1min |
+| 綜合高分 | She's On The Money | 3-4 | 102.6 | 9 | 8.7 | incomplete_or_stale | — | 1.8d | 40.3min |
+| 綜合高分 | Short History Of... | 6-1 | 102.6 | 15 | 10.0 | incomplete_or_stale | — | 0.5d | 55.3min |
 | 缺口長尾 | The Proof with Simon Hill | 5-2 | 89.1 | 15 | 10.0 | absent | — | 1.5d | 110.4min |
 | 缺口長尾 | Hardcore Literature | 6-4 | 73.1 | 15 | 9.8 | incomplete_or_stale | nonfiction_humanities_analysis / S原型 | 0.3d | 60.3min |
 | 缺口長尾 | The Rest Is History | 6-1 | 102 | 15 | 10.0 | incomplete_or_stale | S原型 | 2.5d | 67.8min |
 | 缺口長尾 | The Rest Is Science | 4-3 | 95.5 | 15 | 9.6 | absent | — | 0.2d | 47.9min |
 | 缺口長尾 | Complex Systems with Patrick McKenzie (patio11) | 3-1 | 79.1 | 12 | 10.0 | incomplete_or_stale | S原型 | 0.4d | 62.8min |
-| S 級補完 | Masters in Business | 3-4 | 88.6 | 10 | 9.8 | incomplete_or_stale | S原型 | 1.4d | 50.1min |
-| S 級補完 | All In The Mind | 5-2 | 85 | 8 | 10.0 | incomplete_or_stale | S原型 | 1.8d | 29.6min |
-| S 級補完 | The Peter Attia Drive | 5-1 | 86 | 15 | 10.0 | incomplete_or_stale | S原型 | 1.6d | 109.4min |
-| 混沌野卡 | The School of Greatness | 7-1 | 98.8 | 10 | 10.0 | incomplete_or_stale | nonfiction_humanities_analysis | 6.8d | 77.9min |
-| 混沌野卡 | Myths and Legends | 6-4 | 91.9 | 13 | 10.0 | incomplete_or_stale | nonfiction_humanities_analysis | 0.9d | 43.5min |
+| S 級補完 | StarTalk with Neil deGrasse Tyson | 4-3 | 100.1 | 15 | 8.8 | absent | S原型 | 1.9d | 52.3min |
+| S 級補完 | The Economics Show with Soumaya Keynes | 3-1 | 72.1 | 8 | 8.7 | absent | S原型 | 0.3d | 31min |
+| S 級補完 | Worklife with Molly Graham | 3-2 | 67.6 | 6 | 7.9 | absent | S原型 | 0.5d | 37.3min |
+| 混沌野卡 | The Dr. Hyman Show | 5-1 | 101.2 | 15 | 10.0 | incomplete_or_stale | — | 4d | 64.3min |
+| 混沌野卡 | Myths and Legends | 6-4 | 91.5 | 13 | 10.0 | incomplete_or_stale | nonfiction_humanities_analysis | 0.9d | 43.5min |
 
 ## 3. 決策（兩段混合制 N1 → N2 4 維量表 → 強制 N3 紅隊 → N4 總策展人終審）
-- 基座：`gemini-4-hydrogen` ｜ recommend：**1537788786** ｜ valid：True ｜ confidence：high ｜ autonomy：**full**
-- 來源軌道：**缺口長尾** ｜ 目標子類：**6-1**
+- 基座：`gemini-4-hydrogen` ｜ recommend：**1485574125** ｜ valid：True ｜ confidence：high ｜ autonomy：**full**
+- 來源軌道：**缺口長尾** ｜ 目標子類：**6-4**
 - 動態配帳：**fleet6591** （min_managed_load: shows=0/6, backfills=0, wk_eps=0.0, buckets=0/45, vip=False）
-- 上艦命名：short_name=`The Rest Is History` ｜ slug=`rest_is_history`
+- 上艦命名：short_name=`Hardcore Literature` ｜ slug=`hardcore_literature`
 - ⚠ **DEMO 運行**：獨立計入 `demo_llm_calls`，零消耗生產配額，無開坑副作用
-- **N4 破格／總策展人論據（`why_not_top_numeric`）**：本次順勢欽點數值與品味雙料榜首 The Rest Is History。相較另外兩檔候選：Hardcore Literature 雖具頂級經典文學深度，但已停更落後達 632 天，作為長期維護艦隊席位風險過高；The Peter Attia Drive 雖為 5-1 長壽黃金原型，但部分新藥與 AMA 集數隨臨床試驗迭代較快，且與既有艦隊 TFF 的健康效能維度略有鄰近。唯有本檔能直接填補 6-1 世界歷史與戰爭史零覆蓋缺口，以英倫雙人敘事與既有訪談、慢哲學頻道形成絕佳結構互補。
-- 理由：[網絡] The Rest Is History（缺口長尾｜6-1）：透過史學家 Tom Holland 與 Dominic Sandbrook 拆解羅馬帝國、越戰、水門案與文明興衰，建立長週期地緣與歷史因果框架。｜五判詞：歷史、戰爭與文明興衰具備極高抗衰減力，單集約 68 分鐘的宏觀史料與微觀人物敘事五至十年後重聽依然雋永；兼具穩定產出與高完成度，回填約 2.5 天即可交付一座可長期複利的英語人文歷史典藏庫。
-- 風險：節目體量龐大（750 集，回填約 2.5 天），且偶有對沉重歷史事件的冷幽默遭聽眾批評失禮；無逐字稿需仰賴純聽力消化。｜紅隊：建議入庫硬化措施：(1) 抓取 https://feeds.megaphone.fm/GLT4787413333 時設定時長下限過濾（如排除 <10 分鐘之 Club 付費導購預告或單純宣發短音軌），確保 750 集正片純淨度；(2) 對齊平台既有 210 集與 Megaphone RSS 的 GUID／集數編號（如 #363–#730），避免因歷史換源或標題微調產生重複轉錄；(3) 啟用 ASR 前後端動態廣告偵測與片段切分，並將約 2.5 天的回填任務設為受控併發，
-- 簡介：由知名歷史學家湯姆·霍蘭與多米尼克·桑德布魯克聯手主持的旗艦級歷史敘事節目。兩位學者以犀利幽默的英倫雙人對談，將羅馬帝國興衰、十字軍東征、美國獨立戰爭乃至水門案等關鍵歷史切面，化為充滿戲劇張力與第一手史料細節的深度長篇。聽眾不僅能享受最道地優雅的英式英語思辨心流，更能在宏觀史觀與人物微觀命運的交織中，建立橫跨千年的文明格局與長週期洞察力。
-- 證據引用：N1=跨四軌精選6檔同時補齊4-3硬核科普、6-1歷史、6-4文學人文、3-4資本配置與5-1長壽醫學五大零覆蓋高親和缺口，並嚴格過濾靈性雞湯與高頻泛談。｜N2 taste=95/100｜track=gap_longtail｜subcat=6-1｜perennial=15｜div=10.0
-- **N1 跨軌初篩**：跨四軌精選6檔同時補齊4-3硬核科普、6-1歷史、6-4文學人文、3-4資本配置與5-1長壽醫學五大零覆蓋高親和缺口，並嚴格過濾靈性雞湯與高頻泛談。 （綜合軌僅保留高常青硬核科普Ologies(1278815517)，淘汰新時代玄學Next Level Soul與高頻閒聊Mamamia Out Loud；長尾軌納入S級歷史The Rest Is History(1537788786)與灰區免誤殺文學精讀Hardcore Literature(1485574125)；S級補完軌選入覆蓋率偏低且具黃金原型地位的Masters in Business(730188152)與The Peter Attia Drive(1400828）
-- **N2 深評總結**：本次深評呈現清晰的秩序與野卡分層：The Rest Is History(6-1) 與 Hardcore Literature(6-4) 兼具頂級思想密度與五年抗衰減力，精準補齊艦隊零覆蓋的人文歷史與文學深度書評缺口，建議優先納編；The Peter Attia Drive(5-1) 與 Ologies(4-3) 分別填補長壽實證醫學與硬核自然科普缺口，表現穩健；Masters in Business(3-4) 雖為 S 級金融原型且具逐字稿優勢，但受來賓音質與短時效單元拖累
+- **N4 破格／總策展人論據（`why_not_top_numeric`）**：欽點品味分最高（93分）的 Hardcore Literature。相較同樣填補優先缺口的 Complex Systems（92分，3-1），後者在目標平台覆蓋率已達 65%，而本檔僅 20% 且既有鏡像停更達 632 天、官方仍持續推出百分鐘新作，補全邊際價值極大；相較規則分領先的 The Proof（v2=89.1、品味分 80，5-2），本檔完全無保健品置入與腳本質感疑慮，且在文學人文領域對既有商業、效能與靈性訪談艦隊具備高度互補性與不可替代的審美厚度。
+- 理由：[網絡] Hardcore Literature（缺口長尾｜6-4）：透過托爾斯泰、奧古斯丁、喬伊斯與莎士比亞的原典細讀，建立文學批評素養、哲學思辨與高階英文修辭語感。｜五判詞：以托爾斯泰、莎士比亞、喬伊斯與奧古斯丁等跨越數百至數千年的經典文本為核心，具備極強的抗時效衰減力；單集逾一小時的原典細讀兼具文學批評、哲學思辨與高階修辭示範，五年乃至數十年後仍具備極高重聽與典藏價值。
+- 風險：單集極長且更新頻率低（0.2 集/週），受眾門檻較高；需確認無單純音檔缺損，僅 0.3 天即可回填完畢。｜紅隊：1. 抽檢樣本出現 Ep 48 Book Club Schedule 等 18 分鐘級別行政預告集，入庫前建議設定時長或關鍵字過濾規則，標記或剔除純書友會排程公告與潛在的 Patreon 試聽短片；2. 本節目屬低頻長尾更新（cadence 0.2、熱度 2.6），開坑後應將監控模式設為低頻長週期追蹤，避免頻繁輪詢浪費併發槽位；3. 目前艦隊 tff/htf/ob 雖已 100% 完坑但穩定性連勝尚在 5/7，建議待現有坑位達成 7/7 穩定門檻後再啟用高優先級回填排程，並先行抽測 
+- 簡介：《Hardcore Literature》由 Benjamin McEvoy 主講，是一檔專注於世界經典文學與人文思想的長篇精讀節目。單集時長達六十至百餘分鐘，深入拆解托爾斯泰、奧古斯丁、喬伊斯與莎士比亞等原典巨著，剖析文本背後的歷史脈絡、哲學思辨與寫作技藝。節目語流從容而富文學修辭張力，能幫助進階英語聽眾跳脫碎片化資訊，在純粹的古典人文視域中鍛鍊高階閱讀與聽力語感。
+- 證據引用：N1=跨四軌精選6檔兼顧零覆蓋五大高親和缺口（6-1/5-2/6-4/3-1/4-3）與高雋永性（Perennial 12-15），避免照抄overall高分榜單並將總預估吞吐控制在約6.1日內。｜N2 taste=93/100｜track=gap_longtail｜subcat=6-4｜perennial=15｜div=9.8
+- **N1 跨軌初篩**：跨四軌精選6檔兼顧零覆蓋五大高親和缺口（6-1/5-2/6-4/3-1/4-3）與高雋永性（Perennial 12-15），避免照抄overall高分榜單並將總預估吞吐控制在約6.1日內。 （overall軌保留深耕考古與文明史的The Ancients(6-1)，淘汰偏時事閒聊的Mamamia Out Loud與個人理財偏重且雋永分僅9的She's On The Money；gap_longtail軌納入實證營養長壽The Proof(5-2)、灰區人文精讀免殺的S級Hardcore Literature(6-4)與高信噪比系統思辨Complex Systems(3-1)；s_tier_upgrade軌補完目標平台全缺的S級硬核科普StarTalk(4-3)，棄）
+- **N2 深評總結**：本批次優先推薦補齊三大核心 0 檔缺口：6-4 文學精讀 Hardcore Literature（平台鏡像停更 632 天但官方仍在更新，極度雋永）、3-1 系統思維 Complex Systems（patio11，注意候選維基欄位為同名政治人物誤植，實為頂尖科技金融系統拆解）與 6-1 古代史 The Ancients（74% 平台缺口）。5-2 The Proof 與 4-3 StarTalk 可接續填補長壽營養與硬核天文物理空白，但須留意兩者分別存在的商業帶貨感與喜劇搭
 
 ### N2 四維主觀品味量表（各 0–25，總計 100）
 | 節目 | 軌道 | 子類 | 思想密度 | 5年雋永 | 敘事工藝 | 互補驚喜 | 合計 | S/C 原型對照 |
 |---|---|---|---|---|---|---|---|---|
-| The Rest Is History | 缺口長尾 | 6-1 | 23/25 | 24/25 | 24/25 | 24/25 | **95** | 對照 S 級黃金原型 Dan Carlin's Hardcore History(6-1)，具備同等宏觀史學縱深與第一手史料底蘊，但以英倫雙人對談取代單口史詩，敘事更靈動；完全避開 C 級日更快訊與黨派口水，僅須留意少數集數的英式黑色幽默偶有輕佻感。 |
-| Hardcore Literature | 缺口長尾 | 6-4 | 24/25 | 25/25 | 22/25 | 22/25 | **93** | 高度契合 S 級原型 Hardcore History(6-1) 與 Making Sense(6-2) 的長篇單口思辨工藝，並符合 6-4 非虛構人文拆解灰色地帶豁免；與 C 級碎片書摘或心靈雞湯形成強烈對比，屬於典藏級經典精讀。 |
-| The Peter Attia Drive | S 級補完 | 5-1 | 24/25 | 21/25 | 21/25 | 23/25 | **89** | 本身即為 S 級黃金原型 The Peter Attia Drive(5-1)，在實證深度上與 Huberman Lab(5-2) 並駕齊驅；以嚴謹臨床文獻與生理機制對話，徹底區隔於 C 級占星玄學與偽科學養生雜談。 |
-| Ologies with Alie Ward | 綜合高分 | 4-3 | 20/25 | 22/25 | 21/25 | 22/25 | **85** | 神似 S 級原型 StarTalk Radio(4-3) 的科普親和力與幽默感，但將焦點轉向第一線冷門學科博士專訪；雖帶有 Comedy 分類標籤，但全程緊扣實證學術脈絡，未落入 C 級純喜劇閒聊的空洞套路。 |
-| Masters in Business | S 級補完 | 3-4 | 21/25 | 18/25 | 17/25 | 22/25 | **78** | 身為 S 級黃金原型 Masters in Business(3-4)，具備與 Invest Like the Best(3-4) 同等級的華爾街頂級來賓資源與完整逐字稿；然而音質穩定度與提問銳利度明顯遜於 Odd Lots(3-1)，且穿插的短評單元略近 C 級時效性市場快訊。 |
-| Myths and Legends | 混沌野卡 | 6-4 | 16/25 | 21/25 | 20/25 | 18/25 | **75** | 雖以 6-4/9-4 神話史學灰色地帶豁免入池並作為混沌野卡，但相較 S 級原型 Hardcore History(6-1) 的嚴肅考據或 Hardcore Literature 的哲學剖析，本節目更偏重溫馨口語說書娛樂；所幸無 C 級純搞笑吐槽或獵奇罪案問題。 |
+| Hardcore Literature | 缺口長尾 | 6-4 | 23/25 | 25/25 | 23/25 | 22/25 | **93** | 高度契合 S 級非虛構人文拆解原型，兼具 Dan Carlin 式長篇深挖與經典文本精讀厚度；與 C 級碎片朗讀或純娛樂閒聊截然不同。注意平台鏡像雖停更 632 天，但官方 RSS 於 2026-11-20 仍有百分鐘長集更新，屬極高價值補全標的。 |
+| Complex Systems with Patrick McKenzie (patio11) | 缺口長尾 | 3-1 | 24/25 | 23/25 | 21/25 | 24/25 | **92** | 本身即為 S 級黃金原型（Complex Systems），比肩 Odd Lots 與 Invest Like the Best 的系統性認知密度，完全免疫 C 級短線財經新聞快報的時效衰減；註：背景欄位誤植同名南非政治人物維基資料，實際主持為 Stripe 與網路基建名家 patio11。 |
+| The Ancients | 綜合高分 | 6-1 | 21/25 | 24/25 | 20/25 | 23/25 | **88** | 對標 S 級歷史原型 Dan Carlin's Hardcore History，雖採學者訪談而非單人史詩敘事，但考據嚴謹、主題橫跨古希臘悲劇至朝鮮三國，遠離 C 級穿鑿附會或娛樂八卦。 |
+| The Proof with Simon Hill | 缺口長尾 | 5-2 | 20/25 | 19/25 | 19/25 | 22/25 | **80** | 對標 S 級生醫健康原型 The Peter Attia Drive 與 Huberman Lab，以臨床實證醫學與營養生理為骨幹，避開 C 級無根據靈性養生與偽科學雞湯；惟帶貨置入感略高於 Peter Attia。 |
+| StarTalk with Neil deGrasse Tyson | S 級補完 | 4-3 | 18/25 | 21/25 | 18/25 | 22/25 | **79** | 雖列 S 級科普原型 StarTalk Radio，具備 Neil deGrasse Tyson 的硬核天文背景，但因引入喜劇搭檔插科打諢，認知密度與純粹度不如 Making Sense 或 Hardcore History，略帶 C 級綜藝閒聊的邊緣風險。 |
+| Myths and Legends | 混沌野卡 | 6-4 | 14/25 | 21/25 | 20/25 | 19/25 | **74** | 受惠於非虛構人文拆解灰區保護（神話民俗重述），聲音敘事流暢具感官魅力，可作混沌野卡候選；但相較 S 級文學精讀 Hardcore Literature，其現代改寫口吻偏向故事娛樂，第一性原理與學術解析密度明顯較弱。 |
 
-- **N3 強制紅隊**：[{"pick": 1537788786, "name": "The Rest Is History", "track": "gap_longtail", "veto": false, "fatal_risks": "無不可緩解之致命風險。須注意三項非致命隱患：(1) rss_vs_apple_ratio 為 0.725（RSS 750 集 vs Apple 約 1034 集），推測係 Goalhanger 付費會員「The Rest Is History Club」專屬加更集數拉高 Apple 總數，惟抽樣單集皆為 50–108 分鐘完整正片，無截斷試聽化問題；(2) Megaphone 託管採動態插播廣告（DAI）且 transcript_tag=false，需全量 ASR 並留意廣告片段干擾；(3) 平台既有覆蓋率 28%（210/750）且主力三坑處於 streak 4/7 穩態觀察期，750 集長", "hardening": "建議入庫硬化措施：(1) 抓取 https://feeds.megaphone.fm/GLT4787413333 時設定時長下限過濾（如排除 <10
-- **N4 總策展人評語**：把史學厚重感化作機智靈動的英倫雙人敘事，是秩序缺口與感官魅力完美合流的長青王牌。
+- **N3 強制紅隊**：[{"pick": 1485574125, "name": "Hardcore Literature", "track": "gap_longtail", "veto": false, "fatal_risks": "無不可緩解之致命風險。RSS 與 Apple 總集數比為 1.0（93 集），中位時長 60.3 分鐘，採用標準 Libsyn 公開源無付費牆與 DRM 阻斷；目標平台覆蓋率僅 20.4% 且停更 632 天無有效鏡像；經灰色地帶複核，節目為《懺悔錄》、《芬尼根的守靈夜》等經典文學長篇深度非虛構剖析，非純虛構廣播劇或機械朗讀，且回填工時僅 0.3 天並精準補齊 6-4 零覆蓋缺口。", "hardening": "1. 抽檢樣本出現 Ep 48 Book Club Schedule 等 18 分鐘級別行政預告集，入庫前建議設定時長或關鍵字過濾規則，標記或剔除純書友會排程公告與潛在的 Patreon 試聽短片；2. 本節目屬低頻長尾更新（cadence 0.2、熱度 2.6），開坑後應將監控模式設為低頻長週期追蹤，避免頻繁輪詢浪費併發槽位；3. 目前艦隊 tff/htf/o
+- **N4 總策展人評語**：在浮躁的短平快音訊時代裡，以百分鐘經典原典慢讀築起一座抗衰減的人文燈塔。
 
 ## 4. 歷史事後否決記憶
 - （尚無否決紀錄）
