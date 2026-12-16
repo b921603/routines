@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-16T03:53:28Z",
+ "updated_at": "2026-12-16T04:30:24Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -133,7 +133,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.28,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "覆蓋率 28% < 70% (210/750)",
+   "coverage_gap_summary": "平台覆蓋率 28% < 70% (210/750)",
    "est_backfill_days": 2.5,
    "gray_zone": "",
    "inferred_subcat": "6-1",
@@ -266,7 +266,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.264,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "覆蓋率 26% < 70% (180/683)",
+   "coverage_gap_summary": "平台覆蓋率 26% < 70% (180/683)",
    "est_backfill_days": 1.1,
    "gray_zone": "",
    "inferred_subcat": "6-1",
@@ -407,7 +407,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.246,
    "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 25% < 70% (399/1624)",
+   "coverage_gap_summary": "平台覆蓋率 25% < 70% (399/1624)",
    "est_backfill_days": 2.7,
    "gray_zone": "",
    "inferred_subcat": "6-3",
@@ -681,7 +681,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.321,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "覆蓋率 32% < 70% (95/296)",
+   "coverage_gap_summary": "平台覆蓋率 32% < 70% (95/296)",
    "est_backfill_days": 0.5,
    "gray_zone": "",
    "inferred_subcat": "6-1",
@@ -2713,7 +2713,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.274,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "覆蓋率 27% < 70% (293/1070)",
+   "coverage_gap_summary": "平台覆蓋率 27% < 70% (293/1070)",
    "est_backfill_days": 1.8
   },
   "1382804627": {
@@ -2865,7 +2865,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.148,
    "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 15% < 70% (178/1200)",
+   "coverage_gap_summary": "平台覆蓋率 15% < 70% (178/1200)",
    "est_backfill_days": 4
   },
   "1028908750": {
@@ -3293,7 +3293,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.204,
    "coverage_stale_days": 632,
-   "coverage_gap_summary": "覆蓋率 20% < 70% (19/93)；停更落後 632 天 > 60 天（最近更新 2025-03-24）",
+   "coverage_gap_summary": "平台覆蓋率 20% < 70% (19/93)；平台鏡像停更落後 632 天 > 60 天（平台最近更新 2025-03-24）",
    "est_backfill_days": 0.3
   },
   "1400828889": {
@@ -3437,7 +3437,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.168,
    "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 17% < 70% (79/469)",
+   "coverage_gap_summary": "平台覆蓋率 17% < 70% (79/469)",
    "est_backfill_days": 1.6
   },
   "1853007888": {
@@ -3711,7 +3711,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.066,
    "coverage_stale_days": 344,
-   "coverage_gap_summary": "覆蓋率 7% < 70% (55/834)；停更落後 344 天 > 60 天（最近更新 2026-01-06）",
+   "coverage_gap_summary": "平台覆蓋率 7% < 70% (55/834)；平台鏡像停更落後 344 天 > 60 天（平台最近更新 2026-01-06）",
    "est_backfill_days": 1.4
   },
   "73330911": {
@@ -3855,7 +3855,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.084,
    "coverage_stale_days": 3,
-   "coverage_gap_summary": "覆蓋率 8% < 70% (88/1053)",
+   "coverage_gap_summary": "平台覆蓋率 8% < 70% (88/1053)",
    "est_backfill_days": 1.8
   },
   "659155419": {
@@ -4263,7 +4263,7 @@
    "is_s_tier_archetype": false,
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
-   "gray_zone": "nonfiction_humanities_analysis",
+   "gray_zone": "",
    "fleet_diversity_score": 9.6,
    "user_affinity_tags": [
     "science_hard",
@@ -4286,7 +4286,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.096,
    "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 10% < 70% (109/1130)",
+   "coverage_gap_summary": "平台覆蓋率 10% < 70% (109/1130)",
    "est_backfill_days": 1.9
   },
   "596047499": {
@@ -4579,7 +4579,7 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.064,
    "coverage_stale_days": 13,
-   "coverage_gap_summary": "覆蓋率 6% < 70% (35/546)",
+   "coverage_gap_summary": "平台覆蓋率 6% < 70% (35/546)",
    "est_backfill_days": 0.9
   },
   "1753399812": {
@@ -4873,8 +4873,862 @@
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.026,
    "coverage_stale_days": 417,
-   "coverage_gap_summary": "覆蓋率 3% < 70% (14/547)；停更落後 417 天 > 60 天（最近更新 2025-10-24）",
+   "coverage_gap_summary": "平台覆蓋率 3% < 70% (14/547)；平台鏡像停更落後 417 天 > 60 天（平台最近更新 2025-10-24）",
    "est_backfill_days": 1.8
+  },
+  "325404506": {
+   "itunes_id": 325404506,
+   "name": "StarTalk with Neil deGrasse Tyson",
+   "artist": "Neil deGrasse Tyson",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://feeds.simplecast.com/4T39_jAj",
+   "genres": [
+    "Science",
+    "Education"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/d7/88/9b/d7889bab-dca5-77ba-3d0c-7fae8f16ab11/mza_8810454848871508.jpg/600x600bb.jpg",
+   "apple_track_count": 1159,
+   "rss_items": 1153,
+   "rss_vs_apple_ratio": 0.995,
+   "rss_truncated_suspect": false,
+   "full_description": "Science, pop culture, and comedy collide on StarTalk Radio! Neil deGrasse Tyson, astrophysicist and Director of New York's Hayden Planetarium, and his comic co-hosts, guest celebrities, and scientific experts explore astronomy, physics, and everything else there is to know about life in the universe. New episodes premiere Tuesdays. Keep Looking Up! Subscribe to SiriusXM Podcasts+ to listen to new episodes of StarTalk Radio ad-free and a whole week early. Start a free trial now on Apple Podcasts or by visiting siriusxm.com/podcastsplus.",
+   "author": "Neil deGrasse Tyson",
+   "itunes_type": "episodic",
+   "oldest_pub": "2009-06-01",
+   "newest_pub": "2026-12-15",
+   "span_years": 17,
+   "sampled_episodes": [
+    {
+     "title": "On Time with Jim Al-Khalili",
+     "pub": "2026-12-15",
+     "min": 49.2,
+     "desc": "When did time begin? Neil deGrasse Tyson and comedian cohost Harrison Greenbaum explore the nature of time, time travel, relativity and more with physicist Jim Al-Khalili, author of On Time: The Physics That Makes the Universe Tick."
+    },
+    {
+     "title": "Supernatural Science with Charles Liu",
+     "pub": "2026-12-11",
+     "min": 44.5,
+     "desc": "How does time work in Arrival? Neil deGrasse Tyson, Chuck Nice, and Gary O’Reilly take on a grab bag of fan questions about the science of science fiction and mythic creatures with astrophysicist Charles Liu."
+    },
+    {
+     "title": "The Search for Cosmic Dawn with Jessica Dempsey",
+     "pub": "2026-12-08",
+     "min": 53.0,
+     "desc": "What can a radio telescope the size of Earth teach us about the dawn of the universe? Neil deGrasse Tyson and comic co-host Chuck Nice explore cosmic dawn, exoplanets, and how pulsars can help us detect gravitational waves with radio astronomer & professor of "
+    },
+    {
+     "title": "Olbers’ Paradox, Molecules, & Spaghettification – TYTYK",
+     "pub": "2026-12-01",
+     "min": 44.1,
+     "desc": "If the universe is infinite, shouldn’t every sightline land on a star? What makes molecules behave the way they do? Neil deGrasse Tyson and Chuck Nice explore the things you thought you knew about the dark night sky, black hole spaghettification, and molecules"
+    },
+    {
+     "title": "Cosmic Queries – The Joy of Tech",
+     "pub": "2020-02-14",
+     "min": 47.2,
+     "desc": "Neil deGrasse Tyson, co-hosts Chuck Nice and Gary O’Reilly, and Angela Ruggiero, Olympic Gold Medalist and CEO of Sports Innovation Lab, answer your fan-submitted Cosmic Queries on the past, present, and future of sports technology. NOTE: StarTalk+ Patrons and"
+    },
+    {
+     "title": "Live at Awesome Con – To Mars and Beyond",
+     "pub": "2020-02-10",
+     "min": 59.2,
+     "desc": "We explore the mission to Mars and beyond with Bill Nye the Science Guy, co-host Eugene Mirman, astrobiologist David Grinspoon, former NASA Deputy Administrator Dava Newman, and comedians Jo Firestone and Hari Kondabolu, recorded live at Awesome Con 2017. NOTE"
+    },
+    {
+     "title": "Would You Be a Space Tourist?",
+     "pub": "2009-06-08",
+     "min": 38.2,
+     "desc": "Richard Branson has formed Virgin Galactic and is now taking reservations aboard the maiden voyage of SpaceShipOne. Would you spend the estimated $200,000 for a 45-minute trip into space? Neil and Lynne also discuss the mechanics of sex in space. NOTE: All-Acc"
+    },
+    {
+     "title": "Telescopes that Rocked Our World",
+     "pub": "2009-06-01",
+     "min": 56.0,
+     "desc": "This year marks the 400th anniversary of Galileo’s use of the first telescope. On this week’s show, we reflect on how telescopes have shifted our perspective on how small we are in size, space, and time. We also discuss how they help astronomers discover new a"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "My weekly therapy session.",
+     "summary": "Love listening about the universe and love Neil. Can’t stand all the racists in the comments. If you don’t like Neil then don’t listen to him."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Love Neil, lose Chuck",
+     "summary": "I love Neil Degrasse Tyson, but can no longer listen to his podcast. The reason is simple — the unfunny screaming, all-about-me that is Chuck Nice. Notice that the podcast’s guests never laugh back because they have to be too embarrassed. I don’t understand why Neil indulges and "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Neil and Chuck - The Dream Team",
+     "summary": "Don’t listen to all those haters Chuck, you’re almost as funny as Neil is smart! People don’t give you enough credit for being a smart fella yourself! You guys are the best , by far my favorite nerd podcast. Almost done reading Lost In Space to my son. Thank you for all you guys "
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Dumb joke attempts ruin a good show",
+     "summary": "Tried it again after maybe 9 months. The show on synthetic cells was unlistenable. Inane jokes, some British guy adding almost nothing and commercials. Well, at least no politics. ***** previous review**** Saw there was a free episode and liked the topic (quantum) so I tried it. "
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Pretentious x10",
+     "summary": "Neil is too obnoxious, I couldn’t take it anymore. Plus the interruptions were the worst"
+    }
+   ],
+   "wikipedia": {
+    "title": "Neil deGrasse Tyson",
+    "description": "American astrophysicist (born 1958)",
+    "extract": "Neil deGrasse Tyson is an American astrophysicist, author, and science communicator. Tyson studied at Harvard University, the University of Texas at Austin, and Columbia University. From 1991 to 1994, he was a postdoctoral research associate at Princeton University. In 1994, he joined the Hayden Planetarium as a staff scientist and the Princeton faculty as a visiting research scientist and lecturer. In 1996, he became director of the planetarium and oversaw its $210 million reconstruction project, which was completed in 2000. Since 1996, he has been the director of the Hayden Planetarium at th",
+    "url": "https://en.wikipedia.org/wiki/Neil_deGrasse_Tyson"
+   },
+   "topics": [
+    "science_hard",
+    "society_behavioral"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "StarTalk Radio",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.8,
+   "user_affinity_tags": [
+    "science_hard",
+    "society_behavioral"
+   ],
+   "overlap_topics": [
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "science_hard"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard；與現役艦隊重疊：society_behavioral；契合用戶歷史偏好：science_hard, society_behavioral",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.9
+  },
+  "1746352576": {
+   "itunes_id": 1746352576,
+   "name": "The Economics Show with Soumaya Keynes",
+   "artist": "Financial Times",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://feeds.acast.com/public/shows/664394a442f6710013618119",
+   "genres": [
+    "Business",
+    "News",
+    "News Commentary"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/4c/90/62/4c9062e0-4914-7fc2-c12a-ce7e4107dff0/mza_3187692489049767548.jpeg/600x600bb.jpg",
+   "apple_track_count": 150,
+   "rss_items": 150,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The Economics Show with Soumaya Keynes is a new weekly podcast from the Financial Times packed full of smart, digestible analysis and incisive conversation. Soumaya Keynes digs deep into the hottest topics in economics along with a cast of FT colleagues and special guests. Come for the big ideas, stay for the nerdery. Soumaya Keynes is an economics columnist for the Financial Times. Prior to joining the FT she worked at The Economist for eight years as a staff writer, where as well as covering trade, the US economy and the UK economy she co-hosted the Money Talks podcast. She also co-founded the Trade Talks podcast. Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "Financial Times",
+   "itunes_type": "episodic",
+   "oldest_pub": "2024-05-14",
+   "newest_pub": "2026-12-11",
+   "span_years": 2,
+   "sampled_episodes": [
+    {
+     "title": "Keeping Europe steady. With Christine Lagarde",
+     "pub": "2026-12-11",
+     "min": 21.9,
+     "desc": "Christine Lagarde has been the president of the European Central Bank since 2019. She has steered Europe through Covid-19, the recent shock of the Iran war, and other challenges. Ahead of leaving her post in February, she spoke with chief economics commentator"
+    },
+    {
+     "title": "Is France heading for a debt crisis? With Alexandra Roulet",
+     "pub": "2026-12-04",
+     "min": 33.2,
+     "desc": "The French government is in a mess over the country’s finances and its politicians cannot agree on how to fix them. Earlier this autumn, not one lawmaker voted for Prime Minister Sébastien Lecornu’s proposed budget for 2027. Meanwhile, protesters have taken to"
+    },
+    {
+     "title": "Will AI put economists out of work? With Jason Furman",
+     "pub": "2026-11-26",
+     "min": 26.1,
+     "desc": "When Jason Furman was a junior employee at the Council of Economic Advisers, he would pore over spreadsheets and statistical packages, summarise economic papers and fetch a new tie when his boss spilled something on his old one. Furman — now a Harvard professo"
+    },
+    {
+     "title": "How pensions ate everything. With John Burn-Murdoch",
+     "pub": "2026-11-21",
+     "min": 33.5,
+     "desc": "Should governments be spending so much on pensions? In countries such as Italy, France and Spain, about one in four euros spent by the state goes towards public pensions. In the UK it’s one in 10 pounds. Meanwhile, younger people are facing a higher likelihood"
+    },
+    {
+     "title": "How Asia is coping with Trump’s tariffs. With Mari Pangestu",
+     "pub": "2025-08-25",
+     "min": 28.6,
+     "desc": "President Donald Trump thinks that Asia's goods exports are automatically America's loss and as part of his ‘reciprocal’ tariff policy, he has imposed some of the highest import taxes on goods from south-east Asia. So what does this mean for the region? And ar"
+    },
+    {
+     "title": "Why Russia’s wartime economy is starting to crack, with Elina Ribakova",
+     "pub": "2025-08-18",
+     "min": 28.1,
+     "desc": "When the EU and US hit Russia with fresh sanctions in 2022, many analysts expected the country’s economy to crack. Instead, Russia has shown strong GDP growth, powered in large part by a massive boost to war-related industries. Now, the effects of that boost a"
+    },
+    {
+     "title": "Has the US finally borrowed too much? With Jason Furman",
+     "pub": "2024-05-20",
+     "min": 29.7,
+     "desc": "US government debt is high, and it's getting higher. The US debt-to-GDP ratio is more than 100 per cent of GDP. The Congressional Budget Office thinks the deficit is headed to 6 per cent of GDP, and a lot of that is just the debt interest. Those numbers sound "
+    },
+    {
+     "title": "Introducing: The Economics Show with Soumaya Keynes",
+     "pub": "2024-05-14",
+     "min": 0.5,
+     "desc": "The Economics Show with Soumaya Keynes is a new weekly podcast from the Financial Times packed full of smart, digestible analysis and incisive conversation. Soumaya Keynes digs deep into the hottest topics in economics along with a cast of FT colleagues and sp"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Lagarde",
+     "summary": "Épisode with Christine Lagarde was massively informative"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Interesting but almost purveyor of orthodoxy and not a first principles broad thinking programme  …",
+     "summary": "The questions that is hard to answer is that why are we where we are in the United Kingdom despite much brilliance per se. Part of the answer is the framing and lack of innovation in ideas penetrating her orthodox channels of thought. . . So to some the degree the fourth state an"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Yes !!!!",
+     "summary": "Very interesting. Just finished a fantastic story about Dante and James Joyce and another about the crash caused by Bismarck and Jay Cook. Marvelously told complex economic stories of modern history."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great show",
+     "summary": "REALLY like this one compared to others. I saw the host (Ms. Keynes) on the daily show with Jon Stewart and loved how eloquent and informative she was. I think this show is top notch. Great job ! :)"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Worth your time!",
+     "summary": "Very informative with deep(er) dives on relevant & interesting topics that are worth knowing more about."
+    }
+   ],
+   "wikipedia": {
+    "title": "Soumaya Keynes",
+    "description": "British journalist and economist (born 1989)",
+    "extract": "Soumaya Anne Keynes is a British economist and journalist and current columnist at the Financial Times.",
+    "url": "https://en.wikipedia.org/wiki/Soumaya_Keynes"
+   },
+   "topics": [
+    "economics_finance",
+    "technology_ai",
+    "deep_interview"
+   ],
+   "inferred_subcat": "3-1",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "總體經濟、金融市場與商業思辨",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "The Economics Show",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-1 總體經濟、金融市場與商業思辨；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance, deep_interview；契合用戶歷史偏好：economics_finance, technology_ai, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.3
+  },
+  "1346314086": {
+   "itunes_id": 1346314086,
+   "name": "Worklife with Molly Graham",
+   "artist": "TED",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://feeds.acast.com/public/shows/67585d9cc705e441796ddaf6",
+   "genres": [
+    "Management",
+    "Business",
+    "Careers"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/42/9e/13/429e13c5-6109-0501-ae45-393498ee9672/mza_8552911192466246567.jpeg/600x600bb.jpg",
+   "apple_track_count": 303,
+   "rss_items": 303,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The world of work is changing, fast. The full range of human emotion can happen on the job: ambition and failure, joy and burnout, confidence and self-doubt. Company builder Molly Graham knows all about those messy feelings – and she believes they can actually be the roadmap to a meaningful career. On WorkLife, Molly sits down with all kinds of people – founders and operators, entertainers and creatives – to explore how to build a career without losing yourself. Each week, she’ll uncover the messy stories behind the shiniest successes, and share the real lessons about work that no one ever posts on Linkedin. Follow Molly! Instagram: @ molly_graham LinkedIn: @ mograham Substack: Lessons Website: https://glueclub.com/ Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "TED",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-02-28",
+   "newest_pub": "2026-12-15",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "What to do when work gets emotional with Joe Hudson",
+     "pub": "2026-12-15",
+     "min": 47.2,
+     "desc": "Many of us are taught that being professional means hiding your emotions, but we spend an enormous amount of our lives at work in environments that poke at some of our most sensitive feelings. What if trying to keep our emotions out of work is actually giving "
+    },
+    {
+     "title": "TLDR: How to get what you want at work",
+     "pub": "2026-12-08",
+     "min": 59.3,
+     "desc": "In this episode, Molly is joined again by Ashley Murphy to celebrate the end of WorkLife’s five-part series on How to Get What You Want at Work. Together, they reflect on the lessons each guest brought to the table and offer their own past experiences, hot tak"
+    },
+    {
+     "title": "A favor? In this economy? | from Corner Piece",
+     "pub": "2026-12-03",
+     "min": 44.9,
+     "desc": "Would you let your friend pay for dinner or do you insist on splitting the check? How much emotional baggage can you drop on them before you should call a therapist? What do we really owe each other? In a special episode from the new TED podcast, Corner Piece "
+    },
+    {
+     "title": "Is a 9-to-5 the right fit for you? with Anna Mackenzie",
+     "pub": "2026-12-01",
+     "min": 57.7,
+     "desc": "What do you do when the career you want doesn’t fit neatly into the shape of a traditional job? Many jobs don’t feel as stable these days as they used to, and more and more people are opting for “portfolio careers”—an array of fragmented businesses with differ"
+    },
+    {
+     "title": "ReThinking: will.i.am on AI — and the future of creativity",
+     "pub": "2024-03-12",
+     "min": 31.8,
+     "desc": "You may know will.i.am as the seven-time Grammy Award-winning singer, songwriter, producer, and frontman of The Black Eyed Peas. But his interests beyond music have also taken him down a surprising and creative path — from serving as the director of creative i"
+    },
+    {
+     "title": "ReThinking: How to be productive without burning out, with Cal Newport",
+     "pub": "2024-03-05",
+     "min": 41.5,
+     "desc": "Cal Newport knows a thing or two about productivity: when he’s not teaching computer science at Georgetown, he’s writing for The New Yorker , hosting a podcast, or authoring New York Times bestsellers like Deep Work and Digital Minimalism . In his new book, Sl"
+    },
+    {
+     "title": "WorkLife with Adam Grant: The Daily Show’s Secret to Creativity",
+     "pub": "2018-03-07",
+     "min": 33.7,
+     "desc": "Group brainstorming is usually where creativity goes to die. But at The Daily Show with Trevor Noah, they have it down to a science. Adam takes us behind the scenes in the writers’ room to show how creative collaboration really works, and reveals what inspires"
+    },
+    {
+     "title": "WorkLife with Adam Grant: How to Love Criticism",
+     "pub": "2018-02-28",
+     "min": 34.6,
+     "desc": "What if you could tell your co-workers what you really think of them? At the world’s most successful hedge fund, everyone is rated and ranked constantly – in front of everyone. They’ve figured out how to embrace negative feedback, and they swear it’s essential"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "I love it",
+     "summary": "Molly is an excellent interviewer and most of the guests are fascinating. Consistently interesting."
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Use of “like” is simply too much",
+     "summary": "I can’t take the sheer number of times Molly uses “like” in every sentence. I tried, but it’s just too much and it’s so distracting. Good topics, though! Unsubscribing."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Refreshing!",
+     "summary": "Molly brings a fresh perspective and I appreciate the diversity of topics and guests she’s bringing to the show!"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Just another interview show now",
+     "summary": "This used to be one of my favorite podcasts. I found the psychology/sociology of work and findings from Adam Grant’s research very insightful and practical to my life. Unfortunately this has now become just another interview show that I couldn’t care less about. I’m so sick of in"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Coming from Lenny’s podcast",
+     "summary": "I Like Molly’s energy, but she really needs to work on not using as many “likes”! I can’t imagine someone in their 40s still using “like” frequently as a high schooler. Word fillers diminish credibility by a lot which she probably needs by taking on this podcast."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "economics_finance",
+    "technology_ai"
+   ],
+   "inferred_subcat": "3-2",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "企業戰略、組織管理與職場領導",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Worklife with Adam Grant",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 7.9,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai",
+    "philosophy_ethics"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "economics_finance"
+   ],
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "補齊艦隊空白題材：technology_ai；與現役艦隊重疊：philosophy_ethics, economics_finance；契合用戶歷史偏好：economics_finance, technology_ai, philosophy_ethics",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.5
+  },
+  "1876387218": {
+   "itunes_id": 1876387218,
+   "name": "What I survived",
+   "artist": "Jack Laurence",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://feeds.acast.com/public/shows/6949fc463aa794d3c62ecbec",
+   "genres": [
+    "Documentary",
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/56/3d/b6/563db629-4762-7d54-fa6e-b857869ab35c/mza_13919456855194985493.jpeg/600x600bb.jpg",
+   "apple_track_count": 79,
+   "rss_items": 78,
+   "rss_vs_apple_ratio": 0.987,
+   "rss_truncated_suspect": false,
+   "full_description": "What I Survived is a true survival podcast featuring extraordinary first-hand stories from people who survived kidnapping, hostage situations, disasters, accidents and other extreme life-or-death ordeals. Each story takes you back to who these people were before everything changed, then inside the moment their lives were pushed to the edge — shipwrecked at sea for weeks, held captive by terrorists, falling 15,000 feet from a plane after a parachute failure, and other extraordinary fights for survival. Through intimate first-hand accounts, we follow the ordeal as it happened, the decisions made under unimaginable pressure, and the resilience and will it took to survive. Then we explore what came after — the physical and psychological recovery, the impact of trauma, and the process of rebuilding a life forever altered. What I Survived is hosted by Australian podcaster Jack Laurence, creator of the award-winning podcasts One Minute Remaining, Wanted and more. Follow What I Survived for remarkable true stories of survival, resilience and the human instinct to stay alive. Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "Jack Laurence",
+   "itunes_type": "serial",
+   "oldest_pub": "2026-02-10",
+   "newest_pub": "2026-12-15",
+   "span_years": 0,
+   "sampled_episodes": [
+    {
+     "title": "Nick Dunn: The Chennai Six Arrest in India (Part 1)",
+     "pub": "2026-12-15",
+     "min": 31.1,
+     "desc": "Nick Dunn was a former British paratrooper working as an armed guard, protecting ships from Somali pirates in the Indian Ocean, when the Indian Coast Guard stopped his ship in October 2013. On What I Survived, Nick Dunn tells how he and five other ex-British s"
+    },
+    {
+     "title": "Jessica Buchanan: Rescued by SEAL Team Six (Part 4)",
+     "pub": "2026-12-08",
+     "min": 29.1,
+     "desc": "Jessica Buchanan was rescued from Somali pirates by SEAL Team Six, the same US Navy unit that killed Osama bin Laden. On What I Survived, Jessica Buchanan takes us inside the night of her rescue: the gunfire that tore through the camp, the American voice that "
+    },
+    {
+     "title": "Jessica Buchanan: Dying in Somali Pirate Captivity (Part 3)",
+     "pub": "2026-12-01",
+     "min": 32.1,
+     "desc": "Jessica Buchanan had been held by Somali pirates in the open desert for months when her health began to fail. On What I Survived, Jessica Buchanan describes being trapped alone with her own thoughts, the illness she feared would kill her, and the proof of life"
+    },
+    {
+     "title": "Jessica Buchanan: A $45 Million Hostage in Somalia (Part 2)",
+     "pub": "2026-11-24",
+     "min": 31.7,
+     "desc": "Jessica Buchanan was dragged into the Somali desert by armed kidnappers who wanted 45 million dollars for her release. On What I Survived, Jessica Buchanan describes her first night as a hostage, being marched into the darkness at gunpoint, and the child soldi"
+    },
+    {
+     "title": "The Night Mumbai Burned - Will Pike p2",
+     "pub": "2026-05-19",
+     "min": 30.1,
+     "desc": "On the evening of November 26, 2008, British freelance filmmaker Will Pike and his girlfriend checked into the Taj Mahal Palace Hotel in Mumbai for a one-night stopover on their way to Goa. It was meant to be a treat. A single night in one of the world's most "
+    },
+    {
+     "title": "The Night Mumbai Burned - Will Pike p1",
+     "pub": "2026-05-19",
+     "min": 29.8,
+     "desc": "On the evening of November 26, 2008, British freelance filmmaker Will Pike and his girlfriend checked into the Taj Mahal Palace Hotel in Mumbai for a one-night stopover on their way to Goa. It was meant to be a treat. A single night in one of the world's most "
+    },
+    {
+     "title": "The Robertson Family - 38 days at Sea P2",
+     "pub": "2026-02-17",
+     "min": 28.0,
+     "desc": "In June 1972, the Robertson family set sail on what should have been the adventure of a lifetime aboard their schooner, Lucette. But when killer whales attacked and sank their vessel in the Pacific Ocean, Dougal Robertson, his wife Lyn, their three sons, and a"
+    },
+    {
+     "title": "What I Survived - Season 1",
+     "pub": "2026-02-10",
+     "min": 2.4,
+     "desc": "What I Survived explores extraordinary true stories of people who lived through the unthinkable. Each episode begins with who these people were before everything changed, then takes listeners inside the moment their lives were pushed to the edge: shipwrecked a"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Good but…",
+     "summary": "It’s good but there’s a pretty good amount of misinformation about US prisons in episodes. So when you hear some of the things, just be skeptical"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Been waiting!",
+     "summary": "Love the show Jack! All your shows! My grandfather Stanley Cross was the supervisor over the coal mine at Brushy Mountain state prison in the late 40 early 50s . He got fired because he called the warden one night drunk and told him to “Shove the job up his …. ! My mom told me !"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Great new find",
+     "summary": "I was exited to find a new podcast like this one! Highly recommend. *Friendly suggestion for sound editors-adjust the guests’ voices for better listening clarity. They occasionally sound muffled."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Moon in the Sky",
+     "summary": "Love love love this podcast. Truly immersive and hard to stop listening to. However it is hard to listen to multiple episodes at a time because the theme song, while beautiful, is a little annoying after a while."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Phenomenal",
+     "summary": "Immersive stories told by the people who survived them. The host is empathetic, warm, and has a great rapport with the people he interviews. Meaningful without the sensationalism."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.8,
+   "user_affinity_tags": [
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：society_behavioral；契合用戶歷史偏好：society_behavioral, documentary_narrative",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.282,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "平台覆蓋率 28% < 70% (22/78)",
+   "est_backfill_days": 0.1
+  },
+  "1487320403": {
+   "itunes_id": 1487320403,
+   "name": "The Slow Newscast",
+   "artist": "The Observer",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://feeds.acast.com/public/shows/a8a5a759-8cb1-52ad-b50a-8e08dcee4d1f",
+   "genres": [
+    "Documentary",
+    "Society & Culture",
+    "News",
+    "News Commentary"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/ac/58/54/ac58546d-1d7c-3780-280c-f107b762dcc3/mza_8526102824977729723.jpeg/600x600bb.jpg",
+   "apple_track_count": 478,
+   "rss_items": 462,
+   "rss_vs_apple_ratio": 0.967,
+   "rss_truncated_suspect": false,
+   "full_description": "The Slow Newscast from The Observer takes the news slowly. We investigate, and every week we focus on stories that really matter in the UK and around the world. From wars in Ukraine and Gaza through to true crime and injustice and real life mysteries, The Slow Newscast team is devoted to narrative investigations covering some of the biggest topics of the day. Who are the people biohacking themselves in a quest for immortality? Or the man taking on an entire nation in the high seas to protect whales? And what happened when humanity's most distant messenger fell silent? From a newsroom with a different approach to journalism these are the stories we tell. Subscribe to The Observer and use the code AUDIO50 to get 50% off your annual subscription: Early access, bonus content and ad-free listening to our podcasts A daily edition, curated by our editors 7 days a week Puzzles from the inventors of the cryptic crossword Recipes for every occasion Free tickets to join Observer events in our newsroom or online Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "The Observer",
+   "itunes_type": "episodic",
+   "oldest_pub": "2019-11-09",
+   "newest_pub": "2026-12-15",
+   "span_years": 7,
+   "sampled_episodes": [
+    {
+     "title": "Human Safari: The making of a myth",
+     "pub": "2026-12-15",
+     "min": 41.7,
+     "desc": "Around 700 people were killed by snipers during the siege of Sarajevo. Over the past year, a new, lurid, story about who was responsible for shooting civilians has made headlines. Francisco Garcia investigates. Reporter: Francisco Garcia Producer/reporter: Pop"
+    },
+    {
+     "title": "Disappeared in Syria: The search for Austin Tice",
+     "pub": "2026-12-11",
+     "min": 26.9,
+     "desc": "Austin Tice was an American journalist who was kidnapped in Syria in 2012. More than a decade on, his fate is uncertain, but the investigative journalist Josh Baker has been on the hunt to find out what really happened to him. He's told the story of his invest"
+    },
+    {
+     "title": "Dying for motherhood: The UK’s maternity scandal",
+     "pub": "2026-12-08",
+     "min": 47.6,
+     "desc": "Forty-nine days after giving birth to her first child, Gemma Robins died in hospital at the age of 30. What does Gemma’s story reveal about the state of NHS maternity care in this country? And what could be done to make sure that deaths like Gemma’s don't happ"
+    },
+    {
+     "title": "Who bankrolled Britain's slave trade?",
+     "pub": "2026-12-04",
+     "min": 34.0,
+     "desc": "When we picture a British slave trader, we tend to imagine a merchant captain sailing between West Africa and the Caribbean. But a landmark new database of 13,000 investors reveals a very different story. William Pettigrew discusses his book, Britain’s Slave T"
+    },
+    {
+     "title": "The shadow: Hamas's hidden commander",
+     "pub": "2023-10-31",
+     "min": 41.3,
+     "desc": "Mohammed Deif – thought to be the mastermind behind Hamas’ attack on Israel on October 7th - hasn’t been seen for 20 years and no one’s even sure if he’s still alive. When the enemy is more of an idea than a person, who do you end up fighting? For the premium "
+    },
+    {
+     "title": "Dr Anti-Vax: The fall",
+     "pub": "2023-10-24",
+     "min": 29.1,
+     "desc": "A British doctor sparks a global health panic about the safety of vaccines. But even though his work is discredited, he lights a fire that becomes the modern anti-vax movement. For the premium Tortoise listening experience, curated by our journalists, download"
+    },
+    {
+     "title": "Techno Tories",
+     "pub": "2019-11-15",
+     "min": 35.0,
+     "desc": "In this election, the Conservatives are betting on youth to win the social media campaign. The kids running their digital strategy don’t know what a 30th birthday is like but they’re aggressively in charge. And, for better or worse, they’re changing the game. "
+    },
+    {
+     "title": "It’s Your Identity, Stupid",
+     "pub": "2019-11-09",
+     "min": 44.2,
+     "desc": "British politics is undergoing a fundamental shift. Traditionally, economics has been the key to who wins elections but in recent years - and turbocharged by Brexit - identity has come to the fore. The implications are enormous. Political parties are reshaping"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Flawed and biased episode on ECT",
+     "summary": "The tone of the journalist discussing ECT was immediately negative and judgmental. Her grasp of the science, psychiatry in general and the struggle of patients and families experiencing mental illness was quite limited. This creates more distrust and will discourage patients seek"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Neil Gaiman is a rapist.",
+     "summary": "That's it. The end. At least 5 victims have come forward now: Scarlett, K, Claire, Caroline, Julia. And there's more to come. Stop protecting him. Let this news break loud and strong."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Gaiman Want-to-Bes with the one stars lol",
+     "summary": "Just in the reviews to see who has empathy for a sexual abusers! Masks off, we see you! Thanks for the excellent and complex story. Checks right out."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The News We Need",
+     "summary": "In a world of fast paced, breaking news, Tortoise stands out above the rest, as it methodically makes it’s way to the finish line, gathering info along the way. This is the kind of journalism we need more of in our world. Listen to Tortoise, you will not be disappointed."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Irresponsible",
+     "summary": "I found the coverage of the “Neil Gaiman” bit to be irresponsible, bordering on unethical. Innuendo, quick-clips that seem like the reporters are cutting context out, clear cases of the “victim saying ‘I consented,’ and the reporters just ignoring it and launching into their take"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "philosophy_ethics",
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：philosophy_ethics, society_behavioral；契合用戶歷史偏好：philosophy_ethics, society_behavioral, documentary_narrative",
+   "coverage_status": "absent",
+   "coverage_ratio": null,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "",
+   "est_backfill_days": 0.8
+  },
+  "1502664617": {
+   "itunes_id": 1502664617,
+   "name": "Everyone Has An Ex",
+   "artist": "Mamamia Podcasts",
+   "enriched_at": 1797395415,
+   "enriched_iso": "2026-12-16T04:30:15Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/fe4043fe-7983-496d-8f85-b132005537f8/d21b7a93-3a2f-4ae7-ac90-b13200553810/podcast.rss",
+   "genres": [
+    "Documentary",
+    "Society & Culture"
+   ],
+   "content_advisory": "Explicit",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/b9/f9/c8/b9f9c881-9f7d-4137-8115-6eef5b9a1899/mza_4187950406024454480.jpg/600x600bb.jpg",
+   "apple_track_count": 100,
+   "rss_items": 100,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Exes. We’ve all had one and we’ve all been one. And while breakups can be painful and heart-breaking, a complete surprise or a total relief, there’s always a story to be told. This documentary-style series, narrated by Georgia Love, brings you a collection of unconventional stories about relationships past, through the eyes and the hearts of the very people who lived them. Tales of public humiliation and prison to forbidden love and funerals; we bring you the good, the bad and all the juicy details in between. Everyone Has An Ex explores the deep intricacies of relationships, the curve-balls life throws at you and overcoming adversity through resilience, honesty and a few glasses of wine. Submit your story: podcast@mamamia.com.au",
+   "author": "Mamamia Podcasts",
+   "itunes_type": "serial",
+   "oldest_pub": "2020-05-25",
+   "newest_pub": "2026-12-10",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "Old Habits",
+     "pub": "2026-12-10",
+     "min": 57.0,
+     "desc": "By her early twenties, Kim had already experienced marriage, motherhood and the breakdown of a relationship. Determined to rebuild a life for herself and her two young children, another relationship was the last thing on her mind. But then came Scott. He was f"
+    },
+    {
+     "title": "New Age Romance",
+     "pub": "2026-12-01",
+     "min": 67.2,
+     "desc": "At just 16, Nikki married her first husband, setting the stage for a lifetime of love, heartbreak and some rather unconventional relationships. Two marriages, two divorces and decades of dating later, Nikki thought she'd experienced just about everything when "
+    },
+    {
+     "title": "Meet The Parent",
+     "pub": "2026-11-24",
+     "min": 61.5,
+     "desc": "When Michelle met James at 19, he was the last person she imagined falling in love with. But an unlikely friendship soon blossomed into a beautiful romance, and before long, they were planning their happily ever after. There was just one little complication… h"
+    },
+    {
+     "title": "Love Me Not",
+     "pub": "2026-11-17",
+     "min": 57.0,
+     "desc": "At just 22, Gemma met the charming, ambitious Ben on a random Tuesday night out. What followed was a whirlwind romance, a beautiful wedding, two children and almost two decades of building a life together. From the outside, they had it all. A beautiful home, s"
+    },
+    {
+     "title": "Show Me The Money",
+     "pub": "2024-11-12",
+     "min": 81.2,
+     "desc": "Money. We work hard for it. It can bring so much joy, especially when shared with loved ones to create long lasting memories, as was the case for Bianca. But there’s a dark side to money. Or more so how it can turn acts of kindness into entrapment and loved on"
+    },
+    {
+     "title": "No Place Like Home",
+     "pub": "2024-11-05",
+     "min": 49.8,
+     "desc": "Acceptance. We all crave it and it makes us feel good. But it feels extra special when it comes at a time in need and from someone who you immediately fancy and this was the case when Sacha met Jay. But the thing about acceptance is that when you have it, it’s"
+    },
+    {
+     "title": "Who's The Boss?",
+     "pub": "2020-06-01",
+     "min": 46.3,
+     "desc": "When Ruby started her new job, she quickly caught the attention of her motorcycle-riding, sandy-haired, high powered boss Tim, who also happened to be 23 years her senior. An office romance ensued and pretty quickly turned serious. But there was one pr..."
+    },
+    {
+     "title": "House Of Cards",
+     "pub": "2020-05-25",
+     "min": 45.4,
+     "desc": "Kate and Toby were that couple whose life-long dreams mirrored each other’s from the moment they met. They had laid the foundation for the perfect house, the perfect lifestyle and just the right number of children. But sometimes that foundation is a li..."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "My Favorite Car Ride Podcast",
+     "summary": "I don’t know what it is - but everytime i get in the car, i want to listen! It’s like a friend catching me up on what’s happened. And i LOVE Georgia. Please make more more more!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Not distracted",
+     "summary": "I’m the type of person who isn’t a good listener but when it comes to these podcasts. It keeps my attention! Keeps me from scrolling on my phone. Love this podcast!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing!!!! I LOVE IT!",
+     "summary": "I can't believe this is not rated by more people...I literally binged every season in a couple of days and I impatiently wait each week to listen to the next!!! I have yet to find a show anywhere that resembles this format and content. So unique!"
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Loveee",
+     "summary": "I love this podcast and the stories people are sharing but the lip smacking omfffgggg it’s like ASMR. It makes me stop whatever episode I’m on I cannot handle it."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Really Well Done and so glad you’re back for another season!",
+     "summary": "The stories are so compelling. Georgia does a wonderful job of guiding the narrative. This is one of the best Podcasts I’ve listened to. Thank you!"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "society_behavioral",
+    "documentary_narrative",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 7.7,
+   "user_affinity_tags": [
+    "psychology_learning",
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "society_behavioral",
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：society_behavioral, psychology_learning；契合用戶歷史偏好：psychology_learning, society_behavioral, documentary_narrative",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.2
   }
  },
  "fleet_profile": {
