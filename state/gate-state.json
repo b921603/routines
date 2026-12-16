@@ -1591,6 +1591,39 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-16 03:43:52",
+   "open": false,
+   "streak": 3,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "cooldown_subcats": [],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    }
+   ],
+   "decision": null
   }
  ],
  "llm_model_at": 1797226833.1984253,
@@ -1629,7 +1662,7 @@
  },
  "demo_llm_calls": {
   "ym": "2026-12",
-  "n": 60
+  "n": 63
  },
  "approvals": [],
  "llm_model": "gemini-3.8-flash"

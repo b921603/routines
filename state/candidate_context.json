@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-16T03:34:01Z",
+ "updated_at": "2026-12-16T03:41:25Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -4581,6 +4581,158 @@
    "coverage_stale_days": 13,
    "coverage_gap_summary": "覆蓋率 6% < 70% (35/546)",
    "est_backfill_days": 0.9
+  },
+  "1753399812": {
+   "itunes_id": 1753399812,
+   "name": "Complex Systems with Patrick McKenzie (patio11)",
+   "artist": "Patrick McKenzie",
+   "enriched_at": 1797392484,
+   "enriched_iso": "2026-12-16T03:41:24Z",
+   "feed_url": "https://feeds.transistor.fm/complex-systems-with-patrick-mckenzie-patio11",
+   "genres": [
+    "Investing",
+    "Business"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/f2/72/04/f2720437-9e9c-ae03-792d-52bc269ee1f2/mza_2832539657499503499.jpg/600x600bb.jpg",
+   "apple_track_count": 115,
+   "rss_items": 115,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "We live in a world where our civilization and daily lives depend upon institutions, infrastructure, and technological substrates that are _complicated_ but not _unknowable_. Join Patrick McKenzie (patio11) as he discusses how decisions, technology, culture, and incentives shape our finance, technology, government, and more, with the people who built (and build) those Complex Systems.",
+   "author": "Patrick McKenzie",
+   "itunes_type": "episodic",
+   "oldest_pub": "2024-07-10",
+   "newest_pub": "2026-12-11",
+   "span_years": 2,
+   "sampled_episodes": [
+    {
+     "title": "Evil Inc. automates its back office",
+     "pub": "2026-12-11",
+     "min": 32.5,
+     "desc": "Patrick McKenzie (patio11) reads his 2021 Bits About Money essay \"The fraud supply chain,\" which argues that payments fraud is a specialized industry, with its own vendors, marketplaces, and division of labor. He covers how carders steal card numbers and other"
+    },
+    {
+     "title": "Designing cities around fire trucks, with Jason Cox",
+     "pub": "2026-12-03",
+     "min": 75.4,
+     "desc": "Patrick McKenzie (patio11) is joined by Jason Cox, a North Carolina real estate developer and longtime restaurant owner, to discuss how American cities came to be designed around the needs of their fire trucks. They cover why every US fire apparatus is a bespo"
+    },
+    {
+     "title": "Selling $40 of paper for $43: how ATMs actually work",
+     "pub": "2026-11-24",
+     "min": 34.2,
+     "desc": "Patrick McKenzie reads his 2023 Bits About Money essay on the infrastructure behind ATMs. It starts from the premise that taking cash out of an ATM is less a withdrawal than a purchase of paper, often at a markup. He covers how interbank networks like Cirrus ("
+    },
+    {
+     "title": "Liquidating a whale by hand, 22 times",
+     "pub": "2026-11-12",
+     "min": 22.4,
+     "desc": "Patrick McKenzie (patio11) reads his 2022 Bits About Money essay demystifying financial leverage, starting from the balance sheet math that lets you work out in your head how big a drop in asset value wipes out a firm’s equity: add one to the leverage ratio an"
+    },
+    {
+     "title": "AI alignment, with Emmett Shear",
+     "pub": "2025-09-11",
+     "min": 87.5,
+     "desc": "Patrick McKenzie (patio11) is joined by Emmett Shear, co-founder of Twitch, former interim CEO of OpenAI, who now runs Softmax AI alignment. Emmett argues that current AI safety approaches focused on \"systems of control\" are fundamentally flawed and proposes \""
+    },
+    {
+     "title": "Building software that survives contact with reality, with Will Wilson",
+     "pub": "2025-09-04",
+     "min": 75.7,
+     "desc": "Patrick McKenzie (patio11) is joined by Will Wilson, CEO of Antithesis, to discuss the evolution of software testing from traditional approaches to cutting-edge deterministic simulation. Will explains how his team built technology that creates \"time machines\" "
+    },
+    {
+     "title": "Writing the first draft of financial history with Byrne Hobart",
+     "pub": "2024-07-18",
+     "min": 50.8,
+     "desc": "Patrick McKenzie (patio11) is joined by Byrne Hobart to discuss Byrne’s vantage point as writer of The Diff , a tech and finance newsletter. Byrne explains the toxicity of the 30-year mortgage, the dynamics of the finance newsletter ecosystem, how rationalist "
+    },
+    {
+     "title": "How the Smart Money teaches trading with Ricki Heicklen",
+     "pub": "2024-07-10",
+     "min": 100.2,
+     "desc": "Patrick McKenzie (patio11) and Ricki Heicklen discuss Ricki’s innovative approaches to teaching trading. Trading is traditionally taught only by practitioners, to practitioners. The curricula that trading firms use are not published externally, to avoid empowe"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Very Interesting!",
+     "summary": "This show was recommended to me on my podcast app and I was skeptical at first since I don’t have the background in the topics discussed. But Patrick makes each episode very clear and entertaining. I also like I could listen to a random episode I would like it, even if the subjec"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Informative and entertaining!",
+     "summary": "Patrick consistently puts out episodes on things that I don’t think I would be interested in but I end up being interested in it"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great show, fun people, but sometimes missing links in show notes",
+     "summary": "Same as title with the addition that transcripts I’ve viewed are great!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Good Stuff",
+     "summary": "Smart people discussing interesting things."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great podcast",
+     "summary": "I’ve listened to almost every episode. It’s an outstanding place to learn about diverse topics. I came to the show page leave a review to get recommendations on similar podcasts because I’ve run out of episodes from Complex Systems to listen to! Super relevant to my professional "
+    }
+   ],
+   "wikipedia": {
+    "title": "Patrick McKenzie",
+    "description": "South African politician (born 1952)",
+    "extract": "Patrick Cecil McKenzie is a South African politician who represented the African National Congress (ANC) in the Western Cape Provincial Parliament until his retirement in November 2012, holding several positions in the Western Cape Executive Council during that time. Between 1994 and 1999, before he joined the ANC, he represented the National Party, including for a brief period as Minister of Welfare and Population Development in Nelson Mandela's Government of National Unity in 1996. Before that, he represented the Labour Party in the Tricameral Parliament from 1983 to 1994.",
+    "url": "https://en.wikipedia.org/wiki/Patrick_McKenzie"
+   },
+   "topics": [
+    "history",
+    "economics_finance",
+    "technology_ai",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "3-1",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "總體經濟、金融市場與商業思辨",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Complex Systems with Patrick McKenzie (patio11)",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai",
+    "history",
+    "design_arts_books",
+    "society_behavioral"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "history",
+    "technology_ai",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-1 總體經濟、金融市場與商業思辨；補齊艦隊空白題材：history, technology_ai, design_arts_books；與現役艦隊重疊：economics_finance, society_behavioral；契合用戶歷史偏好：economics_finance, technology_ai, history, design_arts_books",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.652,
+   "coverage_stale_days": 21,
+   "coverage_gap_summary": "覆蓋率 65% < 70% (75/115)",
+   "est_backfill_days": 0.4
   }
  },
  "fleet_profile": {
