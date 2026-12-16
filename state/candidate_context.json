@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-16T03:41:25Z",
+ "updated_at": "2026-12-16T03:53:28Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -4733,6 +4733,148 @@
    "coverage_stale_days": 21,
    "coverage_gap_summary": "覆蓋率 65% < 70% (75/115)",
    "est_backfill_days": 0.4
+  },
+  "1278815517": {
+   "itunes_id": 1278815517,
+   "name": "Ologies with Alie Ward",
+   "artist": "Alie Ward",
+   "enriched_at": 1797393207,
+   "enriched_iso": "2026-12-16T03:53:27Z",
+   "feed_url": "https://feeds.simplecast.com/FO6kxYGj",
+   "genres": [
+    "Science",
+    "Comedy"
+   ],
+   "content_advisory": "Explicit",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts125/v4/44/4e/42/444e42f6-1ce8-1e7b-2d50-4ed506c27004/mza_18370866018545460916.jpg/600x600bb.jpg",
+   "apple_track_count": 547,
+   "rss_items": 547,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Volcanoes. Trees. Drunk butterflies. Mars missions. Slug sex. Death. Beauty standards. Anxiety busters. Beer science. Bee drama. Take away a pocket full of science knowledge and charming, bizarre stories about what fuels these professional -ologists' obsessions. Humorist and science correspondent Alie Ward asks smart people stupid questions and the answers might change your life.",
+   "author": "Alie Ward",
+   "itunes_type": "episodic",
+   "oldest_pub": "2017-09-04",
+   "newest_pub": "2026-12-12",
+   "span_years": 9,
+   "sampled_episodes": [
+    {
+     "title": "Exercise Kinesiology (WORKOUTS, HABITS & RECOVERY) with Jaclyn Maher",
+     "pub": "2026-12-12",
+     "min": 53.2,
+     "desc": "How do you make exercise a habit? If it’s a habit, how long should you recover? How much time between sets? What if gym culture gives you the ick? We tracked down a lauded researcher on the topic, University of North Carolina Greensboro Kinesiologist Dr. Jacly"
+    },
+    {
+     "title": "Audiobook Mixtape 4: Gift Ideas from the Ologists’ Brains",
+     "pub": "2026-12-10",
+     "min": 82.6,
+     "desc": "We love Ologies guests. We also love books. And during the holiday season, why give a gift card and a defeated shrug when you can give the gift of shocking, beautiful, quirky knowledge written by your favorite guests? As we do every few years, here is a curate"
+    },
+    {
+     "title": "Astacology (CRAYFISH) with Zack Graham and Zac Loughman",
+     "pub": "2026-12-02",
+     "min": 92.6,
+     "desc": "Crayfish. Crawdads. Crawfish. Mud bugs. Ditch crickets. But NOT lobsters, okay? Here to explain why crayfish deserve your love and attention are West Virginia-based Astacologists Dr. Zack Graham and Dr. Zac Loughman – colleagues and co-principle investigators "
+    },
+    {
+     "title": "Lichenology (LICHENS) with Manuela Dal Forno",
+     "pub": "2026-11-25",
+     "min": 82.0,
+     "desc": "Algae. Fungus. Bacteria. Lichen? What kind of math is this?! Come with us to the land of lichen, which covers 7% of the Earth’s landmass. Lichenologist Dr. Manuela Dal Forno enthusiastically explains what lichen is, what it is NOT, how it can survive space, wh"
+    },
+    {
+     "title": "Cheloniology (SEA TURTLES) Encore with Camryn Allen",
+     "pub": "2022-08-02",
+     "min": 84.0,
+     "desc": "Hope you dug tortoises because we’re back, shellin’ out the good stuff, with this week’s encore of sea turtles, so get ready to become wildly obsessed with them. Cheloniologist Dr. Camryn Allen met up with Alie on a tropical island (ok, in a hotel room on a tr"
+    },
+    {
+     "title": "Testudinology (TORTOISES) Encore with Amanda Hipps",
+     "pub": "2022-07-26",
+     "min": 73.7,
+     "desc": "We're bringing back one shell of an episode with today's encore. What's a tortoise? What's a turtle? Why do they live so dang long? What's up with their junk? Wildlife biologist and testudinologist Amanda Hipps studies gopher tortoises and dishes about turtle "
+    },
+    {
+     "title": "Volcanology (VOLCANOES) with Jess Phoenix",
+     "pub": "2017-09-19",
+     "min": 57.0,
+     "desc": "In this first episode of Ologies, Alie Ward chats with volcanologist Jess Phoenix who also happens to be running for Congress. Learn how hot magma is, how volcanoes are formed, how screwed the Pacific Northwest is, what thrills Jess about volcanoes, and what t"
+    },
+    {
+     "title": "Episode 0",
+     "pub": "2017-09-04",
+     "min": 4.6,
+     "desc": "Comedy podcaster and science correspondent Alie Ward asks smart people dumb questions to learn about their professional obsessions."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "A MUST for ALL of humanity!",
+     "summary": "I’ve been listening since the start and it’s my all time favorite podcast. I’ve been wanting to leave a review for years but could never think of the perfect thing to say to express how amazing it is. But like Alie says…it doesn’t have to be perfect, just make the thing! You will"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love this show",
+     "summary": "It’s so smart and Alie is down to earth, I love her too"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love you Allie ward",
+     "summary": "You have been with me on road trips, food preps, laundry days, hard days. you’re like a friend whose kept me busy when I needed distractions. You’re funny, enlightening, thought provoking, you’re kind, inclusive. You’re just a lovely human being. And you’re so good at this. I hop"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The only podcast I listen to!",
+     "summary": "Whenever I’m talking about podcasts with someone, I always *proudly* say that I only listen to ONE podcast - Ologies! People ask me what it is about, and I told them it’s my fav podcast by a super cool host, Alie, and Allie explores all kinds of interesting topics interviewing wi"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "the indigenous inclusion warms my heart 🥹",
+     "summary": "My number 1 podcast 3 years in a row. Alie does such an amazing job researching, and I especially appreciate how she includes indigenous perspectives. I am an enrolled member of the Chickasaw Nation, and when we were mentioned in the recent crayfish episode I flipped out! Nearly "
+    }
+   ],
+   "wikipedia": {
+    "title": "Alie Ward",
+    "description": "American writer and painter",
+    "extract": "Alison Ann \"Alie\" Ward is an American writer, actress, and television and podcast host. Born in California, Ward graduated from the University of California, Santa Barbara with a degree in cinema. In 2016, she won an Emmy for Outstanding Writing Special Class for the CBS series Innovation Nation. In 2022, the iHeartRadio Podcast Awards named her podcast Ologies \"Best Science Podcast\", and the Webby Awards honored Ward as \"Best Podcast Host.\" In 2025, Time Magazine included Ologies on its list of \"The 100 Best Podcasts of All Time.\"",
+    "url": "https://en.wikipedia.org/wiki/Alie_Ward"
+   },
+   "topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "genre_fallback",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard, neuro_nutrition；契合用戶歷史偏好：science_hard, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.026,
+   "coverage_stale_days": 417,
+   "coverage_gap_summary": "覆蓋率 3% < 70% (14/547)；停更落後 417 天 > 60 天（最近更新 2025-10-24）",
+   "est_backfill_days": 1.8
   }
  },
  "fleet_profile": {
