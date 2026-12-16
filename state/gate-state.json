@@ -1696,6 +1696,39 @@
     "recommend": 1485574125,
     "valid": true
    }
+  },
+  {
+   "at": "2026-12-16 09:37:57",
+   "open": false,
+   "streak": 6,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "cooldown_subcats": [],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/7"
+    }
+   ],
+   "decision": null
   }
  ],
  "llm_model_at": 1797393208.9426095,
