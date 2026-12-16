@@ -619,12 +619,12 @@ def classify_candidate_subcat(
         sc = 0.0
         sub_gids = set(int(g) for g in (s.get("apple_genre_ids") or []))
         if primary_gid and primary_gid in sub_gids:
-            sc += 1.5 if primary_gid in _BROAD_PARENT_GIDS else 3.8
+            sc += 1.8 if primary_gid in _BROAD_PARENT_GIDS else 4.5
         for gid in all_gids:
             if gid == primary_gid:
                 continue
             if gid in sub_gids:
-                sc += 0.8 if gid in _BROAD_PARENT_GIDS else 2.4
+                sc += 0.6 if gid in _BROAD_PARENT_GIDS else 1.8
 
         for kw in (s.get("keywords") or []):
             if _kw_match(kw, title_l):
@@ -633,6 +633,10 @@ def classify_candidate_subcat(
                 sc += 2.0
             elif _kw_match(kw, ep_titles):
                 sc += 1.0
+
+        # New-Age / spiritual awakening shows filed under Religion & Spirituality -> 5-4 (avoid leaking into 6-1 History)
+        if code == "5-4" and primary_gid == 1314 and re.search(r"\b(awakening|soul|divine|chakra|healing|manifest|spiritual journey)\b", f"{title_l} {desc}"):
+            sc += 4.0
 
         # Q3 gray-zone alignment nudges
         if gray_zone == "english_flow_exam" and code in ("1-1", "1-2"):

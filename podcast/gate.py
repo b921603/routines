@@ -741,11 +741,33 @@ def _probe_ok(key, model):
     return False, res
 
 
+def _is_transient_err(err):
+    """Detect HTTP 429/5xx and requests ReadTimeout/ConnectionError strings (e.g. exc:HTTPSConnectionPool...)."""
+    e = (err or "").lower()
+    return (
+        e.startswith(("http429", "http5", "exc:read", "exc:connect", "exc:httpsconnectionpool", "exc:timeout"))
+        or "timed out" in e
+        or "connection" in e
+    )
+
+
 def _llm_model(key, gs, *, skip=None, force_live=False):
     skip_set = set(skip or ())
     c = gs.get("llm_model")
     at = gs.get("llm_model_at") or 0
     fresh = (time.time() - at) < LLM_MODEL_TTL_DAYS * 86400
+    # Prefer fresh steward selection.json chain if cached model fell out of the healthy available list
+    if not force_live:
+        try:
+            sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
+            if sel_chain:
+                if not (c and fresh and c in sel_chain):
+                    picked = sel_chain[0]
+                    gs["llm_model"], gs["llm_model_at"] = picked, time.time()
+                    log(f"llm model selected from fresh selection.json: {picked}")
+                    return picked
+        except Exception:
+            pass
     if c and fresh and not force_live and c not in skip_set:
         return c
     try:
@@ -1020,7 +1042,7 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         if "API key not valid" in res:
             gs["llm_key_dead"] = time.time()
             return None
-        if res.startswith("http429") or res.startswith("http5") or res.startswith("exc:Read"):
+        if _is_transient_err(res):
             transient += 1
             time.sleep(8 * (attempt + 1))
             if transient >= 2 or res.startswith("http429"):
@@ -1094,11 +1116,14 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
     gs["net_calls"] = (gs.get("net_calls") or 0) + 1
     schema = NET_SCHEMAS.get(node, SCHEMA)
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
-    models = _net_model_chain(model)
+    # Prefer the most recently healthy model in gs if a prior node already fell back
+    active_primary = gs.get("_net_active_model") or model
+    models = _net_model_chain(active_primary)
     txt = None
     ok = False
+    used_model = active_primary
     for m_idx, cur_model in enumerate(models):
-        pauses = (0, 15) if len(models) > 1 else (0, 20, 45)
+        pauses = (0, 12) if len(models) > 1 else (0, 20, 45)
         for pause in pauses:
             if pause:
                 time.sleep(pause)
@@ -1110,17 +1135,22 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
             gs[bucket_key] = b
             ok, txt = _llm_call(key, cur_model, prompt, node=node, schema=schema)
             if ok:
+                used_model = cur_model
                 break
-            if not txt.startswith(("http429", "http503", "http5", "exc:Read")):
+            if not _is_transient_err(txt):
                 break
         if ok:
+            if cur_model != active_primary:
+                gs["_net_active_model"] = cur_model
+                gs["llm_model"], gs["llm_model_at"] = cur_model, time.time()
             break
-        if m_idx + 1 < len(models) and txt and txt.startswith(("http429", "http404", "http503", "http5", "exc:Read")):
-            log(f"net {node}: {cur_model} failed ({txt[:30]}) → fallback {models[m_idx + 1]}")
+        if m_idx + 1 < len(models) and txt and (_is_transient_err(txt) or txt.startswith("http404")):
+            log(f"net {node}: {cur_model} failed ({txt[:40]}) → fallback {models[m_idx + 1]}")
             continue
         break
     if not ok:
         return None
+    gs["_net_last_model"] = used_model
     try:
         d = json.loads(_strip_fences(txt))
     except Exception:
@@ -1395,6 +1425,8 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     if not model:
         return None
     gs["net_calls"] = 0
+    gs.pop("_net_active_model", None)
+    gs.pop("_net_last_model", None)
 
     pipe = pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol if isinstance(pol, dict) else {})
     fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
@@ -1508,11 +1540,12 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         ch_desc = t4["ch_desc"]
     d2 = deep_by_id.get(final["itunes_id"], {})
     taste_100 = d2.get("taste_score_100", d2.get("score_100"))
+    final_model = gs.get("_net_last_model") or gs.get("_net_active_model") or model
     return {
         "recommend": final["itunes_id"],
         "name": final["name"],
         "confidence": "high",
-        "model": model,
+        "model": final_model,
         "selected_track": selected_track,
         "target_subcat": target_subcat,
         "why_not_top_numeric": why_not_top,
@@ -1863,6 +1896,8 @@ def main():
         "pits": steady, "decision": dec and {k: dec[k] for k in ("recommend", "valid")},
     })
     gs["log"] = gs["log"][-60:]
+    gs.pop("_net_active_model", None)
+    gs.pop("_net_last_model", None)
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
     with open(GSTATE, "w", encoding="utf-8") as f:
         json.dump(gs, f, ensure_ascii=False, indent=1)

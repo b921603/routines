@@ -231,6 +231,20 @@ class TestC3ContextEnrichV3(unittest.TestCase):
         self.assertEqual(c_sat["subcat"], "8-1")
         self.assertTrue(c_sat["is_saturated"])
 
+        # New-Age spirituality under Religion & Spirituality + secondary History must NOT leak into 6-1 History
+        c_soul = CE.classify_candidate_subcat(
+            {
+                "name": "Next Level Soul Podcast",
+                "genre": "Religion & Spirituality",
+                "genres": ["Religion & Spirituality", "History"],
+                "description": "Your guide to awakening, self-discovery and embracing our divine journey.",
+            },
+            {},
+            tp,
+        )
+        self.assertEqual(c_soul["subcat"], "5-4")
+        self.assertFalse(c_soul["is_priority_gap"])
+
         # Priority gap boost vs 8-1 saturation penalty in score_fleet_diversity
         base_prof = {"fleet_topic_counts": {"deep_interview": 3}, "user_topic_counts": {"longevity_biomed": 5, "deep_interview": 5}}
         d_gap = CE.score_fleet_diversity(["longevity_biomed"], base_prof, subcat_info=c_attia)
@@ -238,6 +252,31 @@ class TestC3ContextEnrichV3(unittest.TestCase):
         self.assertGreater(d_gap["fleet_diversity_score"], d_sat["fleet_diversity_score"] + 4.0)
         self.assertIn("優先 0 檔缺口", d_gap["diversity_note"])
         self.assertIn("已飽和區", d_sat["diversity_note"])
+
+    def test_net_call_read_timeout_fallback_and_sticky_healthy_model(self):
+        called = []
+
+        def fake_llm_call(key, model, prompt, probe=False, node="llm", schema=None):
+            called.append(model)
+            if model == "mock-flaky-3.8":
+                return False, "exc:HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out."
+            return True, '{"shortlist": [101], "note": "fallback ok"}'
+
+        gs = {"llm_model": "mock-flaky-3.8", "llm_model_at": time.time()}
+        with mock.patch.object(GATE.GS, "selection_chain", return_value=["mock-healthy-lite"]), \
+             mock.patch.object(GATE, "_llm_call", side_effect=fake_llm_call), \
+             mock.patch.object(GATE.time, "sleep"):
+            # 1) _llm_model prefers fresh selection.json over flaky cached model
+            picked = GATE._llm_model("fake-key", gs)
+            self.assertEqual(picked, "mock-healthy-lite")
+
+            # 2) _net_call falls back on requests ReadTimeout (HTTPSConnectionPool) and sticks to healthy model
+            gs2 = {}
+            d = GATE._net_call("fake-key", "mock-flaky-3.8", "p", "N1_screen", gs2, demo=True)
+            self.assertEqual(d, {"shortlist": [101], "note": "fallback ok"})
+            self.assertIn("mock-healthy-lite", called)
+            self.assertEqual(gs2.get("_net_active_model"), "mock-healthy-lite")
+            self.assertEqual(gs2.get("llm_model"), "mock-healthy-lite")
 
 
 class TestC4GateStratifiedPoolHybridLLMAndCooldown(unittest.TestCase):
