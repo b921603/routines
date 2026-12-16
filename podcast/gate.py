@@ -248,7 +248,12 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
         v2 = (v.get("score") or {}).get("v2")
         sc = v2.get("total") if isinstance(v2, dict) else v2
         ctx = ctx_db.get(str(k)) or {}
-        gray_zone = str(v.get("gray_zone") or ctx.get("gray_zone") or "")
+        if CE is not None:
+            gray_zone = CE._resolve_gray_zone(v, ctx)
+        elif "gray_zone" in v and v.get("gray_zone") is not None:
+            gray_zone = str(v.get("gray_zone") or "").strip()
+        else:
+            gray_zone = str(ctx.get("gray_zone") or "").strip()
 
         if CE is not None and tp:
             sub_info = CE.classify_candidate_subcat(v, ctx, tp)
@@ -262,6 +267,7 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
                 "is_saturated": bool(ctx.get("is_saturated")),
                 "is_s_tier_archetype": bool(v.get("s_tier_archetype") or ctx.get("is_s_tier_archetype")),
                 "matched_archetype": str(ctx.get("matched_archetype") or ""),
+                "confidence": str(ctx.get("subcat_confidence") or "unknown"),
             }
 
         # Exclude hard-excluded taxonomy tiers UNLESS explicitly admitted via Q3 gray_zone
@@ -271,6 +277,21 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
         subcode = sub_info.get("subcat") or ""
         cov_ratio = cov_entry.get("best_ratio", ctx.get("coverage_ratio"))
         cov_stale = cov_entry.get("stale_days", ctx.get("coverage_stale_days"))
+
+        # Recompute diversity on-the-fly if live subcat classification changed since ctx was cached
+        div_score = ctx.get("fleet_diversity_score")
+        div_note = ctx.get("diversity_note") or ""
+        if CE is not None and ctx and subcode and ctx.get("inferred_subcat") and ctx.get("inferred_subcat") != subcode:
+            try:
+                _rediv = CE.score_fleet_diversity(
+                    ctx.get("topics") or [],
+                    {"fleet_topic_counts": {}, "user_topic_counts": {t: 1 for t in (ctx.get("user_affinity_tags") or [])}},
+                    subcat_info=sub_info,
+                )
+                div_score = _rediv["fleet_diversity_score"]
+                div_note = _rediv["diversity_note"]
+            except Exception:
+                pass
 
         out.append({
             "itunes_id": int(k),
@@ -283,6 +304,7 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             "learning": v2.get("learning") if isinstance(v2, dict) else None,
             "heat": v2.get("heat") if isinstance(v2, dict) else None,
             "cadence": rss.get("eps_week"),
+            "rss_latest": rss.get("latest") or ctx.get("newest_pub") or "",
             "legal": v.get("publisher_class") or "independent",
             "median_min": rss.get("median_min"),
             "items": rss.get("items") or v.get("track_count") or 0,
@@ -306,8 +328,8 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             "coverage_stale_days": cov_stale,
             "coverage_gap": cov_entry.get("gap_summary") or ctx.get("coverage_gap_summary") or "",
             "est_backfill_days": ctx.get("est_backfill_days", v.get("est_backfill_days")),
-            "fleet_diversity_score": ctx.get("fleet_diversity_score"),
-            "diversity_note": ctx.get("diversity_note") or "",
+            "fleet_diversity_score": div_score,
+            "diversity_note": div_note,
             "user_affinity_tags": ctx.get("user_affinity_tags") or [],
             "rss_vs_apple_ratio": ctx.get("rss_vs_apple_ratio"),
             "wiki_summary": (ctx.get("wikipedia") or {}).get("extract", "")[:320],
@@ -323,11 +345,13 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             "feed_url": v.get("feed_url") or ctx.get("feed_url") or "",
             "_raw_item": v,
             "_has_ctx": bool(ctx),
+            "_subcat_conf": sub_info.get("confidence") or "unknown",
         })
     return out, full_pol, gs, tp, cooldown_list
 
 
-def _apply_on_demand_enrichment(picked, allow_on_demand=False):
+def _apply_on_demand_enrichment(picked, allow_on_demand=False, cooldown_set=None):
+    cool = set(cooldown_set or ())
     if allow_on_demand and CE is not None:
         for c in picked:
             if not c.get("_has_ctx") and isinstance(c.get("_raw_item"), dict):
@@ -341,11 +365,20 @@ def _apply_on_demand_enrichment(picked, allow_on_demand=False):
                         c["user_affinity_tags"] = doss.get("user_affinity_tags") or []
                         c["rss_vs_apple_ratio"] = doss.get("rss_vs_apple_ratio")
                         c["est_backfill_days"] = doss.get("est_backfill_days", c["est_backfill_days"])
-                        if doss.get("inferred_subcat") and not c.get("inferred_subcat"):
+                        if doss.get("newest_pub") and not c.get("rss_latest"):
+                            c["rss_latest"] = doss.get("newest_pub")
+                        old_conf = c.get("_subcat_conf") or "unknown"
+                        new_conf = doss.get("subcat_confidence") or "unknown"
+                        if doss.get("inferred_subcat") and (
+                            not c.get("inferred_subcat")
+                            or (old_conf in ("unknown", "genre_fallback") and new_conf in ("keyword_genre", "archetype"))
+                        ):
                             c["inferred_subcat"] = doss.get("inferred_subcat")
                             c["inferred_subcat_name"] = doss.get("inferred_subcat_name") or ""
+                            c["routines_tier"] = doss.get("routines_tier") or c.get("routines_tier") or "secondary"
                             c["is_priority_gap"] = bool(doss.get("is_priority_gap"))
                             c["is_saturated"] = bool(doss.get("is_saturated"))
+                            c["domain_cooldown"] = bool(c["inferred_subcat"] in cool)
                         c["reviews_sample"] = [
                             f"★{r.get('rating')} {r.get('title')}: {(r.get('summary') or '')[:100]}"
                             for r in (doss.get("apple_reviews") or [])[:3]
@@ -359,6 +392,7 @@ def _apply_on_demand_enrichment(picked, allow_on_demand=False):
     for c in picked:
         c.pop("_raw_item", None)
         c.pop("_has_ctx", None)
+        c.pop("_subcat_conf", None)
     return picked
 
 
@@ -454,18 +488,29 @@ def build_stratified_pool(
         -(c.get("score") or 0),
     ))
     t3_n = 0
-    for c in t3_pool:
-        if t3_n >= q_stier:
-            break
-        cov_txt = c.get("coverage_gap") or c.get("coverage_status") or "缺口"
-        sc = c.get("inferred_subcat") or "—"
-        if _add(c, "s_tier_upgrade", f"S 級補完軌（黃金原型 {sc}｜{cov_txt}）"):
-            t3_n += 1
+    t3_subs = set()
+    # Pass 3a: distinct subcats first among S-tier archetypes; Pass 3b: relax if needed
+    for distinct_only in (True, False):
+        for c in t3_pool:
+            if t3_n >= q_stier:
+                break
+            sc = c.get("inferred_subcat") or ""
+            if distinct_only and sc and sc in t3_subs:
+                continue
+            cov_txt = c.get("coverage_gap") or c.get("coverage_status") or "缺口"
+            if _add(c, "s_tier_upgrade", f"S 級補完軌（黃金原型 {sc or '—'}｜{cov_txt}）"):
+                t3_n += 1
+                if sc:
+                    t3_subs.add(sc)
 
-    # Track 1: Overall strong performers (scoreV2, cooling subcats penalized & capped <=2 per subcat)
+    # Track 1: Overall strong performers (scoreV2; penalize cooling & low-tier B/C subcats; cap <=2 per subcat)
     t1_sorted = sorted(
         [c for c in eligible if c["itunes_id"] not in picked_ids],
-        key=lambda c: -((c.get("score") or 0) - (6.0 if c.get("domain_cooldown") else 0.0)),
+        key=lambda c: -(
+            (c.get("score") or 0)
+            - (6.0 if c.get("domain_cooldown") else 0.0)
+            - (12.0 if c.get("routines_tier") == "low" else 0.0)
+        ),
     )
     t1_sub_counts = {}
     t1_n = 0
@@ -473,6 +518,8 @@ def build_stratified_pool(
         if t1_n >= q_overall:
             break
         sc = c.get("inferred_subcat") or ""
+        if c.get("domain_cooldown") and sc and pool_sub_counts.get(sc, 0) >= 1:
+            continue
         cap = 1 if c.get("domain_cooldown") else 2
         if sc and t1_sub_counts.get(sc, 0) >= cap:
             continue
@@ -534,13 +581,14 @@ def build_stratified_pool(
             t2_n += 1
             if sc:
                 t2_sub_counts[sc] = t2_sub_counts.get(sc, 0) + 1
-    # Pass 2c: if primary pool had fewer than q_gap, draw from non-cooling non-saturated longtail
+    # Pass 2c: if primary pool had fewer than q_gap, draw from non-cooling non-saturated core/secondary longtail
     if t2_n < q_gap:
         t2_fallback = [
             c for c in eligible
             if c["itunes_id"] not in picked_ids
             and not c.get("domain_cooldown")
             and not c.get("is_saturated")
+            and c.get("routines_tier") != "low"
         ]
         t2_fallback.sort(key=lambda c: -_longtail_score(c))
         for c in t2_fallback:
@@ -569,25 +617,28 @@ def build_stratified_pool(
         cnt = pool_sub_counts.get(sc, 0) if sc else 0
         novelty = 6.0 if cnt == 0 else (2.5 if cnt == 1 else -3.0)
         gz_bonus = 4.0 if c.get("gray_zone") else 0.0
+        low_pen = -4.0 if (c.get("routines_tier") == "low" and not c.get("gray_zone")) else 0.0
         indie_bonus = 2.0 if c.get("legal") == "independent" else 0.0
         cool_pen = -8.0 if c.get("domain_cooldown") else 0.0
-        return acclaim + novelty + gz_bonus + indie_bonus + cool_pen + float(c.get("perennial") or 0) * 0.8 + float(c.get("learning") or 0) * 0.6
+        return acclaim + novelty + gz_bonus + low_pen + indie_bonus + cool_pen + float(c.get("perennial") or 0) * 0.8 + float(c.get("learning") or 0) * 0.6
 
     t4_pool.sort(key=lambda c: -_wildcard_score(c))
     t4_n = 0
     t4_subs = set()
-    for c in t4_pool:
-        if t4_n >= q_wild:
-            break
-        sc = c.get("inferred_subcat") or ""
-        if sc and sc in t4_subs and len(t4_pool) > q_wild:
-            continue
-        gz = f"｜灰區 {c['gray_zone']}" if c.get("gray_zone") else ""
-        rt_str = f"{c['rating']:.1f}" if isinstance(c.get("rating"), (int, float)) else "—"
-        if _add(c, "chaos_wildcard", f"混沌野卡軌（口碑 {rt_str}｜跨界子類 {sc or '—'}{gz}）"):
-            t4_n += 1
-            if sc:
-                t4_subs.add(sc)
+    # Pass 4a: enforce distinct subcats; Pass 4b: relax only if strictly needed to fill q_wild
+    for distinct_only in (True, False):
+        for c in t4_pool:
+            if t4_n >= q_wild:
+                break
+            sc = c.get("inferred_subcat") or ""
+            if distinct_only and sc and sc in t4_subs:
+                continue
+            gz = f"｜灰區 {c['gray_zone']}" if c.get("gray_zone") else ""
+            rt_str = f"{c['rating']:.1f}" if isinstance(c.get("rating"), (int, float)) else "—"
+            if _add(c, "chaos_wildcard", f"混沌野卡軌（口碑 {rt_str}｜跨界子類 {sc or '—'}{gz}）"):
+                t4_n += 1
+                if sc:
+                    t4_subs.add(sc)
 
     # Backfill if any track had fewer candidates than its quota (keep total up to target_size)
     if len(picked) < target_size:
@@ -595,6 +646,7 @@ def build_stratified_pool(
         rem.sort(key=lambda c: (
             1 if c.get("domain_cooldown") else 0,
             1 if c.get("is_saturated") else 0,
+            1 if c.get("routines_tier") == "low" else 0,
             pool_sub_counts.get(c.get("inferred_subcat") or "", 0),
             -_longtail_score(c),
         ))
@@ -611,7 +663,7 @@ def build_stratified_pool(
     track_order = {"overall": 0, "gap_longtail": 1, "s_tier_upgrade": 2, "chaos_wildcard": 3}
     picked.sort(key=lambda c: track_order.get(c.get("entry_track") or "overall", 9))
 
-    return _apply_on_demand_enrichment(picked[:target_size], allow_on_demand=allow_on_demand)
+    return _apply_on_demand_enrichment(picked[:target_size], allow_on_demand=allow_on_demand, cooldown_set=_cooldown_list)
 
 
 def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False, stratified=False):
@@ -751,25 +803,37 @@ def _is_transient_err(err):
     )
 
 
+def _selection_timestamp():
+    """Return POSIX timestamp of steward/state/selection.json when fresh, else 0.0."""
+    try:
+        sel = GS.load_selection(max_age_days=LLM_MODEL_TTL_DAYS)
+        if isinstance(sel, dict) and sel.get("at"):
+            import datetime as _dt
+            return _dt.datetime.fromisoformat(str(sel["at"]).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        pass
+    return 0.0
+
+
 def _llm_model(key, gs, *, skip=None, force_live=False):
     skip_set = set(skip or ())
     c = gs.get("llm_model")
     at = gs.get("llm_model_at") or 0
     fresh = (time.time() - at) < LLM_MODEL_TTL_DAYS * 86400
-    # Prefer fresh steward selection.json chain if cached model fell out of the healthy available list
-    if not force_live:
+    if c and fresh and not force_live and c not in skip_set:
+        # Invalidate cached model ONLY when steward/state/selection.json was refreshed MORE RECENTLY than `at`
+        # and no longer lists `c` in its healthy chain (preserves explicit fresh caches & mock tests).
+        stale_vs_steward = False
         try:
-            sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
-            if sel_chain:
-                if not (c and fresh and c in sel_chain):
-                    picked = sel_chain[0]
-                    gs["llm_model"], gs["llm_model_at"] = picked, time.time()
-                    log(f"llm model selected from fresh selection.json: {picked}")
-                    return picked
+            sel_ts = _selection_timestamp()
+            if sel_ts > float(at):
+                sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
+                if sel_chain and c not in sel_chain:
+                    stale_vs_steward = True
         except Exception:
             pass
-    if c and fresh and not force_live and c not in skip_set:
-        return c
+        if not stale_vs_steward:
+            return c
     try:
         r = requests.get(
             f"{BASE}/models?pageSize=200",
@@ -1180,7 +1244,7 @@ def node_screen(key, model, cands, gs, *, demo=False, fleet_ctx=None):
         "v2": c["score"],
         "perennial": c.get("perennial"), "learning": c.get("learning"),
         "genres": c.get("genres") or ([c.get("genre")] if c.get("genre") else []),
-        "legal": c.get("legal"), "ep_wk": c.get("cadence"),
+        "legal": c.get("legal"), "ep_wk": c.get("cadence"), "rss_latest": c.get("rss_latest") or "",
         "min": c.get("median_min"), "items": c.get("items"),
         "est_days": c.get("est_backfill_days"),
         "cov": c.get("coverage_status"), "cov_gap": c.get("coverage_gap"),
@@ -1226,7 +1290,7 @@ def node_deep(key, model, short, gs, *, demo=False, fleet_ctx=None):
         "cooldown": bool(c.get("domain_cooldown")),
         "v2": c["score"], "perennial": c.get("perennial"), "learning": c.get("learning"),
         "genres": c.get("genres"), "legal": c.get("legal"),
-        "ep_wk": c.get("cadence"), "min": c.get("median_min"),
+        "ep_wk": c.get("cadence"), "rss_latest": c.get("rss_latest") or "", "min": c.get("median_min"),
         "items": c.get("items"), "est_days": c.get("est_backfill_days"),
         "transcript": c.get("transcript_tag"),
         "cov": c.get("coverage_status"), "cov_gap": c.get("coverage_gap"),
@@ -1240,6 +1304,8 @@ def node_deep(key, model, short, gs, *, demo=False, fleet_ctx=None):
     prompt = (
         "你是兩段混合制裁決的深評節點（N2_deep）。請結合完整簡介、百科、聽眾口碑、抽樣集數、"
         "平台缺口與回填天數，依品味憲章為每檔打出 **4 維主觀品味量表**（每維 0–25 分，總計 0–100）：\n"
+        "注意：cov_gap 中的「覆蓋率不足／停更落後」是指【目標平台既有第三方鏡像】的缺口（缺口越大代表越值得我們接手補完）；"
+        "原節目是否持續更新請以官方 RSS 欄位 `rss_latest` 與 `ep_wk` 為準，切勿將平台鏡像落後誤判為原節目停更！\n"
         "1. intellectual_density (0-25)：思想密度、第一性原理深度與真實認知增量\n"
         "2. five_year_evergreen (0-25)：5 年後重聽依然成立且雋永的抗衰減力\n"
         "3. craft_and_voice (0-25)：敘事工藝、英語語感、口音魅力與聲音質感\n"
@@ -1332,7 +1398,7 @@ def node_redteam(key, model, pick, pits, steady, gs, *, demo=False, fleet_ctx=No
     }
 
 
-def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=None, cooldown_subcats=None):
+def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=None, cooldown_subcats=None, valid_subcats=None):
     """N4 總策展人破格終審（不受最高分綁定）＋結構化上艦命名（short_name / slug / ch_desc）。"""
     ctx_str = fleet_ctx or _build_fleet_context(cooldown_subcats=cooldown_subcats or active_cooldown_subcats(gs))
     rows = [{
@@ -1346,6 +1412,7 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
         "cooldown": bool(c.get("domain_cooldown")),
         "v2": c.get("score"),
         "perennial": c.get("perennial"), "div_score": c.get("fleet_diversity_score"),
+        "ep_wk": c.get("cadence"), "rss_latest": c.get("rss_latest") or "",
         "est_days": c.get("est_backfill_days"), "cov_gap": c.get("coverage_gap"),
         "deep": deep_by_id.get(c["itunes_id"], {}),
     } for c in survivors]
@@ -1357,6 +1424,8 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
         "你是總策展人終審節點（N4_taste）。你 **不受規則分 v2 或 N2 taste_score_100 最高者綁定**，"
         "應從「秩序（填補艦隊 0 檔優先缺口、系統性長青、遵守 2 輪軟性領域冷卻）與混沌（令人眼睛一亮的跨界靈光、感官敘事魅力與聲音質感）」"
         "的縱觀權衡中，破格或順勢欽點最終 1 檔勝出者，並產出乾淨的上艦交付欄位：\n"
+        "注意：`cov_gap` 中的「停更落後 N 天」是指【目標平台既有第三方鏡像】的落後天數（越大越值得我們補完）；"
+        "原節目是否仍在更新請務必查對官方 RSS 的 `rss_latest` 與 `ep_wk`！\n"
         f"（參考：當前數值最高倖存者為 {top_num['name']} [id={top_num['itunes_id']}]）\n"
         "1. final_pick: 最終勝出者 itunes_id\n"
         "2. selected_track: 勝出者來源軌道（overall | gap_longtail | s_tier_upgrade | chaos_wildcard）\n"
@@ -1389,7 +1458,8 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
     if sel_track not in TRACK_LABELS:
         sel_track = picked.get("entry_track") or "overall"
     tgt_sub = str(d.get("target_subcat") or picked.get("inferred_subcat") or "").strip()
-    if tgt_sub and not re.fullmatch(r"\d+-\d+", tgt_sub):
+    valid_set = set(valid_subcats or ())
+    if tgt_sub and (not re.fullmatch(r"\d+-\d+", tgt_sub) or (valid_set and tgt_sub not in valid_set)):
         tgt_sub = picked.get("inferred_subcat") or ""
     return {
         "final_pick": fid,
@@ -1500,8 +1570,9 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
 
     if not survivors:
         log("net: 紅隊全否決 → 觀望")
+        veto_model = gs.get("_net_last_model") or gs.get("_net_active_model") or model
         return {
-            "recommend": 0, "confidence": "high", "model": model,
+            "recommend": 0, "confidence": "high", "model": veto_model,
             "reasons": "紅隊否決全部深評推薦（詳見 gate-llm-trace.json）",
             "risks": "; ".join(r["fatal_risks"] for r in rt_log if r.get("fatal_risks"))[:300],
             "done_when": "出現更強候選或紅隊風險緩解後重審", "evidence": "N1→N2→強制 N3 全鏈",
@@ -1511,9 +1582,11 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
                 "N2": r2["note"], "N2_ranked": n2_summary, "redteam": rt_log,
             },
         }
+    valid_subcats = {str(s.get("code")) for s in ((tp or {}).get("subcategories") or []) if isinstance(s, dict) and s.get("code")}
     t4 = node_taste(
         key, model, survivors, deep_by_id, gs,
         demo=demo, fleet_ctx=fleet_ctx, cooldown_subcats=cooldown_list,
+        valid_subcats=valid_subcats,
     )
     if not t4:
         log("net: N4 fallback → deep order top")

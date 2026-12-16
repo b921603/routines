@@ -63,7 +63,16 @@ function matchArchetypeTitle(archName, candName) {
   const bHead = norm(String(candName || '').split(/[:|—–]| - /)[0]);
   if (bHead && a === bHead) return true;
   if (/\b(summary|unofficial|recap|companion|fan club)\b/i.test(String(candName || ''))) return false;
-  return X.titleTokensMatch(archName, candName);
+  if (X.titleTokensMatch(archName, candName)) return true;
+  // Handle renamed official feeds (e.g. "StarTalk Radio" <-> "StarTalk with Neil deGrasse Tyson")
+  const stripBase = (s) => norm(String(s || '').split(/[:|—–]| - |\bwith\b/i)[0])
+    .replace(/^the\s+/, '')
+    .replace(/\s+(radio|podcast|podcasts|show)$/, '')
+    .trim();
+  const aBase = stripBase(archName);
+  const bBase = stripBase(candName);
+  if (aBase && bBase && aBase.length >= 6 && aBase === bBase) return true;
+  return false;
 }
 
 function loadSTierArchetypeSeeds(opts = {}) {

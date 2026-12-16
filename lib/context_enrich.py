@@ -478,6 +478,14 @@ def _norm_show_title(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
+def _strip_arch_base(s: str) -> str:
+    head = re.split(r"\s*(?:[:|—–]| - |\(|\bwith\b)\s*", s or "", flags=re.I)[0]
+    base = _norm_show_title(head)
+    base = re.sub(r"^the\s+", "", base)
+    base = re.sub(r"\s+(?:radio|podcast|podcasts|show)$", "", base).strip()
+    return base
+
+
 def _match_archetype_name(arch_name: str, cand_name: str) -> bool:
     a = _norm_show_title(arch_name)
     b = _norm_show_title(cand_name)
@@ -491,7 +499,22 @@ def _match_archetype_name(arch_name: str, cand_name: str) -> bool:
     a_head = _norm_show_title(re.split(r"\s*(?:[:|—–]| - |\()\s*", arch_name or "")[0])
     if a_head and len(a_head) >= 8 and a_head == b:
         return True
+    if re.search(r"\b(summary|unofficial|recap|companion|fan club)\b", cand_name or "", re.I):
+        return False
+    a_base = _strip_arch_base(arch_name)
+    b_base = _strip_arch_base(cand_name)
+    if a_base and b_base and len(a_base) >= 6 and a_base == b_base:
+        return True
     return False
+
+
+def _resolve_gray_zone(cand: dict, ctx: dict | None = None) -> str:
+    """Live candidates.json gray_zone is authoritative whenever present (including explicit ''); fallback to ctx only if absent."""
+    if isinstance(cand, dict) and "gray_zone" in cand and cand.get("gray_zone") is not None:
+        return str(cand.get("gray_zone") or "").strip()
+    if isinstance(ctx, dict):
+        return str(ctx.get("gray_zone") or "").strip()
+    return ""
 
 
 def infer_topics(
@@ -529,7 +552,7 @@ def classify_candidate_subcat(
         ([primary_genre] if primary_genre else [])
         + [str(g).strip().lower() for g in (ctx.get("genres") or cand.get("genres") or []) if g]
     ))
-    gray_zone = str(cand.get("gray_zone") or ctx.get("gray_zone") or "").strip()
+    gray_zone = _resolve_gray_zone(cand, ctx)
 
     # 1) Exact / head match against S-tier RSS archetypes (exact first, head second)
     matched_arch = None
@@ -804,6 +827,7 @@ def score_fleet_diversity(
     subcat_info = subcat_info if isinstance(subcat_info, dict) else {}
     is_gap = bool(subcat_info.get("is_priority_gap"))
     is_sat = bool(subcat_info.get("is_saturated"))
+    is_low_tier = str(subcat_info.get("routines_tier") or "") == "low"
     sub_code = str(subcat_info.get("subcat") or "")
     sub_name = str(subcat_info.get("subcat_name") or "")
 
@@ -823,7 +847,7 @@ def score_fleet_diversity(
     )
 
     # Start at 5.0; reward genuinely new fleet domains (+2.2 each) & priority 0-show gaps (+1.8),
-    # penalize heavy overlap & saturated 8-1 deep interviews (-1.5)
+    # penalize heavy overlap, saturated 8-1 deep interviews (-1.5), and low-tier B/C subcats (-1.5)
     score = 5.0 + min(4.5, len(complementary) * 2.2)
     heavy_overlap = sum(1 for t in overlap if fleet_counts.get(t, 0) >= 2)
     score -= min(3.5, heavy_overlap * 1.4 + (len(overlap) - heavy_overlap) * 0.4)
@@ -833,6 +857,8 @@ def score_fleet_diversity(
         score += 1.8
     if is_sat:
         score -= 1.5
+    if is_low_tier:
+        score -= 1.5
     score = round(max(0.0, min(10.0, score)), 1)
 
     parts = []
@@ -840,6 +866,8 @@ def score_fleet_diversity(
         parts.append(f"優先 0 檔缺口補位：{sub_code} {sub_name}".strip())
     if is_sat and sub_code:
         parts.append(f"已飽和區（{sub_code} 深度訪談三檔重疊，須具高度題材區隔）")
+    if is_low_tier and sub_code:
+        parts.append(f"低優先分層（{sub_code} {sub_name}，預設降權）".strip())
     if complementary:
         parts.append("補齊艦隊空白題材：" + ", ".join(complementary))
     if overlap:
@@ -1045,14 +1073,43 @@ def _stratified_pick_keys(
     taste_profile: dict,
     *,
     top_n: int = 22,
+    pol: dict | None = None,
+    gs: dict | None = None,
 ) -> list[str]:
-    """Select up to top_n actionable keys across all 4 tracks + all search_hints & S-tier archetypes."""
+    """Select up to top_n actionable keys across all 4 tracks (aligned with gate.py) + all search_hints & S-tier archetypes."""
     eligible = []
     hint_keys = []
     arch_keys = []
 
+    pipe = (pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol or {}))
+    fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
+    cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
+    cooldown_set = set(active_cooldown_subcats(gs, rounds=cooldown_rounds))
+
+    def _nm(s: str) -> str:
+        return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+
+    excluded_names: set[str] = set()
+    excluded_ids: set[str] = set()
+    for p in (pipe.get("pits") or []):
+        if isinstance(p, dict):
+            for field in ("search", "prefix", "family"):
+                v_nm = _nm(p.get(field) or "")
+                if len(v_nm) >= 4:
+                    excluded_names.add(v_nm)
+    for vt in ((gs or {}).get("vetoes") or []):
+        if isinstance(vt, dict):
+            if vt.get("itunes_id"):
+                excluded_ids.add(str(vt["itunes_id"]))
+            for field in ("title", "name", "slug"):
+                v_nm = _nm(vt.get(field) or "")
+                if len(v_nm) >= 3:
+                    excluded_names.add(v_nm)
+
     for k, v in items.items():
         if not isinstance(v, dict) or not str(k).isdigit():
+            continue
+        if str(k) in excluded_ids or _nm(v.get("name") or "") in excluded_names:
             continue
         if v.get("vetoed") or (v.get("status") or "").lower() in ("avoid", "excluded", "vetoed", "paused", "active"):
             continue
@@ -1061,9 +1118,13 @@ def _stratified_pick_keys(
         cov = latest_coverage_of(v)
         if cov.get("status") not in ("absent", "incomplete_or_stale"):
             continue
+        rss = v.get("rss") or {}
+        if not (rss.get("eps_week") or 0) > 0:
+            if not (rss.get("itunes_type") == "serial" and (rss.get("items") or 0) >= 6):
+                continue
         ctx = ctx_items.get(str(k)) or {}
         sub = classify_candidate_subcat(v, ctx, taste_profile)
-        gray_zone = str(v.get("gray_zone") or ctx.get("gray_zone") or "")
+        gray_zone = _resolve_gray_zone(v, ctx)
         if sub.get("routines_tier") == "excluded" and not gray_zone:
             continue
         v2 = (v.get("score") or {}).get("v2")
@@ -1076,9 +1137,11 @@ def _stratified_pick_keys(
         non_chart_bonus = 6.0 if (v.get("seed_source") == "search_hints" or best_rk > 15) else 0.0
         longtail = peren * 2.2 + learn * 1.8 + div_sc * 2.5 + non_chart_bonus + (4.0 if sub.get("is_priority_gap") else 0.0)
         rating = float(v.get("rating") or 0)
+        sub_code = sub.get("subcat") or ""
         rec = {
             "key": str(k), "score": sc, "longtail": longtail, "peren": peren,
             "sub": sub, "gray_zone": gray_zone, "rating": rating,
+            "cooldown": bool(sub_code and sub_code in cooldown_set),
             "seed_source": v.get("seed_source") or "",
             "cov_ratio": cov.get("best_ratio") if cov.get("best_ratio") is not None else (0.0 if cov.get("status") == "absent" else 0.5),
         }
@@ -1102,22 +1165,38 @@ def _stratified_pick_keys(
             sub_counts[subcode] = sub_counts.get(subcode, 0) + 1
         return True
 
-    # Track 1: Overall top (cap 2 per subcat so 6-1 doesn't crowd out enrichment)
+    # Track 3 first (aligned with gate.py#build_stratified_pool): actionable S-tier archetypes (up to 6)
+    for rec in sorted(arch_keys, key=lambda r: (1 if r["cooldown"] else 0, r["cov_ratio"], -r["peren"], -r["score"]))[:6]:
+        _add(rec, rec["sub"].get("subcat") or "")
+
+    # Track 1: Overall top (penalize cooling & low-tier subcats; cap 2 per subcat)
     t1_cap = max(5, top_n // 3)
     t1_n = 0
-    for rec in sorted(eligible, key=lambda r: -r["score"]):
+    t1_sub_counts: dict[str, int] = {}
+    for rec in sorted(
+        [r for r in eligible if r["key"] not in seen],
+        key=lambda r: -(r["score"] - (6.0 if r["cooldown"] else 0.0) - (12.0 if r["sub"].get("routines_tier") == "low" else 0.0)),
+    ):
         if t1_n >= t1_cap:
             break
         sc_code = rec["sub"].get("subcat") or ""
-        if sc_code and sub_counts.get(sc_code, 0) >= 2:
+        cap = 1 if rec["cooldown"] else 2
+        if sc_code and t1_sub_counts.get(sc_code, 0) >= cap:
             continue
         if _add(rec, sc_code):
             t1_n += 1
+            if sc_code:
+                t1_sub_counts[sc_code] = t1_sub_counts.get(sc_code, 0) + 1
 
-    # Track 2: Priority gap & longtail ignoring heat (cap 2 per subcat)
+    # Track 2: Priority gap & longtail ignoring heat (non-cooling, cap 2 per subcat)
     t2_cap = max(5, top_n // 3)
     t2_n = 0
-    gap_pool = [r for r in eligible if r["key"] not in seen and (r["sub"].get("is_priority_gap") or r["seed_source"] == "search_hints")]
+    gap_pool = [
+        r for r in eligible
+        if r["key"] not in seen
+        and not r["cooldown"]
+        and (r["sub"].get("is_priority_gap") or r["seed_source"] == "search_hints")
+    ]
     gap_sub_counts: dict[str, int] = {}
     for rec in sorted(gap_pool, key=lambda r: -r["longtail"]):
         if t2_n >= t2_cap:
@@ -1130,10 +1209,6 @@ def _stratified_pick_keys(
             if sc_code:
                 gap_sub_counts[sc_code] = gap_sub_counts.get(sc_code, 0) + 1
 
-    # Track 3: All actionable S-tier archetypes (lowest coverage ratio first, up to 6)
-    for rec in sorted(arch_keys, key=lambda r: (r["cov_ratio"], -r["peren"], -r["score"]))[:6]:
-        _add(rec, rec["sub"].get("subcat") or "")
-
     # Track 4: Chaos wildcards (high rating or gray_zone, non-saturated, fresh subcats)
     t4_n = 0
     wc_pool = [r for r in eligible if r["key"] not in seen and not r["sub"].get("is_saturated")]
@@ -1143,6 +1218,8 @@ def _stratified_pick_keys(
             (5.0 if r["rating"] >= 4.5 else 0.0)
             + (4.0 if r["gray_zone"] else 0.0)
             + (4.0 if (r["sub"].get("subcat") and sub_counts.get(r["sub"].get("subcat"), 0) == 0) else 0.0)
+            - (4.0 if (r["sub"].get("routines_tier") == "low" and not r["gray_zone"]) else 0.0)
+            - (8.0 if r["cooldown"] else 0.0)
             + r["peren"]
         ),
     ):
@@ -1152,7 +1229,7 @@ def _stratified_pick_keys(
             t4_n += 1
 
     # Fill up to top_n with remaining highest-longtail eligible
-    for rec in sorted(eligible, key=lambda r: -r["longtail"]):
+    for rec in sorted(eligible, key=lambda r: (1 if r["cooldown"] else 0, -r["longtail"])):
         if len(picked) >= top_n:
             break
         _add(rec, rec["sub"].get("subcat") or "")
@@ -1197,7 +1274,25 @@ def enrich_top_candidates(
         "collection_count": profile.get("collection_count", 0),
     }
 
-    picked_keys = _stratified_pick_keys(items, cache.get("items") or {}, taste_profile, top_n=top_n)
+    pol_data = {}
+    if os.path.exists(pol_path):
+        try:
+            with open(pol_path, encoding="utf-8") as f:
+                pol_data = json.load(f)
+        except Exception:
+            pol_data = {}
+    gs_data = {}
+    gs_path = os.path.join(os.path.dirname(cand_path) or ".", "gate-state.json")
+    if os.path.exists(gs_path):
+        try:
+            with open(gs_path, encoding="utf-8") as f:
+                gs_data = json.load(f)
+        except Exception:
+            gs_data = {}
+
+    picked_keys = _stratified_pick_keys(
+        items, cache.get("items") or {}, taste_profile, top_n=top_n, pol=pol_data, gs=gs_data
+    )
     picked_map = {k: items[k] for k in picked_keys if k in items}
 
     now_ts = time.time()
@@ -1216,7 +1311,7 @@ def enrich_top_candidates(
             cached["coverage_ratio"] = cov.get("best_ratio")
             cached["coverage_stale_days"] = cov.get("stale_days")
             cached["coverage_gap_summary"] = cov.get("gap_summary") or cached.get("coverage_gap_summary") or ""
-            cached["gray_zone"] = str(v.get("gray_zone") or cached.get("gray_zone") or "")
+            cached["gray_zone"] = _resolve_gray_zone(v, cached)
             topic_blob = " ".join([
                 str(cached.get("name") or v.get("name") or ""),
                 str(cached.get("artist") or v.get("artist") or ""),

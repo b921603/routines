@@ -190,6 +190,10 @@ test('discover.cjs: 9 verified perennial genre IDs & S-tier archetype sweep dedu
   assert.equal(resolved.seeds[1].itunes_id, '1056200096');
   assert.equal(resolved.seeds[1].s_tier_subcat, '3-1');
 
+  // Renamed S-tier official feed matching (StarTalk Radio <-> StarTalk with Neil deGrasse Tyson)
+  assert.equal(DISC.matchArchetypeTitle('StarTalk Radio', 'StarTalk with Neil deGrasse Tyson'), true);
+  assert.equal(DISC.matchArchetypeTitle('The Daily', 'Daily with Someone'), false);
+
   fs.unlinkSync(tpPath);
   fs.rmdirSync(tmp);
 });
@@ -306,4 +310,65 @@ test('candidates.cjs: v3 scoring boosts longevity/neuroscience/investing & Q3 th
     rss: { items: 300, enclosures: 300, eps_week: 1.0, median_min: 50, latest: '2026-12-12', language: 'en' },
   }, now);
   assert.equal(comedy.rejected, true, 'Pure comedy must remain hard-rejected');
+
+  // Precision regressions verified against live Apple charts:
+  // 1) Luke's English Podcast (primary Language Learning, secondary Comedy) -> ALLOWED + english_flow_exam
+  const luke = DB.evaluateHardRedlines({
+    name: "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    genre: 'Language Learning', genres: ['Language Learning', 'Education', 'Comedy'],
+    description: 'Award-winning podcast for learners of English picking up natural British English.',
+    rss: { items: 1000, enclosures: 1000, eps_week: 1.0, median_min: 94, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(luke.rejected, false, `Luke's English must pass despite secondary Comedy: ${luke.reason}`);
+  assert.equal(luke.gray_zone, 'english_flow_exam');
+
+  // 2) Coffee Break French (non-English language course taught in English) -> REJECTED, NOT english_flow_exam
+  const cbf = DB.evaluateHardRedlines({
+    name: 'Coffee Break French', genre: 'Language Learning', genres: ['Language Learning', 'Education', 'Courses'],
+    description: 'Learn French in coffee-break lessons with native French speakers.',
+    rss: { items: 340, enclosures: 340, eps_week: 0.7, median_min: 19, latest: '2026-11-30', language: 'en' },
+  }, now);
+  assert.equal(cbf.rejected, true, 'Non-English language course must be rejected');
+  assert.equal(cbf.gray_zone, '');
+
+  // 3) UK/AU Sports & Sports News (Stick to Football / The Rest Is Football) -> REJECTED, NEVER longform_policy_investigative
+  const stick = DB.evaluateHardRedlines({
+    name: 'Stick to Football', genre: 'Football', genres: ['Football', 'Sport', 'News', 'Sports News'],
+    description: 'Football pundits discuss Premier League matches.',
+    rss: { items: 180, enclosures: 180, eps_week: 1.5, median_min: 62, latest: '2026-12-12', language: 'en' },
+  }, now);
+  assert.equal(stick.rejected, true, 'Sports show must be rejected');
+  assert.equal(stick.gray_zone, '', 'Sports News must never trigger longform_policy_investigative');
+
+  // 4) True Crime primaryGenre with secondary Society & Culture / Documentary -> REJECTED
+  const casefile = DB.evaluateHardRedlines({
+    name: 'Casefile True Crime', genre: 'True Crime', genres: ['True Crime', 'Society & Culture', 'Documentary'],
+    description: 'Fact is scarier than fiction. True crime cases.',
+    rss: { items: 300, enclosures: 300, eps_week: 0.8, median_min: 65, latest: '2026-12-10', language: 'en' },
+  }, now);
+  assert.equal(casefile.rejected, true, 'Primary True Crime must be rejected even with secondary Society & Culture');
+
+  // 5) Nonfiction History with secondary Drama tag (Real Dictators) -> ALLOWED (not false audio_drama kill)
+  const dictators = DB.evaluateHardRedlines({
+    name: 'Real Dictators', genre: 'History', genres: ['History', 'Fiction', 'Drama'],
+    description: "Explores the hidden lives of history's tyrants with eyewitnesses and expert historians.",
+    rss: { items: 200, enclosures: 200, eps_week: 1.0, median_min: 48, latest: '2026-12-10', language: 'en' },
+  }, now);
+  assert.equal(dictators.rejected, false, `Nonfiction history with secondary Drama must pass: ${dictators.reason}`);
+
+  // 6) Fiction readings (Selected Shorts / Treasure Island) & pure History (In Our Time) -> NO false nonfiction_humanities_analysis badge
+  const shorts = DB.evaluateHardRedlines({
+    name: 'Selected Shorts', genre: 'Books', genres: ['Books', 'Arts', 'Fiction'],
+    description: 'Our greatest actors transport us through the magic of fiction, one short story at a time, from literature and theater.',
+    rss: { items: 200, enclosures: 200, eps_week: 1.0, median_min: 50, latest: '2026-12-10', language: 'en' },
+  }, now);
+  assert.equal(shorts.gray_zone, '', 'Fiction reading show must not get nonfiction_humanities_analysis');
+
+  const inOurTime = DB.evaluateHardRedlines({
+    name: 'In Our Time', genre: 'History', genres: ['History'],
+    description: 'Explores history, philosophy, religion, science, literature, art and culture.',
+    rss: { items: 1000, enclosures: 1000, eps_week: 1.0, median_min: 45, latest: '2026-12-10', language: 'en-gb' },
+  }, now);
+  assert.equal(inOurTime.rejected, false);
+  assert.equal(inOurTime.gray_zone, '', 'Pure History show should not receive noisy gray_zone badge');
 });

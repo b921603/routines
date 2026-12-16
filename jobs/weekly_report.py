@@ -412,6 +412,7 @@ def _render_latest_decision_block(gstate: dict) -> str:
     ]
     rt_line = f'<div class="meta-row"><b>強制紅隊（N3）</b>：{" ｜ ".join(rt_parts)}</div>' if rt_parts else ""
 
+    pick_display = ld.get("name") or (str(ld.get("recommend")) if ld.get("recommend") else "觀望（紅隊全否決／暫不開坑）")
     return (
         f'<div class="box" style="margin-top:10px">'
         f'<div class="badges">'
@@ -421,7 +422,7 @@ def _render_latest_decision_block(gstate: dict) -> str:
         f'<span class="badge">模型：{_esc(ld.get("model") or "—")}</span>'
         f'<span class="badge">時間：{_esc(ld.get("at") or "—")}</span>'
         f'</div>'
-        f'<div class="meta-row"><b>N4 總策展人欽點</b>：<b>{_esc(ld.get("name") or ld.get("recommend"))}</b>'
+        f'<div class="meta-row"><b>N4 總策展人欽點</b>：<b>{_esc(pick_display)}</b>'
         f'（slug: <code>{_esc(ld.get("slug") or "—")}</code> ｜ 預判配帳：{_esc(ld.get("assigned_acct") or "—")}）</div>'
         f'<div class="meta-row"><b>5 年判詞</b>：{_esc(ld.get("five_year_case") or "—")}</div>'
         f'<div class="meta-row"><b>策展評語</b>：{_esc(ld.get("taste_note") or "—")}</div>'
@@ -534,7 +535,7 @@ def build_report_html(
         trk_lbl, trk_cls = TRACK_META.get(trk, (trk, ""))
         sub_code = str(meta.get("inferred_subcat") or ctx.get("inferred_subcat") or "")
         sub_name = str(meta.get("inferred_subcat_name") or ctx.get("inferred_subcat_name") or "")
-        gz = str(meta.get("gray_zone") or v.get("gray_zone") or ctx.get("gray_zone") or "")
+        gz = str(meta["gray_zone"]).strip() if ("gray_zone" in meta and meta.get("gray_zone") is not None) else CE._resolve_gray_zone(v, ctx)
 
         extra_badges = [f'<span class="badge {trk_cls}">{_esc(trk_lbl)}</span>']
         if sub_code:

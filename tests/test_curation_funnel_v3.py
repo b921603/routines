@@ -262,13 +262,26 @@ class TestC3ContextEnrichV3(unittest.TestCase):
                 return False, "exc:HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out."
             return True, '{"shortlist": [101], "note": "fallback ok"}'
 
-        gs = {"llm_model": "mock-flaky-3.8", "llm_model_at": time.time()}
-        with mock.patch.object(GATE.GS, "selection_chain", return_value=["mock-healthy-lite"]), \
+        class FakeResp:
+            status_code = 200
+            def json(self):
+                return {"models": [{"name": "models/mock-healthy-lite", "supportedGenerationMethods": ["generateContent"]}]}
+
+        now_ts = time.time()
+        gs_stale = {"llm_model": "mock-flaky-3.8", "llm_model_at": now_ts - 7200}
+        gs_fresh = {"llm_model": "mock-custom-fresh", "llm_model_at": now_ts + 60}
+        with mock.patch.object(GATE, "_selection_timestamp", return_value=now_ts - 60), \
+             mock.patch.object(GATE.GS, "selection_chain", return_value=["mock-healthy-lite"]), \
+             mock.patch.object(GATE.requests, "get", return_value=FakeResp()), \
              mock.patch.object(GATE, "_llm_call", side_effect=fake_llm_call), \
              mock.patch.object(GATE.time, "sleep"):
-            # 1) _llm_model prefers fresh selection.json over flaky cached model
-            picked = GATE._llm_model("fake-key", gs)
+            # 1a) _llm_model replaces older cached model when steward selection.json is newer & excludes it
+            picked = GATE._llm_model("fake-key", gs_stale)
             self.assertEqual(picked, "mock-healthy-lite")
+
+            # 1b) _llm_model preserves an explicitly fresher cached model (keeps test_gate_llm M1/M3 intact)
+            picked_fresh = GATE._llm_model("fake-key", gs_fresh)
+            self.assertEqual(picked_fresh, "mock-custom-fresh")
 
             # 2) _net_call falls back on requests ReadTimeout (HTTPSConnectionPool) and sticks to healthy model
             gs2 = {}
@@ -277,6 +290,46 @@ class TestC3ContextEnrichV3(unittest.TestCase):
             self.assertIn("mock-healthy-lite", called)
             self.assertEqual(gs2.get("_net_active_model"), "mock-healthy-lite")
             self.assertEqual(gs2.get("llm_model"), "mock-healthy-lite")
+
+    def test_cleared_gray_zone_not_resurrected_and_startalk_archetype_match(self):
+        tp = CE.load_taste_profile()
+        # Cleared gray_zone="" in live candidates.json MUST override stale ctx gray_zone
+        cand_live = {
+            "name": "The School of Greatness",
+            "genre": "Mental Health",
+            "genres": ["Mental Health", "Health & Fitness", "Education", "Self-Improvement"],
+            "gray_zone": "",
+            "rss": {"items": 200, "eps_week": 3.0, "median_min": 75, "latest": "2026-12-14"},
+            "score": {"v2": {"total": 98.0, "perennial": 10, "learning": 14, "heat": 17.0}},
+            "coverage": {"2026-W51": {"status": "incomplete_or_stale", "best_ratio": 0.13}},
+            "coverage_status": "incomplete_or_stale",
+        }
+        stale_ctx = {
+            "gray_zone": "nonfiction_humanities_analysis",
+            "inferred_subcat": "6-1",
+            "fleet_diversity_score": 10.0,
+            "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史",
+            "topics": ["psychology_learning"],
+        }
+        self.assertEqual(CE._resolve_gray_zone(cand_live, stale_ctx), "")
+        elig, *_ = GATE._collect_eligible(
+            pol={"pipeline": {"pits": [], "curation": {"funnel_v3": {}}}},
+            gs={}, taste_profile=tp,
+            entries_override={"596047499": cand_live},
+            ctx_override={"596047499": stale_ctx},
+        )
+        self.assertEqual(len(elig), 1)
+        self.assertEqual(elig[0]["gray_zone"], "", "Cleared gray_zone must not resurrect from stale ctx")
+        self.assertEqual(elig[0]["rss_latest"], "2026-12-14")
+        self.assertNotIn("6-1", elig[0]["diversity_note"], "Stale wrong-subcat diversity_note must be recomputed")
+
+        # Renamed S-tier archetype matching: StarTalk Radio <-> StarTalk with Neil deGrasse Tyson
+        c_st = CE.classify_candidate_subcat(
+            {"name": "StarTalk with Neil deGrasse Tyson", "genre": "Science", "genres": ["Science", "Education"]},
+            {}, tp,
+        )
+        self.assertTrue(c_st["is_s_tier_archetype"])
+        self.assertEqual(c_st["subcat"], "4-3")
 
 
 class TestC4GateStratifiedPoolHybridLLMAndCooldown(unittest.TestCase):
@@ -439,6 +492,84 @@ class TestC4GateStratifiedPoolHybridLLMAndCooldown(unittest.TestCase):
 
         # Gray-zone shows (4001 musicology / 4002 Ezra Klein) are eligible and can enter wildcard/overall
         self.assertTrue(set(ids) & {4001, 4002}, "Q3 gray-zone gems should be reachable in stratified pool")
+
+    def test_low_tier_demoted_in_track1_track4_same_subcat_relax_and_n4_subcat_validation(self):
+        pol = json.loads((ROOT / "policies" / "policies.json").read_text(encoding="utf-8"))
+        tp = CE.load_taste_profile()
+
+        # 1) Low-tier 5-4 New Age show with inflated score=105 must NOT steal Track 1 from core shows
+        items = {
+            "5001": _cand(
+                "Next Level Soul Awakening", "Religion & Spirituality", 105.0,
+                genres=["Religion & Spirituality", "History"], peren=15, learn=14,
+                desc="Spiritual journey awakening your divine soul and chakra healing.",
+            ),
+        }
+        for i in range(1, 6):
+            items[str(6000 + i)] = _cand(
+                f"Core Science Show {i}", "Science", 98.0 - i,
+                genres=["Science", "Physics"], peren=14, learn=14,
+                desc="Physics, astronomy, cosmos and mathematics from first principles.",
+            )
+        for i in range(1, 5):
+            items[str(7000 + i)] = _cand(
+                f"Core History Show {i}", "History", 97.5 - i,
+                genres=["History"], peren=14, learn=13,
+                desc="World history, ancient empire and war.",
+            )
+        items["7501"] = _cand(
+            "Core Longevity Show", "Medicine", 95.0,
+            genres=["Health & Fitness", "Medicine"], peren=14, learn=14,
+            desc="Longevity, healthspan, preventive medicine and biochemistry.",
+        )
+        pool = GATE.build_stratified_pool(pol=pol, gs={}, taste_profile=tp, entries_override=items, ctx_override={})
+        t1_ids = [c["itunes_id"] for c in pool if c["entry_track"] == "overall"]
+        self.assertNotIn(5001, t1_ids, "5-4 low-tier New Age show must not displace core shows in Track 1")
+        self.assertIn(7501, t1_ids)
+
+        # 2) Track 4 must still fill q_wild=2 when all remaining wildcard candidates share the same subcat
+        same_sub_items = {
+            str(8000 + i): _cand(
+                f"Philosophy Wildcard {i}", "Philosophy", 80.0 - i,
+                genres=["Philosophy"], peren=13, learn=12, rating=4.8,
+                desc="Philosophy, ethics, meaning and consciousness.",
+            )
+            for i in range(1, 12)
+        }
+        pol_small = {
+            "pipeline": {
+                "pits": [],
+                "curation": {
+                    "funnel_v3": {
+                        "pool_size": 7,
+                        "tracks": {"overall": 3, "gap_longtail": 2, "s_tier_upgrade": 0, "chaos_wildcard": 2},
+                    }
+                },
+            }
+        }
+        pool_same = GATE.build_stratified_pool(pol=pol_small, gs={}, taste_profile=tp, entries_override=same_sub_items, ctx_override={})
+        t4_same = [c for c in pool_same if c["entry_track"] == "chaos_wildcard"]
+        self.assertEqual(len(t4_same), 2, "Track 4 must relax distinct-subcat in Pass 4b instead of underfilling")
+
+        # 3) node_taste rejects hallucinated target_subcat ("99-9") and passes rss_latest to prompt
+        captured = {}
+        def fake_n4(key, model, prompt, node, gs, *, demo=False):
+            captured["prompt"] = prompt
+            return {
+                "final_pick": 6001, "selected_track": "overall", "target_subcat": "99-9",
+                "why_not_top_numeric": "ok", "five_year_case": "evergreen",
+                "short_name": "Core Sci", "slug": "core_sci", "ch_desc": "深度硬科學英語節目。",
+            }
+        surv = [{
+            "itunes_id": 6001, "name": "Core Science Show 1", "artist": "H",
+            "entry_track": "overall", "inferred_subcat": "4-3", "inferred_subcat_name": "硬核科普",
+            "rss_latest": "2026-12-10", "cadence": 1.0, "score": 97.0,
+        }]
+        with mock.patch.object(GATE, "_net_call", side_effect=fake_n4):
+            t4 = GATE.node_taste("k", "m", surv, {6001: {"taste_score_100": 90}}, {}, valid_subcats={"4-3", "6-1"})
+        self.assertEqual(t4["target_subcat"], "4-3", "Invalid hallucinated subcat '99-9' must fall back to valid inferred_subcat")
+        self.assertIn("2026-12-10", captured["prompt"], "N4 prompt must include official rss_latest")
+        self.assertIn("目標平台既有第三方鏡像", captured["prompt"])
 
     def test_hybrid_two_stage_llm_4dim_rubric_and_n4_holistic_override_and_persistence(self):
         cands = [
@@ -653,6 +784,17 @@ class TestC5WeeklyReportV3(unittest.TestCase):
             self.assertIsNone(_BRAND_RE.search(html_txt))
             self.assertIsNone(_UUID_RE.search(html_txt))
             self.assertNotIn("https://cdn", html_txt)
+
+            # All-veto latest_decision (recommend=0) renders human-readable hold label instead of bare '0'
+            veto_html = WR._render_latest_decision_block({
+                "latest_decision": {
+                    "at": "2026-12-16 04:00:00", "demo": True, "model": "mock-judge",
+                    "recommend": 0, "name": "", "n2_ranked": gstate["latest_decision"]["n2_ranked"],
+                    "redteam": [{"pick": 3001, "name": "Show X", "veto": True}],
+                }
+            })
+            self.assertIn("觀望（紅隊全否決／暫不開坑）", veto_html)
+            self.assertNotIn("<b>0</b>", veto_html)
 
 
 if __name__ == "__main__":
