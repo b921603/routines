@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-14T04:29:03Z",
+ "updated_at": "2026-12-16T03:34:01Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -114,31 +114,37 @@
    },
    "topics": [
     "history",
-    "technology",
-    "arts_literature",
+    "design_arts_books",
     "documentary_narrative"
    ],
    "fleet_diversity_score": 10.0,
    "user_affinity_tags": [
-    "technology",
     "history",
-    "arts_literature",
+    "design_arts_books",
     "documentary_narrative"
    ],
-   "overlap_topics": [
-    "technology"
-   ],
+   "overlap_topics": [],
    "complementary_topics": [
     "history",
-    "arts_literature",
+    "design_arts_books",
     "documentary_narrative"
    ],
-   "diversity_note": "補齊艦隊空白題材：history, arts_literature, documentary_narrative；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature, documentary_narrative",
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, design_arts_books, documentary_narrative；契合用戶歷史偏好：history, design_arts_books, documentary_narrative",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.279,
-   "coverage_stale_days": 4,
-   "coverage_gap_summary": "覆蓋率 28% < 70% (209/750)",
-   "est_backfill_days": 2.5
+   "coverage_ratio": 0.28,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "覆蓋率 28% < 70% (210/750)",
+   "est_backfill_days": 2.5,
+   "gray_zone": "",
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "The Rest Is History",
+   "subcat_confidence": "archetype"
   },
   "1520403988": {
    "itunes_id": 1520403988,
@@ -246,29 +252,32 @@
    ],
    "wikipedia": {},
    "topics": [
-    "history",
-    "technology",
-    "interview_biography"
-   ],
-   "fleet_diversity_score": 6.9,
-   "user_affinity_tags": [
-    "technology",
-    "interview_biography",
     "history"
    ],
-   "overlap_topics": [
-    "technology",
-    "interview_biography"
+   "fleet_diversity_score": 9.6,
+   "user_affinity_tags": [
+    "history"
    ],
+   "overlap_topics": [],
    "complementary_topics": [
     "history"
    ],
-   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：technology, interview_biography；契合用戶歷史偏好：technology, interview_biography, history",
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history；契合用戶歷史偏好：history",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.264,
-   "coverage_stale_days": 0,
+   "coverage_stale_days": 2,
    "coverage_gap_summary": "覆蓋率 26% < 70% (180/683)",
-   "est_backfill_days": 1.1
+   "est_backfill_days": 1.1,
+   "gray_zone": "",
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre"
   },
   "928350893": {
    "itunes_id": 928350893,
@@ -381,31 +390,35 @@
     "url": "https://en.wikipedia.org/wiki/Mamamia_(website)"
    },
    "topics": [
-    "psychology",
-    "technology",
-    "society_culture",
-    "interview_biography"
+    "society_behavioral",
+    "deep_interview"
    ],
-   "fleet_diversity_score": 3.0,
+   "fleet_diversity_score": 3.4,
    "user_affinity_tags": [
-    "society_culture",
-    "technology",
-    "interview_biography",
-    "psychology"
+    "deep_interview",
+    "society_behavioral"
    ],
    "overlap_topics": [
-    "psychology",
-    "technology",
-    "society_culture",
-    "interview_biography"
+    "society_behavioral",
+    "deep_interview"
    ],
    "complementary_topics": [],
-   "diversity_note": "與現役艦隊重疊：psychology, technology, society_culture, interview_biography；契合用戶歷史偏好：society_culture, technology, interview_biography, psychology",
+   "diversity_note": "與現役艦隊重疊：society_behavioral, deep_interview；契合用戶歷史偏好：deep_interview, society_behavioral",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.245,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "覆蓋率 25% < 70% (398/1623)",
-   "est_backfill_days": 2.7
+   "coverage_ratio": 0.246,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 25% < 70% (399/1624)",
+   "est_backfill_days": 2.7,
+   "gray_zone": "",
+   "inferred_subcat": "6-3",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "社會科學、行為經濟與語言文化",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre"
   },
   "1042631089": {
    "itunes_id": 1042631089,
@@ -652,28 +665,34 @@
    "wikipedia": {},
    "topics": [
     "history",
-    "technology",
-    "arts_literature"
+    "design_arts_books"
    ],
    "fleet_diversity_score": 10.0,
    "user_affinity_tags": [
-    "technology",
     "history",
-    "arts_literature"
+    "design_arts_books"
    ],
-   "overlap_topics": [
-    "technology"
-   ],
+   "overlap_topics": [],
    "complementary_topics": [
     "history",
-    "arts_literature"
+    "design_arts_books"
    ],
-   "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology；契合用戶歷史偏好：technology, history, arts_literature",
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, design_arts_books；契合用戶歷史偏好：history, design_arts_books",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.319,
-   "coverage_stale_days": 7,
-   "coverage_gap_summary": "覆蓋率 32% < 70% (94/295)",
-   "est_backfill_days": 0.5
+   "coverage_ratio": 0.321,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "覆蓋率 32% < 70% (95/296)",
+   "est_backfill_days": 0.5,
+   "gray_zone": "",
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre"
   },
   "1779133177": {
    "itunes_id": 1779133177,
@@ -2407,6 +2426,2161 @@
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 1
+  },
+  "1560904383": {
+   "itunes_id": 1560904383,
+   "name": "Next Level Soul Podcast with Alex Ferrari",
+   "artist": "Alex Ferrari",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://www.spreaker.com/show/4858435/episodes/feed",
+   "genres": [
+    "Religion & Spirituality",
+    "History"
+   ],
+   "content_advisory": "Explicit",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/82/33/df/8233df68-fc50-a2d4-00c2-03887b16bccb/mza_15463495654775847599.jpg/600x600bb.jpg",
+   "apple_track_count": 1000,
+   "rss_items": 1000,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The Next Level SoulÂ® Podcast is your guide to awakening, self-discovery, and aligning with the infinite power within â Spirituality for the Rest of Usâ¢. Hosted by Alex Ferrari, the podcast dives deep into life's profound questions, exploring how we can thrive, evolve, and embrace our divine journey.Â Through candid and inspiring conversations with renowned spiritual teachers, thought leaders, and visionaries from around the globe, we uncover grounded wisdom to elevate your soul's path â without dogma, fear, or hype. Each episode explores the sacred mysteries of existence, touching on transformative topics like Spirituality, Near-Death Experiences, Channeling, Quantum Physics, Creativity, Ancient Civilizations, Lost History, Spiritual Masters, End-of-Life, Mindset, and Healing & Wellness. Our mission is to illuminate your path, expand your consciousness, and empower you to live with greater purpose and clarity. New episodes of Next Level Soul are released weekly on all major podcast platforms. Letâs journey together and take your SOUL to the next level. Learn more at https://nextlevelsoul.tv . Guest Disclaimer: The views and opinions expressed in this podcast are those of the guests and do not necessarily reflect the views or positions of NextLevelSoul.com, Alex Ferrari, its subsidiaries, or any affiliated entities. Become a supporter of this podcast: https://www.spreaker.com/podcast/next-level-soul-podcast-with-alex-ferrari--4858435/support .",
+   "author": "Alex Ferrari",
+   "itunes_type": "episodic",
+   "oldest_pub": "2022-10-27",
+   "newest_pub": "2026-12-15",
+   "span_years": 4,
+   "sampled_episodes": [
+    {
+     "title": "Finding God Without Fear with John Davis",
+     "pub": "2026-12-15",
+     "min": 114.9,
+     "desc": "What if questioning everything you were taught about God could bring you closer to the true spiritual message of Jesus? On today's episode of Next Level Soul, returning guest John Davis explores the deconstruction of Christianity, the origins of hell, religiou"
+    },
+    {
+     "title": "AI & Humanity's Hopeful Future with Jessie Herman",
+     "pub": "2026-12-14",
+     "min": 68.6,
+     "desc": "BONUS MONDAYS: Jessie Herman and Alex Ferrari discuss the role of AI in spiritual evolution, emphasizing its potential as a tool for humanity's growth. They explore the concept of shifting from participant to observer in life's challenges, stressing the import"
+    },
+    {
+     "title": "Kryon's Message on 2027, 2030 and the Future of Humanity with Lee Carroll",
+     "pub": "2026-12-12",
+     "min": 96.4,
+     "desc": "What are the mysterious objects appearing in our skies, and could humanity be approaching an extraordinary moment of extraterrestrial contact? In this fascinating episode of Next Level Soul, Lee Carroll, the longtime channel of Kryon, returns to explore UAP di"
+    },
+    {
+     "title": "Scientific Proof of Psychic Mediums with Dr. Jeff Tarrant",
+     "pub": "2026-12-11",
+     "min": 92.4,
+     "desc": "FLASHBACK FRIDAYS: Dr. Jeff Tarrant discusses his research on psychic mediums, focusing on brain activity using quantitative EEG. He highlights the involvement of the right parietal lobe, often referred to as the \"God spot,\" in mediumship. Dr. Jeff Tarrant has"
+    },
+    {
+     "title": "What the Otherside Is Trying to Tell Us with Matt Fraser",
+     "pub": "2024-09-28",
+     "min": 76.6,
+     "desc": "On todayâs episode, we welcome Matt Fraser, a psychic medium with a unique connection to the spirit world. This conversation flows between profound insights and practical wisdom, exploring the mysteries of life after death, our connection to loved ones beyon"
+    },
+    {
+     "title": "Bizarre NDE: Who and What are Walk-Ins Souls? with Mike Ben Avi",
+     "pub": "2024-09-27",
+     "min": 66.1,
+     "desc": "FLASHBACK FRIDAYS: After a deadly car accident and a near-death experience, Michael became a \"walk-in,\" and his new soul inherited abilities such as mediumship, secrets of creation, Kaballah, and soul reading. His life was changed completely as his new soul ha"
+    },
+    {
+     "title": "Formula to Achieve Anything You Want with Mark Victor Hansen",
+     "pub": "2022-10-29",
+     "min": 88.0,
+     "desc": "On today's episode, we welcome Mark Victor Hansen, a beacon of entrepreneurial spirit and boundless energy. Known globally as the co-creator of the renowned \"Chicken Soup for the Soul\" series, Mark has dedicated his life to inspiring others to find their uniqu"
+    },
+    {
+     "title": "The Man Who Saw the Future with Ken Leth",
+     "pub": "2022-10-27",
+     "min": 108.0,
+     "desc": "Kenneth P. Leth died and went to heaven when he was 8, but the full picture of what he experienced didnât come to the forefront right away. When he became a young adult Ken experienced a STE that opened a door. From then on the memories have been coming back"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Alex Ferrari",
+     "summary": "Thank you for what you do!! This podcast has helped me find the light in a very dark time!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Omg😂",
+     "summary": "I love your scarface spiritual impersonation! Im laughing so hard and its was spot on! I love you both"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Please let them speak",
+     "summary": "I love this podcast& your content but *please* let the people that you're interviewing speak. You cut them off far too often and sometimes they don't go back to the original point they were making. Thank you. Actually I can't make it through one episode, you interrupt far too muc"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Loved the Julie Ryan interview!!",
+     "summary": "Julie Ryan has such a great way of explaining things in such a positive way. Really enjoyed this episode."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great mix of ideas",
+     "summary": "You present a wonderful mix of guests and ideas. Love your laugh."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "philosophy_ethics",
+    "technology_ai",
+    "deep_interview"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "technology_ai",
+    "history",
+    "philosophy_ethics",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, science_hard, technology_ai；與現役艦隊重疊：philosophy_ethics, deep_interview；契合用戶歷史偏好：science_hard, technology_ai, history, philosophy_ethics",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 3.3
+  },
+  "1468033698": {
+   "itunes_id": 1468033698,
+   "name": "She's On The Money",
+   "artist": "Victoria Devine",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/fa326977-3de5-4283-9b8b-af3500c58607/0c6189e6-78f6-4f47-b25d-af4600179991/1dc0ac03-61e1-486c-b9be-af460017999b/podcast.rss",
+   "genres": [
+    "Investing",
+    "Business",
+    "Careers"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/d8/d5/c0/d8d5c039-75a7-abda-a5d4-bbf0322d52a6/mza_6721720062457352565.jpg/600x600bb.jpg",
+   "apple_track_count": 1071,
+   "rss_items": 1070,
+   "rss_vs_apple_ratio": 0.999,
+   "rss_truncated_suspect": false,
+   "full_description": "Australia’s #1 finance podcast. Ready to take control of your money without the stress (or boring lectures)? This is the show for you. Hosted by award-winning financial expert and your ultimate money hype girl, Victoria Devine, SOTM makes personal finance relatable, empowering, and yes actually fun. Join a community of 400,000+ smashing their financial goals, from buying their first property to learning to invest, levelling up their careers, or tackling budgeting, saving and debt all without giving up their morning latte. From Deep Dives into the topics you care about, to pervy looks at real life Money Diaries or cheeky Friday Drinks money talk with the girls, Victoria and her team make finance feel like your group chat, just way better for your bank balance. It's honest, relatable and non-judgmental talk about personal finance, investing, real estate, career and business... with a big dose of fun.",
+   "author": "Victoria Devine",
+   "itunes_type": "episodic",
+   "oldest_pub": "2019-06-25",
+   "newest_pub": "2026-12-15",
+   "span_years": 7,
+   "sampled_episodes": [
+    {
+     "title": "How to Say No to Family This Christmas (Without Starting a War at the Table)",
+     "pub": "2026-12-15",
+     "min": 41.8,
+     "desc": "Good news: Christmas is in nine sleeps. Bad news: so is the bill. If you've already agreed to a $100 Kris Kringle, flights home on credit and hosting 14 people because it's your turn, you're in good company. A Finder survey found 57% of Australians feel pressu"
+    },
+    {
+     "title": "Bankrupt at 40, Cancer at 52… and Rebuilding Again at 55",
+     "pub": "2026-12-13",
+     "min": 71.6,
+     "desc": "\"My relationship with money has been a bit of a rollercoaster.\" That might be the understatement of the year. This week's Money Diarist is 55, and she's lived about three lifetimes already. She grew up with very little, left home at 18 to study drama while wor"
+    },
+    {
+     "title": "He Wants His Bigger Deposit Back If We Split. Does Housework Count? + A $200K Investment Loan",
+     "pub": "2026-12-10",
+     "min": 39.0,
+     "desc": "Alright admit it, have you ever kept score in a relationship? Chores, money, who paid for the last dinner? This week, it's getting juicy 👀 This week, Victoria and Bec dig into a DM that got the whole community talking. A listener and her partner are about to b"
+    },
+    {
+     "title": "Show Me the Dividends Part 2: So… When Do You Actually Get the Money?",
+     "pub": "2026-12-08",
+     "min": 33.3,
+     "desc": "Everyone's got a hot take on how to get into investing. Getting out? Crickets… which is a bit of a problem, because that's the whole point, right? Last time, we looked at why Australians invest. This week, Victoria and Bec are back with Part 2 of the Deep Dive"
+    },
+    {
+     "title": "Inexcusable Inheritance Issue",
+     "pub": "2023-11-02",
+     "min": 42.6,
+     "desc": "The girls are finally reunited and things get silly, before they get REALLY spicy. For the first time in weeks V, Jess, and Bec all unite, to share some amazing money wins from you, and Bec shares some (teetering on illegal) broke tips. Then, Jess takes the re"
+    },
+    {
+     "title": "Girl Math Your Way To Wealth",
+     "pub": "2023-10-31",
+     "min": 24.0,
+     "desc": "Girl math, it's doing the rounds on social media, and sure it's seems like a bit of fun, justifying our purchases through a convoluted story, and math they wouldn't teach you at school... but is there something inherently sexist about it? V and Bec dig in to t"
+    },
+    {
+     "title": "Ahh, Afterpay",
+     "pub": "2019-07-02",
+     "min": 37.4,
+     "desc": "Happy Wednesday! A very warm WELCOME BACK to She's On The Money, the podcast for millennials who want financial freedom...."
+    },
+    {
+     "title": "Your money story",
+     "pub": "2019-06-25",
+     "min": 35.7,
+     "desc": "WELCOME to She's On The Money, the podcast for millennials who want financial freedom.She's On The Money is..."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Simplified and practical financial literacy with an active FB group",
+     "summary": "Victoria's SOTM podcasts provide simplified and practical financial literacy. The topics covered are of most interest to young women especially those in AUS/NZ. The podcast also has an active facebook group community where listeners and fans can interact with the SOTM team and ot"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Horrible for 1st time listener .",
+     "summary": "As a 1st time listener, I didn’t understand what was happening in the start of this podcast. I still don’t…. At one point it was a different language and I wondered if I was even on the podcast anymore or if it was a commercial. No explanation on that either. I didn’t understand "
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "That’s massive work",
+     "summary": "If it was the thought that counts this podcast would be great but the execution is poor and the content even worsen"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love This Show!",
+     "summary": "This show is a must-listen for any woman looking to take control of her finances. With practical tips and engaging guests, it’s an invaluable resource for anyone seeking financial freedom. Victoria makes every episode approachable, enjoyable and informative. Highly recommend - fi"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love this show! Great and insightful perspectives and advice!",
+     "summary": "Real enjoy the content of these episodes and the show guests. Great and practical information that I can put to use in my everyday life."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "economics_finance",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "economics_finance",
+    "history",
+    "psychology_learning"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：history；與現役艦隊重疊：economics_finance, psychology_learning；契合用戶歷史偏好：economics_finance, history, psychology_learning",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.274,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "覆蓋率 27% < 70% (293/1070)",
+   "est_backfill_days": 1.8
+  },
+  "1382804627": {
+   "itunes_id": 1382804627,
+   "name": "The Dr. Hyman Show",
+   "artist": "Dr. Mark Hyman",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.megaphone.fm/thedoctorsfarmacy",
+   "genres": [
+    "Medicine",
+    "Health & Fitness",
+    "Nutrition"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/d2/b9/3c/d2b93c2e-15bb-1e58-2a0c-ad0675f8e60f/mza_6711012579128791407.jpg/600x600bb.jpg",
+   "apple_track_count": 1300,
+   "rss_items": 1200,
+   "rss_vs_apple_ratio": 0.923,
+   "rss_truncated_suspect": false,
+   "full_description": "Welcome to The Dr. Hyman Show, the podcast helping you take ownership of your health and reimagine what’s possible. Hosted by Dr. Mark Hyman—physician, bestselling author, and pioneer in functional medicine—this show explores the most pressing issues of our time: chronic disease, nutrition, mental health, food policy, prevention, and longevity. In a world where our food system fuels disease and conventional healthcare often overlooks root causes, Dr. Hyman delivers evidence-based insights and expert conversations that empower you to become the CEO of your own health. The Dr. Hyman Show goes beyond the headlines to envision a future where our food and healthcare systems support vitality, reduce chronic disease, and protect the environment. Whether you’re looking for actionable protocols, deeper understanding, or meaningful conversations at the intersection of health, food, and policy, this podcast is your trusted guide. Tune in, take the lead, and transform your health one episode at a time.",
+   "author": "Dr. Mark Hyman",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-05-08",
+   "newest_pub": "2026-12-14",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "Why Everyone Over 35 Should Take Creatine (And How Much You Actually Need)",
+     "pub": "2026-12-14",
+     "min": 29.0,
+     "desc": "Creatine has long been associated with bodybuilders and athletes, but its potential benefits go far beyond the gym. From maintaining muscle and strength as we age to emerging research on memory, mood, and cognitive function, creatine may be one of the most und"
+    },
+    {
+     "title": "The Parkinson’s Diet: What to Eat, What to Avoid, and What Actually Helps",
+     "pub": "2026-12-09",
+     "min": 75.5,
+     "desc": "After a Parkinson’s diagnosis, one of the first questions people and their loved ones ask is, “What should I eat?” I like starting with a simpler question: “What do you eat now?” The foods you already enjoy can give you a place to start as your needs change. T"
+    },
+    {
+     "title": "The Truth About Supplements: Are They Actually Working?",
+     "pub": "2026-12-07",
+     "min": 27.3,
+     "desc": "With thousands of supplements on the market, conflicting recommendations, and endless claims about what you should be taking, it's easy to feel overwhelmed. But more supplements don't necessarily mean better health. In today's episode of Office Hours, I'm brea"
+    },
+    {
+     "title": "Can You Actually Reverse Biological Aging? Here’s What Science Says | Dr. Josh Axe",
+     "pub": "2026-12-02",
+     "min": 66.0,
+     "desc": "Two people can be the same age and have very different levels of energy, strength, and endurance. Why do we age so differently? And what can we do to stay stronger and more active as we get older? Recovering from a serious spinal infection changed the way Dr. "
+    },
+    {
+     "title": "Simple Practices And Tips For Better Sleep",
+     "pub": "2022-09-19",
+     "min": 52.1,
+     "desc": "This episode is brought to you by Rupa Health, ButcherBox, and Mitopure. Sleep is a keystone of health. Most people know they should get more high-quality sleep, but they don’t really know where to start. But understanding the way our brain and neurotransmitte"
+    },
+    {
+     "title": "What's Causing Your IBS And How To Heal Your Gut",
+     "pub": "2022-09-16",
+     "min": 25.1,
+     "desc": "This episode is sponsored by InsideTracker and Athletic Greens. Believe it or not, the surface area of your small intestine, which is where your food is absorbed, is the size of a tennis court. Your small intestine is also the home of your gut-immune system, w"
+    },
+    {
+     "title": "Michael Moss on Salt, Sugar, Fat and The Role of the Food Industry in Creating Food Addiction",
+     "pub": "2018-05-16",
+     "min": 71.2,
+     "desc": "It's an honor and pleasure to have Pulitzer Prize winning journalist and New York Times best selling author Michael Moss as my first guest. His book, Salt Sugar Fat: How the Food Giants Hooked Us, changed my trajectory of my own work. It woke me up to the shad"
+    },
+    {
+     "title": "Welcome to The Dr. Hyman Show",
+     "pub": "2018-05-08",
+     "min": 1.5,
+     "desc": "Welcome to The Dr. Hyman Show, the podcast helping you take ownership of your health and reimagine what’s possible. Hosted by Dr. Mark Hyman—physician, bestselling author, and pioneer in functional medicine—this show explores the most pressing issues of our ti"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Amazing informative episode about blood pressure!",
+     "summary": "Amazing informative episode about blood pressure especially the female guest! Thank you"
+    },
+    {
+     "market": "gb",
+     "rating": 3,
+     "title": "The host constantly interrupts his guests",
+     "summary": "I like the content and the host but the host interrupts the guest to the point I couldn’t listen."
+    },
+    {
+     "market": "gb",
+     "rating": 3,
+     "title": "Hire a sound engineer!!!",
+     "summary": "So much good content but the sound volume and quality make it almost impossible to listen to"
+    },
+    {
+     "market": "gb",
+     "rating": 3,
+     "title": "COULD be a great podcast",
+     "summary": "The information that is being talked about on this podcast has the potential to be such a good show, however I really struggle listening to Dr Hyman talking over his guests continuously by adding in his opinion or making a comment towards what the presenter is talking about. I ho"
+    },
+    {
+     "market": "gb",
+     "rating": 1,
+     "title": "For Gods sake pay an engineer!",
+     "summary": "Really wanted to hear the interview related to Cholesterol but the general audio was so quiet, the adverts blew my ears off and the interviewer continual interruptions reminding everyone how great he is, really put me off. For God’s sake pay an engineer to match the audio quality"
+    }
+   ],
+   "wikipedia": {
+    "title": "Mark Hyman (doctor)",
+    "description": "American physician and author (born 1959)",
+    "extract": "Mark Adam Hyman is an American physician and author. He is the founder and medical director of The UltraWellness Center. Hyman was a regular contributor to the Katie Couric Show until the show's cancellation in 2013. He hosts an eponymous podcast, The Dr. Hyman Show, which examines many topics related to human health. He is the author of several books on nutrition and longevity, of which 15 have become New York Times bestsellers, including Food Fix, Eat Fat, Get Thin, and Young Forever.",
+    "url": "https://en.wikipedia.org/wiki/Mark_Hyman_(doctor)"
+   },
+   "topics": [
+    "science_hard",
+    "longevity_biomed",
+    "neuro_nutrition",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "5-1",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "長壽科學、抗老預防與臨床醫學",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "design_arts_books",
+    "deep_interview",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "longevity_biomed",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：science_hard, neuro_nutrition, design_arts_books；與現役艦隊重疊：longevity_biomed, deep_interview；契合用戶歷史偏好：science_hard, design_arts_books, deep_interview, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.148,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 15% < 70% (178/1200)",
+   "est_backfill_days": 4
+  },
+  "1028908750": {
+   "itunes_id": 1028908750,
+   "name": "Hidden Brain",
+   "artist": "Hidden Brain, Shankar Vedantam",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.simplecast.com/kwWc0lhf",
+   "genres": [
+    "Social Sciences",
+    "Science",
+    "Arts",
+    "Performing Arts"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/e2/18/b8/e218b838-b790-3a33-441f-c3772d9abbbf/mza_6896085647855199484.jpg/600x600bb.jpg",
+   "apple_track_count": 730,
+   "rss_items": 639,
+   "rss_vs_apple_ratio": 0.875,
+   "rss_truncated_suspect": false,
+   "full_description": "Why do I feel stuck? How can I become more creative? What can I do to improve my relationships? If you’ve ever asked yourself these questions, you’re not alone. On Hidden Brain, we help you understand your own mind — and the minds of the people around you. (We're routinely rated the #1 science podcast in the United States.) Hosted by veteran science journalist Shankar Vedantam.",
+   "author": "Hidden Brain, Shankar Vedantam",
+   "itunes_type": "episodic",
+   "oldest_pub": "2015-08-09",
+   "newest_pub": "2026-12-14",
+   "span_years": 11,
+   "sampled_episodes": [
+    {
+     "title": "The Cure for Self-Importance",
+     "pub": "2026-12-14",
+     "min": 94.4,
+     "desc": "When we meet new people, we’re often drawn to those with a commanding presence or a dazzling personality. But it turns out that a very different trait — humility — is important in the long term. This week, we bring you a favorite conversation with psychologist"
+    },
+    {
+     "title": "Learning to Let Things Go",
+     "pub": "2026-12-07",
+     "min": 49.4,
+     "desc": "There are things in all of our homes that we rarely use, but never seem to throw away. Maybe it's your grandmother's old food processor. Or the clarinet you played in your high school band. Why does getting rid of junk feel so fraught, even painful? Last week "
+    },
+    {
+     "title": "How Our Possessions Come to Possess Us",
+     "pub": "2026-11-30",
+     "min": 49.0,
+     "desc": "The story of modern American life is a story of stuff. Our houses are bigger than ever. We fill our garages and storage units with things we don't need, and we work endlessly in order to buy them. Where does this desire to acquire come from, and why is it seem"
+    },
+    {
+     "title": "Music and Your Mind",
+     "pub": "2026-11-23",
+     "min": 93.1,
+     "desc": "Music has a remarkable ability to transport us to another time and place. A familiar song can bring back vivid memories or stir emotions we haven't felt in years. This week, music psychologist Elizabeth Margulis explores how our brains transform sounds into de"
+    },
+    {
+     "title": "An Unfinished Lesson",
+     "pub": "2021-04-12",
+     "min": 49.4,
+     "desc": "More than a century ago, millions of people around the world died in a massive influenza pandemic. The so-called \"Spanish flu\" outbreak of 1918 revealed a truth about viruses: they don't just infect us biologically. They also detect fissures in societies and f"
+    },
+    {
+     "title": "Useful Delusions",
+     "pub": "2021-04-05",
+     "min": 49.6,
+     "desc": "Podcast hosts are used to being the ones asking the questions. This week, though, we’re going to flip that script, and put Shankar in the guest seat. We’ll hear a recent interview he did with Krys Boyd of the public radio show Think from KERA in Dallas. The di"
+    },
+    {
+     "title": "Hidden Brain: A Sneak Peek",
+     "pub": "2015-09-04",
+     "min": 5.5,
+     "desc": "Check out a few minutes of the latest podcast from NPR: Hidden Brain. Shankar Vedantam explores what happens when two people think they are talking about the same thing, but in reality are speeding down separate tracks. It usually doesn't end well."
+    },
+    {
+     "title": "Welcome to the Hidden Brain Podcast",
+     "pub": "2015-08-09",
+     "min": 1.4,
+     "desc": "A conversation about life's unseen patterns. Discover what's inside your Hidden Brain... subscribe now."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The best",
+     "summary": "I am interested in how people think. This is the best podcast I know of by far. The best host and guests hands down."
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "More Editing Room Time Please!",
+     "summary": "I’ve listened to the show for years (proud subscriber) and enjoy the topics, the guests and the host and consider this one of my favorite podcasts. What stops me from rating 5/5 is the more recent step change in episode length. I value Quality over Quantity and thus have resorted"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Disappointed",
+     "summary": "I am really disappointed to learn that as a subscriber, there are still ads. I don’t appreciate the value in paying for a subscription."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Disappointing",
+     "summary": "I’ve listened to this show for years. The topics are relatable, but the interview content is often shallow and drawn out to fill time that far exceeds the depth of insight. I don’t know whether the aim is to make it intellectually accessible to the average listener, but if so it’"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "long time favorite",
+     "summary": "been listening to Shankar & guests for a few years. love this podcast and finally got to subscribe and support!"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "neuro_nutrition",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "6-3",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "社會科學、行為經濟與語言文化",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Hidden Brain",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.5,
+   "user_affinity_tags": [
+    "science_hard",
+    "psychology_learning",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：psychology_learning；契合用戶歷史偏好：science_hard, psychology_learning, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.241,
+   "coverage_stale_days": 8,
+   "coverage_gap_summary": "覆蓋率 24% < 70% (154/639)",
+   "est_backfill_days": 1.1
+  },
+  "1367773989": {
+   "itunes_id": 1367773989,
+   "name": "The Proof with Simon Hill",
+   "artist": "Live better for longer",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.megaphone.fm/IHINL7082362864",
+   "genres": [
+    "Nutrition",
+    "Health & Fitness",
+    "Education",
+    "Self-Improvement"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/66/ef/55/66ef5546-42ac-c584-25a4-39148828be80/mza_11149149691124997267.jpeg/600x600bb.jpg",
+   "apple_track_count": 445,
+   "rss_items": 445,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The Proof Podcast is a space for science-based conversation. Together with his guests, Simon Hill, a qualified physiotherapist and nutritionist, explores the health and longevity benefits that come with mastering physical exercise, nutrition, mindfulness, recovery, sleep, and alignment. Facts, nuance and trustworthy recommendations minus the hyperbole. All the proof you need to live better for longer.",
+   "author": "Live better for longer",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-04-10",
+   "newest_pub": "2026-12-14",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "Lower inflammation with these gut health habits | Dr Will Bulsiewicz (Live from Eudēmonia 2026)",
+     "pub": "2026-12-14",
+     "min": 60.3,
+     "desc": "For episode 450, recorded live at Eudēmonia, I'm joined by my friend, gastroenterologist Dr Will Bulsiewicz. We look at why bacteria from the mouth are being found in coronary plaque, rheumatoid arthritis, and colorectal tumours, how the gut barrier works, and"
+    },
+    {
+     "title": "Cardiac surgeon on his heart attack and how to prevent heart disease | Dr Jeremy London (Live from Eudēmonia 2026)",
+     "pub": "2026-12-07",
+     "min": 65.7,
+     "desc": "Recorded live at Eudēmonia, this week I'm joined by cardiovascular surgeon Dr Jeremy London, who had a heart attack five years ago despite eating well and training for endurance events. Jeremy shares why he spent a day convincing himself his chest pain was ref"
+    },
+    {
+     "title": "Why Normal-Looking Moles Can Still Be Melanoma | Dr Michael Christopher",
+     "pub": "2026-11-30",
+     "min": 122.7,
+     "desc": "This week I'm joined by Dr Michael Christopher, a board-certified dermatologist in Tucson, Arizona, who identified the most melanomas in the state in 2022, 2023, 2024, and 2025. Most melanomas cause no symptoms, and a normal-looking mole can still be cancer. M"
+    },
+    {
+     "title": "The Reflux That Doesn't Cause Heartburn | Dr Jessica Lee",
+     "pub": "2026-11-23",
+     "min": 104.5,
+     "desc": "This week I'm joined by Dr Jessica Lee, a double board-certified ENT and lifestyle medicine physician and the founder of Integrative ENT Health. Chronic throat clearing, a dry cough, and postnasal drip are often put down to allergies, but they can also be a si"
+    },
+    {
+     "title": "Specific exercise to avoid disease and live longer | Dr Paul Taylor",
+     "pub": "2022-10-11",
+     "min": 93.7,
+     "desc": "In Episode #229, I’m joined by Paul Taylor to discuss how to exercise to live better for longer. We cover the importance of intermittent stressors, the relative impact of nutrition and exercise, and the significance of biological evolution in health. Paul also"
+    },
+    {
+     "title": "How much protein do we need | Dr Stuart Phillips and Dr Christopher Gardner",
+     "pub": "2022-10-04",
+     "min": 75.6,
+     "desc": "In Episode #228, I sit down with Dr Stuart Phillips and Dr Christopher Gardner for a discourse on how much protein we really need. We discuss nitrogen balance, lack of protein vs lack of exercise, and protein restriction. We also cover protein quality, satiety"
+    },
+    {
+     "title": "Why We Should Eat More Plants | Dr Michelle McMacken",
+     "pub": "2018-04-12",
+     "min": 75.8,
+     "desc": "In Episode #2, I’m joined by Dr Michelle McMacken, one of the world’s leading doctors implementing plant-based nutrition into her clinical practice. If you are interested in improving your health through better food choices and protecting yourself against chro"
+    },
+    {
+     "title": "Start-ups and perseverance | Jake McKeon",
+     "pub": "2018-04-10",
+     "min": 48.0,
+     "desc": "In Episode #1, I sat down with Jake Mckeon, the founder of coconutbowls.com. Jake's story is one of both perseverance and dedication and offers insight into how you can use failed start-ups to build something truly great. From working a 9–5 office job and foll"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing Guests and Host",
+     "summary": "This is one of the rare podcasts with a host who knows enough to ask the expert guests the right questions and then help them clarify and summarize complex information. The episode on Lipoprotein (a) with Dr. Dayspring from 2024 is possibly the best podcast episode of any kind th"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "my go to",
+     "summary": "I follow and now use Momentous 100% Plant Protein, Creatine & I•M•8 thank you Simon"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Ai generated scripts",
+     "summary": "Listen to “My plaque protocol” and tell me it doesn’t reek of being completely AI generated with a light human tough. It’s kind of sickening. He can hold a conversation well when he has others in show but his solo episodes have major AI red flags in the language. That’s “what you"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Makes One Think - even with the circular arguments",
+     "summary": "I really enjoy the variety of experts brought on the show and the contradictory nature that ensues. The follow up questions are usually spot on. However, the June 1 episode was disappointing. The expert “rebuked” those who speak in absolutes; such as “con-men and religious figure"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love the long form!",
+     "summary": "The Proof is my fav post because of the depth and time. So value this commitment to the content."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "longevity_biomed",
+    "neuro_nutrition",
+    "deep_interview"
+   ],
+   "inferred_subcat": "5-2",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "神經科學、營養運動與體能優化",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "deep_interview",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "longevity_biomed",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：longevity_biomed, deep_interview；契合用戶歷史偏好：science_hard, deep_interview, neuro_nutrition",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.5
+  },
+  "1485574125": {
+   "itunes_id": 1485574125,
+   "name": "Hardcore Literature",
+   "artist": "Benjamin McEvoy",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://rss.libsyn.com/shows/220640/destinations/1608563.xml",
+   "genres": [
+    "Books",
+    "Arts",
+    "Education",
+    "Courses"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts115/v4/5c/7d/b4/5c7db421-9981-db14-d307-93081fa6d43c/mza_3285243671289669874.png/600x600bb.jpg",
+   "apple_track_count": 93,
+   "rss_items": 93,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Welcome to your new favourite book club. If you enjoy deep dives into the greatest books ever written, you will love Hardcore Literature. Provocative poems, evocative epics, and life-changing literary analyses. We don't just read the great books - we live them. Together we'll suck the marrow out of Shakespeare, Homer, and Tolstoy. We'll relish the most moving art ever committed to the page and stage from every age. Join us on the reading adventure of a lifetime.",
+   "author": "Benjamin McEvoy",
+   "itunes_type": "episodic",
+   "oldest_pub": "2019-10-30",
+   "newest_pub": "2026-11-20",
+   "span_years": 7,
+   "sampled_episodes": [
+    {
+     "title": "Ep 93 - Confessions of Saint Augustine",
+     "pub": "2026-11-20",
+     "min": 105.2,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 92 - Finnegans Wake (James Joyce)",
+     "pub": "2026-10-28",
+     "min": 102.0,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 91 - The Wind in the Willows (Kenneth Grahame)",
+     "pub": "2026-08-14",
+     "min": 103.1,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 90 - How to Live the Great Books: Life-Changing Reading Habits",
+     "pub": "2026-03-07",
+     "min": 111.5,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 48 - Book Club Schedule for 2022",
+     "pub": "2021-12-22",
+     "min": 18.8,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 48 - Tess of the d'Urbervilles (Thomas Hardy)",
+     "pub": "2021-12-10",
+     "min": 97.4,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 2 - Man's Search for Meaning (Viktor Frankl)",
+     "pub": "2019-11-15",
+     "min": 41.1,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    },
+    {
+     "title": "Ep 1 - The Prophet (Khalil Gibran)",
+     "pub": "2019-10-30",
+     "min": 49.9,
+     "desc": "If you're enjoying the Hardcore Literature Show, there are two ways you can show your support and ensure it continues: 1. Please leave a quick review on iTunes. 2. Join in the fun over at the Hardcore Literature Book Club: patreon.com/hardcoreliterature Thank "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Sancho Panza ‘D Be Proud",
+     "summary": "Wonderful pod on the best lit and wonderful insights - please do 2666 next! Thank you for the fun listen."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wonderful work",
+     "summary": "The time, knowledge, and passion Benjamin conveys throughout the podcast is realized immediately and is unrelentingly fascinating to me."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Best Literature Podcast",
+     "summary": "I had tried a few podcasts on classic and modern literatures and have found this one the best. Benjamin is so knowledgeable and articulate about the subjects under discussion. I especially like the way of his delivering, passionate and articulate."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Magnificent Show",
+     "summary": "Benjamin McEvoy is so enjoyable to listen to. Learning a ton and reading more because of him!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Relaxing and Insightful",
+     "summary": "I love listening to this podcast as someone who loves classic literature, but has never really been taught how to get the most out of it. This show has no extra theatrics which I love and the host is extremely well spoken."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "6-4",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "設計、建築、藝術與深度書評",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Hardcore Literature",
+   "subcat_confidence": "archetype",
+   "gray_zone": "nonfiction_humanities_analysis",
+   "fleet_diversity_score": 9.8,
+   "user_affinity_tags": [
+    "philosophy_ethics",
+    "design_arts_books"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics"
+   ],
+   "complementary_topics": [
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；補齊艦隊空白題材：design_arts_books；與現役艦隊重疊：philosophy_ethics；契合用戶歷史偏好：philosophy_ethics, design_arts_books",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.204,
+   "coverage_stale_days": 632,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (19/93)；停更落後 632 天 > 60 天（最近更新 2025-03-24）",
+   "est_backfill_days": 0.3
+  },
+  "1400828889": {
+   "itunes_id": 1400828889,
+   "name": "The Peter Attia Drive",
+   "artist": "Peter Attia, MD",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://rss.libsyn.com/shows/121729/destinations/713489.xml",
+   "genres": [
+    "Medicine",
+    "Health & Fitness",
+    "Fitness"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/89/b8/c0/89b8c0bb-f65c-66ef-8b96-fffea8f0cf5f/mza_872007510196734520.png/600x600bb.jpg",
+   "apple_track_count": 469,
+   "rss_items": 469,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Expert insight on health, performance, longevity, critical thinking, and pursuing excellence. Dr. Peter Attia (Stanford/Hopkins/NIH-trained MD) talks with leaders in their fields.",
+   "author": "Peter Attia, MD",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-06-19",
+   "newest_pub": "2026-12-14",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "#419 – AMA #92: Peter evaluates shilajit, retatrutide, vagus nerve stimulation, vibration plates, and colostrum—Proven, promising, fuzzy, no",
+     "pub": "2026-12-14",
+     "min": 19.1,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter revisits his \"proven, promising, fuzzy, noise, and nonsense\" framework for evalua"
+    },
+    {
+     "title": "#418 ‒ Understanding arthritis: causes, diagnosis, current treatments, and the promise of emerging therapies | David Felson, M.D., M.P.H.",
+     "pub": "2026-12-07",
+     "min": 92.1,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this episode, Peter sits down with Dr. David Felson, a professor of medicine and epidemiology at Boston University and one of"
+    },
+    {
+     "title": "#417 ‒ AI in healthcare: why adoption remains difficult, the potential to transform patient care and drug discovery, and the challenges of t",
+     "pub": "2026-11-30",
+     "min": 145.1,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this episode, Peter sits down with Dr. Ronald Razmi, a cardiologist, entrepreneur, investor, and author of AI Doctor: The Ris"
+    },
+    {
+     "title": "Cold therapy: pros, cons, and its impact on longevity (AMA #47 rebroadcast)",
+     "pub": "2026-11-23",
+     "min": 68.8,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter delves deep into the data surrounding different forms of cold therapy, including "
+    },
+    {
+     "title": "In remembrance of Sarah Hallberg, D.O., M.S. (Ep. #162 Rebroadcast)",
+     "pub": "2022-04-04",
+     "min": 137.4,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Episode Description: Today's episode of The Drive is a rebroadcast of the conversation with Sarah Hallberg (released on May 17th, 2021). It's with great sadness that we repo"
+    },
+    {
+     "title": "#201 - Deep dive back into Zone 2 | Iñigo San-Millán, Ph.D. (Pt. 2)",
+     "pub": "2022-03-28",
+     "min": 165.5,
+     "desc": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Episode Description: Iñigo San-Millán is an internationally renowned applied physiologist and a previous guest on The Drive . His research and clinical work focuses on exerc"
+    },
+    {
+     "title": "#01 - Tim Ferriss: depression, psychedelics, and emotional resilience",
+     "pub": "2018-07-02",
+     "min": 156.4,
+     "desc": "Excited to kick off the podcast with special guest and close friend Tim Ferriss, lifehacker, podcaster extraordinaire, and author of multiple best-selling books that includes The 4-Hour Workweek, The 4-Hour Body, Tools of Titans, and Tribe of Mentors. In this "
+    },
+    {
+     "title": "#00 - Sneak Peek: The Peter Attia Drive",
+     "pub": "2018-06-19",
+     "min": 6.3,
+     "desc": "Welcome to a special sneak peek of The Peter Attia Drive. The Peter Attia Drive will feature guests and experts that will offer advice and insight to help you optimize performance, health, longevity, critical thinking, and life. It's hosted by Stanford M.D., T"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great content",
+     "summary": "THIS is the place I LEARN, instead of hearing rehashed ideas"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Cholesterol confusion",
+     "summary": "I listened to his talk on Cholesterol 101. It provided clarity and understanding. Feeling thankful for this knowledge."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Not listening anymore.",
+     "summary": "I no longer listen to him. Apparently he changes his views based on the political climate or whomever is paying him to support their views."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Connect to Epstein.",
+     "summary": "Can no longer listen to him."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Highly educational",
+     "summary": "Thank you for these great podcasts covering fascinating topics with subject matter experts. I’ve learned so much useful, applicable information about the latest thinking in health. Appreciate Peter’s conversational style and clarifications for non-technical listeners. Wish I coul"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "longevity_biomed",
+    "neuro_nutrition",
+    "technology_ai",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "5-1",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "長壽科學、抗老預防與臨床醫學",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "The Peter Attia Drive",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "technology_ai",
+    "psychology_learning",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "longevity_biomed",
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "neuro_nutrition",
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：neuro_nutrition, technology_ai；與現役艦隊重疊：longevity_biomed, psychology_learning；契合用戶歷史偏好：technology_ai, psychology_learning, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.168,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 17% < 70% (79/469)",
+   "est_backfill_days": 1.6
+  },
+  "1853007888": {
+   "itunes_id": 1853007888,
+   "name": "The Rest Is Science",
+   "artist": "Goalhanger",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.megaphone.fm/GLT6907573392",
+   "genres": [
+    "Physics",
+    "Science",
+    "Mathematics"
+   ],
+   "content_advisory": "",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/b5/7d/0c/b57d0c08-17e6-0ec9-484a-491f759d48b7/mza_3391787018699283273.jpeg/600x600bb.jpg",
+   "apple_track_count": 114,
+   "rss_items": 114,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Join Maths Professor, and Celebrity Traitors star Hannah Fry and science creator Michael Stevens (Vsauce) as they dig into the weird scientific questions that often go unexplored. Welcome to The Rest Is Science, a show that sits in the fascinating space between what we think we know, and what we actually know. Why do we assume we understand things like time, randomness, or even gravity? Once you start questioning these familiar ideas, reality becomes astonishingly strange and completely fragile. Whether you're a lifelong science fan or just naturally curious, The Rest Is Science will change your perception of reality, and prove that the biggest questions are always the most fun.",
+   "author": "Goalhanger",
+   "itunes_type": "episodic",
+   "oldest_pub": "2025-11-18",
+   "newest_pub": "2026-12-13",
+   "span_years": 1,
+   "sampled_episodes": [
+    {
+     "title": "How To Build A Nuclear Breeder Reactor At Home",
+     "pub": "2026-12-13",
+     "min": 65.6,
+     "desc": "Could two physics graduates design a nuclear bomb using nothing but publicly available information? And how close could a curious teenager really get to building a nuclear reactor in his mum’s shed? On this episode of The Rest Is Science, Professor Hannah Fry "
+    },
+    {
+     "title": "What Happens If You Irradiate A LEGO Head?",
+     "pub": "2026-12-10",
+     "min": 46.5,
+     "desc": "Radiation is all around us, travelling through the air, passing through our bodies and arriving from outer space. But what if you could actually see it? In this episode, Michael Stevens (VSauce) brings Professor Hannah Fry a remarkable piece of kit: a cloud ch"
+    },
+    {
+     "title": "The Mystery of Snowflakes and How They Begin",
+     "pub": "2026-12-06",
+     "min": 58.9,
+     "desc": "Every snowflake has six sides. But why? And is it really true that no two snowflakes are ever the same? Professor Hannah Fry takes Michael Stevens (Vsauce) on a journey into the extraordinary science of snowflakes, uncovering a mystery that has fascinated scie"
+    },
+    {
+     "title": "Riemann Is Proven. What Changes for Maths, and for the Rest of Us?",
+     "pub": "2026-12-03",
+     "min": 47.6,
+     "desc": "In October, Terence Tao, the most celebrated living mathematician, was asked whether AI could prove the Riemann hypothesis. He said it couldn't touch it, and that perhaps around 2050, humans and machines working together might begin to make progress. 5 weeks l"
+    },
+    {
+     "title": "Michael Discovered A New Way To Make Twins",
+     "pub": "2026-05-31",
+     "min": 47.9,
+     "desc": "Is there a new way to make twins? If there is, Michael's might just have discovered it. And hint: it's going to hard work. From Hannah’s twin-like sister to the most famous cells in human history, in this episode Hannah and Michael continue to explore whether "
+    },
+    {
+     "title": "Why Michael Abandoned Ink For Mechanical Pencils",
+     "pub": "2026-05-27",
+     "min": 47.3,
+     "desc": "What can be revealed about a person by their choice of…lead? In this gloriously nerdy episode of Field Notes, Michael Stevens arrives armed with an entire collection of mechanical pencils, sparking a series of passionate debates about graphite, the merits of i"
+    },
+    {
+     "title": "How To Drink Lava",
+     "pub": "2025-11-25",
+     "min": 37.1,
+     "desc": "Is lava water, and could we have a delicious hot cup of it? Is ice really a rock, and not water? And, the age old question, is water wet? From the minerals that shape the taste of our favourite drinks, to the tiny isotopes that reveal where a person, or whale,"
+    },
+    {
+     "title": "Welcome To The Rest Is Science",
+     "pub": "2025-11-18",
+     "min": 1.6,
+     "desc": "Forget what you think you know about reality. The Rest Is Science is a mind-bending series that tears down familiar ideas… time, randomness, beauty, it will reveal just how bizarre the world truly is. Join Professor Hannah Fry and science creator Michael Steve"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Michael and Hannah!",
+     "summary": "I’ve been watching Vsauce since I was 13 years old, 13 years ago. Love this podcast. The discussions between you two continue to make me curious. I’ve been wondering about proprioception, the body’s ability to sense its own movements and position. Could an advanced haptic feedbac"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Favorite",
+     "summary": "So good so interesting. I’m absolutely fascinated by this pod! Thank you Michael and Hannah!!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "When 2 Worlds Collide, Amazing Things Happen",
+     "summary": "I don’t want to brag, but I was following both Hannah Fry and Michael Stevens long before they knew each other. Like so many content creators, television personalities, and curious minds I’ve encountered over the years, these two stood out. But there was something particularly sp"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love the show, but…",
+     "summary": "I love the show. Hannah is such a great host, warm and wise and lovely - maybe it’s just me or it was just the RH episode I listened to, but I do feel like Michael talks past Hannah a lot, or unnecessarily restates the point she’s just made (but more forcefully), or takes a step "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Fun!",
+     "summary": "I’m giving the boomer episode five stars! I really enjoyed listening to it—so interesting!"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.6,
+   "user_affinity_tags": [
+    "science_hard"
+   ],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "science_hard"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard；契合用戶歷史偏好：science_hard",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.2
+  },
+  "730188152": {
+   "itunes_id": 730188152,
+   "name": "Masters in Business",
+   "artist": "Bloomberg",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/4e4cd910-40a1-4619-a5f3-ae2b0012ffff/5873a3cb-298f-40bc-b71f-ae2b0013000d/podcast.rss",
+   "genres": [
+    "Investing",
+    "Business",
+    "Entrepreneurship"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/34/d2/a0/34d2a06d-e4bd-4350-ade9-bc38a75d9077/mza_365911378155679487.jpg/600x600bb.jpg",
+   "apple_track_count": 834,
+   "rss_items": 834,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Bloomberg Radio host Barry Ritholtz speaks to the people and ideas that shape markets, investing and business.",
+   "author": "Bloomberg",
+   "itunes_type": "episodic",
+   "oldest_pub": "2014-11-08",
+   "newest_pub": "2026-12-11",
+   "span_years": 12,
+   "sampled_episodes": [
+    {
+     "title": "Former SEC Chair Warns of AI Bubble: Masters in Business with Gary Gensler",
+     "pub": "2026-12-11",
+     "min": 54.2,
+     "desc": "Barry speaks with Gary Gensler, Professor of the Practice of Global Economics and Management & Finance at MIT, and former Chair of the Securities and Exchange Commission. They discuss his early career as a partner at Goldman Sachs, working with the Obama Admin"
+    },
+    {
+     "title": "At The Money: How Can Artists Also Be Investors?",
+     "pub": "2026-12-09",
+     "min": 17.5,
+     "desc": "How should artists, writers, actors or anyone in the creative world manage their money? How can you invest for the future when your paycheck isn’t steady? AJ Ayers is co-founder of BKFi and author of the book, “ Creative Money: New Financial Rules for Artists,"
+    },
+    {
+     "title": "Meme Stocks & Commission Free Earnings: Masters in Business with Vlad Tenev",
+     "pub": "2026-12-04",
+     "min": 60.1,
+     "desc": "Barry speaks with Vlad Tenev, chairman and CEO of Robinhood. They discuss the initial launch of Robinhood, and the company's role in the GameStop short squeeze era, and what they learned. They also discuss Robinhood's push into 24/7 stock trading, Vlad's creat"
+    },
+    {
+     "title": "Looking to Emerging Markets for Higher Yielding Debt",
+     "pub": "2026-12-03",
+     "min": 19.6,
+     "desc": "Should investors looking for yield consider emerging market debt? It pays more, but comes with currency and geopolitical risk. How should EM debt fit into your portfolio? Eric Fine has three decades of experience spanning economics, sovereign debt advisory wor"
+    },
+    {
+     "title": "Albert Wenger on Global Venture Capital Firms",
+     "pub": "2022-09-16",
+     "min": 55.9,
+     "desc": "Bloomberg Radio host Barry Ritholtz speaks with Albert Wenger, who is a managing partner at Union Square Ventures. Before joining USV, Wenger was the president of del.icio.us as well as an angel investor; he also founded or co-founded several companies. He hol"
+    },
+    {
+     "title": "Kristen Bitterly Michell on Wealth Management",
+     "pub": "2022-09-09",
+     "min": 81.9,
+     "desc": "Bloomberg Radio host Barry Ritholtz speaks with Kristen Bitterly Michell, who is Head of North American Investments for Citi Global Wealth, which manages $800 billion in client assets. Prior to joining Citi, she led structured product sales to Latin American i"
+    },
+    {
+     "title": "Masters in Business: Altegris Group CIO Jack Rivkin (Audio)",
+     "pub": "2014-11-15",
+     "min": 92.8,
+     "desc": "Masters in Business: Altegris Group CIO Jack Rivkin (Audio)"
+    },
+    {
+     "title": "Masters in Business: Dallas Mavericks Mark Cuban (Audio)",
+     "pub": "2014-11-08",
+     "min": 96.7,
+     "desc": "Masters in Business: Dallas Mavericks Mark Cuban (Audio)"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "gb",
+     "rating": 4,
+     "title": "Frustrating audio quality",
+     "summary": "Great content with insightful guests but held back by consistently poor audio quality of guests. Please improve this as other podcasts seem able to do."
+    },
+    {
+     "market": "gb",
+     "rating": 1,
+     "title": "Dumb Host.",
+     "summary": "Host of ignorant, fair enough, most people are. But, he’s arrogant about his ignorance."
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "When Data Learns to Listen",
+     "summary": "This was a quietly powerful conversation. The way you explored AI as a tool for interpretation rather than prediction adds real depth to how people think about investing. Markets move on narratives, language, and collective belief, and using technology to notice those subtle shif"
+    },
+    {
+     "market": "gb",
+     "rating": 3,
+     "title": "Hit and miss",
+     "summary": "Some brilliant and insightful interviews eg Damodaran but a few lack substance"
+    },
+    {
+     "market": "gb",
+     "rating": 1,
+     "title": "Adam Parker episode",
+     "summary": "Contains too many irritating adverts. I am interested in investment not Avatar cartoons."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "economics_finance",
+    "technology_ai"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Masters in Business",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.8,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai"
+   ],
+   "overlap_topics": [
+    "economics_finance"
+   ],
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：economics_finance, technology_ai",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.066,
+   "coverage_stale_days": 344,
+   "coverage_gap_summary": "覆蓋率 7% < 70% (55/834)；停更落後 344 天 > 60 天（最近更新 2026-01-06）",
+   "est_backfill_days": 1.4
+  },
+  "73330911": {
+   "itunes_id": 73330911,
+   "name": "All In The Mind",
+   "artist": "ABC Australia",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://www.abc.net.au/feeds/2888650/podcast.xml",
+   "genres": [
+    "Mental Health",
+    "Health & Fitness"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/5a/33/a8/5a33a853-6490-bc66-2886-f611c5526a41/mza_2107792835079420452.jpg/600x600bb.jpg",
+   "apple_track_count": 1052,
+   "rss_items": 1053,
+   "rss_vs_apple_ratio": 1.001,
+   "rss_truncated_suspect": false,
+   "full_description": "Why do people lie? Why do relationships fall apart? Can trauma change your brain? Every week on All in the Mind, award-winning journalist Sana Qadar explores the psychology behind the biggest questions in our lives — how we think, feel and behave. Featuring leading experts like Esther Perel, Billy Garvey and Ethan Kross, you'll hear personal stories and practical insights that will leave you thinking long after the podcast ends. Whether it's debunking pop psychology trends or translating the latest neuroscience research, more than 100,000 listeners join Sana each month to learn the best strategies for surviving life with your mental health intact. All in the Mind is created for ABC's Radio National by specialist journalists and reporters at the Australian Broadcasting Corporation, and was awarded Best Health and Wellness podcast at the 2026 Australian Audio Awards",
+   "author": "ABC Australia",
+   "itunes_type": "episodic",
+   "oldest_pub": "2005-07-09",
+   "newest_pub": "2026-12-11",
+   "span_years": 21,
+   "sampled_episodes": [
+    {
+     "title": "Getting through the worst loss of your life",
+     "pub": "2026-12-11",
+     "min": 29.5,
+     "desc": "At some point in our lives, we all face the question, \"how will I ever get through this?\". You know the moments — a sudden loss, a messy break up, an unexpected diagnosis or a career halted… These questions are close to Lucy Hone's heart, not just because of h"
+    },
+    {
+     "title": "Phones, smart glasses and your psychologist? The tech that’s watching us",
+     "pub": "2026-12-04",
+     "min": 30.6,
+     "desc": "How much are you tracked by tech? Let us count the ways. Location sharing, AI transcriptions in the doctor's office, your 'likes' on social media… Digital surveillance is pervasive, and it might be changing your brain in ways you're not conscious of. In our fi"
+    },
+    {
+     "title": "Climbing cringe mountain when everyone is watching",
+     "pub": "2026-11-27",
+     "min": 29.6,
+     "desc": "Sometimes you have to risk embarrassing yourself to grow. But when an awkward moment can be filmed, shared and seen by the world, is it harder to take that risk? In part two of Watching You, our mini-series on how surveillance shapes our lives, we’re climbing "
+    },
+    {
+     "title": "From reality TV to eyes on the wall: how being watched changes us",
+     "pub": "2026-11-20",
+     "min": 29.6,
+     "desc": "Does having an audience make us behave better? Introducing our new mini-series: Watching You. Over the next three episodes, we're unpacking the influence of surveillance on our lives; from privacy, to paranoia, to preventing cringe. Today, why being watched ha"
+    },
+    {
+     "title": "Contemplating happiness with Matthieu Ricard",
+     "pub": "2017-07-02",
+     "min": 28.9,
+     "desc": "Scientific studies have shown that your brain can be trained to be more compassionate; and together with altruism, it can generate a positive outlook for everyone."
+    },
+    {
+     "title": "The genetics of depression",
+     "pub": "2017-06-25",
+     "min": 28.9,
+     "desc": "Depression is the most disabling chronic condition worldwide and research is now underway to precisely identify the genes associated with it—the results may lead to dramatically improved and personalised treatment."
+    },
+    {
+     "title": "The Getting of Wisdom",
+     "pub": "2005-07-16",
+     "min": 28.2,
+     "desc": "None of us are getting any younger. As our bodies show signs of wear, so do our brains. We get forgetful, are confronted by new ideas and perplexed by new technologies. The world appears to be moving way too fast, as we sink into memories of the good ol' days."
+    },
+    {
+     "title": "The Orgasmic Brain",
+     "pub": "2005-07-09",
+     "min": 28.1,
+     "desc": "Ecstasy? Agony? Euphoria? Surprisingly little is known about what happens in the brain at the very peak of our sexual experience. A Dutch team have done the unthinkable and scanned the brains of men and women during orgasm. This week, Natasha Mitchell probes f"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Why the annoying background sounds???",
+     "summary": "I’d give you five stars except for those background sounds because they are so distracting I miss entirely what is being said over them. Why in earth do you do that??"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Would not recommend",
+     "summary": "Podcast deleted Phone yeeted Holy water needed"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Serial killers",
+     "summary": "So, my sister shared this podcast with me and do far I’ve been enjoying. I live in America and as I was listening to the serial killer episode and I was wondering what mass shooters would be considered? I believe they would technically be considered serial killers, but maybe ther"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love love love this podcast!",
+     "summary": "It is entertaining - enriching and wonderfully executed! Sana Qadar is such a delight to listen to- she leads each conversation artfully with wit , humanity and humor-"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Always Interesting",
+     "summary": "I’m a psychophysiologist with 55 years experience as both academic and practitioner. Sana always presents new and interesting topics"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "neuro_nutrition",
+    "philosophy_ethics",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "5-2",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "神經科學、營養運動與體能優化",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "All In The Mind",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "psychology_learning",
+    "philosophy_ethics",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：philosophy_ethics, psychology_learning；契合用戶歷史偏好：science_hard, psychology_learning, philosophy_ethics, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.084,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "覆蓋率 8% < 70% (88/1053)",
+   "est_backfill_days": 1.8
+  },
+  "659155419": {
+   "itunes_id": 659155419,
+   "name": "Philosophize This!",
+   "artist": "Stephen West",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.megaphone.fm/QCD6036500916",
+   "genres": [
+    "Philosophy",
+    "Society & Culture",
+    "Education"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/c1/b7/51/c1b751eb-ab38-f11c-d6c1-0a9de79b7061/mza_12134548126279202007.jpg/600x600bb.jpg",
+   "apple_track_count": 254,
+   "rss_items": 254,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Beginner friendly if listened to in order! For anyone interested in an educational podcast about philosophy where you don't need to be a graduate-level philosopher to understand it. In chronological order, the thinkers and ideas that forged the world we live in are broken down and explained.",
+   "author": "Stephen West",
+   "itunes_type": "episodic",
+   "oldest_pub": "2013-06-06",
+   "newest_pub": "2026-12-02",
+   "span_years": 13,
+   "sampled_episodes": [
+    {
+     "title": "Episode #254 ... The Philosophy of Alan Watts - What is reality?",
+     "pub": "2026-12-02",
+     "min": 34.4,
+     "desc": "Today we continue our series on the work of Alan Watts. We talk about the mistake of confusing our representations of reality with reality itself. We talk about Alfred Korzybski and the map and territory distinction. We talk about Gestalt psychology, Laozi and"
+    },
+    {
+     "title": "Episode #253 ... The Philosophy of Alan Watts - What Am I?",
+     "pub": "2026-10-27",
+     "min": 36.1,
+     "desc": "Thank you so much for listening! Could never do this without your help. Website: https://www.philosophizethis.org/ Patreon: https://www.patreon.com/philosophizethis Social: Instagram: https://www.instagram.com/philosophizethispodcast X: https://twitter.com/iam"
+    },
+    {
+     "title": "Episode #252 ... Slaughterhouse-Five - Kurt Vonnegut",
+     "pub": "2026-08-29",
+     "min": 35.7,
+     "desc": "Today we talk about Kurt Vonnegut’s book Slaughterhouse-Five. How war stories can distort the reality of war, how trauma can fracture our experience of time and identity, and why Billy Pilgrim becomes attracted to the strange philosophy of the Tralfamadorians."
+    },
+    {
+     "title": "Episode #251 ... You Must Change Your Life, Pt. 2 - The Worlds That Make Us",
+     "pub": "2026-08-08",
+     "min": 36.4,
+     "desc": "Today we talk more about Peter Sloterdijk’s book You Must Change Your Life. We talk about Heidegger, the subject-object view of the world, how environments form us, symbolic immunity, modern cynicism, vertical tension, base camps, civilizations as collective i"
+    },
+    {
+     "title": "Episode #128 ... Gilles Deleuze pt. 4 - Flows",
+     "pub": "2019-03-16",
+     "min": 23.3,
+     "desc": "Today we continue our discussion on the work of Deleuze. Thank you so much for listening! Could never do this without your help. Website: https://www.philosophizethis.org/ Patreon: https://www.patreon.com/philosophizethis Social: Instagram: https://www.instagr"
+    },
+    {
+     "title": "Episode #127 ... Gilles Deleuze pt. 3 - Anti-Oedipus",
+     "pub": "2019-02-07",
+     "min": 30.4,
+     "desc": "Today we continue our discussion on the work of Gilles Deleuze. Thank you so much for listening! Could never do this without your help. Website: https://www.philosophizethis.org/ Patreon: https://www.patreon.com/philosophizethis Social: Instagram: https://www."
+    },
+    {
+     "title": "Episode #002 ... Presocratic Philosophy - Italian",
+     "pub": "2013-06-14",
+     "min": 37.2,
+     "desc": "Today we talk about why philosophy is taken for granted, the crazed cult leader of ancient Greek philosophy, Pythagoras, the annoying dark cloud of deductive reasoning, Parmenides and the super hero Empedocles. Thank you so much for listening! Could never do t"
+    },
+    {
+     "title": "Episode #001 ... Presocratic Philosophy - Ionian",
+     "pub": "2013-06-06",
+     "min": 49.3,
+     "desc": "Today we discussed the \"Out of Africa\" theory, the adversity of early humans, the term \"Pre-Socratic\", the first philosopher Thales, the meanest philosopher Heraclitus and Democritus, the godfather of the theory of atomism. Thank you so much for listening! Cou"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Definitely the Best philosophical podcast.",
+     "summary": "The way things are explained are easy to comprehend (if you pay close attention) but that’s philosophy in general! & having each episode or topic thats based off a book as a reference is helpful & makes me wanna go read it! & breaking down sum of the topics into multiple parts(ep"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Ruined",
+     "summary": "This used to be the best podcast on the podcast store but has now been ruined with Advertising"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love this show",
+     "summary": "Love the conversational style of the show. Stephen is a great writer and makes the show very accessible. I only wish episodes came out more often!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "High quality",
+     "summary": "Sometimes he tries too hard to be relatable and accessible, but it’s a hard threshold to regulate and he does a great job overall."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "long time fan",
+     "summary": "I’ve been listening to this podcast for a long time and I’m truly grateful for what Stephen has offered to us. The podcasts are thoughtful, of course, but not just thoughtful in regards to the subject matter but in regards to the listener as well. He is a good and caring guide th"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "society_behavioral"
+   ],
+   "inferred_subcat": "6-2",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "哲學、倫理學與宗教靈性思辨",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Philosophize This!",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 4.4,
+   "user_affinity_tags": [
+    "philosophy_ethics",
+    "society_behavioral"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "society_behavioral"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "與現役艦隊重疊：philosophy_ethics, society_behavioral；契合用戶歷史偏好：philosophy_ethics, society_behavioral",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.197,
+   "coverage_stale_days": 13,
+   "coverage_gap_summary": "覆蓋率 20% < 70% (50/254)",
+   "est_backfill_days": 0.4
+  },
+  "1154105909": {
+   "itunes_id": 1154105909,
+   "name": "Invest Like the Best with Patrick O'Shaughnessy",
+   "artist": "Colossus | Investing & Business Podcasts",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.megaphone.fm/CLS2859450455",
+   "genres": [
+    "Investing",
+    "Business",
+    "Technology"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/61/ae/be/61aebe7a-06e8-7390-3ae5-f2fc5889e36c/mza_10827489189939068066.jpg/600x600bb.jpg",
+   "apple_track_count": 609,
+   "rss_items": 610,
+   "rss_vs_apple_ratio": 1.002,
+   "rss_truncated_suspect": false,
+   "full_description": "Conversations with the best investors and business leaders in the world. We explore their ideas, methods, and stories to help you better invest your time and money. Hear stock market and boardroom insights you can't find anywhere else. If you're a professional investor, CEO, entrepreneur, or business strategist, this is for you. Explore all our episodes and learn more at https://www.colossus.com",
+   "author": "Colossus | Investing & Business Podcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2016-09-12",
+   "newest_pub": "2026-12-15",
+   "span_years": 10,
+   "sampled_episodes": [
+    {
+     "title": "Todd Combs on Learning From Buffett, Backing Anthropic, and Rebuilding What America Outsourced - [Invest Like the Best, EP.505]",
+     "pub": "2026-12-15",
+     "min": 120.9,
+     "desc": "My guest today is Todd Combs, who spent 15 years investing alongside Warren Buffett at Berkshire Hathaway and now runs JPMorgan’s Strategic Investment Group. In 2018, I joined Todd for one of Warren’s famous six-hour dinners. Someone asked Warren how long he'd"
+    },
+    {
+     "title": "Ben & Asher Spector - Inside the AI Lab Teaching Models to Learn Like Humans - [Invest Like the Best, EP.504]",
+     "pub": "2026-12-10",
+     "min": 94.2,
+     "desc": "My guests today are Ben and Asher Spector, the brothers behind Flapping Airplanes. Back at MIT, Ben co-founded a student accelerator called Prod and bought his classmates dinner to talk them into starting companies. One of those was Cursor, and watching it gro"
+    },
+    {
+     "title": "Michael Dell - Making Your Own Tailwinds and Reinventing Dell Through Every Tech Cycle - [Invest Like the Best, EP.503]",
+     "pub": "2026-12-03",
+     "min": 106.3,
+     "desc": "My guest today is Michael Dell, the founder and CEO of Dell. Few people have successfully navigated as many technology cycles as Michael. His first product was an upgrade kit for IBM computers, which he built in his dorm room, and today Dell is a major force b"
+    },
+    {
+     "title": "Scott Wu on Cybersecurity, Compute, and the Future of Engineering - [Invest Like the Best, EP.502]",
+     "pub": "2026-11-24",
+     "min": 64.5,
+     "desc": "Scott Wu is the CEO and co-founder of Cognition, the company behind the AI coding agent Devin. Cognition made its first dollar of revenue in September 2024. Less than two years later, it crossed a $1 billion run rate, and Citi is rolling Devin out to about 14,"
+    },
+    {
+     "title": "Daniel Ek - Enabling Creators Everywhere - [Invest Like the Best, EP. 242]",
+     "pub": "2021-09-14",
+     "min": 89.0,
+     "desc": "Today is a special episode because it marks five years since I released the first episode of Invest Like the Best. Over those years, I’ve learned so much from so many investors and builders, but today’s guest may have taught me the most. Daniel Ek is the CEO a"
+    },
+    {
+     "title": "Gabby Dizon - Mapping the Metaverse Economy - [Founder’s Field Guide, EP. 49]",
+     "pub": "2021-09-02",
+     "min": 59.3,
+     "desc": "My guest today is Gabby Dizon, co-founder of Yield Guild Games or YGG. In 2020, Gabby and his co-founders built YGG around the growing “play-to-earn” economy within blockchain-based games. Based in the Philippines, YGG effectively backs players - who might not"
+    },
+    {
+     "title": "Michael Mauboussin – Active Asset Management - [Invest Like the Best, EP.02]",
+     "pub": "2016-09-20",
+     "min": 96.8,
+     "desc": "Michael Mauboussin, Managing Director and Head of Global Financial Strategies at Credit Suisse, joins Patrick to discuss the current state of the asset management business, explore all of the stages of the investment process, and what edges might exist for tho"
+    },
+    {
+     "title": "Jeff Gramm – Activist Investing - [Invest Like the Best, EP.01]",
+     "pub": "2016-09-12",
+     "min": 87.9,
+     "desc": "Hedge Fund Manager and author Jeff Gramm talks with Patrick O'Shaughnessy about the history and current state of shareholder activism and discusses how Jeff invests himself, taking large positions and often board seats in undervalued companies. For comprehensi"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Must listen to podcast for anyone interested in investing",
+     "summary": "Patrick’s interview style can only be described as awesome! He asks insightful questions and lets his guests do the talking. His ability to uncover the most interesting parts of the guests’ experience is unparalleled. I look forward to each episode."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Best investment podcast",
+     "summary": "This is the definitely the best investment podcast in the Apple podcast world. Best guests, best questions, and the most profound insights. Thank you Patrick."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Josh Kushner episode not for me",
+     "summary": "People have overhyped this guy so much, I was looking forward to learning something from ‘Josh at Thrive Capital’. Stopped the podcast episode on at least three occasions. My god, if I knew nothing about investing, I would say this episode sounds like two corporate robots parroti"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "So disappointed",
+     "summary": "I’ve been a long time fan & listener of the pod for years and years. Was really the only podcast that I made time for, even tried to listen to some of the other offerings through Colossus, although they are all significantly less interesting than ILTB, but I have stopped listenin"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "The antichrist",
+     "summary": "Cozying up to Bone Saw is nothing to be proud of, yet Jared Kushner pretending he gained his riches via anything but corruption and fraud on the American people. He actually pretends to be self made 😭 all it takes is unfettered access to foreign governments without a security cle"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "economics_finance",
+    "technology_ai",
+    "deep_interview",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Invest Like the Best with Patrick O'Shaughnessy",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 7.3,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai",
+    "psychology_learning",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "deep_interview",
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance, deep_interview, psychology_learning；契合用戶歷史偏好：economics_finance, technology_ai, psychology_learning, deep_interview",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.215,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "覆蓋率 22% < 70% (131/610)",
+   "est_backfill_days": 2
+  },
+  "73330895": {
+   "itunes_id": 73330895,
+   "name": "In Our Time",
+   "artist": "BBC Radio 4",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://podcasts.files.bbci.co.uk/b006qykl.rss",
+   "genres": [
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/f3/12/e7/f312e703-b626-0091-5bdf-73d79cce25c5/mza_16900938594910783199.jpg/600x600bb.jpg",
+   "apple_track_count": 1193,
+   "rss_items": 1130,
+   "rss_vs_apple_ratio": 0.947,
+   "rss_truncated_suspect": false,
+   "full_description": "A world-class seminar, every week. In Our Time explores the ideas, people and discoveries that have shaped our world, spanning history, philosophy, religion, science, literature, art and culture. On Thursdays, hear brand-new episodes hosted by Misha Glenny and leading academics. On Mondays, discover Misha's Archive Picks: classic conversations from the In Our Time archive, originally presented by Melvyn Bragg. Recent episodes have featured topics as wide-ranging as the Roman Arena, Handel's Messiah, John Keats, On Liberty and the Mariana Trench, bringing expert insight to pivotal events, influential thinkers and remarkable discoveries. Throughout the archive, you can hear discussions on historical figures such as Marie Antoinette, Nefertiti, Mary Wollstonecraft, Karl Marx and Albert Einstein; explore great works of literature such as Shakespeare’s Hamlet, Nineteen Eighty-Four, Alice's Adventures in Wonderland and the poetry of John Donne; uncover the stories behind cultural masterpieces including Van Gogh's Sunflowers and Michelangelo's Sistine Chapel; or journey from Jupiter and the death of stars, to the theories of Plato and Aristotle. In Our Time celebrates the pursuit of knowledge and the enduring power of ideas.",
+   "author": "BBC Radio 4",
+   "itunes_type": "episodic",
+   "oldest_pub": "1998-10-15",
+   "newest_pub": "2026-12-14",
+   "span_years": 28,
+   "sampled_episodes": [
+    {
+     "title": "Archive: The Restoration",
+     "pub": "2026-12-14",
+     "min": 29.9,
+     "desc": "On 29th May 1660, on his thirtieth birthday, Charles II rode into London on horseback and was restored to the thrones of England and Wales, of Scotland and of Ireland. In this archive episode, first released in February 2001, Melvyn Bragg and guests discuss th"
+    },
+    {
+     "title": "Margaret Cavendish",
+     "pub": "2026-12-10",
+     "min": 51.4,
+     "desc": "Margaret Cavendish was a prominent seventeenth century thinker and author, as well as the first woman to attend a meeting of the Royal Society. Cavendish was born into the aristocracy before the Civil War, and spent many of her early years in exile in Paris. W"
+    },
+    {
+     "title": "Archive: Karma",
+     "pub": "2026-12-07",
+     "min": 51.8,
+     "desc": "Karma, in Indian philosophical terms, is a universal process through which actions can determine future existence. It has ancient roots, but it is still a highly influential part of modern life and global religions. In this archive episode, first broadcast in "
+    },
+    {
+     "title": "Jataka Tales : Stories of the Buddha's Many Births",
+     "pub": "2026-12-03",
+     "min": 55.0,
+     "desc": "The Jataka Tales are an ancient collection of stories, narrating the past lives of the Buddha Siddhartha Gautama. The stories exist in different forms across the Buddhist world. In this edition, Misha Glenny and his guests explore the Pali collection of around"
+    },
+    {
+     "title": "The Anarchy",
+     "pub": "2012-11-01",
+     "min": 42.2,
+     "desc": "Melvyn Bragg and his guests discuss The Anarchy, the civil war that took place in mid-twelfth century England. The war began as a succession dispute between the Empress Matilda, daughter of Henry I, and her cousin, Stephen of Blois. On Henry's death Stephen se"
+    },
+    {
+     "title": "Fermat's Last Theorem",
+     "pub": "2012-10-25",
+     "min": 42.1,
+     "desc": "Melvyn Bragg and his guests discuss Fermat's Last Theorem. In 1637 the French mathematician Pierre de Fermat scribbled a note in the margin of one of his books. He claimed to have proved a remarkable property of numbers, but gave no clue as to how he'd gone ab"
+    },
+    {
+     "title": "Politics in the 20th Century",
+     "pub": "1998-10-22",
+     "min": 28.2,
+     "desc": "Melvyn Bragg talks to Gore Vidal and Alan Clarke about the future of the nation-state; is the concept dead and buried? And what is the relationship between politics and morality - have salaciousness and self-righteousness taken over where seriousness of intent"
+    },
+    {
+     "title": "War in the 20th Century",
+     "pub": "1998-10-15",
+     "min": 27.8,
+     "desc": "In the first programme of a new series examining ideas and events which have shaped thinking in philosophy, religion, science and the arts, Melvyn Bragg and guests discuss warfare and human rights in the 20th century. He talks to Michael Ignatieff about the li"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Listened for years",
+     "summary": "I have listened to this for years. I admired how Melvyn navigated interesting topics at a high level in a short amount of time. Misha is doing a great job carrying on the legacy. I love the archive episodes being featured again as I never tire of them. I agree I did enjoy the now"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Extra time?",
+     "summary": "Hi Misha good work and enjoyable. I enjoyed the extra time from Melvyn’s era. It was like a little dessert after the main course. Any chance it could make a return as a legacy feature ? Thank you"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Thank you, Mischa!",
+     "summary": "Unlike Melvyn Bragg, Mischa Glenny doesn’t constantly talk over women! Thank you!"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Sort Out Your Sponsors",
+     "summary": "Right-wing American political ads? Really? I really enjoy the show, but having heard what I just heard, and being forced to give a rating—I guess it’ll be one star."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Gaia Theory",
+     "summary": "Can you review this topic based off of the great archival episode from 2008? Amazing insights, especially in light of escalating environmental degradation."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "nonfiction_humanities_analysis",
+   "fleet_diversity_score": 9.6,
+   "user_affinity_tags": [
+    "science_hard",
+    "history",
+    "philosophy_ethics",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, science_hard, design_arts_books；與現役艦隊重疊：philosophy_ethics, society_behavioral, deep_interview；契合用戶歷史偏好：science_hard, history, philosophy_ethics, design_arts_books",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.096,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 10% < 70% (109/1130)",
+   "est_backfill_days": 1.9
+  },
+  "596047499": {
+   "itunes_id": 596047499,
+   "name": "The School of Greatness",
+   "artist": "Lewis Howes",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://feeds.simplecast.com/AAvup9Zz",
+   "genres": [
+    "Mental Health",
+    "Health & Fitness",
+    "Education",
+    "Self-Improvement"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/b2/17/b5/b217b58d-a605-8828-2cfe-3694a55a6284/mza_2870672035194873125.jpg/600x600bb.jpg",
+   "apple_track_count": 2070,
+   "rss_items": 2026,
+   "rss_vs_apple_ratio": 0.979,
+   "rss_truncated_suspect": false,
+   "full_description": "Lewis Howes is a New York Times best-selling author, 2x All-American athlete, keynote speaker, and entrepreneur. The School of Greatness shares inspiring interviews from the most successful people on the planet—world-renowned leaders in business, entertainment, sports, science, health, mental health and literature—to inspire YOU to unlock your inner greatness and live your best life.",
+   "author": "Lewis Howes",
+   "itunes_type": "episodic",
+   "oldest_pub": "2013-01-23",
+   "newest_pub": "2026-12-14",
+   "span_years": 13,
+   "sampled_episodes": [
+    {
+     "title": "Why You Choose the Wrong Partner: Self-Trust and the Familiar Hell | Quinlan Walther",
+     "pub": "2026-12-14",
+     "min": 54.4,
+     "desc": "Quinlan Walther joins Lewis Howes on The School of Greatness to talk about self-trust, boundaries, people pleasing and love. Self-trust grows through acceptance and self-compassion, because criticism tends to breed defensiveness. The conversation covers her fo"
+    },
+    {
+     "title": "Your Motivation Isn't the Problem, Quitting Too Early Is | Lewis Howes",
+     "pub": "2026-12-11",
+     "min": 66.1,
+     "desc": "Lewis Howes, host of The School of Greatness and author of Make Money Easy, made the USA National Handball Team after his NFL dream ended with a wrist injury. Greatness passes through five stages before anyone else can see it, and looking wrong at the start is"
+    },
+    {
+     "title": "Motivation Fades: Winners Outlast the Silence | Tim Grover",
+     "pub": "2026-12-09",
+     "min": 101.8,
+     "desc": "Tim Grover is an elite performance coach who trained Michael Jordan and Kobe Bryant. Winning comes through subtraction, which means letting go of whatever pulls focus from the work, including the urge to prove others wrong. The conversation covers his books Re"
+    },
+    {
+     "title": "The Manifestation Formula: Feel Good First, Then It Comes | Esther Hicks",
+     "pub": "2026-12-07",
+     "min": 96.2,
+     "desc": "Esther Hicks has shared the teachings of Abraham, a nonphysical group consciousness, since 1985, and wrote Ask and It Is Given and The Vortex with her late husband Jerry Hicks. Abraham teaches that negative emotion is guidance from the inner being, and that ma"
+    },
+    {
+     "title": "2 Secrets to an Abundance Mindset | Lewis Howes",
+     "pub": "2020-10-02",
+     "min": 5.0,
+     "desc": "“When we are grateful, we attract more things to be grateful for in our life!” On today's 5-minute Friday, Lewis lets you in on two secrets of an abundance mindset. These simple truths can help you attract more wealth, business opportunities, romantic relation"
+    },
+    {
+     "title": "If You Don't Rewrite Your Story, You Relive It | Lori Gottlieb",
+     "pub": "2020-09-30",
+     "min": 91.5,
+     "desc": "“If we don’t rewrite our story, we relive our story.” Lori Gottlieb is a psychotherapist and the author of \"Maybe You Should Talk to Someone.\" In today's interview, she discusses tools to help you heal from a difficult past, the importance of \"wise compassion\""
+    },
+    {
+     "title": "Robert Greene: The Premier Student of What It Means to Be Great",
+     "pub": "2013-01-24",
+     "min": 93.3,
+     "desc": "Today I’m launching something I’m very excited about. It’s called The School of Greatness. I’m constantly connecting with inspiring individuals such as creative entrepreneurs, world class athletes, and interesting celebrities. I love hearing their story about "
+    },
+    {
+     "title": "Welcome to the School of Greatness",
+     "pub": "2013-01-23",
+     "min": 2.7,
+     "desc": "Welcome to the School of Greatness! Check out the full archive of episodes at http://lewishowes.com."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Always Insightful!",
+     "summary": "I thoroughly enjoy listening to Lewis on The School of Greatness. He hosts interesting guests and understands that a good host doesn’t make it all about him. He asks great questions and is always insightful. Well worth listening to!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Exceptional Interviewer",
+     "summary": "I have been listening to your podcast for about 3/4yrs now. The School of Greatness is on my top3 list of podcast for the week. The ways in which you ask questions and the research you undoubtedly do before the guest comes on the show is exceptional. The show puts me in the mood "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Appreciate you and your team",
+     "summary": "Thank you for the 2000 episode! I needed a confirmation that I should start a podcast and guidance. I’m ready to commit."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love this show",
+     "summary": "There isn’t a week that goes by that I do not listen to at least one episode. Lewis brings the humility and heart that bring forward the stories of inspiration that keep entrepreneurs like myself going."
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "So close with Patric Gagne",
+     "summary": "You came so close to hitting a home run on this podcast with your brilliant guest Dr. Patric Gagne. It's a shame you couldn't let her finish a sentence, wouldn't allow her to answer any of your questions, and couldn't bring yourself to give her a beat to complete a thought before"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "neuro_nutrition",
+    "economics_finance",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "7-1",
+   "inferred_domain_id": 7,
+   "inferred_subcat_name": "心理諮商、親密關係與家庭育兒",
+   "routines_tier": "secondary",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "nonfiction_humanities_analysis",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "economics_finance",
+    "design_arts_books",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "economics_finance"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition",
+    "design_arts_books"
+   ],
+   "diversity_note": "補齊艦隊空白題材：science_hard, neuro_nutrition, design_arts_books；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：science_hard, economics_finance, design_arts_books, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.13,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "覆蓋率 13% < 70% (264/2026)",
+   "est_backfill_days": 6.8
+  },
+  "990897842": {
+   "itunes_id": 990897842,
+   "name": "Myths and Legends",
+   "artist": "Jason Weiser, Carissa Weiser, Nextpod",
+   "enriched_at": 1797392019,
+   "enriched_iso": "2026-12-16T03:33:39Z",
+   "feed_url": "https://audioboom.com/channels/5094626.rss",
+   "genres": [
+    "Books",
+    "Arts",
+    "History"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/db/81/8e/db818e29-55f8-5343-a185-8db92a0e1981/mza_6705057508729367288.jpg/600x600bb.jpg",
+   "apple_track_count": 670,
+   "rss_items": 546,
+   "rss_vs_apple_ratio": 0.815,
+   "rss_truncated_suspect": false,
+   "full_description": "Jason Weiser and Carissa Weiser tell stories from myths, legends, and folklore that have shaped cultures throughout history. Some, like the stories of Aladdin, King Arthur, and Hercules are stories you think you know, but with surprising origins. Others are stories you might not have heard, but really should. All the stories are sourced from world folklore, but retold for modern ears. These are stories of wizards, knights, Vikings, dragons, princesses, and kings from the time when the world beyond the map was a dangerous and wonderful place.",
+   "author": "Jason Weiser, Carissa Weiser, Nextpod",
+   "itunes_type": "episodic",
+   "oldest_pub": "2015-04-27",
+   "newest_pub": "2026-12-02",
+   "span_years": 11,
+   "sampled_episodes": [
+    {
+     "title": "449: Aesop: Four Seasons",
+     "pub": "2026-12-02",
+     "min": 52.0,
+     "desc": "🐜 Ants don't think you work enough. Frogs are feeling inferior. Satyrs are judgy about your breath. A bunch of stories from the fabulist Aesop about the changing seasons. 😈 The Creature: Gallinipper Mosquitos are the wost. Giant mosquitos are even more worst. "
+    },
+    {
+     "title": "448: Japanese mythology: The Rager",
+     "pub": "2026-11-18",
+     "min": 66.9,
+     "desc": "🌅 It's the beginning of Japanese mythology. Today, we take a look at the big questions, like where do we come from? Why is there death? Is it wrong to throw a horse at a sibling? How much obscene, naked dancing is too much to coax a friend out of a cave? It's "
+    },
+    {
+     "title": "447: Medieval Knights: Bevis and Butting Heads",
+     "pub": "2026-11-04",
+     "min": 93.1,
+     "desc": "🐴 So, your step-dad is an evil emperor who's trying to murder you. Bevis of Southampton has had a difficult life. His dad went to the pharmacy (the woods) and never came back (because he was murdered by 10,000 soldiers), he was sold into slavery, and apparentl"
+    },
+    {
+     "title": "446: Samhain: Back from the Dead",
+     "pub": "2026-10-21",
+     "min": 50.6,
+     "desc": "👻 No one parties on Halloween Night like Nera and his friends Because their parties involve making bracelets. And corpses. And making bracelets for corpses. It's Samhain night, and Nera, a lowly spearman, accepts a dare from his king. It's a simple task that w"
+    },
+    {
+     "title": "196-Reynard the Fox: Chaotic Good",
+     "pub": "2020-09-16",
+     "min": 38.5,
+     "desc": "A reboot, of sorts, of Reynard the Fox, everyone's favorite brutal, amoral trickster. I found a much older, much more nuanced version of the fox's stories. Today, we meet his father, get an origin story, and see him trying to make things right in a society run"
+    },
+    {
+     "title": "195-Greek Myths: Stranger Danger",
+     "pub": "2020-09-09",
+     "min": 43.7,
+     "desc": "Dionysus was the god of wine from Greek myths and the last Olympian to earn a place on Mount Olympus. His story starts with him being born from Zeus's thigh...and then somehow gets stranger. He does make a lot of really fun, dangerously intense fans among the "
+    },
+    {
+     "title": "1A-Knights of the Round Table: Yvainglory",
+     "pub": "2015-04-30",
+     "min": 16.7,
+     "desc": "This week on the Myths and Legends podcast, I’ll introduce the show and discuss what it’ll be about. Then, we’ll start right in on the story of Yvain, a knight of King Arthur's court who'll show that by being a huge jerk to nearly everyone you'll get everythin"
+    },
+    {
+     "title": "Myths and Legends Trailer",
+     "pub": "2015-04-27",
+     "min": 0.9,
+     "desc": "A little bit about what to expect when you listen to Myths and Legends. Subscribe using your favorite podcast app: http://apple.mythpodcast.com http://spotify.mythpodcast.com http://stitcher.mythpodcast.com or just search for \"Myths and Legends\" Support the sh"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Gallinipper",
+     "summary": "I have minor allergies to mosquitoes so I’m like Mr.softy to them and they itch WAY more so I don’t find it weird that people would smash them with a sledgehammer it’s just my allergies x100."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Ur mom is a myth lol",
+     "summary": "Thus meaning ur a myth urself Ok whatever"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great!",
+     "summary": "It inspired my dream to become a world famous storyteller"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "More fables",
+     "summary": "Very good please keep the fables and strong women👍👍👍👍👍👍👍👍👍👍⭐️⭐️⭐️⭐️⭐️⭐️⭐️⭐️"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Fakes!",
+     "summary": "There are two other Podcast with the exact name as this, and they are terrible. I think you should get rid of those posers!!!"
+    }
+   ],
+   "wikipedia": {
+    "title": "Catalan myths and legends",
+    "description": "",
+    "extract": "Catalan myths and legends are the traditional myths and legends of the Catalan-speaking world, especially Catalonia itself, passed down for generations as part of that region's popular culture.",
+    "url": "https://en.wikipedia.org/wiki/Catalan_myths_and_legends"
+   },
+   "topics": [
+    "history",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "6-4",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "設計、建築、藝術與深度書評",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "nonfiction_humanities_analysis",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "history",
+    "design_arts_books",
+    "society_behavioral"
+   ],
+   "overlap_topics": [
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "history",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；補齊艦隊空白題材：history, design_arts_books；與現役艦隊重疊：society_behavioral；契合用戶歷史偏好：history, design_arts_books, society_behavioral",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.064,
+   "coverage_stale_days": 13,
+   "coverage_gap_summary": "覆蓋率 6% < 70% (35/546)",
+   "est_backfill_days": 0.9
   }
  },
  "fleet_profile": {
@@ -2416,24 +4590,23 @@
    "On Being with Krista Tippett"
   ],
   "top_user_topics": [
-   "society_culture",
-   "economics_business",
-   "technology",
-   "interview_biography",
-   "science",
+   "science_hard",
+   "economics_finance",
+   "technology_ai",
    "history",
-   "arts_literature",
-   "health_longevity"
+   "psychology_learning",
+   "philosophy_ethics",
+   "design_arts_books",
+   "deep_interview"
   ],
   "fleet_topic_counts": {
-   "health_longevity": 1,
-   "economics_business": 1,
-   "interview_biography": 3,
-   "psychology": 2,
-   "society_culture": 2,
-   "technology": 1,
-   "spirituality_religion": 1,
-   "philosophy": 1
-  }
+   "economics_finance": 1,
+   "deep_interview": 3,
+   "longevity_biomed": 1,
+   "psychology_learning": 2,
+   "society_behavioral": 2,
+   "philosophy_ethics": 1
+  },
+  "collection_count": 43
  }
 }
