@@ -1,85 +1,24 @@
 {
- "at": "2026-12-16T08:59:41.283Z",
+ "at": "2026-12-17T01:05:22.134Z",
  "mode": "checkin",
  "results": {
   "a": {
-   "logical_day": "2026-12-16",
+   "logical_day": "2026-12-17",
    "get_code": 200,
    "get_body": {
-    "count": 446,
-    "continuous": 6,
-    "goldcount": 14080,
+    "count": 447,
+    "continuous": 7,
+    "goldcount": 14095,
     "ischeckin": true,
-    "checkin_date": "2026-12-16",
+    "checkin_date": "2026-12-17",
     "checkins": [
+     "2026-12-17",
      "2026-12-16",
      "2026-12-15",
      "2026-12-14",
      "2026-12-13",
      "2026-12-12",
-     "2026-12-11",
-     "2026-12-09"
-    ],
-    "tip_items": [
-     {
-      "title": "今日已获得 10 积分",
-      "item_action": 5,
-      "excerpt": "给爱学习的你点赞，请继续加油哦",
-      "image_url_thumbnail": "https://<host>/app/res/gold.png",
-      "source_url": "https://<host>/account/gold?userid={userid}&useragent={useragent}"
-     },
-     {
-      "title": "继续打卡 6 天",
-      "item_action": 43,
-      "excerpt": "可获得 12月挑战 徽章",
-      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
-      "source_url": null
-     }
-    ],
-    "tip_activity": null,
-    "checkin_reward_config": null
-   },
-   "stats": {
-    "count": 446,
-    "continuous": 6,
-    "goldcount": 14080,
-    "badge_challenge": {
-     "title": "继续打卡 6 天",
-     "excerpt": "可获得 12月挑战 徽章",
-     "days_left": 6
-    }
-   },
-   "checked_in_today": true,
-   "checkin_date": "2026-12-16",
-   "share": {
-    "logical_day": "2026-12-16",
-    "code": 403,
-    "ok": true,
-    "status": "already_claimed",
-    "claimed": false,
-    "already": true,
-    "share_date": "2026-12-16",
-    "golds": 14080
-   }
-  },
-  "b": {
-   "logical_day": "2026-12-16",
-   "get_code": 200,
-   "get_body": {
-    "count": 464,
-    "continuous": 39,
-    "goldcount": 17235,
-    "ischeckin": true,
-    "checkin_date": "2026-12-16",
-    "checkins": [
-     "2026-12-16",
-     "2026-12-15",
-     "2026-12-14",
-     "2026-12-13",
-     "2026-12-12",
-     "2026-12-11",
-     "2026-12-10",
-     "2026-12-09"
+     "2026-12-11"
     ],
     "tip_items": [
      {
@@ -101,9 +40,9 @@
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 464,
-    "continuous": 39,
-    "goldcount": 17235,
+    "count": 447,
+    "continuous": 7,
+    "goldcount": 14095,
     "badge_challenge": {
      "title": "继续打卡 5 天",
      "excerpt": "可获得 12月挑战 徽章",
@@ -111,81 +50,142 @@
     }
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-16",
+   "checkin_date": "2026-12-17",
    "share": {
-    "logical_day": "2026-12-16",
+    "logical_day": "2026-12-17",
     "code": 403,
     "ok": true,
     "status": "already_claimed",
     "claimed": false,
     "already": true,
-    "share_date": "2026-12-16",
-    "golds": 17235
+    "share_date": "2026-12-17",
+    "golds": 14095
+   }
+  },
+  "b": {
+   "logical_day": "2026-12-17",
+   "get_code": 200,
+   "get_body": {
+    "count": 465,
+    "continuous": 40,
+    "goldcount": 17250,
+    "ischeckin": true,
+    "checkin_date": "2026-12-17",
+    "checkins": [
+     "2026-12-17",
+     "2026-12-16",
+     "2026-12-15",
+     "2026-12-14",
+     "2026-12-13",
+     "2026-12-12",
+     "2026-12-11",
+     "2026-12-10"
+    ],
+    "tip_items": [
+     {
+      "title": "今日已获得 10 积分",
+      "item_action": 5,
+      "excerpt": "给爱学习的你点赞，请继续加油哦",
+      "image_url_thumbnail": "https://<host>/app/res/gold.png",
+      "source_url": "https://<host>/account/gold?userid={userid}&useragent={useragent}"
+     },
+     {
+      "title": "继续打卡 4 天",
+      "item_action": 43,
+      "excerpt": "可获得 12月挑战 徽章",
+      "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/d3a8838b-26c1-4b8c-af6f-e66722380763.png",
+      "source_url": null
+     }
+    ],
+    "tip_activity": null,
+    "checkin_reward_config": null
+   },
+   "stats": {
+    "count": 465,
+    "continuous": 40,
+    "goldcount": 17250,
+    "badge_challenge": {
+     "title": "继续打卡 4 天",
+     "excerpt": "可获得 12月挑战 徽章",
+     "days_left": 4
+    }
+   },
+   "checked_in_today": true,
+   "checkin_date": "2026-12-17",
+   "share": {
+    "logical_day": "2026-12-17",
+    "code": 403,
+    "ok": true,
+    "status": "already_claimed",
+    "claimed": false,
+    "already": true,
+    "share_date": "2026-12-17",
+    "golds": 17250
    }
   },
   "c": {
-   "logical_day": "2026-12-16",
+   "logical_day": "2026-12-17",
    "get_code": 200,
    "get_body": {
-    "count": 533,
-    "continuous": 24,
+    "count": 534,
+    "continuous": 25,
     "goldcount": 0,
     "ischeckin": true,
-    "checkin_date": "2026-12-16",
+    "checkin_date": "2026-12-17",
     "checkins": [
+     "2026-12-17",
      "2026-12-16",
      "2026-12-15",
      "2026-12-14",
      "2026-12-13",
      "2026-12-12",
      "2026-12-11",
-     "2026-12-10",
-     "2026-12-09"
+     "2026-12-10"
     ],
     "tip_items": null,
     "tip_activity": null,
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 533,
-    "continuous": 24,
+    "count": 534,
+    "continuous": 25,
     "goldcount": 0,
     "badge_challenge": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-16"
+   "checkin_date": "2026-12-17"
   },
   "d": {
-   "logical_day": "2026-12-16",
+   "logical_day": "2026-12-17",
    "get_code": 200,
    "get_body": {
-    "count": 512,
-    "continuous": 24,
+    "count": 513,
+    "continuous": 25,
     "goldcount": 0,
     "ischeckin": true,
-    "checkin_date": "2026-12-16",
+    "checkin_date": "2026-12-17",
     "checkins": [
+     "2026-12-17",
      "2026-12-16",
      "2026-12-15",
      "2026-12-14",
      "2026-12-13",
      "2026-12-12",
      "2026-12-11",
-     "2026-12-10",
-     "2026-12-09"
+     "2026-12-10"
     ],
     "tip_items": null,
     "tip_activity": null,
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 512,
-    "continuous": 24,
+    "count": 513,
+    "continuous": 25,
     "goldcount": 0,
     "badge_challenge": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-16"
+   "checkin_date": "2026-12-17"
   }
  }
 }
