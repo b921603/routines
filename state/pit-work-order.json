@@ -1,0 +1,135 @@
+{
+ "v": 2,
+ "at": 1797472859.2046235,
+ "itunes_id": 1579040306,
+ "name": "Short History Of...",
+ "channel_name": "Short History Of...",
+ "short_name": "Short History Of",
+ "slug": "short_history_of",
+ "ch_desc": "帶領聽眾穿梭人類文明長河，以精煉生動的敘事工藝與深厚歷史考證，剖析重大歷史事件、傳奇人物與文明轉折點。節目兼具智識密度與感官張力，為渴望理解人類過去與未來的聽眾提供不可或缺的歷史思辨與宏觀視野。",
+ "assigned_acct": "fleet6591",
+ "alloc_reason": "min_managed_load: shows=0/6, backfills=0, wk_eps=0.0, buckets=0/45, vip=False",
+ "feed_url": "https://feeds.megaphone.fm/NSR8236478683",
+ "genre": "History",
+ "genres": [
+  "History"
+ ],
+ "median_min": 55.3,
+ "eps_week": 1.1,
+ "est_backfill_days": 0.5,
+ "coverage_status": "incomplete_or_stale",
+ "selected_track": "overall",
+ "target_subcat": "6-1",
+ "why_not_top_numeric": "本檔為分數最高之倖存候選（v2=102.6，taste_score=87），完美對應旗艦 0 檔缺口「世界歷史、戰爭史與文明傳記」。其融合了優異的敘事工藝與深厚人文歷史底蘊，完美實現了艦隊系統性長青與知識密度之雙重平衡。",
+ "cooldown_override_reason": "",
+ "approved_by": "gate-net-v3",
+ "nodes": {
+  "N1": "跨軌初篩均衡覆蓋歷史、長壽科學、總經資本與非虛構人文，兼顧 S 級原型補完與混沌野卡。",
+  "N1_track_balance": "綜合軌選出 Short History Of... 填補 6-1 歷史缺口；缺口長尾軌選出 The Proof with Simon Hill 補足 5-2 長壽生醫；S 級補完軌選出 The Economics Show with Soumaya Keynes 對齊 3-1 總經原型；混沌野卡軌則破格納入 The Dr. Hyman Show (5-1) 與 Myths and Legends (6-4)，冷卻中子類如一般名人與輕量化社群節目暫時保留觀望。",
+  "N2": "N2_deep 裁決完成：已嚴格依據品味憲章與秩序混沌平衡原則，對 5 檔候選節目完成 4 維主觀品味量表評分與原型對照。",
+  "N2_ranked": [
+   {
+    "itunes_id": 1579040306,
+    "name": "Short History Of...",
+    "track": "overall",
+    "subcat": "6-1",
+    "intellectual_density": 20,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 87,
+    "archetype_comparison": "對照 S 級原型 Dan Carlin's Hardcore History (6-1)，本節目以更輕量流暢的每週節奏重現世界歷史與文明傳記，兼具深厚人文素養與高敘事工藝，完全規避 C 級反例的碎片化資訊。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 22,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 21,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 86,
+    "archetype_comparison": "對照 S 級原型 The Peter Attia Drive (5-1) 與 Huberman Lab (5-2)，本節目專注於神經科學、營養運動與體能優化的實證對話，維持極高信噪比，無 C 級反例的新時代心靈雞湯氣息。"
+   },
+   {
+    "itunes_id": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
+    "track": "s_tier_upgrade",
+    "subcat": "3-1",
+    "intellectual_density": 23,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 86,
+    "archetype_comparison": "對照 S 級原型 Odd Lots (3-1) 與 The Ezra Klein Show (2-3)，本節目由金融時報財經專家主主持，具備頂級總經思辨與政策洞察，徹底避開日更頭條與黨派政論的 C 級紅線。"
+   },
+   {
+    "itunes_id": 990897842,
+    "name": "Myths and Legends",
+    "track": "chaos_wildcard",
+    "subcat": "6-4",
+    "intellectual_density": 20,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 85,
+    "archetype_comparison": "對照 S 級原型 Dan Carlin's Hardcore History (6-1) 與非虛構人文拆解準則，本節目以神話、傳說與民俗學深度拆解文化基因，完美符合非虛構人文免受誤殺之原則。"
+   },
+   {
+    "itunes_id": 1382804627,
+    "name": "The Dr. Hyman Show",
+    "track": "chaos_wildcard",
+    "subcat": "5-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 20,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 83,
+    "archetype_comparison": "對照 S 級原型 The Peter Attia Drive (5-1)，本節目作為混沌野卡，由功能醫學權威探討慢性病與抗衰老預防，雖偶有爭議但整體知識密度高，遠離純新時代療癒反例。"
+   }
+  ],
+  "redteam": [
+   {
+    "pick": 1579040306,
+    "name": "Short History Of...",
+    "track": "overall",
+    "veto": false,
+    "fatal_risks": "",
+    "hardening": "候選符合歷史戰爭史（6-1）優先零檔缺口，中位時長約55分鐘，RSS比例健康，無不可緩解之致命風險。建議正常入池並監控後續回填穩定性。"
+   },
+   {
+    "pick": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "veto": false,
+    "fatal_risks": "none",
+    "hardening": "The candidate 'The Proof with Simon Hill' perfectly targets fleet priority gap 5-2 (neuro_nutrition & longevity) with long-form scientific interviews (median duration > 110 minutes, rss_vs_apple_ratio 1.0, Megaphone open RSS). No fatal risks detected. Proceed with standard onboarding and monitor bac"
+   },
+   {
+    "pick": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
+    "track": "s_tier_upgrade",
+    "veto": false,
+    "fatal_risks": "",
+    "hardening": "候選節目 The Economics Show with Soumaya Keynes 完美對應 S 級黃金原型（The Economics Show），屬於艦隊極度缺少的 3-1 總體經濟與資本配置核心缺口。RSS 來源健全（rss_vs_apple_ratio=1.0），週更頻率合理且單集時長大於 30 分鐘，兼具高信噪比與 5 年長青價值。無致命風險，建議直接放行入池。"
+   }
+  ],
+  "taste": "歷史敘事的精煉之作，以優美聲景重現文明足跡與時代風雲。",
+  "five_year_case": "歷史事件與文明傳記具有極強的抗衰減與不朽性，5年後重聽依然能夠提供深度的文明脈絡與宏觀歷史教化。",
+  "selected_track": "overall",
+  "target_subcat": "6-1",
+  "why_not_top_numeric": "本檔為分數最高之倖存候選（v2=102.6，taste_score=87），完美對應旗艦 0 檔缺口「世界歷史、戰爭史與文明傳記」。其融合了優異的敘事工藝與深厚人文歷史底蘊，完美實現了艦隊系統性長青與知識密度之雙重平衡。",
+  "cooldown_override_reason": "",
+  "short_name": "Short History Of",
+  "slug": "short_history_of"
+ },
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "consumed": {
+  "at": "2026-12-17 02:01:00",
+  "slug": "short_history_of",
+  "first_run": true,
+  "assigned_acct": "fleet6591",
+  "dispatch": 204
+ }
+}

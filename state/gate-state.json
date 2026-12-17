@@ -1,5 +1,5 @@
 {
- "last_open": false,
+ "last_open": true,
  "log": [
   {
    "at": "2026-11-21 00:04:01",
@@ -1729,13 +1729,49 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-17 02:00:59",
+   "open": true,
+   "streak": 7,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "cooldown_subcats": [],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7"
+    }
+   ],
+   "decision": {
+    "recommend": 1579040306,
+    "valid": true
+   }
   }
  ],
- "llm_model_at": 1797393208.9426095,
+ "llm_model_at": 1797472845.7162726,
  "net_calls": 6,
  "llm_calls": {
   "ym": "2026-12",
-  "n": 47
+  "n": 55
  },
  "tier_map": {
   "gemini-4-argon": "top",
@@ -1769,116 +1805,122 @@
   "ym": "2026-12",
   "n": 77
  },
- "approvals": [],
- "llm_model": "gemini-4-hydrogen",
+ "approvals": [
+  {
+   "at": 1797472768.4717655,
+   "itunes_id": 1579040306,
+   "name": "Short History Of...",
+   "slug": "short_history_of",
+   "assigned_acct": "fleet6591",
+   "selected_track": "overall",
+   "target_subcat": "6-1",
+   "why_not_top_numeric": "本檔為分數最高之倖存候選（v2=102.6，taste_score=87），完美對應旗艦 0 檔缺口「世界歷史、戰爭史與文明傳記」。其融合了優異的敘事工藝與深厚人文歷史底蘊，完美實現了艦隊系統性長青與知識密度之雙重平衡。",
+   "cooldown_override_reason": "",
+   "reasons": "[網絡] Short History Of...（綜合高分｜6-1）：提供深度的歷史背景、文明演進脈絡與第一性原理式的重大歷史事件解構。｜五判詞：歷史事件與文明傳記具有極強的抗衰減與不朽性，5年後重聽依然能夠提供深度的文明脈絡與宏觀歷史教化。",
+   "done_when": "full 模式自動出 work order；propose 模式待確認",
+   "model": "gemini-3.5-flash-lite",
+   "perennial": 15,
+   "score": 102.6,
+   "auto": true
+  }
+ ],
+ "llm_model": "gemini-3.5-flash-lite",
  "latest_decision": {
-  "at": "2026-12-16 04:42:03",
-  "demo": true,
-  "model": "gemini-4-hydrogen",
-  "recommend": 1485574125,
-  "name": "Hardcore Literature",
+  "at": "2026-12-17 02:00:59",
+  "demo": false,
+  "model": "gemini-3.5-flash-lite",
+  "recommend": 1579040306,
+  "name": "Short History Of...",
   "valid": true,
-  "selected_track": "gap_longtail",
-  "target_subcat": "6-4",
-  "why_not_top_numeric": "欽點品味分最高（93分）的 Hardcore Literature。相較同樣填補優先缺口的 Complex Systems（92分，3-1），後者在目標平台覆蓋率已達 65%，而本檔僅 20% 且既有鏡像停更達 632 天、官方仍持續推出百分鐘新作，補全邊際價值極大；相較規則分領先的 The Proof（v2=89.1、品味分 80，5-2），本檔完全無保健品置入與腳本質感疑慮，且在文學人文領域對既有商業、效能與靈性訪談艦隊具備高度互補性與不可替代的審美厚度。",
+  "selected_track": "overall",
+  "target_subcat": "6-1",
+  "why_not_top_numeric": "本檔為分數最高之倖存候選（v2=102.6，taste_score=87），完美對應旗艦 0 檔缺口「世界歷史、戰爭史與文明傳記」。其融合了優異的敘事工藝與深厚人文歷史底蘊，完美實現了艦隊系統性長青與知識密度之雙重平衡。",
   "cooldown_override_reason": "",
-  "five_year_case": "以托爾斯泰、莎士比亞、喬伊斯與奧古斯丁等跨越數百至數千年的經典文本為核心，具備極強的抗時效衰減力；單集逾一小時的原典細讀兼具文學批評、哲學思辨與高階修辭示範，五年乃至數十年後仍具備極高重聽與典藏價值。",
-  "taste_note": "在浮躁的短平快音訊時代裡，以百分鐘經典原典慢讀築起一座抗衰減的人文燈塔。",
+  "five_year_case": "歷史事件與文明傳記具有極強的抗衰減與不朽性，5年後重聽依然能夠提供深度的文明脈絡與宏觀歷史教化。",
+  "taste_note": "歷史敘事的精煉之作，以優美聲景重現文明足跡與時代風雲。",
   "assigned_acct": "fleet6591",
-  "short_name": "Hardcore Literature",
-  "slug": "hardcore_literature",
+  "short_name": "Short History Of",
+  "slug": "short_history_of",
   "n2_ranked": [
    {
-    "itunes_id": 1485574125,
-    "name": "Hardcore Literature",
-    "track": "gap_longtail",
-    "subcat": "6-4",
-    "intellectual_density": 23,
-    "five_year_evergreen": 25,
-    "craft_and_voice": 23,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 93,
-    "archetype_comparison": "高度契合 S 級非虛構人文拆解原型，兼具 Dan Carlin 式長篇深挖與經典文本精讀厚度；與 C 級碎片朗讀或純娛樂閒聊截然不同。注意平台鏡像雖停更 632 天，但官方 RSS 於 2026-11-20 仍有百分鐘長集更新，屬極高價值補全標的。"
-   },
-   {
-    "itunes_id": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "track": "gap_longtail",
-    "subcat": "3-1",
-    "intellectual_density": 24,
-    "five_year_evergreen": 23,
-    "craft_and_voice": 21,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 92,
-    "archetype_comparison": "本身即為 S 級黃金原型（Complex Systems），比肩 Odd Lots 與 Invest Like the Best 的系統性認知密度，完全免疫 C 級短線財經新聞快報的時效衰減；註：背景欄位誤植同名南非政治人物維基資料，實際主持為 Stripe 與網路基建名家 patio11。"
-   },
-   {
-    "itunes_id": 1520403988,
-    "name": "The Ancients",
+    "itunes_id": 1579040306,
+    "name": "Short History Of...",
     "track": "overall",
     "subcat": "6-1",
-    "intellectual_density": 21,
-    "five_year_evergreen": 24,
-    "craft_and_voice": 20,
-    "complementarity_or_spark": 23,
-    "taste_score_100": 88,
-    "archetype_comparison": "對標 S 級歷史原型 Dan Carlin's Hardcore History，雖採學者訪談而非單人史詩敘事，但考據嚴謹、主題橫跨古希臘悲劇至朝鮮三國，遠離 C 級穿鑿附會或娛樂八卦。"
+    "intellectual_density": 20,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 87,
+    "archetype_comparison": "對照 S 級原型 Dan Carlin's Hardcore History (6-1)，本節目以更輕量流暢的每週節奏重現世界歷史與文明傳記，兼具深厚人文素養與高敘事工藝，完全規避 C 級反例的碎片化資訊。"
    },
    {
     "itunes_id": 1367773989,
     "name": "The Proof with Simon Hill",
     "track": "gap_longtail",
     "subcat": "5-2",
-    "intellectual_density": 20,
-    "five_year_evergreen": 19,
-    "craft_and_voice": 19,
+    "intellectual_density": 22,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 21,
     "complementarity_or_spark": 22,
-    "taste_score_100": 80,
-    "archetype_comparison": "對標 S 級生醫健康原型 The Peter Attia Drive 與 Huberman Lab，以臨床實證醫學與營養生理為骨幹，避開 C 級無根據靈性養生與偽科學雞湯；惟帶貨置入感略高於 Peter Attia。"
+    "taste_score_100": 86,
+    "archetype_comparison": "對照 S 級原型 The Peter Attia Drive (5-1) 與 Huberman Lab (5-2)，本節目專注於神經科學、營養運動與體能優化的實證對話，維持極高信噪比，無 C 級反例的新時代心靈雞湯氣息。"
    },
    {
-    "itunes_id": 325404506,
-    "name": "StarTalk with Neil deGrasse Tyson",
+    "itunes_id": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
     "track": "s_tier_upgrade",
-    "subcat": "4-3",
-    "intellectual_density": 18,
-    "five_year_evergreen": 21,
-    "craft_and_voice": 18,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 79,
-    "archetype_comparison": "雖列 S 級科普原型 StarTalk Radio，具備 Neil deGrasse Tyson 的硬核天文背景，但因引入喜劇搭檔插科打諢，認知密度與純粹度不如 Making Sense 或 Hardcore History，略帶 C 級綜藝閒聊的邊緣風險。"
+    "subcat": "3-1",
+    "intellectual_density": 23,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 86,
+    "archetype_comparison": "對照 S 級原型 Odd Lots (3-1) 與 The Ezra Klein Show (2-3)，本節目由金融時報財經專家主主持，具備頂級總經思辨與政策洞察，徹底避開日更頭條與黨派政論的 C 級紅線。"
    },
    {
     "itunes_id": 990897842,
     "name": "Myths and Legends",
     "track": "chaos_wildcard",
     "subcat": "6-4",
-    "intellectual_density": 14,
-    "five_year_evergreen": 21,
+    "intellectual_density": 20,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 85,
+    "archetype_comparison": "對照 S 級原型 Dan Carlin's Hardcore History (6-1) 與非虛構人文拆解準則，本節目以神話、傳說與民俗學深度拆解文化基因，完美符合非虛構人文免受誤殺之原則。"
+   },
+   {
+    "itunes_id": 1382804627,
+    "name": "The Dr. Hyman Show",
+    "track": "chaos_wildcard",
+    "subcat": "5-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 20,
     "craft_and_voice": 20,
-    "complementarity_or_spark": 19,
-    "taste_score_100": 74,
-    "archetype_comparison": "受惠於非虛構人文拆解灰區保護（神話民俗重述），聲音敘事流暢具感官魅力，可作混沌野卡候選；但相較 S 級文學精讀 Hardcore Literature，其現代改寫口吻偏向故事娛樂，第一性原理與學術解析密度明顯較弱。"
+    "complementarity_or_spark": 22,
+    "taste_score_100": 83,
+    "archetype_comparison": "對照 S 級原型 The Peter Attia Drive (5-1)，本節目作為混沌野卡，由功能醫學權威探討慢性病與抗衰老預防，雖偶有爭議但整體知識密度高，遠離純新時代療癒反例。"
    }
   ],
   "redteam": [
    {
-    "pick": 1485574125,
-    "name": "Hardcore Literature",
+    "pick": 1579040306,
+    "name": "Short History Of...",
     "veto": false,
-    "hardening": "1. 抽檢樣本出現 Ep 48 Book Club Schedule 等 18 分鐘級別行政預告集，入庫前建議設定時長或關鍵字過濾規則，標記或剔除純書友會排程公告與潛在的 Patreon 試聽短片；2. 本節目屬低頻長尾更新（cadence 0.2、熱度 2.6），開坑後應將監控"
-   },
-   {
-    "pick": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "veto": false,
-    "hardening": "1. 目標平台已有 65.2%（75/115）鏡像且停滯 21 天，開坑前確認去重與增量補齊策略，避免重複分段耗費吞吐並確保追平最新集（2026-12-11）。2. 候選元資料中的 wiki_summary 誤抓同名南非政治人物（Patrick Cecil McKenzie），建"
+    "hardening": "候選符合歷史戰爭史（6-1）優先零檔缺口，中位時長約55分鐘，RSS比例健康，無不可緩解之致命風險。建議正常入池並監控後續回填穩定性。"
    },
    {
     "pick": 1367773989,
     "name": "The Proof with Simon Hill",
     "veto": false,
-    "hardening": "1. Megaphone 託管常含動態廣告插入（DAI）及頻繁贊助商口播（如評論提及之營養補充品推廣），建議於分段／摘要流程設定商業業配與片頭尾廣告過濾規則。2. 留意個別評論反映之單人腳本化集數（如部分 solo protocol 集）及現場活動錄音（Live from Eud"
+    "hardening": "The candidate 'The Proof with Simon Hill' perfectly targets fleet priority gap 5-2 (neuro_nutrition & longevity) with long-form scientific i"
+   },
+   {
+    "pick": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
+    "veto": false,
+    "hardening": "候選節目 The Economics Show with Soumaya Keynes 完美對應 S 級黃金原型（The Economics Show），屬於艦隊極度缺少的 3-1 總體經濟與資本配置核心缺口。RSS 來源健全（rss_vs_apple_ratio=1.0），週更"
    }
   ]
  }
