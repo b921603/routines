@@ -24,7 +24,31 @@
      "vip": false
     }
    }
+  },
+  {
+   "at": "2026-12-18T00:55:36Z",
+   "series": "The Peter Attia Drive",
+   "chosen": "fleet6591",
+   "reason": "min_managed_load: shows=1/6, backfills=0, wk_eps=1.0, buckets=0/45, vip=False",
+   "wants_vip_tiebreak": true,
+   "rejected": {},
+   "load_snapshot": {
+    "main": {
+     "active_shows": 3,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 21,
+     "vip": true
+    },
+    "fleet6591": {
+     "active_shows": 1,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 0,
+     "vip": false
+    }
+   }
   }
  ],
- "updated_at": "2026-12-17T02:00:57Z"
+ "updated_at": "2026-12-18T00:55:36Z"
 }

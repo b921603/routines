@@ -1,58 +1,58 @@
-# Gate 決策過程 2026-12-17 02:00:59
+# Gate 決策過程 2026-12-18 00:55:38
 
-**裁定：✅ OPEN** ｜ 連綠 streak 7/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 0/2 ｜ 未消費工單 無
+**裁定：✅ OPEN** ｜ 連綠 streak 8/7 ｜ 活躍節目 3/12 ｜ 積欠坑位 0/0 ｜ 月預算 1/2 ｜ 未消費工單 無
 
 ## 1. 坑位債務判定（補完前提）
-- **tff**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7
-- **htf**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7
+- **tff**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/7
+- **htf**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/7
 - **bulwark**: ✅ steady — paused——不計入補完條件
-- **ob**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 7/7
+- **ob**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/7
 
 ## 2. 四軌分層入圍池 Top15（absent / incomplete_or_stale、過紅線＋三灰區放行）
-- 當前軟性領域冷卻子類（近 2 輪）：（無）
+- 當前軟性領域冷卻子類（近 2 輪）：6-1
 
 | 軌道 | 節目 | 子類 | 規則分 | 雋永 | 多樣性 | 覆蓋狀態 | 灰區／冷卻 | 回填 | 時長 |
 |---|---|---|---|---|---|---|---|---|---|
 | 綜合高分 | Ologies with Alie Ward | 4-3 | 104.1 | 15 | 10.0 | incomplete_or_stale | — | 1.8d | 73.4min |
 | 綜合高分 | Mamamia Out Loud | 6-3 | 103 | 10 | 3.4 | incomplete_or_stale | — | 2.7d | 43.9min |
-| 綜合高分 | The Ancients | 6-1 | 102.8 | 15 | 9.6 | incomplete_or_stale | — | 1.1d | 57.1min |
 | 綜合高分 | She's On The Money | 3-4 | 102.6 | 9 | 8.7 | incomplete_or_stale | — | 1.8d | 40.3min |
-| 綜合高分 | Short History Of... | 6-1 | 102.6 | 15 | 10.0 | incomplete_or_stale | — | 0.5d | 55.3min |
+| 綜合高分 | The Dr. Hyman Show | 5-1 | 101.2 | 15 | 10.0 | incomplete_or_stale | — | 4d | 64.3min |
+| 綜合高分 | Hidden Brain | 6-3 | 100.5 | 15 | 9.5 | incomplete_or_stale | S原型 | 1.1d | 51.8min |
 | 缺口長尾 | The Proof with Simon Hill | 5-2 | 89.1 | 15 | 10.0 | absent | — | 1.5d | 110.4min |
 | 缺口長尾 | Hardcore Literature | 6-4 | 73.1 | 15 | 9.8 | incomplete_or_stale | nonfiction_humanities_analysis / S原型 | 0.3d | 60.3min |
-| 缺口長尾 | The Rest Is History | 6-1 | 102 | 15 | 10.0 | incomplete_or_stale | S原型 | 2.5d | 67.8min |
 | 缺口長尾 | The Rest Is Science | 4-3 | 95.5 | 15 | 9.6 | absent | — | 0.2d | 47.9min |
 | 缺口長尾 | Complex Systems with Patrick McKenzie (patio11) | 3-1 | 79.1 | 12 | 10.0 | incomplete_or_stale | S原型 | 0.4d | 62.8min |
+| 缺口長尾 | The Peter Attia Drive | 5-1 | 86.4 | 15 | 10.0 | incomplete_or_stale | S原型 | 1.6d | 109.4min |
 | S 級補完 | StarTalk with Neil deGrasse Tyson | 4-3 | 100.1 | 15 | 8.8 | absent | S原型 | 1.9d | 52.3min |
 | S 級補完 | The Economics Show with Soumaya Keynes | 3-1 | 72.1 | 8 | 8.7 | absent | S原型 | 0.3d | 31min |
 | S 級補完 | Worklife with Molly Graham | 3-2 | 67.6 | 6 | 7.9 | absent | S原型 | 0.5d | 37.3min |
-| 混沌野卡 | The Dr. Hyman Show | 5-1 | 101.2 | 15 | 10.0 | incomplete_or_stale | — | 4d | 64.3min |
 | 混沌野卡 | Myths and Legends | 6-4 | 91.5 | 13 | 10.0 | incomplete_or_stale | nonfiction_humanities_analysis | 0.9d | 43.5min |
+| 混沌野卡 | Philosophize This! | 6-2 | 71.1 | 14 | 4.4 | incomplete_or_stale | S原型 | 0.4d | 29.9min |
 
 ## 3. 決策（兩段混合制 N1 → N2 4 維量表 → 強制 N3 紅隊 → N4 總策展人終審）
-- 基座：`gemini-3.5-flash-lite` ｜ recommend：**1579040306** ｜ valid：True ｜ confidence：high ｜ autonomy：**full**
-- 來源軌道：**綜合高分** ｜ 目標子類：**6-1**
+- 基座：`gemini-3.5-flash-lite` ｜ recommend：**1400828889** ｜ valid：True ｜ confidence：high ｜ autonomy：**full**
+- 來源軌道：**缺口長尾** ｜ 目標子類：**5-1**
 - 動態配帳：**fleet6591** 
-- 上艦命名：short_name=`Short History Of` ｜ slug=`short_history_of`
-- **N4 破格／總策展人論據（`why_not_top_numeric`）**：本檔為分數最高之倖存候選（v2=102.6，taste_score=87），完美對應旗艦 0 檔缺口「世界歷史、戰爭史與文明傳記」。其融合了優異的敘事工藝與深厚人文歷史底蘊，完美實現了艦隊系統性長青與知識密度之雙重平衡。
-- 理由：[網絡] Short History Of...（綜合高分｜6-1）：提供深度的歷史背景、文明演進脈絡與第一性原理式的重大歷史事件解構。｜五判詞：歷史事件與文明傳記具有極強的抗衰減與不朽性，5年後重聽依然能夠提供深度的文明脈絡與宏觀歷史教化。
-- 風險：平台鏡像覆蓋率偏低，需執行大規模回填作業，但原節目 RSS 持續穩定更新。｜紅隊：候選符合歷史戰爭史（6-1）優先零檔缺口，中位時長約55分鐘，RSS比例健康，無不可緩解之致命風險。建議正常入池並監控後續回填穩定性。
-- 簡介：帶領聽眾穿梭人類文明長河，以精煉生動的敘事工藝與深厚歷史考證，剖析重大歷史事件、傳奇人物與文明轉折點。節目兼具智識密度與感官張力，為渴望理解人類過去與未來的聽眾提供不可或缺的歷史思辨與宏觀視野。
-- 證據引用：N1=跨軌初篩均衡覆蓋歷史、長壽科學、總經資本與非虛構人文，兼顧 S 級原型補完與混沌野卡。｜N2 taste=87/100｜track=overall｜subcat=6-1｜perennial=15｜div=10.0
-- **N1 跨軌初篩**：跨軌初篩均衡覆蓋歷史、長壽科學、總經資本與非虛構人文，兼顧 S 級原型補完與混沌野卡。 （綜合軌選出 Short History Of... 填補 6-1 歷史缺口；缺口長尾軌選出 The Proof with Simon Hill 補足 5-2 長壽生醫；S 級補完軌選出 The Economics Show with Soumaya Keynes 對齊 3-1 總經原型；混沌野卡軌則破格納入 The Dr. Hyman Show (5-1) 與 Myths and Legends (6-4)，冷卻中子類如一般名人與輕量化社群節目暫時保留觀望。）
-- **N2 深評總結**：N2_deep 裁決完成：已嚴格依據品味憲章與秩序混沌平衡原則，對 5 檔候選節目完成 4 維主觀品味量表評分與原型對照。
+- 上艦命名：short_name=`The Peter Attia Drive` ｜ slug=`peter_attia_drive`
+- **N4 破格／總策展人論據（`why_not_top_numeric`）**：雖然本檔 taste_score 93 已經是全場最高分，且完美對應 S 級原型與長壽科學 5-1 艦隊零覆蓋缺口，兼具極高的知識密度與跨時代重聽價值，因此同時兼顧了秩序與最高量化指標，無須破格。
+- 理由：[網絡] The Peter Attia Drive（缺口長尾｜5-1）：提供實證長壽抗老、神經營養科學及代謝健康的真實認知增量。｜五判詞：基於基礎生理學、流行病學與嚴謹臨床試驗，不受短期流行趨勢影響，5 年後依然是抗衰老與代謝健康領域的權威參考資料。
+- 風險：專業術語較多，需聽眾具備一定科學素養，但無重大法規或內容風險。｜紅隊：Candidate is a premier S-tier archetype in the core priority gap (5-1 Longevity and Clinical Medicine). RSS is fully accessible with high median duration and strong perennial depth. No fatal risks found; proceed with standard integration.
+- 簡介：探索人類長壽科學、臨床醫學與代謝健康的深度對話節目。主持人以嚴謹的第一性原理出發，透過與頂尖專家的專業訪談，解析如何延長健康壽命、優化生理機能與預防慢性疾病，為追求實證科學與生命品質的聽眾提供無可替代的認知增量。
+- 證據引用：N1=跨軌初篩嚴格遵循 5 年雋永性與 5 大零覆蓋缺口補位原則，精選 5 檔橫跨科普、資本配置、長壽生醫、總經與神話人文的優質節目。｜N2 taste=93/100｜track=gap_longtail｜subcat=5-1｜perennial=15｜div=10.0
+- **N1 跨軌初篩**：跨軌初篩嚴格遵循 5 年雋永性與 5 大零覆蓋缺口補位原則，精選 5 檔橫跨科普、資本配置、長壽生醫、總經與神話人文的優質節目。 （本次維持多軌平衡：overall 納入 4-3 硬核科普（Ologies）與 3-4 個人理財（She's On The Money）；gap_longtail 納入黃金原型代表 5-1 長壽科學（The Peter Attia Drive）；s_tier_upgrade 補完 3-1 總經思辨（The Economics Show）；chaos_wildcard 則破格欽點 6-4 灰區神話史學（Myths and Legends）以兼顧秩序與感官敘事魅力；軟性冷卻之 6-）
+- **N2 深評總結**：本次深評嚴格遵循品味憲章，優先填補 5 大零覆蓋高親和缺口（5-1, 4-3, 3-1, 6-4），並納入一檔混沌野卡與一檔理財填補，總分與四維量表配置合理。
 
 ### N2 四維主觀品味量表（各 0–25，總計 100）
 | 節目 | 軌道 | 子類 | 思想密度 | 5年雋永 | 敘事工藝 | 互補驚喜 | 合計 | S/C 原型對照 |
 |---|---|---|---|---|---|---|---|---|
-| Short History Of... | 綜合高分 | 6-1 | 20/25 | 22/25 | 23/25 | 22/25 | **87** | 對照 S 級原型 Dan Carlin's Hardcore History (6-1)，本節目以更輕量流暢的每週節奏重現世界歷史與文明傳記，兼具深厚人文素養與高敘事工藝，完全規避 C 級反例的碎片化資訊。 |
-| The Proof with Simon Hill | 缺口長尾 | 5-2 | 22/25 | 21/25 | 21/25 | 22/25 | **86** | 對照 S 級原型 The Peter Attia Drive (5-1) 與 Huberman Lab (5-2)，本節目專注於神經科學、營養運動與體能優化的實證對話，維持極高信噪比，無 C 級反例的新時代心靈雞湯氣息。 |
-| The Economics Show with Soumaya Keynes | S 級補完 | 3-1 | 23/25 | 20/25 | 22/25 | 21/25 | **86** | 對照 S 級原型 Odd Lots (3-1) 與 The Ezra Klein Show (2-3)，本節目由金融時報財經專家主主持，具備頂級總經思辨與政策洞察，徹底避開日更頭條與黨派政論的 C 級紅線。 |
-| Myths and Legends | 混沌野卡 | 6-4 | 20/25 | 22/25 | 22/25 | 21/25 | **85** | 對照 S 級原型 Dan Carlin's Hardcore History (6-1) 與非虛構人文拆解準則，本節目以神話、傳說與民俗學深度拆解文化基因，完美符合非虛構人文免受誤殺之原則。 |
-| The Dr. Hyman Show | 混沌野卡 | 5-1 | 21/25 | 20/25 | 20/25 | 22/25 | **83** | 對照 S 級原型 The Peter Attia Drive (5-1)，本節目作為混沌野卡，由功能醫學權威探討慢性病與抗衰老預防，雖偶有爭議但整體知識密度高，遠離純新時代療癒反例。 |
+| The Peter Attia Drive | 缺口長尾 | 5-1 | 23/25 | 24/25 | 22/25 | 24/25 | **93** | 與 S 級原型 Huberman Lab 及 The Peter Attia Drive 高度契合，展現頂級臨床醫學與長壽科學的嚴謹第一性原理。 |
+| Ologies with Alie Ward | 綜合高分 | 4-3 | 21/25 | 22/25 | 23/25 | 23/25 | **89** | 對照 StarTalk Radio 等硬核科普 S 級原型，兼具幽默感與嚴謹科學解構。 |
+| The Economics Show with Soumaya Keynes | S 級補完 | 3-1 | 22/25 | 19/25 | 22/25 | 23/25 | **86** | 對照 Odd Lots 與 The Economics Show 類型的 S 級總經思辨原型，展現頂尖財經記者之洞察。 |
+| Myths and Legends | 混沌野卡 | 6-4 | 20/25 | 22/25 | 21/25 | 22/25 | **85** | 符合非虛構人文拆解與神話史學解析的混沌野卡定位，對標深度文學與文化溯源原型。 |
+| She's On The Money | 綜合高分 | 3-4 | 18/25 | 17/25 | 21/25 | 20/25 | **76** | 偏向個人理財與資產配置，對照 Mastes in Business 的大眾普及版，實用性高但深度略遜。 |
 
-- **N3 強制紅隊**：[{"pick": 1579040306, "name": "Short History Of...", "track": "overall", "veto": false, "fatal_risks": "", "hardening": "候選符合歷史戰爭史（6-1）優先零檔缺口，中位時長約55分鐘，RSS比例健康，無不可緩解之致命風險。建議正常入池並監控後續回填穩定性。"}, {"pick": 1367773989, "name": "The Proof with Simon Hill", "track": "gap_longtail", "veto": false, "fatal_risks": "none", "hardening": "The candidate 'The Proof with Simon Hill' perfectly targets fleet priority gap 5-2 (neuro_nutrition & longevity) with long-form scientific interviews (median duration > 110 
-- **N4 總策展人評語**：歷史敘事的精煉之作，以優美聲景重現文明足跡與時代風雲。
+- **N3 強制紅隊**：[{"pick": 1400828889, "name": "The Peter Attia Drive", "track": "gap_longtail", "veto": false, "fatal_risks": "", "hardening": "Candidate is a premier S-tier archetype in the core priority gap (5-1 Longevity and Clinical Medicine). RSS is fully accessible with high median duration and strong perennial depth. No fatal risks found; proceed with standard integration."}, {"pick": 1278815517, "name": "Ologies with Alie Ward", "track": "overall", "veto": false, "fatal_risks": "", "hardening": "候選節目 Ol
+- **N4 總策展人評語**：長壽科學與臨床醫學的頂級實證殿堂，完美填補艦隊健康核心缺口。
 
 ## 4. 歷史事後否決記憶
 - （尚無否決紀錄）
