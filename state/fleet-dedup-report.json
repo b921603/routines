@@ -1,10 +1,11 @@
 {
- "at": "2026-12-19 09:30:41",
+ "at": "2026-12-19 19:13:05",
  "mode": "delete",
  "accounts_scanned": [
+  "fleet6591",
   "main"
  ],
- "channels_scanned": 10,
+ "channels_scanned": 11,
  "dup_groups": 0,
  "deleted": 0,
  "planned_deletes": 0,
