@@ -1,19 +1,34 @@
 {
  "selector_version": 2,
- "at": "2026-12-14T19:27:16.996293+00:00",
+ "at": "2026-12-19T12:59:07.308732+00:00",
  "selected": "gemini-4-hydrogen",
  "top5": [
   "gemini-4-hydrogen",
-  "gemini-3.5-flash-lite",
-  "gemini-flash-lite-latest"
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite"
  ],
  "available": [
   "gemini-4-hydrogen",
-  "gemini-3.5-flash-lite",
-  "gemini-flash-lite-latest"
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite"
  ],
  "unavailable": [
-  "gemini-4-argon"
+  "gemini-2.5-computer-use-preview-10-2025",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-3-pro-image-preview",
+  "gemini-3.1-flash-image-preview",
+  "gemini-3.1-flash-lite-preview",
+  "gemini-3.5-flash",
+  "gemini-3.7-flash",
+  "gemini-4-argon",
+  "gemini-embedding-2-preview",
+  "gemini-omni-1.1-flash",
+  "gemini-omni-flash-preview"
  ],
  "quota_limited": [
   "gemini-3.1-pro-preview",
@@ -22,30 +37,24 @@
   "gemini-pro-latest"
  ],
  "flaky": [
-  "gemini-3.5-flash",
-  "gemini-3.6-flash",
-  "gemini-3.7-flash",
-  "gemini-3.8-flash",
-  "gemini-flash-latest"
+  "gemini-4-helium",
+  "gemini-helium"
  ],
  "candidates_ranked": [
   "gemini-4-carbon",
   "gemini-4-neon",
+  "gemini-helium",
   "gemini-4-hydrogen",
-  "gemini-3.8-flash",
-  "gemini-flash-latest",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
+  "gemini-4-helium",
   "gemini-3.1-pro-preview",
-  "gemini-3.5-flash",
   "gemini-pro-latest",
-  "gemini-3.5-flash-lite",
-  "gemini-flash-lite-latest",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
   "gemini-3-flash-preview",
-  "gemini-2.5-pro",
+  "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.1-flash-lite-preview",
-  "gemini-2.5-flash",
+  "gemini-flash-lite-latest",
   "gemini-2.5-flash-lite",
   "gemma-4-31b-it",
   "gemma-4-26b-a4b-it"
@@ -56,7 +65,7 @@
    "name": "gemini-4-carbon",
    "status": "quota",
    "http": 429,
-   "latency_s": 0.14,
+   "latency_s": 0.11,
    "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo",
    "in": 1048576,
    "out": 32768
@@ -65,8 +74,17 @@
    "name": "gemini-4-neon",
    "status": "quota",
    "http": 429,
-   "latency_s": 0.14,
+   "latency_s": 0.11,
    "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "name": "gemini-helium",
+   "status": "flaky",
+   "http": 0,
+   "latency_s": 30.06,
+   "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
@@ -74,44 +92,18 @@
    "name": "gemini-4-hydrogen",
    "status": "ok",
    "http": 200,
-   "latency_s": 18.6,
+   "latency_s": 2.58,
    "model_version": "gemini-4-hydrogen",
+   "thinking_level": "LOW",
    "in": 1048576,
    "out": 65536
   },
   {
-   "name": "gemini-3.8-flash",
+   "name": "gemini-4-helium",
    "status": "flaky",
    "http": 0,
-   "latency_s": 25.05,
+   "latency_s": 30.05,
    "error": "TimeoutError",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "name": "gemini-flash-latest",
-   "status": "flaky",
-   "http": 0,
-   "latency_s": 25.08,
-   "error": "TimeoutError",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "name": "gemini-3.7-flash",
-   "status": "flaky",
-   "http": 0,
-   "latency_s": 25.06,
-   "error": "TimeoutError",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "name": "gemini-3.6-flash",
-   "status": "flaky",
-   "http": 503,
-   "latency_s": 3.5,
-   "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
    "in": 1048576,
    "out": 65536
   },
@@ -119,17 +111,8 @@
    "name": "gemini-3.1-pro-preview",
    "status": "quota",
    "http": 429,
-   "latency_s": 0.12,
+   "latency_s": 0.1,
    "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo",
-   "in": 1048576,
-   "out": 65536
-  },
-  {
-   "name": "gemini-3.5-flash",
-   "status": "flaky",
-   "http": 0,
-   "latency_s": 27.43,
-   "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
@@ -137,26 +120,59 @@
    "name": "gemini-pro-latest",
    "status": "quota",
    "http": 429,
-   "latency_s": 0.12,
+   "latency_s": 0.08,
    "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo",
    "in": 1048576,
    "out": 65536
   },
   {
-   "name": "gemini-3.5-flash-lite",
+   "name": "gemini-3.8-flash",
    "status": "ok",
    "http": 200,
-   "latency_s": 10.97,
-   "model_version": "gemini-3.5-flash-lite",
+   "latency_s": 2.43,
+   "model_version": "gemini-3.8-flash",
+   "thinking_level": "LOW",
    "in": 1048576,
    "out": 65536
   },
   {
-   "name": "gemini-flash-lite-latest",
+   "name": "gemini-3.6-flash",
    "status": "ok",
    "http": 200,
-   "latency_s": 4.4,
+   "latency_s": 21.95,
+   "model_version": "gemini-3.6-flash",
+   "thinking_level": "MINIMAL",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "name": "gemini-3-flash-preview",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 0.83,
+   "model_version": "gemini-3-flash-preview",
+   "thinking_level": "MINIMAL",
+   "in": 1048576,
+   "out": 65536
+  },
+  {
+   "name": "gemini-flash-latest",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 10.59,
+   "model_version": "gemini-3.8-flash",
+   "thinking_level": "",
+   "in": 1048576,
+   "out": 65536,
+   "duplicate_of_version": "gemini-3.8-flash"
+  },
+  {
+   "name": "gemini-3.5-flash-lite",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 0.36,
    "model_version": "gemini-3.5-flash-lite",
+   "thinking_level": "MINIMAL",
    "in": 1048576,
    "out": 65536
   }

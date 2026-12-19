@@ -1,39 +1,1860 @@
 {
- "source": "https://aistudio.google.com/docs/models",
- "fetched_at": "2026-12-14T19:24:49.592069+00:00",
- "page_sha256": "b4b9d420f0b92966",
+ "schema_version": 2,
+ "source": "https://aistudio.google.com/docs/models.md",
+ "sources": {
+  "models": "https://aistudio.google.com/docs/models.md",
+  "choosing": "https://aistudio.google.com/docs/choosing-a-model.md",
+  "deprecations": "https://aistudio.google.com/docs/deprecations.md",
+  "thinking": "https://aistudio.google.com/docs/thinking.md",
+  "pricing": "https://aistudio.google.com/docs/pricing.md"
+ },
+ "fetched_at": "2026-12-19T12:57:21.238551+00:00",
+ "page_sha256": "4fa0bd2ca7c954ca",
  "scores": {
+  "gemini-2.0-flash": 0,
+  "gemini-2.0-flash-001": 0,
+  "gemini-2.0-flash-lite": 0,
+  "gemini-2.0-flash-lite-001": 0,
+  "gemini-2.0-flash-lite-preview": 0,
+  "gemini-2.0-flash-lite-preview-02-05": 0,
+  "gemini-2.0-flash-live-001": 0,
+  "gemini-2.0-flash-preview-image-generation": 0,
+  "gemini-2.5-computer-use-preview-10-2025": 0,
+  "gemini-2.5-flash": 0,
+  "gemini-2.5-flash-image": 1,
+  "gemini-2.5-flash-image-preview": 0,
+  "gemini-2.5-flash-lite": 1,
+  "gemini-2.5-flash-lite-preview-09-2025": 0,
+  "gemini-2.5-flash-native-audio": 1,
+  "gemini-2.5-flash-native-audio-preview-12-2025": 1,
+  "gemini-2.5-flash-preview-05-20": 0,
+  "gemini-2.5-flash-preview-09-2025": 0,
+  "gemini-2.5-flash-preview-tts": 2,
+  "gemini-2.5-pro": 0,
+  "gemini-2.5-pro-preview-03-25": 0,
+  "gemini-2.5-pro-preview-05-06": 0,
+  "gemini-2.5-pro-preview-06-05": 0,
+  "gemini-2.5-pro-preview-tts": 2,
+  "gemini-3-flash-preview": 2,
+  "gemini-3-pro-image": 2,
+  "gemini-3-pro-image-preview": 0,
+  "gemini-3-pro-preview": 0,
+  "gemini-3.1-flash-image": 1,
+  "gemini-3.1-flash-image-preview": 0,
+  "gemini-3.1-flash-lite": 2,
+  "gemini-3.1-flash-lite-image": 1,
+  "gemini-3.1-flash-lite-preview": 0,
+  "gemini-3.1-flash-live-preview": 0,
+  "gemini-3.1-flash-tts-preview": 0,
+  "gemini-3.1-pro-preview": 2,
+  "gemini-3.5-flash": 0,
+  "gemini-3.5-flash-lite": 1,
+  "gemini-3.5-live-translate-preview": 0,
+  "gemini-3.5-transcribe": 0,
+  "gemini-3.5-transcribe-live": 2,
+  "gemini-3.6-flash": 0,
+  "gemini-3.7-flash": 0,
+  "gemini-3.8-flash": 0,
+  "gemini-3.8-flash-lite-tts": 1,
+  "gemini-3.8-flash-tts": 1,
+  "gemini-3.8-live": 0,
+  "gemini-3.8-live-extended-thinking": 0,
+  "gemini-4-argon": 0,
   "gemini-4-carbon": 2,
-  "gemini-4-neon": 2,
   "gemini-4-hydrogen": 1,
   "gemini-4-live": 1,
-  "gemini-4-live-translate": 1,
-  "gemini-4-argon": 0
+  "gemini-4-live-translate": 2,
+  "gemini-4-neon": 2,
+  "gemini-decision": 1,
+  "gemini-decision-1": 1,
+  "gemini-decision-2": 1,
+  "gemini-embedding": 1,
+  "gemini-embedding-001": 1,
+  "gemini-embedding-2": 1,
+  "gemini-embedding-2-preview": 0,
+  "gemini-embedding-exp": 0,
+  "gemini-embedding-exp-03-07": 0,
+  "gemini-helium": 2,
+  "gemini-live-1": 1,
+  "gemini-live-2.5-flash-preview": 0,
+  "gemini-live-duplex-1": 1,
+  "gemini-nano-banana-2.1": 1,
+  "gemini-nano-banana-3": 1,
+  "gemini-omni-1.1-flash": 0,
+  "gemini-omni-1.2-flash": 1,
+  "gemini-omni-flash": 1,
+  "gemini-omni-flash-preview": 0,
+  "gemini-robotics-er-1.5-preview": 0,
+  "gemini-robotics-er-1.6-preview": 0,
+  "gemini-robotics-er-2": 1,
+  "gemini-robotics-er-2-preview": 1,
+  "gemini-robotics-er-2-streaming": 1,
+  "gemini-robotics-er-2-streaming-preview": 1,
+  "gemini-transcribe-1": 1,
+  "gemini-transcribe-live-1": 2,
+  "gemma-4": 1
  },
  "evidence": {
-  "gemini-4-carbon": {
-   "quote": "Our strongest reasoning model, built for complex software engineering, multimodal knowledge work, scientific reasoning, and cybersecurity defense.",
-   "deprecated": false
+  "gemini-2.0-flash": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash"
   },
-  "gemini-4-neon": {
-   "quote": "Frontier-level intelligence with fast end-to-end task completion across complex software engineering, knowledge work, and science workflows.",
-   "deprecated": false
+  "gemini-2.0-flash-001": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash"
   },
-  "gemini-4-hydrogen": {
-   "quote": "Brings cutting-edge intelligence to everyone, with speed and efficiency for everyday coding and agentic workflows.",
-   "deprecated": false
+  "gemini-2.0-flash-lite": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite"
   },
-  "gemini-4-live": {
-   "quote": "Real-time multimodal audio model with fast default responses, optional configurable thinking levels, over 2,000 expressive voices, and Proactive Video.",
-   "deprecated": false
+  "gemini-2.0-flash-lite-001": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite"
   },
-  "gemini-4-live-translate": {
-   "quote": "Real-time speech-to-speech translation across 70+ languages, starting in under two seconds with instant voice replication or over 2,000 preset voices.",
-   "deprecated": false
+  "gemini-2.0-flash-lite-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite"
+  },
+  "gemini-2.0-flash-lite-preview-02-05": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite"
+  },
+  "gemini-2.0-flash-live-001": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live"
+  },
+  "gemini-2.0-flash-preview-image-generation": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3"
+  },
+  "gemini-2.5-computer-use-preview-10-2025": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-2.5-flash": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.5-flash-lite",
+   "replacement": "gemini-3.5-flash-lite"
+  },
+  "gemini-2.5-flash-image": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite-image"
+  },
+  "gemini-2.5-flash-image-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3"
+  },
+  "gemini-2.5-flash-lite": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-2.5-flash-lite-preview-09-2025": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite"
+  },
+  "gemini-2.5-flash-native-audio": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-2.5-flash-native-audio-preview-12-2025": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1"
+  },
+  "gemini-2.5-flash-preview-05-20": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash"
+  },
+  "gemini-2.5-flash-preview-09-2025": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.5-flash-lite"
+  },
+  "gemini-2.5-flash-preview-tts": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts"
+  },
+  "gemini-2.5-pro": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.8-flash",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-2.5-pro-preview-03-25": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-2.5-pro-preview-05-06": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-2.5-pro-preview-06-05": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-2.5-pro-preview-tts": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts"
+  },
+  "gemini-3-flash-preview": {
+   "quote": "Frontier-class performance rivaling larger models at a fraction of the cost.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash"
+  },
+  "gemini-3-pro-image": {
+   "quote": "State-of-the-art image generation and editing models for highly contextual native image creation.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3-pro-image-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3-pro-image",
+   "replacement": "gemini-3-pro-image"
+  },
+  "gemini-3-pro-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-pro-preview"
+  },
+  "gemini-3.1-flash-image": {
+   "quote": "Powerful, high-efficiency image generation and editing, optimized for speed and high-volume use cases.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3"
+  },
+  "gemini-3.1-flash-image-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3"
+  },
+  "gemini-3.1-flash-lite": {
+   "quote": "Frontier-class performance rivaling larger models at a fraction of the cost.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.5-flash-lite"
+  },
+  "gemini-3.1-flash-lite-image": {
+   "quote": "Ultra-low latency and cost-effective image generation and editing, designed for high-volume interactive use cases.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.1-flash-lite-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.1-flash-lite",
+   "replacement": "gemini-3.1-flash-lite"
+  },
+  "gemini-3.1-flash-live-preview": {
+   "quote": "Legacy Live API preview model. We recommend updating to Gemini Live 1.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1"
+  },
+  "gemini-3.1-flash-tts-preview": {
+   "quote": "Legacy TTS preview model. We recommend updating to Gemini 3.8 Flash TTS or Gemini 3.8 Flash-Lite TTS.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts"
+  },
+  "gemini-3.1-pro-preview": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.5-flash": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "gemini-3.6-flash",
+   "replacement": "gemini-3.6-flash"
+  },
+  "gemini-3.5-flash-lite": {
+   "quote": "Our fastest, most cost-effective 3.5 model for high-throughput execution.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.5-live-translate-preview": {
+   "quote": "Previous-generation real-time speech-to-speech translation model. We recommend updating to Gemini 4 Live Translate.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live-translate"
+  },
+  "gemini-3.5-transcribe": {
+   "quote": "Previous-generation speech-to-text model. We recommend updating to Gemini Transcribe 1 or Gemini Transcribe Live 1.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-transcribe-1"
+  },
+  "gemini-3.5-transcribe-live": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-transcribe-live-1"
+  },
+  "gemini-3.6-flash": {
+   "quote": "Our previous-generation Flash model, balancing speed and multimodal capabilities across general agentic and everyday tasks.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.7-flash": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "gemini-3.8-flash",
+   "replacement": "gemini-3.8-flash"
+  },
+  "gemini-3.8-flash": {
+   "quote": "Our previous-generation Flash model for software engineering, autonomous agents, and complex enterprise workflows.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.8-flash-lite-tts": {
+   "quote": "Fast, cost-efficient text-to-speech model for high-volume production, real-time voice agent cascades, and Voice replication.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.8-flash-tts": {
+   "quote": "Flagship creative text-to-speech model for studio-grade voice fidelity, expressive acting, Voice design, and Voice replication.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-3.8-live": {
+   "quote": "Previous-generation Live API model for low-latency voice agent experiences.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1"
+  },
+  "gemini-3.8-live-extended-thinking": {
+   "quote": "Previous-generation Live API model with background reasoning for voice interactions.",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1"
   },
   "gemini-4-argon": {
-   "quote": "`gemini-4-argon` is [deprecated](/docs/deprecations#gemini-4-models). Effective",
-   "deprecated": true
+   "quote": "`gemini-4-argon` is [deprecated](/docs/deprecations#gemini-4-models) and is no > longer available to select in Google AI Studio. Effective December 15, 2026, API > requests to `gemini-4-argon` from existing projects automatically route to >",
+   "deprecated": true,
+   "auto_routed_to": "gemini-4-carbon",
+   "replacement": "gemini-4-carbon"
+  },
+  "gemini-4-carbon": {
+   "quote": "Gemini Carbon — Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-4-hydrogen": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-4-live": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-4-live-translate": {
+   "quote": "Gemini 4 Live Translate — Real-time speech-to-speech translation across 70+ languages in under two seconds, with voice replication or 2,000+ voices.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-4-neon": {
+   "quote": "Gemini Neon — Frontier-level intelligence with fast task completion across complex software engineering, knowledge work, and science workflows.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-decision": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-decision-1": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-decision-2": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-embedding": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-embedding-001": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2"
+  },
+  "gemini-embedding-2": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-embedding-2-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "gemini-embedding-2",
+   "replacement": "gemini-embedding-2"
+  },
+  "gemini-embedding-exp": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2"
+  },
+  "gemini-embedding-exp-03-07": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2"
+  },
+  "gemini-helium": {
+   "quote": "Gemini Helium — Best-in-class intelligence with speed and efficiency for high-volume workloads, parallel subagents, and complex everyday tasks.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-live-1": {
+   "quote": "Gemini Live 1 — Real-time conversational audio and video across 70+ languages and 2,000+ expressive voices, with thinking and WebRTC support.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-live-2.5-flash-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live"
+  },
+  "gemini-live-duplex-1": {
+   "quote": "Gemini Live Duplex 1 — Full-duplex audio-visual peer on v1beta that listens, sees 1 FPS video, and speaks at once with backchannels and barge-in.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-nano-banana-2.1": {
+   "quote": "High-efficiency image generation and editing model with improved visual quality, typography, and multi-turn consistency.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-nano-banana-3": {
+   "quote": "Image generation and editing model with native alpha transparency, layer decomposition, and object segmentation across 1K, 2K, 4K, and 8K resolutions.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-omni-1.1-flash": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-omni-1.2-flash"
+  },
+  "gemini-omni-1.2-flash": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-omni-flash": {
+   "quote": "Generate and edit up to 15 seconds of video with native audio, keyframe interpolation, video extension, and character consistency.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-omni-flash-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-omni-1.2-flash"
+  },
+  "gemini-robotics-er-1.5-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-robotics-er-2-preview"
+  },
+  "gemini-robotics-er-1.6-preview": {
+   "quote": "",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-robotics-er-2-preview"
+  },
+  "gemini-robotics-er-2": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-robotics-er-2-preview": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-robotics-er-2-streaming": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-robotics-er-2-streaming-preview": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-transcribe-1": {
+   "quote": "Speech-to-text model for pre-recorded audio up to 8 hours with word-level timestamps, speaker diarization, 1,000-term custom vocabulary, and Smart transcription.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemini-transcribe-live-1": {
+   "quote": "Low-latency real-time streaming speech-to-text model on the Live API with 8 kHz telephony support, custom vocabulary, and Smart transcription.",
+   "deprecated": false,
+   "auto_routed_to": ""
+  },
+  "gemma-4": {
+   "quote": "",
+   "deprecated": false,
+   "auto_routed_to": ""
+  }
+ },
+ "models": {
+  "gemini-2.0-flash": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-05",
+   "shutdown_date": "2026-06-01",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-001": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-05",
+   "shutdown_date": "2026-06-01",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-lite": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-25",
+   "shutdown_date": "2026-06-01",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-lite-001": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-25",
+   "shutdown_date": "2026-06-01",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-lite-preview": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-05",
+   "shutdown_date": "2025-12-09",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-lite-preview-02-05": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-02-05",
+   "shutdown_date": "2025-12-09",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-live-001": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-04-09",
+   "shutdown_date": "2025-12-09",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.0-flash-preview-image-generation": {
+   "gen": 2.0,
+   "featured": false,
+   "release_date": "2025-05-07",
+   "shutdown_date": "2025-11-14",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-computer-use-preview-10-2025": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-10-07",
+   "shutdown_date": "2026-07-28",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-06-17",
+   "shutdown_date": "2026-12-01",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.5-flash-lite",
+   "replacement": "gemini-3.5-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash-image": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-10-02",
+   "shutdown_date": "2027-03-15",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite-image",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": false,
+   "output_price_usd": 0.039,
+   "price_band": "lite",
+   "prior": 1
+  },
+  "gemini-2.5-flash-image-preview": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-05-07",
+   "shutdown_date": "2026-01-15",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash-lite": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-07-22",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "off",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 0.4,
+   "price_band": "lite",
+   "prior": 1
+  },
+  "gemini-2.5-flash-lite-preview-09-2025": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-09-25",
+   "shutdown_date": "2026-03-31",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash-native-audio": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 2.0,
+   "price_band": "lite",
+   "prior": 1
+  },
+  "gemini-2.5-flash-native-audio-preview-12-2025": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-12-12",
+   "shutdown_date": "2027-03-31",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-2.5-flash-preview-05-20": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-05-20",
+   "shutdown_date": "2025-11-18",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash-preview-09-2025": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-09-25",
+   "shutdown_date": "2026-02-17",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.5-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-flash-preview-tts": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-05-20",
+   "shutdown_date": "2027-01-30",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 10.0,
+   "price_band": "pro",
+   "prior": 2
+  },
+  "gemini-2.5-pro": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-06-17",
+   "shutdown_date": "2026-12-01",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.8-flash",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-pro-preview-03-25": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-03-03",
+   "shutdown_date": "2025-12-02",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-pro-preview-05-06": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-05-06",
+   "shutdown_date": "2025-12-02",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-pro-preview-06-05": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-06-05",
+   "shutdown_date": "2025-12-02",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-2.5-pro-preview-tts": {
+   "gen": 2.5,
+   "featured": false,
+   "release_date": "2025-05-20",
+   "shutdown_date": "2027-01-30",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": false,
+   "output_price_usd": 20.0,
+   "price_band": "frontier",
+   "prior": 2
+  },
+  "gemini-3-flash-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2025-12-17",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.6-flash",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 3.0,
+   "price_band": "mid",
+   "prior": 2
+  },
+  "gemini-3-pro-image": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-05-28",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": false,
+   "output_price_usd": 12.0,
+   "price_band": "pro",
+   "prior": 2
+  },
+  "gemini-3-pro-image-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2025-11-20",
+   "shutdown_date": "2026-06-25",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3-pro-image",
+   "replacement": "gemini-3-pro-image",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3-pro-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2025-11-18",
+   "shutdown_date": "2026-03-09",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.1-pro-preview",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "low",
+    "high"
+   ],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.1-flash-image": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-05-28",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": false,
+   "output_price_usd": 3.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-3.1-flash-image-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-02-26",
+   "shutdown_date": "2026-06-25",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-nano-banana-3",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.1-flash-lite": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-05-07",
+   "shutdown_date": "2027-05-07",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.5-flash-lite",
+   "thinking_default": "minimal",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 1.5,
+   "price_band": "lite",
+   "prior": 2
+  },
+  "gemini-3.1-flash-lite-image": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-06-30",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "minimal",
+   "thinking_levels": [
+    "minimal",
+    "high"
+   ],
+   "free_tier": false,
+   "output_price_usd": 1.5,
+   "price_band": "lite",
+   "prior": 1
+  },
+  "gemini-3.1-flash-lite-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-03-03",
+   "shutdown_date": "2026-05-25",
+   "deprecated": true,
+   "auto_routed_to": "gemini-3.1-flash-lite",
+   "replacement": "gemini-3.1-flash-lite",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.1-flash-live-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-03-11",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.1-flash-tts-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-02-26",
+   "shutdown_date": "2027-01-30",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-3.8-flash-tts",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 20.0,
+   "price_band": "frontier",
+   "prior": 0
+  },
+  "gemini-3.1-pro-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-02-19",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": false,
+   "output_price_usd": 12.0,
+   "price_band": "pro",
+   "prior": 2
+  },
+  "gemini-3.5-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-05-19",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "gemini-3.6-flash",
+   "replacement": "gemini-3.6-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.5-flash-lite": {
+   "gen": 3.0,
+   "featured": true,
+   "release_date": "2026-07-21",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "minimal",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 2.5,
+   "price_band": "lite",
+   "prior": 1
+  },
+  "gemini-3.5-live-translate-preview": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live-translate",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 21.0,
+   "price_band": "frontier",
+   "prior": 0
+  },
+  "gemini-3.5-transcribe": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-transcribe-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 12.0,
+   "price_band": "pro",
+   "prior": 0
+  },
+  "gemini-3.5-transcribe-live": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-transcribe-live-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 21.0,
+   "price_band": "frontier",
+   "prior": 2
+  },
+  "gemini-3.6-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-07-21",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "medium",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 3.75,
+   "price_band": "mid",
+   "prior": 0
+  },
+  "gemini-3.7-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-08-13",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "gemini-3.8-flash",
+   "replacement": "gemini-3.8-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-3.8-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-09-02",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "medium",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": true,
+   "output_price_usd": 3.75,
+   "price_band": "mid",
+   "prior": 0
+  },
+  "gemini-3.8-flash-lite-tts": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-09-22",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 6.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-3.8-flash-tts": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-09-22",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 9.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-3.8-live": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-09-15",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 4.5,
+   "price_band": "mid",
+   "prior": 0
+  },
+  "gemini-3.8-live-extended-thinking": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-09-15",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-live-1",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-4-argon": {
+   "gen": 4.0,
+   "featured": false,
+   "release_date": "2026-10-13",
+   "shutdown_date": "2026-12-15",
+   "deprecated": true,
+   "auto_routed_to": "gemini-4-carbon",
+   "replacement": "gemini-4-carbon",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-4-carbon": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-11-10",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "medium",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": false,
+   "output_price_usd": 20.0,
+   "price_band": "frontier",
+   "prior": 2
+  },
+  "gemini-4-hydrogen": {
+   "gen": 4.0,
+   "featured": false,
+   "release_date": "2026-11-12",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ],
+   "free_tier": true,
+   "output_price_usd": 7.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-4-live": {
+   "gen": 4.0,
+   "featured": false,
+   "release_date": "2026-12-02",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 4.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-4-live-translate": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-12-02",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 21.0,
+   "price_band": "frontier",
+   "prior": 2
+  },
+  "gemini-4-neon": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-11-18",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ],
+   "free_tier": false,
+   "output_price_usd": 15.0,
+   "price_band": "pro",
+   "prior": 2
+  },
+  "gemini-decision": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-decision-1": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-11-11",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-decision-2": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-12-15",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-embedding": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-embedding-001": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2025-07-14",
+   "shutdown_date": "2028-05-14",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-embedding-2": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-04-22",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-embedding-2-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-03-10",
+   "shutdown_date": "2026-11-06",
+   "deprecated": true,
+   "auto_routed_to": "gemini-embedding-2",
+   "replacement": "gemini-embedding-2",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-embedding-exp": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "2025-10-30",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-embedding-exp-03-07": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "2025-10-30",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-embedding-2",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-helium": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-12-18",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ],
+   "free_tier": true,
+   "output_price_usd": 7.5,
+   "price_band": "mid",
+   "prior": 2
+  },
+  "gemini-live-1": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-12-16",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 4.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-live-2.5-flash-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2025-06-17",
+   "shutdown_date": "2025-12-09",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-4-live",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-live-duplex-1": {
+   "gen": 4.0,
+   "featured": true,
+   "release_date": "2026-12-16",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-nano-banana-2.1": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-10-06",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "medium",
+   "thinking_levels": [
+    "minimal",
+    "medium",
+    "high"
+   ],
+   "free_tier": false,
+   "output_price_usd": 7.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-nano-banana-3": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-12-08",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "medium",
+   "thinking_levels": [
+    "minimal",
+    "medium",
+    "high"
+   ],
+   "free_tier": false,
+   "output_price_usd": 7.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-omni-1.1-flash": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-08-27",
+   "shutdown_date": "2026-12-10",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-omni-1.2-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-omni-1.2-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-11-05",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": false,
+   "output_price_usd": 9.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-omni-flash": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-omni-flash-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-06-30",
+   "shutdown_date": "2026-10-22",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-omni-1.2-flash",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-robotics-er-1.5-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2025-09-25",
+   "shutdown_date": "2026-04-30",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-robotics-er-2-preview",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-robotics-er-1.6-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-04-14",
+   "shutdown_date": "2026-08-31",
+   "deprecated": true,
+   "auto_routed_to": "",
+   "replacement": "gemini-robotics-er-2-preview",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 0
+  },
+  "gemini-robotics-er-2": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 5.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-robotics-er-2-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-07-30",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "high",
+   "thinking_levels": [
+    "minimal",
+    "low",
+    "medium",
+    "high"
+   ],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-robotics-er-2-streaming": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 5.0,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-robotics-er-2-streaming-preview": {
+   "gen": null,
+   "featured": false,
+   "release_date": "2026-07-30",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": null,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
+  },
+  "gemini-transcribe-1": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-12-10",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 7.5,
+   "price_band": "mid",
+   "prior": 1
+  },
+  "gemini-transcribe-live-1": {
+   "gen": 3.0,
+   "featured": false,
+   "release_date": "2026-12-10",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": 15.0,
+   "price_band": "pro",
+   "prior": 2
+  },
+  "gemma-4": {
+   "gen": null,
+   "featured": false,
+   "release_date": "",
+   "shutdown_date": "",
+   "deprecated": false,
+   "auto_routed_to": "",
+   "replacement": "",
+   "thinking_default": "",
+   "thinking_levels": [],
+   "free_tier": true,
+   "output_price_usd": null,
+   "price_band": "unknown",
+   "prior": 1
   }
  }
 }
