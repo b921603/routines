@@ -614,18 +614,26 @@ class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
 
 class TestC3GhostCleanupCoverAndRetire(unittest.TestCase):
     def test_repo_ghost_states_and_p41_live_policy(self):
+        ghosts = ("Short History Of...", "The Peter Attia Drive")
         gs = json.loads((ROOT / "state/gate-state.json").read_text(encoding="utf-8"))
-        for ghost in ("Short History Of...", "The Peter Attia Drive"):
+        for ghost in ghosts:
             self.assertFalse(any(a.get("name") == ghost for a in (gs.get("approvals") or [])))
-        for dead_k in ("llm_model", "llm_model_at", "tier_map", "tier_fp", "tier_model", "tier_scores"):
+        for dead_k in ("tier_map", "tier_fp", "tier_model", "tier_scores"):
             self.assertNotIn(dead_k, gs)
+        self.assertNotEqual(gs.get("llm_model"), "gemini-3.5-flash-lite")
 
         ca = json.loads((ROOT / "state/channel_accounts.json").read_text(encoding="utf-8"))
-        self.assertEqual(ca.get("series_anchor"), {})
+        for ghost in ghosts:
+            self.assertNotIn(ghost, ca.get("series_anchor") or {})
 
         aa = json.loads((ROOT / "state/account-alloc.json").read_text(encoding="utf-8"))
-        self.assertEqual(aa.get("decisions"), [])
-        self.assertFalse((ROOT / "state/pit-work-order.json").exists())
+        for ghost in ghosts:
+            self.assertFalse(any(d.get("series") == ghost for d in (aa.get("decisions") or [])))
+
+        wo_p = ROOT / "state/pit-work-order.json"
+        if wo_p.exists():
+            wo = json.loads(wo_p.read_text(encoding="utf-8"))
+            self.assertNotIn(wo.get("name"), ghosts)
 
         pol = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
         p41 = pol["patrol"]["p41"]

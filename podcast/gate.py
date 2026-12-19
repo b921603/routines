@@ -1919,8 +1919,10 @@ def main():
     pits = list(latest.get("pits") or [])
 
     # Ensure any active sidecar ship that hasn't written a pit report yet blocks opening
+    _pol_dir = os.path.dirname(os.path.abspath(POL))
+    _active_repo = os.path.dirname(_pol_dir) if os.path.basename(_pol_dir) == "policies" else _pol_dir
     reported_fams = {p.get("family") for p in pits if isinstance(p, dict)}
-    for sc_p in sorted(glob.glob(os.path.join(_REPO, "podcast", "*_onboard.json"))):
+    for sc_p in sorted(glob.glob(os.path.join(_active_repo, "podcast", "*_onboard.json"))):
         sc = _rj(sc_p, {}) or {}
         slug_sc = sc.get("slug") or os.path.basename(sc_p)[:-len("_onboard.json")]
         if sc.get("paused") or slug_sc in reported_fams:

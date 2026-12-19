@@ -228,6 +228,7 @@ class PhaseANtfyTests(unittest.TestCase):
         try:
             with mock.patch.object(SG, "gh", side_effect=fake_gh), \
                  mock.patch.object(SG.os.path, "exists", return_value=False), \
+                 mock.patch.object(SG, "_active_sidecar_backlogs", return_value=[]), \
                  mock.patch.object(NTFY.requests, "post", side_effect=fake_post):
                 with self.assertRaises(SystemExit) as cm:
                     SG.main()
@@ -256,7 +257,8 @@ class PhaseANtfyTests(unittest.TestCase):
             })
 
         with mock.patch.object(SG, "gh", side_effect=fake_gh), \
-             mock.patch.object(SG.os.path, "exists", return_value=False):
+             mock.patch.object(SG.os.path, "exists", return_value=False), \
+             mock.patch.object(SG, "_active_sidecar_backlogs", return_value=[]):
             SG.main()
         self.assertEqual(calls, ["GET"], "1h-old UTC run must not trigger backfill dispatch")
 

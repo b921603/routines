@@ -264,18 +264,26 @@ class TestComponent2ContextAndWeeklyReport(unittest.TestCase):
 
 class TestComponent3DynamicAllocGateAndVeto(unittest.TestCase):
     def test_managed_fleet_load_ignores_79_personal_channels_and_balances_3_to_3(self):
-        # Use real repo policies + state/channel_accounts.json (which has ~79 personal channels on main!)
-        ml = AL.managed_fleet_load()
-        self.assertEqual(ml["main"]["active_shows"], 3)
-        self.assertEqual(ml["fleet6591"]["active_shows"], 0)
-        self.assertLessEqual(ml["main"]["managed_buckets"], 25)
-        self.assertEqual(ml["fleet6591"]["managed_buckets"], 0)
-
-        # Simulate adding 4 new shows: first 3 must route to fleet6591 to reach 3:3 balance,
-        # 4th (deep long interview) routes to main via VIP tie-break!
+        # Use real repo policies + state/channel_accounts.json (which has ~79 personal channels on main!),
+        # isolated to a baseline 0-fleet6591 snapshot so the 3:3 balance test stays hermetic as real ships onboard.
         pol = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
         st = json.loads((ROOT / "state/channel_accounts.json").read_text(encoding="utf-8"))
-        # Zero out OB backfill for clean balance test
+        # Live repo invariant: main ignores all ~79 personal channels and keeps <= 25 managed buckets
+        ml_live = AL.managed_fleet_load()
+        self.assertEqual(ml_live["main"]["active_shows"], 3)
+        self.assertLessEqual(ml_live["main"]["managed_buckets"], 25)
+
+        # Strip post-ignition onboarded fleet6591 ships in a temp copy to test 0 -> 3 -> VIP tie-break cleanly
+        pol["pipeline"]["pits"] = [p for p in (pol["pipeline"].get("pits") or []) if p.get("family") in ("tff", "htf", "bulwark", "ob")]
+        pol["allocation"]["series_anchor"] = {
+            k: v for k, v in (pol["allocation"].get("series_anchor") or {}).items()
+            if k.startswith("_") or v == "main"
+        }
+        st["series_anchor"] = {}
+        st["channels"] = {
+            cid: meta for cid, meta in (st.get("channels") or {}).items()
+            if meta.get("acct") == "main" or meta.get("source") == "test"
+        }
         with tempfile.TemporaryDirectory() as td:
             os.makedirs(os.path.join(td, "state"), exist_ok=True)
             os.makedirs(os.path.join(td, "trail"), exist_ok=True)
@@ -283,6 +291,11 @@ class TestComponent3DynamicAllocGateAndVeto(unittest.TestCase):
             Path(td, "policies/policies.json").write_text(json.dumps(pol), encoding="utf-8")
             Path(td, "state/channel_accounts.json").write_text(json.dumps(st), encoding="utf-8")
             Path(td, "state/fleet.json").write_text(json.dumps({"fleet": []}), encoding="utf-8")
+            ml = AL.managed_fleet_load(policies=pol, state=st, repo_root=td)
+            self.assertEqual(ml["main"]["active_shows"], 3)
+            self.assertEqual(ml["fleet6591"]["active_shows"], 0)
+            self.assertLessEqual(ml["main"]["managed_buckets"], 25)
+            self.assertEqual(ml["fleet6591"]["managed_buckets"], 0)
             picks = []
             for idx in range(1, 4):
                 acct, _ = AL.assign_new_dynamic(f"New Show {idx}", {"median_min": 50}, policies=pol, state=st, persist=True, repo_root=td)
