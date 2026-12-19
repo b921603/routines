@@ -220,6 +220,18 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             nm = _norm_name(vt.get(field) or "")
             if nm and len(nm) >= 3:
                 excluded_names.add(nm)
+    now_ts = time.time()
+    for ap in (gs.get("approvals") or []):
+        if not isinstance(ap, dict) or ap.get("refunded"):
+            continue
+        if (now_ts - float(ap.get("at") or 0)) >= 30 * 86400:
+            continue
+        if ap.get("itunes_id"):
+            excluded_ids.add(str(ap["itunes_id"]))
+        for field in ("name", "slug"):
+            nm = _norm_name(ap.get(field) or "")
+            if nm and len(nm) >= 3:
+                excluded_names.add(nm)
 
     out = []
     for k, v in entries.items():
@@ -766,13 +778,37 @@ def _vetoes_context(gs):
     return "\n【歷史事後否決記憶（避免重蹈以下不合胃口類型）】\n" + "\n".join(lines)
 
 
+DEFAULT_THINKING_POLICY = {
+    "probe": "low",
+    "N1_screen": "medium",
+    "N2_deep": "high",
+    "N3_redteam": "high",
+    "N4_taste": "high",
+    "decision": "high",
+    "decision_repair": "medium",
+}
+
+
+def _thinking_policy():
+    pol = _rj(POL, {}) or {}
+    cfg = (((pol.get("pipeline") or {}).get("gate") or {}).get("thinking_policy") or {})
+    merged = dict(DEFAULT_THINKING_POLICY)
+    if isinstance(cfg, dict):
+        for k, v in cfg.items():
+            if isinstance(v, str) and v.strip().lower() in ("minimal", "low", "medium", "high"):
+                merged[k] = v.strip().lower()
+    return merged
+
+
 def _rank_models(models):
     al = _allowlist()
     prior_scores, deprecated = GS.load_prior()
+    prior_meta = GS.load_prior_meta()
     return GS.rank_candidates(
         models,
         prior_scores=prior_scores,
         deprecated=deprecated,
+        prior_meta=prior_meta,
         exclude_re=al["excl"],
         exclude_subs=al["subs"],
     )
@@ -821,18 +857,20 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
     at = gs.get("llm_model_at") or 0
     fresh = (time.time() - at) < LLM_MODEL_TTL_DAYS * 86400
     if c and fresh and not force_live and c not in skip_set:
-        # Invalidate cached model ONLY when steward/state/selection.json was refreshed MORE RECENTLY than `at`
-        # and no longer lists `c` in its healthy chain (preserves explicit fresh caches & mock tests).
-        stale_vs_steward = False
+        # Always prefer fresh selection_chain()[0] over a downgraded cached model, while preserving
+        # explicit fresher non-chain caches (e.g. unit test mocks).
+        prefer_recheck = False
         try:
             sel_ts = _selection_timestamp()
-            if sel_ts > float(at):
-                sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
-                if sel_chain and c not in sel_chain:
-                    stale_vs_steward = True
+            sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
+            if sel_chain:
+                if c in sel_chain and c != sel_chain[0]:
+                    prefer_recheck = True
+                elif sel_ts > float(at) and c != sel_chain[0]:
+                    prefer_recheck = True
         except Exception:
             pass
-        if not stale_vs_steward:
+        if not prefer_recheck:
             return c
     try:
         r = requests.get(
@@ -855,7 +893,8 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
                      if m in ranked_set and m not in skip_set]
             if chain:
                 picked = chain[0]
-                gs["llm_model"], gs["llm_model_at"] = picked, time.time()
+                if not skip_set:
+                    gs["llm_model"], gs["llm_model_at"] = picked, time.time()
                 log(f"llm model selected from selection.json: {picked}")
                 return picked
 
@@ -864,7 +903,8 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
                 continue
             ok, err = _probe_ok(key, cand)
             if ok:
-                gs["llm_model"], gs["llm_model_at"] = cand, time.time()
+                if not skip_set:
+                    gs["llm_model"], gs["llm_model_at"] = cand, time.time()
                 log(f"llm model selected (live probe): {cand}")
                 return cand
             log(f"  probe skip {cand}: {err[:60]}")
@@ -989,30 +1029,73 @@ NET_SCHEMAS = {
 
 def _llm_call(key, model, prompt, probe=False, node="llm", schema=None):
     t0 = time.time()
-    ok, res = _llm_call_raw(key, model, prompt, probe, schema)
+    _LAST_THINKING[0] = ""
+    ok, res = _llm_call_raw(key, model, prompt, probe, schema, node=node)
     _trace_node(node, model, ok, "" if ok else res,
                 int((time.time() - t0) * 1000), len(prompt), res if ok else "",
-                prompt=prompt, model_version=(_LAST_MV[0] if ok else ""))
+                prompt=prompt, model_version=(_LAST_MV[0] if ok else ""),
+                thinking_level=_LAST_THINKING[0])
     return ok, res
 
 
-def _llm_call_raw(key, model, prompt, probe=False, schema=None):
-    cfg = {"temperature": 0.4,
-           "response_mime_type": "application/json",
-           "response_schema": schema or SCHEMA}
-    if probe:
-        cfg = {"temperature": 0.0, "maxOutputTokens": 1024,
-               "response_mime_type": "application/json",
-               "response_schema": schema or PROBE_SCHEMA}
-    if str(model).lower().startswith("gemma"):
-        cfg = {"temperature": 0.0 if probe else 0.4, "maxOutputTokens": 1024 if probe else 2048}
+def _llm_call_raw(key, model, prompt, probe=False, schema=None, node="llm"):
+    prior_meta = GS.load_prior_meta()
+    tp = _thinking_policy()
+    target_level = tp.get("probe" if probe else node, tp.get("decision", "high"))
+    is_gemma = str(model).lower().startswith("gemma")
+    omit_temp = GS.should_omit_temperature(model, prior_meta=prior_meta)
+    tcfg = None if is_gemma else GS.resolve_thinking_config(model, target_level, prior_meta=prior_meta)
+
+    if is_gemma:
+        cfg = {"temperature": 0.0 if probe else 0.4, "maxOutputTokens": 2048 if probe else 4096}
+    else:
+        if probe:
+            max_out = 2048
+        elif node in ("N1_screen", "N3_redteam", "decision_repair"):
+            max_out = 8192
+        else:
+            max_out = 16384
+        cfg = {
+            "maxOutputTokens": max_out,
+            "response_mime_type": "application/json",
+            "response_schema": schema or (PROBE_SCHEMA if probe else SCHEMA),
+        }
+        if not omit_temp:
+            cfg["temperature"] = 0.0 if probe else 0.4
+        if tcfg:
+            cfg["thinkingConfig"] = dict(tcfg)
+
+    url = f"{BASE}/models/{model}:generateContent"
+    headers = {"x-goog-api-key": key, "Content-Type": "application/json"}
+    req_timeout = 30 if probe else 120
+
+    # Build HTTP 400 thinking step-down / omission fallback sequence ONLY when thinkingConfig is active
+    cfg_attempts = [cfg]
+    if "thinkingConfig" in cfg:
+        cur_lvl = str(cfg["thinkingConfig"].get("thinkingLevel") or "").upper()
+        if cur_lvl in ("HIGH", "MEDIUM"):
+            low_cfg = dict(cfg)
+            low_cfg["thinkingConfig"] = {"thinkingLevel": "LOW"}
+            cfg_attempts.append(low_cfg)
+        no_think_cfg = {k: v for k, v in cfg.items() if k != "thinkingConfig"}
+        cfg_attempts.append(no_think_cfg)
+
     try:
-        r = requests.post(
-            f"{BASE}/models/{model}:generateContent",
-            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-            json={"contents": [{"parts": [{"text": prompt}]}],
-                  "generationConfig": cfg},
-            timeout=60)
+        r = None
+        used_cfg = cfg
+        for idx, cur_cfg in enumerate(cfg_attempts):
+            used_cfg = cur_cfg
+            _LAST_THINKING[0] = str((cur_cfg.get("thinkingConfig") or {}).get("thinkingLevel") or "")
+            r = requests.post(
+                url,
+                headers=headers,
+                json={"contents": [{"parts": [{"text": prompt}]}],
+                      "generationConfig": cur_cfg},
+                timeout=req_timeout,
+            )
+            if r.status_code == 400 and idx + 1 < len(cfg_attempts):
+                continue
+            break
         if r.status_code == 429 or r.status_code >= 500:
             return False, f"http{r.status_code}"
         if r.status_code != 200:
@@ -1031,8 +1114,11 @@ def _llm_call_raw(key, model, prompt, probe=False, schema=None):
                                         "BLOCKLIST", "SPII") or not parts:
             return False, f"blocked:{cand.get('finishReason')}"
         _LAST_MV[0] = j.get("modelVersion") or ""
+        _LAST_THINKING[0] = str((used_cfg.get("thinkingConfig") or {}).get("thinkingLevel") or "")
         non_thought = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
-        return True, (non_thought or (parts[0].get("text") or "").strip())
+        if not non_thought:
+            return False, "empty_answer_only_thought"
+        return True, non_thought
     except Exception as ex:
         return False, f"exc:{str(ex)[:80]}"
 
@@ -1047,14 +1133,16 @@ def _strip_fences(t):
 
 TRACE = []
 _LAST_MV = [""]
+_LAST_THINKING = [""]
 
 
-def _trace_node(node, model, ok, err, latency_ms, prompt_chars, output, prompt="", model_version=""):
+def _trace_node(node, model, ok, err, latency_ms, prompt_chars, output, prompt="", model_version="", thinking_level=""):
     TRACE.append({"node": node, "model": model, "ok": ok,
                   "err": (err or "")[:80], "latency_ms": latency_ms,
                   "prompt_chars": prompt_chars,
                   "prompt": (prompt or "")[:3000],
                   "model_version": (model_version or "")[:60],
+                  "thinking_level": (thinking_level or "")[:16],
                   "output": (output or "")[:4000],
                   "at": time.strftime("%H:%M:%S")})
 
@@ -1107,11 +1195,18 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
             gs["llm_key_dead"] = time.time()
             return None
         if _is_transient_err(res):
-            transient += 1
-            time.sleep(8 * (attempt + 1))
-            if transient >= 2 or res.startswith("http429"):
+            if res.startswith("http429"):
+                # Fast-skip HTTP 429 quota error immediately without sleep or sticky downgrade
                 failed_models.add(model)
-                gs.pop("llm_model", None)
+                model = _llm_model(key, gs, skip=failed_models, force_live=True)
+                if not model:
+                    return None
+                transient = 0
+                continue
+            transient += 1
+            time.sleep(5)
+            if transient >= 2:
+                failed_models.add(model)
                 model = _llm_model(key, gs, skip=failed_models, force_live=True)
                 if not model:
                     return None
@@ -1180,17 +1275,20 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
     gs["net_calls"] = (gs.get("net_calls") or 0) + 1
     schema = NET_SCHEMAS.get(node, SCHEMA)
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
-    # Prefer the most recently healthy model in gs if a prior node already fell back
+    # Within a single run, prefer the currently active healthy model if an earlier node already fell back,
+    # but NEVER persist fallback downgrades into gs["llm_model"] (zero sticky downgrade across runs).
     active_primary = gs.get("_net_active_model") or model
     models = _net_model_chain(active_primary)
     txt = None
     ok = False
     used_model = active_primary
+    errs = gs.setdefault("_net_errors", [])
     for m_idx, cur_model in enumerate(models):
-        pauses = (0, 12) if len(models) > 1 else (0, 20, 45)
-        for pause in pauses:
-            if pause:
-                time.sleep(pause)
+        # Attempt 1 immediately; on 429 fast-skip immediately to next model in chain;
+        # on 503/5xx/timeout briefly retry once then fall back down the chain.
+        for attempt in range(2):
+            if attempt > 0:
+                time.sleep(5)
             ym = time.strftime("%Y-%m")
             b = gs.get(bucket_key) or {}
             if b.get("ym") != ym:
@@ -1201,18 +1299,35 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
             if ok:
                 used_model = cur_model
                 break
-            if not _is_transient_err(txt):
+            err_s = str(txt or "")
+            if "API key not valid" in err_s:
+                gs["llm_key_dead"] = time.time()
+                return None
+            if err_s.startswith("http429"):
+                # Fast-skip quota errors immediately without sleeping or retrying the same model
+                break
+            if not _is_transient_err(err_s):
                 break
         if ok:
             if cur_model != active_primary:
                 gs["_net_active_model"] = cur_model
-                gs["llm_model"], gs["llm_model_at"] = cur_model, time.time()
             break
-        if m_idx + 1 < len(models) and txt and (_is_transient_err(txt) or txt.startswith("http404")):
-            log(f"net {node}: {cur_model} failed ({txt[:40]}) → fallback {models[m_idx + 1]}")
+        err_s = str(txt or "")
+        errs.append(f"{cur_model}:{err_s[:36]}")
+        can_fallback = (
+            m_idx + 1 < len(models)
+            and err_s
+            and (
+                _is_transient_err(err_s)
+                or err_s.startswith(("http400", "http403", "http404", "empty_answer_only_thought"))
+            )
+        )
+        if can_fallback:
+            log(f"net {node}: {cur_model} failed ({err_s[:40]}) → fallback {models[m_idx + 1]}")
             continue
         break
     if not ok:
+        gs["_net_exhausted_reason"] = "; ".join(errs[-5:])
         return None
     gs["_net_last_model"] = used_model
     try:
@@ -1497,6 +1612,8 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     gs["net_calls"] = 0
     gs.pop("_net_active_model", None)
     gs.pop("_net_last_model", None)
+    gs.pop("_net_errors", None)
+    gs.pop("_net_exhausted_reason", None)
 
     pipe = pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol if isinstance(pol, dict) else {})
     fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
@@ -1653,14 +1770,65 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     }
 
 
-def _pending_work_order(wo_path=None):
+def _pending_work_order(wo_path=None, gs=None, repo_root=None):
+    """Hard-lock HOLD on any unconsumed work order lacking podcast/{slug}_onboard.json.
+
+    - Auto-reconciles (marks consumed + flips matching approval to onboarded) if podcast/{slug}_onboard.json exists.
+    - Alerts once via ntfy (prio=4) if dispatched > 2h ago and still unlanded.
+    """
     p = wo_path or WORK_ORDER
     if not os.path.exists(p):
         return None
     wo = _rj(p)
-    if isinstance(wo, dict) and not wo.get("consumed") and (wo.get("name") or wo.get("channel_name")):
-        return wo
-    return None
+    if not isinstance(wo, dict) or wo.get("consumed"):
+        return None
+    name = (wo.get("name") or wo.get("channel_name") or "").strip()
+    if not name:
+        return None
+    root = repo_root or _REPO
+    slug = (wo.get("slug") or _safe_slug("", name)).strip().lower()
+    sidecar = os.path.join(root, "podcast", f"{slug}_onboard.json") if slug else ""
+    if sidecar and os.path.exists(sidecar):
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        wo["consumed"] = {"at": now_iso, "slug": slug, "reconciled": True}
+        try:
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(wo, f, ensure_ascii=False, indent=1)
+        except Exception:
+            pass
+        if isinstance(gs, dict):
+            want_norm = _norm_name(name)
+            for a in (gs.get("approvals") or []):
+                if not isinstance(a, dict) or a.get("refunded"):
+                    continue
+                if (a.get("slug") or "").lower() == slug or _norm_name(a.get("name") or "") == want_norm:
+                    a["status"] = "onboarded"
+                    a.setdefault("onboarded_at", now_iso)
+        log(f"work order auto-reconciled as consumed: {slug}")
+        return None
+
+    disp = wo.get("dispatched")
+    if isinstance(disp, dict) and not wo.get("stale_alerted"):
+        disp_ts = disp.get("ts")
+        if disp_ts is None and disp.get("at"):
+            try:
+                disp_ts = time.mktime(time.strptime(str(disp["at"])[:19], "%Y-%m-%d %H:%M:%S"))
+            except Exception:
+                disp_ts = None
+        if disp_ts is not None and (time.time() - float(disp_ts)) > 7200:
+            wo["stale_alerted"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            try:
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(wo, f, ensure_ascii=False, indent=1)
+            except Exception:
+                pass
+            ntfy(
+                f"gate: 上艦工單逾 2h 未落地（鎖定 HOLD）— {name}",
+                f"slug={slug}｜dispatched={disp.get('at')}｜尚未見 podcast/{slug}_onboard.json。\n"
+                "請查 onboard.yml 執行紀錄；修復或 retire.yml 前 Gate 保持 HOLD，不會重複扣額度。",
+                4,
+            )
+    return wo
 
 
 def _check_acct_env_enabled():
@@ -1801,7 +1969,7 @@ def main():
 
     # 未消費工單鎖（檢查當前工作目錄與倉庫標準路徑）
     wo_path = "state/pit-work-order.json" if os.path.exists("state/pit-work-order.json") else WORK_ORDER
-    pending_wo = _pending_work_order(wo_path)
+    pending_wo = _pending_work_order(wo_path, gs=gs)
 
     # 檢查雙帳是否仍有可用名額（僅在 policy 含 allocation 區塊時啟用）
     acct_avail = True
@@ -1880,6 +2048,7 @@ def main():
                     "at": now, "itunes_id": dec["recommend"], "name": c["name"],
                     "slug": dec.get("slug") or _safe_slug("", c["name"]),
                     "assigned_acct": dec.get("assigned_acct") or "",
+                    "status": "pending_onboard",
                     "selected_track": sel_trk,
                     "target_subcat": tgt_sub,
                     "why_not_top_numeric": dec.get("why_not_top_numeric") or "",
@@ -1919,6 +2088,14 @@ def main():
                 ntfy("gate: 待確認（無 LLM key）",
                      "開坑許可 OPEN。Top 候選：\n" +
                      "\n".join(f"• {c['name']} v2={c['score']}" for c in top[:3]), 3)
+        elif not gs.get("llm_key_dead"):
+            why_ex = gs.get("_net_exhausted_reason") or "all_models_unavailable_or_quota_exhausted"
+            ntfy(
+                "gate: LLM 全部模型額度耗盡／過載（安全 HOLD）",
+                f"多層備援鏈皆失敗（{why_ex[:220]}）。\n"
+                "已安全觀望：0 核准、0 額度消耗、0 工單發出，下輪將自動重試 #1 主力模型。",
+                4,
+            )
 
     # DEMO（GATE_NET_DEMO=1）：無論 open_gate 真偽皆只記 demo_llm_calls，絕不消耗生產額度、不寫 approvals 或工單
     if demo_env and not dec and top:
@@ -1971,6 +2148,8 @@ def main():
     gs["log"] = gs["log"][-60:]
     gs.pop("_net_active_model", None)
     gs.pop("_net_last_model", None)
+    gs.pop("_net_errors", None)
+    gs.pop("_net_exhausted_reason", None)
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
     with open(GSTATE, "w", encoding="utf-8") as f:
         json.dump(gs, f, ensure_ascii=False, indent=1)

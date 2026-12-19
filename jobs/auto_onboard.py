@@ -73,10 +73,86 @@ def slugify(name: str) -> str:
     return out
 
 
+def _norm_name(s: str) -> str:
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+
+
 def mark_consumed(path: str, wo: dict, extra: dict) -> None:
     wo["consumed"] = dict({"at": time.strftime("%F %T")}, **extra)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(wo, f, ensure_ascii=False, indent=1)
+
+
+def mark_dispatched(path: str, wo: dict, extra: dict) -> None:
+    wo["dispatched"] = dict({"at": time.strftime("%F %T"), "ts": time.time()}, **extra)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(wo, f, ensure_ascii=False, indent=1)
+
+
+def mark_onboarded(
+    slug: str,
+    show_name: str = "",
+    *,
+    assigned_acct: str = "",
+    run_id: str = "",
+    repo_root: str = _REPO,
+) -> dict:
+    """Atomically mark matching work order consumed + flip matching gate approval to 'onboarded'."""
+    slug_l = (slug or "").strip().lower()
+    want_norm = _norm_name(show_name)
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    wo_updated = False
+    appr_updated = 0
+
+    wo_p = os.path.join(repo_root, "state", "pit-work-order.json")
+    if os.path.exists(wo_p):
+        try:
+            with open(wo_p, encoding="utf-8") as f:
+                wo = json.load(f)
+            if isinstance(wo, dict) and not wo.get("consumed"):
+                wo_slug = (wo.get("slug") or "").strip().lower()
+                wo_name = _norm_name(wo.get("channel_name") or wo.get("name") or "")
+                if (slug_l and wo_slug == slug_l) or (want_norm and wo_name == want_norm):
+                    wo["consumed"] = {
+                        "at": now_iso,
+                        "slug": slug_l or wo_slug,
+                        "assigned_acct": assigned_acct or wo.get("assigned_acct") or "",
+                        "onboarded": True,
+                        **({"run_id": str(run_id)} if run_id else {}),
+                    }
+                    with open(wo_p, "w", encoding="utf-8") as f:
+                        json.dump(wo, f, ensure_ascii=False, indent=1)
+                    wo_updated = True
+        except Exception as ex:
+            log(f"mark_onboarded wo err: {str(ex)[:80]}")
+
+    gs_p = os.path.join(repo_root, "state", "gate-state.json")
+    if os.path.exists(gs_p):
+        try:
+            with open(gs_p, encoding="utf-8") as f:
+                gs = json.load(f)
+            if isinstance(gs, dict):
+                changed = False
+                for a in (gs.get("approvals") or []):
+                    if not isinstance(a, dict) or a.get("refunded"):
+                        continue
+                    a_slug = (a.get("slug") or "").strip().lower()
+                    a_name = _norm_name(a.get("name") or "")
+                    if (slug_l and a_slug == slug_l) or (want_norm and a_name == want_norm):
+                        if a.get("status") != "onboarded":
+                            a["status"] = "onboarded"
+                            a["onboarded_at"] = now_iso
+                            if run_id:
+                                a["onboard_run_id"] = str(run_id)
+                            changed = True
+                            appr_updated += 1
+                if changed:
+                    with open(gs_p, "w", encoding="utf-8") as f:
+                        json.dump(gs, f, ensure_ascii=False, indent=1)
+        except Exception as ex:
+            log(f"mark_onboarded gs err: {str(ex)[:80]}")
+
+    return {"wo_updated": wo_updated, "approvals_updated": appr_updated, "slug": slug_l}
 
 
 def post_dispatch(token: str, repo: str, payload: dict):
@@ -96,6 +172,19 @@ def post_dispatch(token: str, repo: str, payload: dict):
 
 def main() -> int:
     args = sys.argv[1:]
+    if "--mark-onboarded" in args:
+        def _arg(flag: str, default: str = "") -> str:
+            return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
+        res = mark_onboarded(
+            _arg("--slug"),
+            _arg("--show-name"),
+            assigned_acct=_arg("--acct"),
+            run_id=_arg("--run-id"),
+            repo_root=_arg("--repo-root", _REPO),
+        )
+        log("auto_onboard mark-onboarded: %s" % json.dumps(res, ensure_ascii=False))
+        return 0
+
     dry = "--dry-run" in args
     path = WO_DEFAULT
     if "--file" in args:
@@ -109,6 +198,10 @@ def main() -> int:
     if wo.get("consumed"):
         log("auto_onboard: 已消費（%s）——skip"
             % (wo["consumed"].get("slug") or wo["consumed"].get("skip")))
+        return 0
+    if wo.get("dispatched"):
+        log("auto_onboard: 已派發待落地（%s @ %s）——skip"
+            % (wo["dispatched"].get("slug") or wo.get("slug"), wo["dispatched"].get("at")))
         return 0
 
     name = (wo.get("channel_name") or wo.get("name") or "").strip()
@@ -172,13 +265,13 @@ def main() -> int:
 
     st, body = post_dispatch(token, repo, payload)
     if st == 204:
-        mark_consumed(path, wo, {"slug": slug, "first_run": True,
-                                 "assigned_acct": assigned_acct, "dispatch": st})
+        mark_dispatched(path, wo, {"slug": slug, "first_run": True,
+                                   "assigned_acct": assigned_acct, "dispatch": st})
         ntfy("🤖 全權自動上艦：%s" % name,
-             "slug=%s｜短名=%s｜配帳=%s｜onboard dispatched（生成→上線→first_run 首跑）\n"
+             "slug=%s｜短名=%s｜配帳=%s｜onboard dispatched（待 onboard.yml 落地標記 consumed＋first_run 首跑）\n"
              "事後否決通道：GitHub Actions → retire.yml（slug=%s）。"
              % (slug, short_name, assigned_acct or "auto", slug), 3)
-        log("auto_onboard: dispatched %s (204) slug=%s acct=%s" % (name, slug, assigned_acct))
+        log("auto_onboard: dispatched %s (204) slug=%s acct=%s (pending onboard landing)" % (name, slug, assigned_acct))
         return 0
 
     ntfy("auto_onboard: dispatch 失敗（將重試）",

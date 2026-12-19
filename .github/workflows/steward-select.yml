@@ -5,7 +5,7 @@ name: steward-select
 # 金鑰只來自 secrets.GEMINI_API_KEY（本 repo 的 Actions secret）。
 on:
   schedule:
-    - cron: "20 3 * * 1"     # 每週一 03:20 UTC（避開 sweep 週日 13:10 與風暴窗）
+    - cron: "20 3 * * 1,4"   # 每週一、四 03:20 UTC（避開 sweep 週日 13:10 與風暴窗）
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,9 @@ jobs:
       - run: python3 -m pip install -q requests
       - name: offline tests
         run: python3 -m unittest tests/test_steward.py tests/test_steward_fallback.py tests/test_gemini_selector.py -v
-      - name: freshness (official model page, read-only)
+      - name: freshness (official model docs, read-only)
+        env:
+          NTFY_URL: ${{ secrets.NTFY_URL }}
         run: python3 steward/freshness.py
       - name: probe + select
         env:
@@ -44,7 +46,7 @@ jobs:
             git commit -m "steward: weekly model selection (auto)"
             pushed=0
             for i in 1 2 3; do
-              if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
                 pushed=1
                 break
               fi

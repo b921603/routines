@@ -75,12 +75,6 @@ jobs:
           NTFY_URL: ${{ secrets.NTFY_URL }}
           GATE_NET_DEMO: ${{ github.event.inputs.demo == 'true' && '1' || '' }}
 
-      - name: auto-onboard (work order → onboard dispatch)
-        run: python3 jobs/auto_onboard.py
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NTFY_URL: ${{ secrets.NTFY_URL }}
-
       - name: shift-guard (5th daily guard tick)
         if: always()
         run: python3 jobs/shift_guard.py
@@ -94,7 +88,7 @@ jobs:
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
           # 只提交 patrol 自己的狀態檔——upload_slots.json（槽位統御運行時檔）絕不掃（11-25 衝突污染教訓）
-          for f in state/patrol-state.json state/patrol-heal-log.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json state/account-alloc.json state/candidate_context.json; do
+          for f in state/patrol-state.json state/patrol-heal-log.json state/gate-state.json state/gate-decision.md state/gate-llm-trace.json state/pit-work-order.json state/account-alloc.json state/channel_accounts.json state/candidate_context.json; do
             [ -f "$f" ] && git add "$f"
           done
           if ! git diff --cached --quiet; then
@@ -111,6 +105,35 @@ jobs:
             if [ "$pushed" -ne 1 ]; then
               git status --short || true
               echo "rebase/push failed after 3 retries"
+              exit 1
+            fi
+          fi
+
+      - name: auto-onboard (work order → onboard dispatch)
+        run: python3 jobs/auto_onboard.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+
+      - name: keep-dispatch (push pit-work-order dispatched state)
+        run: |
+          git config user.name "b921603"
+          git config user.email "b921603@users.noreply.github.com"
+          [ -f state/pit-work-order.json ] && git add state/pit-work-order.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto-onboard: work order dispatched [skip ci]"
+            pushed=0
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                pushed=1
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            if [ "$pushed" -ne 1 ]; then
+              git status --short || true
+              echo "dispatch state push failed after 3 retries"
               exit 1
             fi
           fi

@@ -1134,7 +1134,8 @@ class TestComponent4FleetMaintenance(unittest.TestCase):
              mock.patch.object(GATE.time, "sleep"):
             res = GATE._net_call("k", "gemini-4-hydrogen", "prompt", "N3_redteam", gs, demo=True)
         self.assertEqual(res, {"veto": False, "fatal_risks": "none", "hardening": "ok"})
-        self.assertEqual(tried, ["gemini-4-hydrogen", "gemini-4-hydrogen", "gemini-3.6-flash"])
+        # Decision 1A: fast-skip HTTP 429 immediately to next model in selection_chain() without retrying same model
+        self.assertEqual(tried, ["gemini-4-hydrogen", "gemini-3.6-flash"])
 
 
 if __name__ == "__main__":

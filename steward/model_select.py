@@ -35,7 +35,7 @@ def _key():
     return k
 
 
-def _merge_only_results(out, prev, prior_scores):
+def _merge_only_results(out, prev, prior_scores, prior_meta=None):
     """When STEWARD_ONLY probes a subset, merge with previous selection.json instead of clobbering."""
     if not isinstance(prev, dict):
         return out
@@ -45,8 +45,8 @@ def _merge_only_results(out, prev, prior_scores):
             by_name[r["name"]] = r
     merged_results = list(by_name.values())
     ranked_ok = sorted(
-        [r["name"] for r in merged_results if r.get("status") == "ok"],
-        key=lambda n: GS.capability_score(n, prior_scores=prior_scores),
+        [r["name"] for r in merged_results if r.get("status") == "ok" and not r.get("duplicate_of_version")],
+        key=lambda n: GS.capability_score(n, prior_scores=prior_scores, prior_meta=prior_meta),
         reverse=True,
     )
     out = dict(out)
@@ -67,7 +67,7 @@ def _merge_only_results(out, prev, prior_scores):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Unified strongest-available free-tier Gemini selector")
     ap.add_argument("--limit", type=int, default=None, help="Max ranked candidates to probe")
-    ap.add_argument("--top-k", type=int, default=3, help="Stop once top-k available models confirmed")
+    ap.add_argument("--top-k", type=int, default=5, help="Stop once top-k distinct available models confirmed")
     ap.add_argument("--dry", action="store_true", help="Do not write steward/state/selection.json")
     args = ap.parse_args(argv)
 
@@ -89,7 +89,8 @@ def main(argv=None):
             with open(SEL_PATH, encoding="utf-8") as f:
                 prev = json.load(f)
             prior_scores, _ = GS.load_prior(PRIOR)
-            out = _merge_only_results(out, prev, prior_scores)
+            prior_meta = GS.load_prior_meta(PRIOR)
+            out = _merge_only_results(out, prev, prior_scores, prior_meta=prior_meta)
         except Exception:
             pass
 

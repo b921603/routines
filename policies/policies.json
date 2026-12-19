@@ -185,11 +185,11 @@
   "p41": {
    "live_actions": [
     "channel_desc_rewrite",
-    "group_member_rebind"
+    "group_member_rebind",
+    "ai_subtitle_requeue"
    ],
    "shadow_actions": [
-    "episode_cover_repost",
-    "ai_subtitle_requeue"
+    "episode_cover_repost"
    ],
    "shadow_until": "2026-12-20T16:00:00Z",
    "max_heals_per_run": 10
@@ -260,7 +260,17 @@
     "strategy": "strongest_available_free_tier",
     "selection_state": "steward/state/selection.json",
     "cache_ttl_days": 7,
-    "top_k": 3
+    "top_k": 5
+   },
+   "thinking_policy": {
+    "probe": "low",
+    "N1_screen": "medium",
+    "N2_deep": "high",
+    "N3_redteam": "high",
+    "N4_taste": "high",
+    "decision": "high",
+    "decision_repair": "medium",
+    "note": "依節點複雜度分級配額（避開 xhigh）；僅對支援 thinkingLevel 的 Gemini 3+/4+ 生效"
    },
    "mode": "llm_auto",
    "llm_scope": "僅在政策額度內挑選候選、產出命名與簡介並給出上下文理由；額度/上限/政策變更永遠人類",

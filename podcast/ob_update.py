@@ -1398,20 +1398,46 @@ def feed_channel_art():
         return None
 
 
+_PRIV_CH_CACHE = {"acct": None, "req_id": None, "by_id": None}
+
+
+def _get_private_channels_cached(cid, *, force=False):
+    """Per-run cached GetPrivateChannels lookup (invalidates on acct/req change or force=True)."""
+    cur_acct = _SESS_ACCT[0]
+    cur_req_id = id(req)
+    need_fetch = (
+        force
+        or _PRIV_CH_CACHE["by_id"] is None
+        or _PRIV_CH_CACHE["acct"] != cur_acct
+        or _PRIV_CH_CACHE["req_id"] != cur_req_id
+    )
+    if need_fetch:
+        r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
+        chs = r.json().get("channelList", {}).get("UploadedChannels") or []
+        _PRIV_CH_CACHE["acct"] = cur_acct
+        _PRIV_CH_CACHE["req_id"] = cur_req_id
+        _PRIV_CH_CACHE["by_id"] = {c.get("Id"): c for c in chs if isinstance(c, dict) and c.get("Id")}
+    return (_PRIV_CH_CACHE["by_id"] or {}).get(cid)
+
+
 def ensure_channel_cover(cid, name):
-    """頻道級封面（11-26 用戶問責）：優先 O(1) GetPrivateChannel（462 B），降級 GetPrivateChannels。
-    缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel。"""
+    """頻道級封面（11-26 用戶問責；12-19 修正 GetPrivateChannel 缺 Thumb 假陰性）：
+    僅當 GetPrivateChannel 回傳非空 Thumb/ThumbUrl 才 O(1) 短路；否則查 run 級快取 GetPrivateChannels。
+    缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel，並以 GetPrivateChannels 驗證寫入。"""
     try:
         ch = get_private_channel(cid)
-        if ch is None:
-            r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-            ch = next((c for c in (r.json().get("channelList", {}).get("UploadedChannels") or [])
-                       if c.get("Id") == cid), None)
-        if not ch:
-            return
-        cur = ch.get("Thumb") or ch.get("ThumbUrl") or ""
+        cur = (ch.get("Thumb") or ch.get("ThumbUrl") or "") if isinstance(ch, dict) else ""
         if cur and "default.png" not in cur:
             log("channel cover: 已有（跳過）")
+            return True
+        ch_list = _get_private_channels_cached(cid, force=False)
+        if ch_list:
+            ch = ch_list
+            cur = ch.get("Thumb") or ch.get("ThumbUrl") or ""
+            if cur and "default.png" not in cur:
+                log("channel cover: 已有（跳過）")
+                return True
+        if not ch:
             return
         art = feed_channel_art()
         if not art:
@@ -1437,11 +1463,7 @@ def ensure_channel_cover(cid, name):
                      data={key: cid, "name": nm0, "thumb": fid,
                            "channelType": ct0, "description": de0},
                      timeout=60)
-            after = get_private_channel(cid)
-            if after is None:
-                after = next((c for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-                                           .json().get("channelList", {}).get("UploadedChannels") or [])
-                              if c.get("Id") == cid), {})
+            after = _get_private_channels_cached(cid, force=True) or {}
             th = (after.get("Thumb") or after.get("ThumbUrl") or "")
             good = r2.status_code == 200 and '"success":false' not in (r2.text or "") \
                    and th and "default.png" not in th

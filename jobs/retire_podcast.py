@@ -201,6 +201,39 @@ def retire_podcast(
             _wj(wo_p, wo)
             wo_cleared = True
 
+    # 4c) Clean matching series_anchor in state/channel_accounts.json and policies/policies.json
+    want_norm = _norm(title)
+    anchors_cleaned: list[str] = []
+
+    def _clean_anchor_map(amap) -> list[str]:
+        if not isinstance(amap, dict):
+            return []
+        removed = []
+        for k in list(amap.keys()):
+            if k.startswith("_"):
+                continue
+            kn = _norm(k)
+            if (want_norm and kn == want_norm) or kn.replace(" ", "_") == slug or k.strip().lower() == slug:
+                amap.pop(k, None)
+                removed.append(k)
+        return removed
+
+    ca_p = os.path.join(repo_root, "state", "channel_accounts.json")
+    ca = _rj(ca_p)
+    if isinstance(ca, dict):
+        rem_ca = _clean_anchor_map(ca.get("series_anchor"))
+        if rem_ca:
+            ca["updated"] = int(now_ts)
+            _wj(ca_p, ca)
+            anchors_cleaned.extend(rem_ca)
+
+    pol_cur = _rj(pol_p)
+    if isinstance(pol_cur, dict) and isinstance(pol_cur.get("allocation"), dict):
+        rem_pol = _clean_anchor_map(pol_cur["allocation"].get("series_anchor"))
+        if rem_pol:
+            _wj(pol_p, pol_cur)
+            anchors_cleaned.extend(k for k in rem_pol if k not in anchors_cleaned)
+
     # 5) Disable GitHub Actions schedules for this show
     disabled_wfs = _disable_workflows(
         slug,
@@ -218,6 +251,7 @@ def retire_podcast(
         "candidate_vetoed": cand_matched,
         "refunded_approvals": refunded_count,
         "work_order_cleared": wo_cleared,
+        "series_anchor_cleaned": anchors_cleaned,
         "disabled_workflows": disabled_wfs,
         "at": now_iso,
     }

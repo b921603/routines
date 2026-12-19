@@ -82,6 +82,8 @@ jobs:
           echo "ONBOARD_TOKEN present"
 
       - uses: actions/checkout@v6
+        with:
+          token: ${{ secrets.ONBOARD_TOKEN }}
 
       - uses: actions/setup-python@v6
         with:
@@ -100,14 +102,19 @@ jobs:
             --assigned_acct "$ONB_ACCT" \
             --mode "$ONB_MODE"
 
-      - name: commit + push (ONBOARD_TOKEN; abort-on-conflict)
-        env:
-          ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
+      - name: commit + push (ONBOARD_TOKEN via checkout@v6; atomic consumed + onboarded)
         run: |
           set -euo pipefail
           git config user.name "onboard-bot"
           git config user.email "b921603@users.noreply.github.com"
           rm -rf podcast/__pycache__
+          if [ "$ONB_MODE" = "routines" ] && [ -f "podcast/${ONB_SLUG}_onboard.json" ]; then
+            python3 jobs/auto_onboard.py --mark-onboarded \
+              --slug "$ONB_SLUG" \
+              --show-name "$ONB_NAME" \
+              --acct "$ONB_ACCT" \
+              --run-id "${GITHUB_RUN_ID:-}"
+          fi
           for p in \
             "podcast/${ONB_SLUG}_update.py" \
             "podcast/ONBOARD-${ONB_SLUG}.md" \
@@ -115,7 +122,9 @@ jobs:
             "state/ships/${ONB_SLUG}.json" \
             ".github/workflows/${ONB_SLUG}-daily.yml" \
             ".github/workflows/${ONB_SLUG}-backfill.yml" \
-            "policies/policies.json"; do
+            "policies/policies.json" \
+            "state/pit-work-order.json" \
+            "state/gate-state.json"; do
             if [ -e "$p" ]; then git add "$p"; fi
           done
           if [ -d "_onboard/${ONB_SLUG}" ]; then
@@ -126,22 +135,9 @@ jobs:
             exit 0
           fi
           git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
-          # checkout@v4 的 extraheader（GITHUB_TOKEN）會蓋過 URL 內嵌 PAT。三重保險：
-          # ① 清 GIT_CONFIG_* env 層 ② 清各 scope 檔案層 ③ -c 強制指定 ONBOARD_TOKEN
-          for v in $(env | grep -oE '^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)'); do unset "$v" || true; done
-          # checkout 寫的 key 帶尾斜線（github.com/.extraheader）——兩形態×兩 scope 都要清，
-          # 漏清會與下方 -c 造成 Duplicate Authorization header → HTTP 400（2026-12-04 實測）
-          for scope in "" "--global"; do
-            for key in "http.https://github.com/.extraheader" "http.https://github.com.extraheader"; do
-              git config $scope --unset-all "$key" 2>/dev/null || true
-            done
-          done
-          BASIC=$(printf 'x-access-token:%s' "$ONB_TOKEN" | base64 -w0)
-          PUSH_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           pushed=0
           for i in 1 2 3; do
-            if git -c http.https://github.com.extraheader="AUTHORIZATION: basic $BASIC" \
-                 push "$PUSH_URL" HEAD:main; then pushed=1; break; fi
+            if git push origin HEAD:main; then pushed=1; break; fi
             if ! git pull --rebase --autostash origin main; then
               git rebase --abort 2>/dev/null || true
               echo "rebase conflict — abort to keep trail intact"
@@ -178,6 +174,28 @@ jobs:
             exit 1
           fi
           echo "dispatched ${ONB_SLUG}-backfill"
+
+      - name: notify failure
+        if: failure()
+        env:
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "lib")
+          import ntfy
+          slug = os.environ.get("ONB_SLUG") or "?"
+          name = os.environ.get("ONB_NAME") or slug
+          run_url = os.environ.get("RUN_URL") or ""
+          ntfy.send(
+              f"onboard 失敗：{slug}",
+              f"節目：{name}（slug={slug}）上艦失敗；work order 未標記 consumed，Gate 保持 HOLD。\n執行紀錄：{run_url}",
+              prio=4,
+              tags=["rotating_light", "podcast"],
+              click=run_url,
+          )
+          PY
 
       - name: summary
         if: always()

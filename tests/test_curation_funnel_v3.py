@@ -283,13 +283,14 @@ class TestC3ContextEnrichV3(unittest.TestCase):
             picked_fresh = GATE._llm_model("fake-key", gs_fresh)
             self.assertEqual(picked_fresh, "mock-custom-fresh")
 
-            # 2) _net_call falls back on requests ReadTimeout (HTTPSConnectionPool) and sticks to healthy model
+            # 2) _net_call falls back on requests ReadTimeout (HTTPSConnectionPool), keeps within-run active model,
+            #    and NEVER sticky-downgrades persistent gs["llm_model"] across runs (Decision 1A).
             gs2 = {}
             d = GATE._net_call("fake-key", "mock-flaky-3.8", "p", "N1_screen", gs2, demo=True)
             self.assertEqual(d, {"shortlist": [101], "note": "fallback ok"})
             self.assertIn("mock-healthy-lite", called)
             self.assertEqual(gs2.get("_net_active_model"), "mock-healthy-lite")
-            self.assertEqual(gs2.get("llm_model"), "mock-healthy-lite")
+            self.assertIsNone(gs2.get("llm_model"))
 
     def test_cleared_gray_zone_not_resurrected_and_startalk_archetype_match(self):
         tp = CE.load_taste_profile()
