@@ -1,0 +1,143 @@
+{
+ "v": 2,
+ "at": 1797686811.897855,
+ "itunes_id": 1485574125,
+ "name": "Hardcore Literature",
+ "channel_name": "Hardcore Literature",
+ "short_name": "Hardcore Literature",
+ "slug": "hardcore_lit",
+ "ch_desc": "由文學學者 Benjamin McEvoy 主持的硬核經典導讀節目。有別於走馬看花式的速讀摘要，本節目秉持極限沉浸與逐段細讀精神，深入剖析莎士比亞、喬伊斯、杜斯妥也夫斯基等世界名著的文本肌理與哲學隱喻。以澎湃熱情與深厚人文素養，帶領英語學習者與文學愛好者領略西方經典的修辭之美與思想震顫，是鍛鍊高階英聽與深邃思維的殿堂級典藏之作。",
+ "assigned_acct": "fleet6591",
+ "alloc_reason": "min_managed_load: shows=0/6, backfills=0, wk_eps=0.0, buckets=0/45, vip=False",
+ "feed_url": "https://rss.libsyn.com/shows/220640/destinations/1608563.xml",
+ "genre": "Books",
+ "genres": [
+  "Books",
+  "Arts",
+  "Education",
+  "Courses"
+ ],
+ "median_min": 60.3,
+ "eps_week": 0.2,
+ "est_backfill_days": 0.3,
+ "coverage_status": "incomplete_or_stale",
+ "selected_track": "gap_longtail",
+ "target_subcat": "6-4",
+ "why_not_top_numeric": "作為全場最高分者（品味分 97），相較於工程金融維度的 Complex Systems (3-1) 與生活幽默向的 Luke's English Podcast (1-1)，Hardcore Literature 展現了不可替代的人文靈魂深度與感官敘事張力。它精準填補艦隊 6-4（設計、建築、藝術與深度書評）零覆蓋優先缺口，且目標平台鏡像停更落後高達 632 天，兼具迫切救援價值與極限沉浸式經典文本細讀的長青典藏力。",
+ "cooldown_override_reason": "",
+ "approved_by": "gate-net-v3",
+ "nodes": {
+  "N1": "拒絕照抄高分榜，精準覆蓋歷史、總經底層、文學拆解、實證營養、硬核天文與英語心流六大零覆蓋高親和缺口，兼顧 5 年雋永度與秩序混沌平衡。",
+  "N1_track_balance": "【跨軌配置】overall 軌錄取《Short History Of...》(6-1)，淘汰時效性過強且偏碎聊的女性生活榜首 Mamamia Out Loud；gap_longtail 軌錄取 S 級文學精讀《Hardcore Literature》(6-4)、金融基礎設施硬核解構《Complex Systems》(3-1) 與實證營養長壽《The Proof》(5-2)，精準填補艦隊三大空白；s_tier_upgrade 軌補完平台完全缺席的科普黃金原型《StarTalk》",
+  "N2": "本次深評嚴格貫徹秩序與混沌平衡哲學：優先以頂級品味補足 6-4（Hardcore Literature）、3-1（Complex Systems）與 6-1（Short History Of...）三大空白缺口；同時評估 1-1 S 級語言心流野卡（Luke's English Podcast）與硬核科普生醫原型，整體候選群思想密度與抗衰減力極佳。",
+  "N2_ranked": [
+   {
+    "itunes_id": 1485574125,
+    "name": "Hardcore Literature",
+    "track": "gap_longtail",
+    "subcat": "6-4",
+    "intellectual_density": 24,
+    "five_year_evergreen": 25,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 97,
+    "archetype_comparison": "直承 Dan Carlin's Hardcore History 的極限沉浸式專題解析力，並具備 On Being 般的精神哲學厚度；徹底超越常規 C 級流水線好書推薦或淺層劇情複述，直抵經典文學文本骨髓。"
+   },
+   {
+    "itunes_id": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "track": "gap_longtail",
+    "subcat": "3-1",
+    "intellectual_density": 24,
+    "five_year_evergreen": 23,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 25,
+    "taste_score_100": 94,
+    "archetype_comparison": "名列品味憲章 3-1 S 級黃金原型；相較於 Odd Lots 的市場熱點流轉，patio11 更聚焦於基礎金融與軟體架構的第一性原理與激勵結構，完全免於 C 級碎片快訊或日更炒作之弊。"
+   },
+   {
+    "itunes_id": 1579040306,
+    "name": "Short History Of...",
+    "track": "overall",
+    "subcat": "6-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 24,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 93,
+    "archetype_comparison": "具備 Dan Carlin 式的宏大史詩敘事力，但採 50 分鐘精品化單集剪輯，音效與配樂達廣播劇頂級水準；遠離 C 級機械念稿或流水線獵奇百科。"
+   },
+   {
+    "itunes_id": 312059190,
+    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    "track": "chaos_wildcard",
+    "subcat": "1-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 89,
+    "archetype_comparison": "憲章 1-1 S 級黃金原型；以脫口秀演員的控場力與道地英音打破常規教學節目刻板感，徹底排除 C 級機械單句跟讀與中文雙語帶讀。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 22,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 20,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 86,
+    "archetype_comparison": "直追 The Peter Attia Drive 與 Huberman Lab 的嚴謹實證水準，依據同儕審查文獻深度詰問專家；徹底劃清與 C 級偽科學、占星養生或空泛心靈療癒的界線。"
+   },
+   {
+    "itunes_id": 325404506,
+    "name": "StarTalk with Neil deGrasse Tyson",
+    "track": "s_tier_upgrade",
+    "subcat": "4-3",
+    "intellectual_density": 19,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 21,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 83,
+    "archetype_comparison": "名列 4-3 S 級原型，泰森的天體物理講解生動迷人；然而喜劇搭檔插科打諢的比例偏高，偶爾逼近 C 級閒聊綜藝邊緣，知識淨密度略遜於純硬核科普。"
+   }
+  ],
+  "redteam": [
+   {
+    "pick": 1485574125,
+    "name": "Hardcore Literature",
+    "track": "gap_longtail",
+    "veto": false,
+    "fatal_risks": "無致命風險。RSS 來源為標準 Libsyn 託管，無付費牆截斷（rss_vs_apple_ratio=1.0）且無 DRM 防盜鏈；目標平台既有鏡像停更逾 630 天且覆蓋率僅 20.4%，不存在活躍衝突；總集數 93 集（預估回填僅 0.3 天），不佔用過度算力；內容為紮實的經典文學文本精讀與哲學拆解（如聖奧古斯丁《懺悔錄》、喬伊斯《芬尼根的守靈夜》），非純虛構廣播劇，完美契合 6-4 優先缺口與灰色地帶豁免標準。",
+    "hardening": "① 過濾非長青導讀：回填時建議識別並降權極少數行政公告類短音頻（如 Ep 48 年度書單排程等元資訊集數），專注於作品精讀長單元；② 長音頻分段優化：近期單集時長多達 100 分鐘以上，需確保長音頻轉錄切片與標註穩定；③ 元數據增強：建議在節目標題中提取對應經典著作與作家名稱（如 Shakespeare, Joyce, Tolstoy），建立結構化文學索引標籤。"
+   },
+   {
+    "pick": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "track": "gap_longtail",
+    "veto": false,
+    "fatal_risks": "無致命風險。來源為標準 Transistor.fm 公開代管，無付費牆或 DRM 防盜鏈（rss_vs_apple_ratio=1.0）；屬官方認證 S 級黃金原型（3-1 缺口補位）；現有平台鏡像已停頓 21 天且覆蓋率僅 65.2%（缺口約 40 集），回填工時僅需 0.4 天，信噪比極高且無時效新聞泡沫。",
+    "hardening": "1. 鏡像接管策略：現有平台已收錄 75 集，應設定差量補建（differential backfill）僅抓取缺漏的 40 集與最新集數，避免重複消耗併發槽位；2. 逐字稿優化：該 RSS 具備 transcript_tag 原生標籤，入庫時優先對齊官方逐字稿以大幅降低 ASR 音訊辨識算力消耗；3. 題材標註：針對金融底層技術（如結算、清算、ATM、市場微結構）做專屬術語表注入，提升長青檢索價值。"
+   },
+   {
+    "pick": 312059190,
+    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    "track": "chaos_wildcard",
+    "veto": false,
+    "fatal_risks": "",
+    "hardening": "1. 排除付費促銷噪聲：Luke Thompson 長期運營 LEP Premium，部分公共 feed 可能混入短篇付費導流或試聽剪輯（如小於 15 分鐘之 teaser），入庫排程時需設置長度過濾閾值（過濾 <15 分鐘之付費宣傳音頻）。2. 回填吞吐控管：本節目中位時長高達 94.8 分鐘且待補全集數達 610 集（約 4,000+ 轉錄分段），建議採取倒序（從最新集往歷史回溯）分批回填，避免單一超長音頻隊列擠佔雙帳 5 併發資源。3. 元數據修正：檢測到維基百科實體自動解析誤匹配為 Bridgerton 演員 Luke Thompson，入庫時需人工/規則綁定至英語教學名師 Luke "
+   }
+  ],
+  "taste": "文學界的 Dan Carlin，以近乎偏執的熱力與哲思厚度，帶領聽者重返西方精神文明的崇高殿堂。",
+  "five_year_case": "世界經典名著承載千百年人性叩問，逐段精讀與修辭哲學剖析具備永恆半衰期；無論時局如何變遷，莎士比亞、喬伊斯與杜斯妥也夫斯基的文本解讀永不過時，具備長達五年以上的反覆聆聽與典藏價值。",
+  "selected_track": "gap_longtail",
+  "target_subcat": "6-4",
+  "why_not_top_numeric": "作為全場最高分者（品味分 97），相較於工程金融維度的 Complex Systems (3-1) 與生活幽默向的 Luke's English Podcast (1-1)，Hardcore Literature 展現了不可替代的人文靈魂深度與感官敘事張力。它精準填補艦隊 6-4（設計、建築、藝術與深度書評）零覆蓋優先缺口，且目標平台鏡像停更落後高達 632 天，兼具迫切救援價值與極限沉浸式經典文本細讀的長青典藏力。",
+  "cooldown_override_reason": "",
+  "short_name": "Hardcore Literature",
+  "slug": "hardcore_lit"
+ },
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+}
