@@ -1,5 +1,5 @@
 {
- "last_open": true,
+ "last_open": false,
  "log": [
   {
    "at": "2026-11-21 00:04:01",
@@ -1803,6 +1803,42 @@
     "recommend": 1400828889,
     "valid": true
    }
+  },
+  {
+   "at": "2026-12-19 00:54:00",
+   "open": false,
+   "streak": 9,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 2,
+   "pending_wo": false,
+   "cooldown_subcats": [
+    "5-1",
+    "6-1"
+   ],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/7"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/7"
+    }
+   ],
+   "decision": null
   }
  ],
  "llm_model_at": 1797472845.7162726,

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-16T04:30:24Z",
+ "updated_at": "2026-12-19T00:52:30Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -5729,6 +5729,288 @@
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 0.2
+  },
+  "1611216298": {
+   "itunes_id": 1611216298,
+   "name": "ZOE Science & Nutrition",
+   "artist": "ZOE",
+   "enriched_at": 1797641546,
+   "enriched_iso": "2026-12-19T00:52:26Z",
+   "feed_url": "https://feeds.megaphone.fm/ZOELIMITED9301524082",
+   "genres": [
+    "Nutrition",
+    "Health & Fitness",
+    "Science"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/83/21/fa/8321fa07-c424-c95e-25f8-b99d952b074e/mza_11331013497668602482.jpeg/600x600bb.jpg",
+   "apple_track_count": 376,
+   "rss_items": 376,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The world’s top scientists explain the latest health, nutrition, and gut health research and translate it into practical advice to improve your health & weight. Join ZOE Science & Nutrition, on a journey of scientific discovery. Hosted by Jonathan Wolf.",
+   "author": "ZOE",
+   "itunes_type": "episodic",
+   "oldest_pub": "2022-03-10",
+   "newest_pub": "2026-12-17",
+   "span_years": 4,
+   "sampled_episodes": [
+    {
+     "title": "2026 wrapped: The best health tips of the year - Part 1",
+     "pub": "2026-12-17",
+     "min": 37.2,
+     "desc": "In this special 2026 wrapped episode, we share the best health tips of the year. From alcohol and vitamin D to how to lower blood pressure and what your poo can tell you about your gut health, it's been a year of fresh perspectives, surprising science, and pra"
+    },
+    {
+     "title": "Most replayed moment: How to enjoy Christmas without harming your gut | Dr Federica Amati",
+     "pub": "2026-12-15",
+     "min": 10.4,
+     "desc": "Christmas is filled with food and drink traditions. We’re all accustomed to the overflowing dinner plates, endless desserts, and copious bottles of booze. There’s a sense that, for one week of the year, healthy eating simply doesn’t count. But does enjoying Ch"
+    },
+    {
+     "title": "The simple daily habits that reduce the inflammation that fuels heart disease and cancer | Prof Dacher Keltner",
+     "pub": "2026-12-10",
+     "min": 59.7,
+     "desc": "Could a simple daily habit ease the inflammation linked to heart disease and cancer? Emerging science suggests that an unexpected emotion can reduce stress and pain, calm your nervous system and may help you to live more healthier years. Today, Professor Dache"
+    },
+    {
+     "title": "Most replayed moment: How big food changed the way we eat | Mark Hyman & Prof Tim Spector",
+     "pub": "2026-12-08",
+     "min": 10.6,
+     "desc": "Walk through any supermarket and you'll find aisles packed with products engineered to be irresistible. But, the truth is big food companies are pushing us towards ultra-processed foods designed to maximise their profits, rather than support our health. So how"
+    },
+    {
+     "title": "Recap: Maintain brain health as you age | Dr. William Li",
+     "pub": "2025-01-28",
+     "min": 12.8,
+     "desc": "Today, we’re putting the spotlight on our brains. As we age certain behaviours often become more noticeable - misplacing keys, struggling to recall names or forgetting why you walked into a room. Most of us have likely seen this happen to someone close to us a"
+    },
+    {
+     "title": "Could fasting extend your lifespan? | Dr. Valter Longo and Prof. Tim Spector",
+     "pub": "2025-01-23",
+     "min": 58.0,
+     "desc": "How old are you? A better question might be: how old do you feel? While your birthday says one thing, your biological age—the health of your cells—might tell a very different story. And here’s the best part: unlike your chronological age, your biological age c"
+    },
+    {
+     "title": "Food Intolerances: What's the Story?",
+     "pub": "2022-03-10",
+     "min": 48.3,
+     "desc": "1 in 5 people suffer from food intolerances, a figure that’s growing each year. As a result, people are eating increasingly restricted diets, removing dairy, gluten and many other foods from their plates. Unfortunately, they end up eating highly processed food"
+    },
+    {
+     "title": "Welcome to ZOE Science & Nutrition",
+     "pub": "2022-03-10",
+     "min": 3.0,
+     "desc": "Welcome to the brand-new podcast from ZOE, the people behind the world's largest scale nutrition study. ZOE Science & Nutrition is the podcast where the world’s top scientists explain the latest health, nutrition, and gut health research in terms we can all un"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Federica is my favorite",
+     "summary": "I’m so glad you did an interview with Federica about her daily life. She’s so relatable and her routine actually feels doable. Thank you!"
+    },
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Annoying cadence",
+     "summary": "Very Informative podcast but the host cadence is irking me so I have to unfollow"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Fantastic, science-based",
+     "summary": "I listen to every new episode each week and have heard many of the past episodes also. Sound research."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Loosing respect for Zoe; no critical questions about dairy, meat consumption and heart disease",
+     "summary": "Long time listener and participant of Zoe trials. Listened to Dariush Mozaffarian episode. Seriously, he talked like a cardiologist sponsored by the meat and dairy industry. You can eat full fat dairy and red meat with heart disease and you would be healthier than eating starches"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Professor Marion Nestle",
+     "summary": "What a loser! Her review that the FDA job to test additives is “too hard so we shouldn’t do it” — is particularly disturbing. She hits me as definitely NOT a top scientist. Maybe get someone on board with a more balanced opinion and a lot more credentials behind their name. Someo"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "inferred_subcat": "5-2",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "神經科學、營養運動與體能優化",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；契合用戶歷史偏好：science_hard, neuro_nutrition",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.507,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "平台覆蓋率 51% < 70% (190/375)",
+   "est_backfill_days": 0.6
+  },
+  "312059190": {
+   "itunes_id": 312059190,
+   "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+   "artist": "Luke Thompson",
+   "enriched_at": 1797641548,
+   "enriched_iso": "2026-12-19T00:52:28Z",
+   "feed_url": "https://feeds.acast.com/public/shows/62b0ada25c7ea10012f541cb",
+   "genres": [
+    "Language Learning",
+    "Education",
+    "Comedy"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts112/v4/07/8c/30/078c3053-2fdf-bd8b-7065-0eb490e27029/mza_8948714377807896144.jpeg/600x600bb.jpg",
+   "apple_track_count": 1031,
+   "rss_items": 1029,
+   "rss_vs_apple_ratio": 0.998,
+   "rss_truncated_suspect": false,
+   "full_description": "Luke's English Podcast is an award-winning podcast for learners of English. Listen, learn and have fun while picking up natural British English as it really is spoken. http://teacherluke.co.uk Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "Luke Thompson",
+   "itunes_type": "episodic",
+   "oldest_pub": "2009-04-12",
+   "newest_pub": "2026-12-14",
+   "span_years": 17,
+   "sampled_episodes": [
+    {
+     "title": "My Dad Wrote a New Book about English History 📖 🇬🇧 🛣️ [1012]",
+     "pub": "2026-12-14",
+     "min": 81.5,
+     "desc": "Join me and my dad, Rick Thompson, on a fascinating journey along England’s longest road, the A38, exploring thousands of years of British history, culture, geography, wildlife and some quintessentially British food! 📖 Get a copy of Rick Thompson’s book, *The "
+    },
+    {
+     "title": "Phrased & Confused: Great Quotations and what they (Really) Mean ✍️ (with Eli Burnstein) [1011]",
+     "pub": "2026-12-07",
+     "min": 114.7,
+     "desc": "What do some of the world's most famous English quotations really mean? Improve your English listening skills, expand your vocabulary and discover the surprising stories behind some of the best-known sayings in the English language. Canadian humour writer Eli "
+    },
+    {
+     "title": "Living Away from Home / Life in Bangkok 🇹🇭 (with Michael Lavers) [1010]",
+     "pub": "2026-12-01",
+     "min": 84.8,
+     "desc": "What's it really like to live abroad? In this episode of Luke's English Podcast, I chat with Michael Lavers from the Level Up English Podcast about life in Bangkok, cultural differences between Britain and Thailand, the pros and cons of living abroad, reverse "
+    },
+    {
+     "title": "Sick in France 🇫🇷 | How My Family Holiday Became a 3-Week Nightmare [1009]",
+     "pub": "2026-11-20",
+     "min": 174.2,
+     "desc": "Pick up vocabulary in context with this true story about how a 5-day holiday with my family turned into a 3-week hospital nightmare! \"Luke, what happened to you over the last few weeks?\" This episode should explain everything! Practise your English listening b"
+    },
+    {
+     "title": "519. Idioms Game & Chat (with Andy Johnson) + 25 Idioms Explained",
+     "pub": "2018-03-29",
+     "min": 77.4,
+     "desc": "A conversation with Andy Johnson including loads of idiomatic expressions and their explanations. First you can listen to a rambling chat with Andy and then I'll explain 25 idioms that came up during the conversation. Part 2 coming soon... Transcriptions, Voca"
+    },
+    {
+     "title": "518. Grammar Questions (Part 1) Present Perfect Continuous / Future Continuous / Language of Newspaper Headlines",
+     "pub": "2018-03-21",
+     "min": 73.8,
+     "desc": "Answering grammar questions from listeners, with details about verb tenses (including present continuous vs present perfect continuous & future continuous vs going to ) and the language of newspaper headlines. Includes references to The Queen, The Legend of Ze"
+    },
+    {
+     "title": "2. Easter / Interview with Dad / Language Focus: Adverbials",
+     "pub": "2009-04-12",
+     "min": 17.8,
+     "desc": "It's Easter, so Luke has travelled back to his Mum & Dad's house in the Warwickshire countryside. In this show, Luke talks to his Dad about Easter celebrations, rolling eggs down hills and the dangers of rabbits on the road. Luke also teaches some useful adver"
+    },
+    {
+     "title": "1. Introduction",
+     "pub": "2009-04-12",
+     "min": 12.9,
+     "desc": "This is the first episode of Luke's English Podcast. In this episode Luke introduces himself to the world, and talks about what to expect from the podcast in the future. FULL TRANSCRIPT AVAILABLE HERE http://teacherluke.wordpress.com/2009/04/12/episode-1-intro"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love those short story series",
+     "summary": "Thank you Luke for this wonderful channel. I specifically enjoy listening to episodes with short stories."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "AJ",
+     "summary": "Amazing for learning English"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "cheers",
+     "summary": "But I can't play it."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing",
+     "summary": "I just found this podcast today! I really enjoy listening to it because it is really detailed and the concept is pretty good for learning English. I would give it 10 out of 10."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Looking forward to",
+     "summary": "Another Rick Thompson political report. Todays date July 5th 2024. Three cheers for British Labor Party!"
+    }
+   ],
+   "wikipedia": {
+    "title": "Luke Thompson (actor)",
+    "description": "English actor (born 1988)",
+    "extract": "Luke Thompson is an English actor. He is best known for his role as Benedict in the Netflix period drama Bridgerton (2020–present), and has also appeared in the BBC One drama In the Club (2014–2016). In 2024, he received a Laurence Olivier Award nomination for his performance in the stage adaptation of A Little Life.",
+    "url": "https://en.wikipedia.org/wiki/Luke_Thompson_(actor)"
+   },
+   "topics": [
+    "history",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "1-1",
+   "inferred_domain_id": 1,
+   "inferred_subcat_name": "英語思維、道地口語與發音",
+   "routines_tier": "secondary",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Luke's English Podcast",
+   "subcat_confidence": "archetype",
+   "gray_zone": "english_flow_exam",
+   "fleet_diversity_score": 7.0,
+   "user_affinity_tags": [
+    "history",
+    "psychology_learning"
+   ],
+   "overlap_topics": [
+    "psychology_learning"
+   ],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "補齊艦隊空白題材：history；與現役艦隊重疊：psychology_learning；契合用戶歷史偏好：history, psychology_learning",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.407,
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "平台覆蓋率 41% < 70% (419/1029)",
+   "est_backfill_days": 3.4
   }
  },
  "fleet_profile": {
