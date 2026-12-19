@@ -290,6 +290,65 @@ class ProbeAndSelectTests(unittest.TestCase):
             self.assertEqual(out_override["paid_only_skipped"], [])
             self.assertEqual(set(out_override["quota_limited"]), {"gemini-4-carbon", "gemini-4-neon"})
 
+    def test_limit_caps_probed_models_not_paid_only_skips(self):
+        roster = [
+            _m("gemini-4-carbon"),    # free_tier: False -> pre-skipped (0 probe budget used)
+            _m("gemini-4-neon"),      # free_tier: False -> pre-skipped (0 probe budget used)
+            _m("gemini-helium"),      # free_tier: True -> probed #1
+            _m("gemini-4-hydrogen"),  # free_tier: True -> probed #2 -> limit=2 stops here
+            _m("gemini-3.8-flash"),   # not reached due to limit=2
+        ]
+        prior_data = {
+            "models": {
+                "gemini-4-carbon": {"gen": 4.0, "price_band": "frontier", "free_tier": False},
+                "gemini-4-neon": {"gen": 4.0, "price_band": "pro", "free_tier": False},
+                "gemini-helium": {"gen": 4.0, "price_band": "mid", "free_tier": True, "featured": True},
+                "gemini-4-hydrogen": {"gen": 4.0, "price_band": "mid", "free_tier": True},
+                "gemini-3.8-flash": {"gen": 3.0, "price_band": "mid", "free_tier": True},
+            }
+        }
+        with tempfile.TemporaryDirectory() as d:
+            prior_file = os.path.join(d, "prior.json")
+            with open(prior_file, "w", encoding="utf-8") as f:
+                json.dump(prior_data, f)
+
+            probed = []
+
+            def fake_post(url, headers, body, timeout):
+                m = url.split("/models/")[1].split(":")[0]
+                probed.append(m)
+                return 200, {"modelVersion": m, "candidates": [
+                    {"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}
+                ]}
+
+            out = GS.select_best(
+                "TEST_KEY", top_k=5, limit=2, pace_s=0.0, prior_path=prior_file,
+                http_get=lambda u, h, t: (200, {"models": roster}),
+                http_post=fake_post, sleep=lambda _: None,
+            )
+            self.assertEqual(probed, ["gemini-helium", "gemini-4-hydrogen"])
+            self.assertEqual(out["selected"], "gemini-helium")
+            self.assertEqual(out["paid_only_skipped"], ["gemini-4-carbon", "gemini-4-neon"])
+            self.assertNotIn("gemini-3.8-flash", probed)
+
+            # With skip_paid_only=False, limit=2 probes only the top 2 ranked models
+            probed_override = []
+
+            def fake_post_override(url, headers, body, timeout):
+                m = url.split("/models/")[1].split(":")[0]
+                probed_override.append(m)
+                return 429, {"error": {"message": "quota"}}
+
+            out2 = GS.select_best(
+                "TEST_KEY", top_k=5, limit=2, pace_s=0.0, prior_path=prior_file,
+                http_get=lambda u, h, t: (200, {"models": roster}),
+                http_post=fake_post_override, sleep=lambda _: None,
+                skip_paid_only=False,
+            )
+            self.assertEqual(probed_override, ["gemini-4-carbon", "gemini-4-neon"])
+            self.assertEqual(out2["paid_only_skipped"], [])
+            self.assertIsNone(out2["selected"])
+
 
 class GateAndGroundingIntegrationTests(unittest.TestCase):
     def test_gate_uses_fresh_selection_json_without_wasted_probes(self):
@@ -369,6 +428,92 @@ class GateAndGroundingIntegrationTests(unittest.TestCase):
         self.assertEqual(merged["paid_only_skipped"], ["gemini-4-carbon"])
         self.assertNotIn("gemini-4-carbon", merged["flaky"])
         self.assertNotIn("gemini-4-carbon", merged["quota_limited"])
+
+    def test_model_select_merge_reclassifies_unavailable_and_paid_only_and_cli_flag(self):
+        import model_select as MS
+        # 1) Previously unavailable model revived to ok MUST be removed from unavailable
+        prev_unavail = {
+            "selected": "gemini-3.8-flash",
+            "top5": ["gemini-3.8-flash"],
+            "unavailable": ["gemini-4-carbon", "gemini-4-argon"],
+            "results": [
+                {"name": "gemini-4-carbon", "status": "unavailable", "http": 404},
+                {"name": "gemini-3.8-flash", "status": "ok", "http": 200},
+            ],
+        }
+        fresh_ok = {
+            "selected": "gemini-4-carbon",
+            "top5": ["gemini-4-carbon"],
+            "unavailable": [],
+            "results": [{"name": "gemini-4-carbon", "status": "ok", "http": 200}],
+        }
+        merged_ok = MS._merge_only_results(fresh_ok, prev_unavail, {})
+        self.assertEqual(merged_ok["selected"], "gemini-4-carbon")
+        self.assertNotIn("gemini-4-carbon", merged_ok["unavailable"])
+        self.assertIn("gemini-4-argon", merged_ok["unavailable"])
+
+        # 2) Previously unavailable model reclassified to paid_only_skipped MUST leave unavailable
+        fresh_paid = {
+            "selected": None,
+            "top5": [],
+            "unavailable": [],
+            "results": [{"name": "gemini-4-carbon", "status": "paid_only_skipped", "http": 0}],
+        }
+        merged_paid = MS._merge_only_results(fresh_paid, prev_unavail, {})
+        self.assertEqual(merged_paid["paid_only_skipped"], ["gemini-4-carbon"])
+        self.assertNotIn("gemini-4-carbon", merged_paid["unavailable"])
+
+        # 3) Previously paid_only_skipped overridden via --probe-paid-only to quota MUST leave paid_only_skipped
+        fresh_quota = {
+            "selected": None,
+            "top5": [],
+            "unavailable": [],
+            "results": [{"name": "gemini-4-carbon", "status": "quota", "http": 429}],
+        }
+        merged_quota = MS._merge_only_results(fresh_quota, merged_paid, {})
+        self.assertEqual(merged_quota["paid_only_skipped"], [])
+        self.assertEqual(merged_quota["quota_limited"], ["gemini-4-carbon"])
+
+        # 4) CLI flag --probe-paid-only wires skip_paid_only=False (default True)
+        seen_skip_flags = []
+
+        def fake_select_best(key, **kw):
+            seen_skip_flags.append(kw.get("skip_paid_only"))
+            return {"selector_version": 2, "selected": "gemini-4-hydrogen", "top5": ["gemini-4-hydrogen"],
+                    "unavailable": [], "quota_limited": [], "paid_only_skipped": [], "provisional": False}
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "FAKE_KEY"}, clear=False), \
+             mock.patch.object(MS.GS, "select_best", side_effect=fake_select_best):
+            self.assertEqual(MS.main(["--dry"]), 0)
+            self.assertEqual(MS.main(["--dry", "--probe-paid-only"]), 0)
+        self.assertEqual(seen_skip_flags, [True, False])
+
+    def test_gate_invalidates_cached_model_marked_paid_only_skipped(self):
+        import time as _time
+        now_ts = _time.time()
+        sel_at = datetime.datetime.fromtimestamp(now_ts - 60, tz=datetime.timezone.utc).isoformat()
+        sel = {
+            "at": sel_at,
+            "selected": "gemini-4-hydrogen",
+            "top5": ["gemini-4-hydrogen"],
+            "unavailable": [],
+            "paid_only_skipped": ["gemini-4-carbon"],
+        }
+
+        class Resp:
+            status_code = 200
+            def json(self):
+                return {"models": [_m("gemini-4-carbon"), _m("gemini-4-hydrogen")]}
+
+        with mock.patch.object(gate.GS, "load_selection", return_value=sel), \
+             mock.patch.object(gate.GS, "selection_chain", return_value=["gemini-4-hydrogen"]), \
+             mock.patch.object(gate.GS, "load_prior", return_value=({}, set())), \
+             mock.patch.object(gate.requests, "get", return_value=Resp()), \
+             mock.patch.object(gate, "_probe_ok") as probe_mock:
+            gs = {"llm_model": "gemini-4-carbon", "llm_model_at": now_ts}
+            picked = gate._llm_model("KEY", gs)
+        self.assertEqual(picked, "gemini-4-hydrogen")
+        probe_mock.assert_not_called()
 
 
 if __name__ == "__main__":

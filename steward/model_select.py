@@ -5,11 +5,11 @@
 統一委託 lib/gemini_selector.py（「免費層可用，可用的當中最強的那個」）：
 - 金鑰僅從環境變數 GEMINI_API_KEY 讀取（經 HTTP header 傳送，絕不落檔或列印）。
 - 自動過濾非文字推理模態與 steward/prior.json 標記 deprecated 之型號。
-- 依能力強弱（gemini > gemma、版本/代別/等級/Gemma 參數量）由強到弱單發探測
-  結構化 JSON，遇 400/403/404/429 立即快跳（無 65s 長睡），湊滿 top_k 顆即停。
+- 依能力強弱（gemini > gemma、版本/代別/等級/Gemma 參數量）由強到弱先對 `free_tier: false` 零 token 預跳過，
+  再對其餘候選單發探測結構化 JSON，遇 400/403/404/429 立即快跳（無 65s 長睡），湊滿 top_k 顆即停。
 - 輸出 steward/state/selection.json（相容 steward/fallback.py 與 podcast/gate.py）。
 
-用法：GEMINI_API_KEY=... python3 steward/model_select.py [--limit N] [--top-k 3] [--dry]
+用法：GEMINI_API_KEY=... python3 steward/model_select.py [--limit N] [--top-k 5] [--probe-paid-only] [--dry]
 """
 import argparse
 import json
@@ -55,9 +55,13 @@ def _merge_only_results(out, prev, prior_scores, prior_meta=None):
     out["top5"] = ranked_ok[:5]
     out["selected"] = ranked_ok[0] if ranked_ok else None
     out["provisional"] = out["selected"] is None
+    reclassified = {
+        r["name"] for r in merged_results
+        if r.get("status") and r.get("status") != "unavailable"
+    }
     out["unavailable"] = sorted(
-        set(prev.get("unavailable") or []) | set(out.get("unavailable") or [])
-        - set(ranked_ok)
+        (set(prev.get("unavailable") or []) | set(out.get("unavailable") or []))
+        - reclassified
     )
     out["quota_limited"] = sorted({r["name"] for r in merged_results if r.get("status") == "quota"})
     out["paid_only_skipped"] = sorted({r["name"] for r in merged_results if r.get("status") == "paid_only_skipped"})

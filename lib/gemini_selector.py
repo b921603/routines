@@ -533,8 +533,6 @@ def select_best(
     if only:
         keep = set(only)
         ranked = [m for m in ranked if m in keep]
-    if limit:
-        ranked = ranked[:limit]
 
     results: list[dict] = []
     ok_models: list[str] = []
@@ -578,18 +576,20 @@ def select_best(
             mv = str(res.get("model_version") or "").strip().lower()
             if mv and mv in seen_versions:
                 res["duplicate_of_version"] = mv
-                continue
-            if mv:
-                seen_versions.add(mv)
-            ok_models.append(name)
-            if top_k and len(ok_models) >= top_k:
-                break
+            else:
+                if mv:
+                    seen_versions.add(mv)
+                ok_models.append(name)
+                if top_k and len(ok_models) >= top_k:
+                    break
         elif st == "unavailable":
             unavail.append(name)
         elif st == "quota":
             quota.append(name)
         else:
             flaky.append(name)
+        if limit and probed_count >= limit:
+            break
 
     selected = ok_models[0] if ok_models else None
     return {

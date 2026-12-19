@@ -865,8 +865,9 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
             sel_ts = _selection_timestamp()
             sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
             sel_unavail = set(sel.get("unavailable") or [])
+            sel_paid_only = set(sel.get("paid_only_skipped") or [])
             _, prior_dep = GS.load_prior()
-            if c in sel_unavail or c in prior_dep or str(c).lower() in prior_dep:
+            if c in sel_unavail or c in sel_paid_only or c in prior_dep or str(c).lower() in prior_dep:
                 prefer_recheck = True
             elif sel_chain:
                 if c in sel_chain and c != sel_chain[0]:
