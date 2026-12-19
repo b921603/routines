@@ -714,7 +714,9 @@
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1797555336,
+ "updated": 1797686810,
  "_last_backfill": "2026-12-05 16:03:31",
- "series_anchor": {}
+ "series_anchor": {
+  "Hardcore Literature": "fleet6591"
+ }
 }
