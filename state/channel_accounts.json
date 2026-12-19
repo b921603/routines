@@ -711,10 +711,18 @@
    "at": "2026-12-12 23:51:32",
    "name": "On Being with Krista Tippett 801-900",
    "series": "On Being with Krista Tippett"
+  },
+  "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {
+   "acct": "fleet6591",
+   "source": "hardcore_lit",
+   "origin": "assigned",
+   "at": "2026-12-19 13:29:37",
+   "name": "Hardcore Literature",
+   "series": "Hardcore Literature"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1797686810,
+ "updated": 1797686977,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591"
