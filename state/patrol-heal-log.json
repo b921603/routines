@@ -2,6 +2,94 @@
  "v": 1,
  "runs": [
   {
+   "at": "2026-12-19T13:09:01Z",
+   "patrol_write": true,
+   "live_actions": [
+    "ai_subtitle_requeue",
+    "channel_desc_rewrite",
+    "group_member_rebind"
+   ],
+   "shadow_actions": [
+    "episode_cover_repost"
+   ],
+   "shadow_until": "2026-12-20T16:00:00Z",
+   "max_heals_per_run": 10,
+   "executed_count": 5,
+   "shadow_count": 0,
+   "executed": [
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "How To Fail - Specials",
+     "cid": "d7b28f42-7003-4037-b7c7-80715bd64df6",
+     "mids": [
+      "3ee1bf8c-5250-4149-a8b4-cd00d365f338"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 001-100",
+     "cid": "372fa0de-b091-4d19-89f8-571e3b33b546",
+     "mids": [
+      "5a02aaf6-59bb-479e-ab06-b9d14b1242a4",
+      "772f7eaa-375a-4445-833d-7d6d935119d2"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 101-200",
+     "cid": "63de2485-3726-4b37-be23-9bb835d4e20f",
+     "mids": [
+      "846c1786-c575-419a-aa8c-89d9ceb51fd0",
+      "4b398bc9-7392-4c1f-a5ee-eaffaa15e822"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 401-500",
+     "cid": "dad172df-e133-47ca-a5be-0f0fdb50ab55",
+     "mids": [
+      "8bad04d1-d7f3-473a-a38b-602fc11a1919"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 501-600",
+     "cid": "d36c2252-9978-4a78-b3d6-e10b29139a1f",
+     "mids": [
+      "ea1fa10a-7434-4fb6-8c50-688d73dd39c3",
+      "9905999f-ba9b-4c6e-bd75-15f42300ed6e"
+     ],
+     "ok": true
+    }
+   ],
+   "shadowed": [],
+   "skipped": []
+  },
+  {
    "at": "2026-12-19T00:50:51Z",
    "patrol_write": true,
    "live_actions": [

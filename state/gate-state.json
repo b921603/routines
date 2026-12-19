@@ -1,5 +1,5 @@
 {
- "last_open": false,
+ "last_open": true,
  "log": [
   {
    "at": "2026-11-21 00:04:01",
@@ -1839,6 +1839,42 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-19 13:11:55",
+   "open": true,
+   "streak": 10,
+   "active": 3,
+   "wip": 12,
+   "budget_used": 0,
+   "pending_wo": false,
+   "cooldown_subcats": [],
+   "pits": [
+    {
+     "family": "tff",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 10/7"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 10/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 10/7"
+    }
+   ],
+   "decision": {
+    "recommend": 1485574125,
+    "valid": true
+   }
   }
  ],
  "net_calls": 6,
@@ -1848,7 +1884,120 @@
  },
  "demo_llm_calls": {
   "ym": "2026-12",
-  "n": 77
+  "n": 86
  },
- "approvals": []
+ "approvals": [],
+ "llm_model": "gemini-4-hydrogen",
+ "llm_model_at": 1797685745.6456497,
+ "latest_decision": {
+  "at": "2026-12-19 13:11:55",
+  "demo": true,
+  "model": "gemini-4-hydrogen",
+  "recommend": 1485574125,
+  "name": "Hardcore Literature",
+  "valid": true,
+  "selected_track": "gap_longtail",
+  "target_subcat": "6-4",
+  "why_not_top_numeric": "欽點品味評分最高之 Hardcore Literature (94 分)，因其在艦隊佈局與長尾補完價值上具備雙重不可替代性：第一，它精準填補 6-4 深度文學與非虛構人文拆解的零覆蓋優先缺口，且在目標平台僅存 20% 覆蓋率（19/93）、鏡像停更落後高達 632 天，僅需 0.3 天即可完成全集補完；第二，相較於覆蓋率已達 65% 的 3-1 佳作 Complex Systems，以及長達 1029 集、需耗費 3.4 天吞吐且非優先缺口的野卡 Luke's ENGLISH Podcast，本節目以沉靜考究的單口文學文本精讀，為偏重商管與跨界訪談的既有艦隊（TFF、HTF、On Being）注入極度稀缺的純粹古典人文厚度。",
+  "cooldown_override_reason": "",
+  "five_year_case": "專注於奧古斯丁、喬伊斯、莎士比亞與荷馬史詩等跨越數百年的經典文本精讀與哲學脈絡剖析，具備數十年尺度的抗時效衰減力；加上官方頻道持續維持低頻高品質更新且全數僅 93 集，維護成本極低而 5 年重聽典藏價值極高。",
+  "taste_note": "文學界版本的 Hardcore History，以百分鐘沉靜獨白把人類最難啃的經典鉅著化為極具感染力的精神長征。",
+  "assigned_acct": "fleet6591",
+  "short_name": "Hardcore Literature",
+  "slug": "hardcore_literature",
+  "n2_ranked": [
+   {
+    "itunes_id": 1485574125,
+    "name": "Hardcore Literature",
+    "track": "gap_longtail",
+    "subcat": "6-4",
+    "intellectual_density": 23,
+    "five_year_evergreen": 25,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 94,
+    "archetype_comparison": "高度契合 S 級原型 Dan Carlin's Hardcore History(6-1) 的長篇單口深挖精神與 On Being 的人文靜謐質感，屬於 6-4 非虛構人文拆解灰色地帶放行典範；完全遠離 C 級碎片快訊或空泛心靈雞湯。"
+   },
+   {
+    "itunes_id": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "track": "gap_longtail",
+    "subcat": "3-1",
+    "intellectual_density": 25,
+    "five_year_evergreen": 23,
+    "craft_and_voice": 21,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 93,
+    "archetype_comparison": "本身即品味憲章列明之 S 級黃金原型 Complex Systems(3-1)，兼具 Odd Lots 的金融基建實務深度與第一性原理系統思辨，毫無 C 級新聞快報或政論口水氣息。"
+   },
+   {
+    "itunes_id": 1520403988,
+    "name": "The Ancients",
+    "track": "overall",
+    "subcat": "6-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 24,
+    "craft_and_voice": 20,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 88,
+    "archetype_comparison": "題材與研究嚴謹度對齊 S 級原型 Dan Carlin's Hardcore History(6-1)，以雙週學者訪談取代史詩獨白，兼具英倫歷史紀實質感；顯著區隔於 C 級獵奇懸疑或淺層百科摘要。"
+   },
+   {
+    "itunes_id": 312059190,
+    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    "track": "chaos_wildcard",
+    "subcat": "1-1",
+    "intellectual_density": 17,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 18,
+    "taste_score_100": 80,
+    "archetype_comparison": "本身即 S 級黃金原型 Luke's English Podcast(1-1)，以 80 至 170 分鐘純英倫敘事心流樹立高階語感標竿，完美避開 C 級機械每日一句、雙語早讀及無營養純搞笑綜藝陷阱。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 20,
+    "five_year_evergreen": 19,
+    "craft_and_voice": 19,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 79,
+    "archetype_comparison": "定位接近 S 級原型 The Peter Attia Drive(5-1) 與 Huberman Lab(5-2)，具備物理治療與營養師專業主導的長訪談架構；但獨白集與業配痕跡使嚴謹度略遜於 Attia，需防範滑向 C 級泛養生雞湯。"
+   },
+   {
+    "itunes_id": 325404506,
+    "name": "StarTalk with Neil deGrasse Tyson",
+    "track": "s_tier_upgrade",
+    "subcat": "4-3",
+    "intellectual_density": 18,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 19,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 79,
+    "archetype_comparison": "即 S 級原型 StarTalk Radio(4-3)，以天體物理權威搭配喜劇搭檔降低硬核科學門檻；但與純硬核科普相比，搭檔插科打諢略帶 C 級喜劇閒聊稀釋效應，資訊密度中上。"
+   }
+  ],
+  "redteam": [
+   {
+    "pick": 1485574125,
+    "name": "Hardcore Literature",
+    "veto": false,
+    "hardening": "1. 入庫清洗時過濾或降權低於 25 分鐘的行政公告／書友會排程集數（如 Ep 48），維持長篇精讀典藏純度；2. 因 transcript_tag 為 false 且節目含大量古典文學與哲學專有名詞，回填後需強制走 ASR 轉錄管線並強化作者與書名實體校對；3. 鑑於創作者為獨"
+   },
+   {
+    "pick": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "veto": false,
+    "hardening": "1. 修正元資料實體錯配：wiki_summary 誤抓同名南非政治人物條目，入庫前應將講者簡介修正為軟體與金融基建寫作者 Patrick McKenzie (patio11)。2. 去重與增量補齊：因平台已有 75 集且滯後 21 天，排程應優先比對既有集數去重，重點回填缺漏的"
+   },
+   {
+    "pick": 312059190,
+    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    "veto": false,
+    "hardening": "1. 開坑前先以集數編號與標題對目標平台既有 419 集進行精準去重，僅回填缺失之約 610 集並確認現存鏡像是否可繼承，避免雙帳 600 分段日吞吐遭重複消耗；2. 強制覆寫後設資料來源，刪除誤匹配的演員 Luke Thompson 維基摘要，改採官方簡介以確保語義純淨；3. "
+   }
+  ]
+ }
 }
