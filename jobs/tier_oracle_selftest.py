@@ -127,6 +127,41 @@ def main() -> int:
           "gemini-3.6-flash" in sel["unavailable"] and "gemini-3.7-flash" in sel["unavailable"]
           and "gemini-4-carbon" in sel["quota_limited"])
 
+    # P5: 0-token pre-skip for prior.models[m].free_tier is False (true/None/unlisted still probed)
+    probed_p5: list[str] = []
+
+    def fake_post_p5(url, headers, body, timeout):
+        m = url.split("/models/")[1].split(":")[0]
+        probed_p5.append(m)
+        return 200, {"modelVersion": m, "candidates": [{"finishReason": "STOP",
+                     "content": {"parts": [{"text": '{"ok": true}'}]}}]}
+
+    with tempfile.TemporaryDirectory() as d:
+        pf5 = os.path.join(d, "prior.json")
+        with open(pf5, "w", encoding="utf-8") as f5:
+            json.dump({
+                "models": {
+                    "gemini-4-carbon": {"gen": 4.0, "price_band": "frontier", "free_tier": False},
+                    "gemini-4-hydrogen": {"gen": 4.0, "price_band": "mid", "free_tier": True},
+                    "gemini-helium": {"gen": 4.0, "price_band": "mid", "free_tier": None},
+                }
+            }, f5)
+        mini = [_m("gemini-4-carbon"), _m("gemini-helium"), _m("gemini-4-hydrogen")]
+        sel_p5 = GS.select_best(
+            "FAKE_KEY", top_k=3, pace_s=0.1, prior_path=pf5,
+            http_get=lambda u, h, t: (200, {"models": mini}),
+            http_post=fake_post_p5, sleep=lambda _: None,
+        )
+    p5_by_name = {r["name"]: r for r in sel_p5["results"]}
+    check("P5 free_tier=false 零 token 預跳過（true/None 照常探測、不混入 quota_limited）",
+          "gemini-4-carbon" not in probed_p5
+          and "gemini-helium" in probed_p5 and "gemini-4-hydrogen" in probed_p5
+          and p5_by_name["gemini-4-carbon"]["status"] == "paid_only_skipped"
+          and p5_by_name["gemini-4-carbon"]["http"] == 0
+          and "gemini-4-carbon" in sel_p5["paid_only_skipped"]
+          and "gemini-4-carbon" not in sel_p5["quota_limited"],
+          f"probed={probed_p5} res={p5_by_name.get('gemini-4-carbon')}")
+
     print("== 4. gate.py 接線與 404/429 自動回退 ==")
     gate.log = lambda m: None
     gate.ntfy = lambda *a, **k: None

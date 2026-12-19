@@ -60,7 +60,11 @@ def _merge_only_results(out, prev, prior_scores, prior_meta=None):
         - set(ranked_ok)
     )
     out["quota_limited"] = sorted({r["name"] for r in merged_results if r.get("status") == "quota"})
-    out["flaky"] = sorted({r["name"] for r in merged_results if r.get("status") not in ("ok", "unavailable", "quota")})
+    out["paid_only_skipped"] = sorted({r["name"] for r in merged_results if r.get("status") == "paid_only_skipped"})
+    out["flaky"] = sorted({
+        r["name"] for r in merged_results
+        if r.get("status") not in ("ok", "unavailable", "quota", "paid_only_skipped")
+    })
     return out
 
 
@@ -68,6 +72,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Unified strongest-available free-tier Gemini selector")
     ap.add_argument("--limit", type=int, default=None, help="Max ranked candidates to probe")
     ap.add_argument("--top-k", type=int, default=5, help="Stop once top-k distinct available models confirmed")
+    ap.add_argument("--probe-paid-only", action="store_true", help="Also probe models marked free_tier=false in prior.json")
     ap.add_argument("--dry", action="store_true", help="Do not write steward/state/selection.json")
     args = ap.parse_args(argv)
 
@@ -81,6 +86,7 @@ def main(argv=None):
         prior_path=PRIOR,
         limit=args.limit,
         only=only,
+        skip_paid_only=not args.probe_paid_only,
         log=lambda m: print(m, flush=True),
     )
 
@@ -99,7 +105,10 @@ def main(argv=None):
         with open(SEL_PATH, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=1)
 
-    summary = {k: out[k] for k in ("selector_version", "selected", "top5", "unavailable", "quota_limited", "provisional")}
+    summary = {
+        k: out.get(k)
+        for k in ("selector_version", "selected", "top5", "unavailable", "quota_limited", "paid_only_skipped", "provisional")
+    }
     print(json.dumps(summary, ensure_ascii=False, indent=1), flush=True)
     return 0 if out.get("selected") else 1
 

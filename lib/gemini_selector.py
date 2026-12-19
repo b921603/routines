@@ -10,10 +10,13 @@ Policy ("免費層可用，可用的當中最強的那個"):
    generation/version, capability tier (ultra/carbon > pro/neon > flash/hydrogen >
    default > flash-lite/lite), and Gemma parameter size — with NO arbitrary [:10] cutoff
    and NO alphabetical tie favoring dead codenames.
-4. Probe candidates in strongest-first order with a single lightweight JSON check
-   (`{"ok": true}`). Fast-skip 400/403/404 (unavailable) and 429 (quota-blocked on free
-   tier) without 65s sleeps or fragile error-text regexes. Stop immediately once `top_k`
-   (default 3) available models are confirmed.
+4. Pre-skip candidates explicitly marked `free_tier: false` in `steward/prior.json`
+   with 0 API calls / 0 tokens (when `skip_paid_only=True`; `true` / `None` / unlisted
+   zero-day models are still probed normally). Probe remaining candidates in
+   strongest-first order with a single lightweight JSON check (`{"ok": true}`).
+   Fast-skip 400/403/404 (unavailable) and 429 (quota-blocked on free tier) without
+   65s sleeps or fragile error-text regexes. Stop immediately once `top_k` available
+   models are confirmed.
 
 Shared by steward/model_select.py, podcast/gate.py, and jobs/grounding_probe.py.
 """
@@ -511,9 +514,10 @@ def select_best(
     only: list[str] | None = None,
     exclude_re: re.Pattern | None = DEFAULT_EXCLUDE_RE,
     exclude_subs: tuple[str, ...] | None = DEFAULT_EXCLUDE_SUBS,
+    skip_paid_only: bool = True,
     log=None,
 ) -> dict:
-    """Discover, rank strongest-first, probe 1-shot, dedup by modelVersion, stop once top_k distinct available found."""
+    """Discover, rank strongest-first, 0-token pre-skip paid-only models, probe 1-shot, dedup by modelVersion, stop once top_k distinct available found."""
     prior_scores, deprecated = load_prior(prior_path)
     prior_meta = load_prior_meta(prior_path)
     raw_models = list_models(api_key, http_get=http_get)
@@ -537,13 +541,33 @@ def select_best(
     seen_versions: set[str] = set()
     unavail: list[str] = sorted(d for d in deprecated if d in meta)
     quota: list[str] = []
+    paid_only: list[str] = []
     flaky: list[str] = []
 
-    for idx, name in enumerate(ranked):
-        if idx > 0 and pace_s > 0:
-            sleep(pace_s)
-        res = probe_model(api_key, name, http_post=http_post, sleep=sleep, prior_meta=prior_meta)
+    probed_count = 0
+    for name in ranked:
         m = meta.get(name) or {}
+        pmeta = prior_meta.get(name.lower()) or prior_meta.get(name) or {}
+        if skip_paid_only and pmeta.get("free_tier") is False:
+            res = {
+                "name": name,
+                "status": "paid_only_skipped",
+                "http": 0,
+                "latency_s": 0.0,
+                "reason": "free_tier=false",
+                "in": m.get("inputTokenLimit"),
+                "out": m.get("outputTokenLimit"),
+            }
+            results.append(res)
+            paid_only.append(name)
+            if log:
+                log(f"  {name:<36} {'paid_only_skipped':<17} http=0 0.0s")
+            continue
+
+        if probed_count > 0 and pace_s > 0:
+            sleep(pace_s)
+        probed_count += 1
+        res = probe_model(api_key, name, http_post=http_post, sleep=sleep, prior_meta=prior_meta)
         res["in"] = m.get("inputTokenLimit")
         res["out"] = m.get("outputTokenLimit")
         results.append(res)
@@ -576,6 +600,7 @@ def select_best(
         "available": ok_models,
         "unavailable": sorted(set(unavail)),
         "quota_limited": sorted(set(quota)),
+        "paid_only_skipped": sorted(set(paid_only)),
         "flaky": sorted(set(flaky)),
         "candidates_ranked": ranked,
         "provisional": selected is None,

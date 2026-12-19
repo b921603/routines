@@ -1,8 +1,8 @@
 name: grounding-probe
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 3 * * 1"   # 每週一 03:17 UTC
+  # Decision 3(2)=A (2026-12-19): 停用每週一自動排程（原 cron: "17 3 * * 1"），
+  # 僅保留手動 workflow_dispatch 供未來新模型或 grounding 功能驗證，避免每週白耗免費層 grounding 額度。
 permissions:
   contents: read
 concurrency:

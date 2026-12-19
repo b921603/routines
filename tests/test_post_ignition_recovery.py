@@ -646,6 +646,17 @@ class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
         on_blk = st_wf.get("on") or st_wf.get(True)
         self.assertEqual(on_blk["schedule"][0]["cron"], "20 3 * * 1,4")
 
+    def test_grounding_probe_workflow_manual_only_no_schedule(self):
+        gp_text = (ROOT / ".github/workflows/grounding-probe.yml").read_text(encoding="utf-8")
+        gp_wf = yaml.safe_load(gp_text)
+        on_blk = gp_wf.get("on") if "on" in gp_wf else gp_wf.get(True)
+        self.assertIsInstance(on_blk, dict)
+        self.assertIn("workflow_dispatch", on_blk)
+        self.assertNotIn("schedule", on_blk)
+        # Ensure no uncommented schedule: or cron: trigger remains
+        active_lines = [ln.strip() for ln in gp_text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertFalse(any(ln.startswith("schedule:") or ln.startswith("- cron:") for ln in active_lines))
+
     def test_auto_onboard_dispatched_not_consumed_and_atomic_mark_onboarded(self):
         with tempfile.TemporaryDirectory() as td:
             (Path(td) / "state").mkdir()

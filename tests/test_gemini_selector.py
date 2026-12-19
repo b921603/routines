@@ -198,6 +198,98 @@ class ProbeAndSelectTests(unittest.TestCase):
                 json.dump({"at": old_at, "selected": "gemini-3.5-flash-lite", "top5": ["gemini-3.5-flash-lite"]}, f)
             self.assertEqual(GS.selection_chain(p, max_age_days=7), [])
 
+    def test_skip_paid_only_zero_token_and_override(self):
+        roster = [
+            _m("gemini-4-carbon"),       # free_tier: False -> pre-skipped (0 HTTP)
+            _m("gemini-4-neon"),         # free_tier: False -> pre-skipped (0 HTTP)
+            _m("gemini-4-hydrogen"),     # free_tier: True -> probed
+            _m("gemini-helium"),         # free_tier: None -> probed (unknown/zero-day)
+            _m("gemini-4-zeroday"),      # unlisted in prior.json -> probed
+            _m("gemini-3.8-flash"),      # falsy non-bool free_tier: 0 -> strictly NOT False, still probed
+        ]
+        prior_data = {
+            "models": {
+                "gemini-4-carbon": {"gen": 4.0, "price_band": "frontier", "free_tier": False},
+                "gemini-4-neon": {"gen": 4.0, "price_band": "pro", "free_tier": False},
+                "gemini-4-hydrogen": {"gen": 4.0, "price_band": "mid", "free_tier": True},
+                "gemini-helium": {"gen": 4.0, "price_band": "mid", "free_tier": None},
+                "gemini-3.8-flash": {"gen": 3.0, "price_band": "mid", "free_tier": 0},
+            }
+        }
+
+        with tempfile.TemporaryDirectory() as d:
+            prior_file = os.path.join(d, "prior.json")
+            with open(prior_file, "w", encoding="utf-8") as f:
+                json.dump(prior_data, f)
+
+            # 1) Default skip_paid_only=True: 0 HTTP calls for free_tier: false, normal probes for true/None/unlisted/non-bool
+            probed_default = []
+            sleeps_default = []
+            logs_default = []
+
+            def fake_post_default(url, headers, body, timeout):
+                m = url.split("/models/")[1].split(":")[0]
+                probed_default.append(m)
+                return 200, {"modelVersion": m, "candidates": [
+                    {"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}
+                ]}
+
+            out = GS.select_best(
+                "TEST_KEY", top_k=5, pace_s=0.2, prior_path=prior_file,
+                http_get=lambda u, h, t: (200, {"models": roster}),
+                http_post=fake_post_default,
+                sleep=lambda s: sleeps_default.append(s),
+                log=logs_default.append,
+            )
+
+            self.assertNotIn("gemini-4-carbon", probed_default)
+            self.assertNotIn("gemini-4-neon", probed_default)
+            self.assertEqual(
+                set(probed_default),
+                {"gemini-4-hydrogen", "gemini-helium", "gemini-4-zeroday", "gemini-3.8-flash"},
+            )
+            # Only 3 inter-probe sleeps for 4 real HTTP probes (no sleep on pre-skipped paid models)
+            self.assertEqual(len(sleeps_default), 3)
+
+            by_name = {r["name"]: r for r in out["results"]}
+            for paid in ("gemini-4-carbon", "gemini-4-neon"):
+                self.assertEqual(by_name[paid]["status"], "paid_only_skipped")
+                self.assertEqual(by_name[paid]["http"], 0)
+                self.assertEqual(by_name[paid]["latency_s"], 0.0)
+                self.assertIn(paid, out["paid_only_skipped"])
+                self.assertNotIn(paid, out["quota_limited"])
+                self.assertNotIn(paid, out["unavailable"])
+                self.assertNotIn(paid, out["flaky"])
+                self.assertNotIn(paid, out["available"])
+                self.assertNotIn(paid, out["top5"])
+            self.assertEqual(out["quota_limited"], [])
+            self.assertNotIn(out["selected"], ("gemini-4-carbon", "gemini-4-neon"))
+            self.assertTrue(any("paid_only_skipped" in line for line in logs_default))
+
+            # 2) Explicit skip_paid_only=False: overrides and probes free_tier: false models normally
+            probed_override = []
+
+            def fake_post_override(url, headers, body, timeout):
+                m = url.split("/models/")[1].split(":")[0]
+                probed_override.append(m)
+                if m in ("gemini-4-carbon", "gemini-4-neon"):
+                    return 429, {"error": {"message": "quota exceeded"}}
+                return 200, {"modelVersion": m, "candidates": [
+                    {"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}
+                ]}
+
+            out_override = GS.select_best(
+                "TEST_KEY", top_k=5, pace_s=0.0, prior_path=prior_file,
+                http_get=lambda u, h, t: (200, {"models": roster}),
+                http_post=fake_post_override,
+                sleep=lambda _: None,
+                skip_paid_only=False,
+            )
+            self.assertIn("gemini-4-carbon", probed_override)
+            self.assertIn("gemini-4-neon", probed_override)
+            self.assertEqual(out_override["paid_only_skipped"], [])
+            self.assertEqual(set(out_override["quota_limited"]), {"gemini-4-carbon", "gemini-4-neon"})
+
 
 class GateAndGroundingIntegrationTests(unittest.TestCase):
     def test_gate_uses_fresh_selection_json_without_wasted_probes(self):
@@ -259,6 +351,7 @@ class GateAndGroundingIntegrationTests(unittest.TestCase):
             "top5": ["gemini-4-hydrogen", "gemini-3.6-flash"],
             "unavailable": ["gemini-4-argon"],
             "results": [
+                {"name": "gemini-4-carbon", "status": "paid_only_skipped", "http": 0},
                 {"name": "gemini-4-hydrogen", "status": "ok"},
                 {"name": "gemini-3.6-flash", "status": "ok"},
             ],
@@ -273,6 +366,9 @@ class GateAndGroundingIntegrationTests(unittest.TestCase):
         self.assertEqual(merged["selected"], "gemini-4-hydrogen")
         self.assertEqual(merged["top5"], ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash"])
         self.assertIn("gemini-4-argon", merged["unavailable"])
+        self.assertEqual(merged["paid_only_skipped"], ["gemini-4-carbon"])
+        self.assertNotIn("gemini-4-carbon", merged["flaky"])
+        self.assertNotIn("gemini-4-carbon", merged["quota_limited"])
 
 
 if __name__ == "__main__":
