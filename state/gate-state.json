@@ -1929,7 +1929,7 @@
    "name": "Hardcore Literature",
    "slug": "hardcore_lit",
    "assigned_acct": "fleet6591",
-   "status": "pending_onboard",
+   "status": "onboarded",
    "selected_track": "gap_longtail",
    "target_subcat": "6-4",
    "why_not_top_numeric": "作為全場最高分者（品味分 97），相較於工程金融維度的 Complex Systems (3-1) 與生活幽默向的 Luke's English Podcast (1-1)，Hardcore Literature 展現了不可替代的人文靈魂深度與感官敘事張力。它精準填補艦隊 6-4（設計、建築、藝術與深度書評）零覆蓋優先缺口，且目標平台鏡像停更落後高達 632 天，兼具迫切救援價值與極限沉浸式經典文本細讀的長青典藏力。",
@@ -1939,7 +1939,9 @@
    "model": "gemini-3.8-flash",
    "perennial": 15,
    "score": 73.1,
-   "auto": true
+   "auto": true,
+   "onboarded_at": "2026-12-19T13:29:10Z",
+   "onboard_run_id": "50493170330"
   }
  ],
  "llm_model": "gemini-4-hydrogen",

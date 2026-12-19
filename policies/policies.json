@@ -44,6 +44,7 @@
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
+   "Hardcore Literature": "fleet6591",
    "_doc": "系列錨定：同一系列的新頻道一律由錨定帳號建立；絕不跨帳漂移。未列者依動態受管負載擇優並記入 state.series_anchor 後固定。",
    "On Being with Krista Tippett": "main",
    "The Tim Ferriss Show": "main",
@@ -131,6 +132,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "Hardcore Literature": {
+    "repo": "routines",
+    "writer": "podcast/hardcore_lit_update.py",
+    "patrol": "read-only"
+   },
    "The Tim Ferriss Show": {
     "repo": "tf-engine",
     "writer": "tfs_engine",
@@ -281,6 +287,13 @@
    "execution": "full=核准→work order→auto_onboard 自動上艦+首跑（事後可由 retire.yml 一鍵否決並寫入負面記憶）；propose=僅提案不開坑"
   },
   "pits": [
+   {
+    "family": "hardcore_lit",
+    "prefix": "Hardcore Literature",
+    "mode": "backlog",
+    "search": "Hardcore Literature",
+    "status_report": "pit-status/1"
+   },
    {
     "family": "tff",
     "prefix": "The Tim Ferriss Show #",

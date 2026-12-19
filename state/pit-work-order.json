@@ -147,5 +147,12 @@
   "first_run": true,
   "assigned_acct": "fleet6591",
   "dispatch": 204
+ },
+ "consumed": {
+  "at": "2026-12-19T13:29:10Z",
+  "slug": "hardcore_lit",
+  "assigned_acct": "fleet6591",
+  "onboarded": true,
+  "run_id": "50493170330"
  }
 }
