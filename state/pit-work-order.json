@@ -139,5 +139,13 @@
   "short_name": "Hardcore Literature",
   "slug": "hardcore_lit"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "dispatched": {
+  "at": "2026-12-19 13:26:55",
+  "ts": 1797686815.6319957,
+  "slug": "hardcore_lit",
+  "first_run": true,
+  "assigned_acct": "fleet6591",
+  "dispatch": 204
+ }
 }
