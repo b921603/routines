@@ -117,23 +117,68 @@ jobs:
 
       - name: keep-dispatch (push pit-work-order dispatched state)
         run: |
+          set -euo pipefail
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
-          [ -f state/pit-work-order.json ] && git add state/pit-work-order.json
-          if ! git diff --cached --quiet; then
-            git commit -m "auto-onboard: work order dispatched [skip ci]"
-            pushed=0
-            for i in 1 2 3; do
-              if git pull --rebase --autostash origin main && git push origin main; then
-                pushed=1
-                break
-              fi
+          if [ ! -f state/pit-work-order.json ] || git diff --quiet -- state/pit-work-order.json; then
+            exit 0
+          fi
+          # Snapshot local dispatched metadata before pulling so a fast onboard.yml push cannot cause a rebase conflict
+          python3 - <<'PY' > /tmp/wo_dispatched.json
+          import json
+          with open("state/pit-work-order.json", encoding="utf-8") as f:
+              wo = json.load(f)
+          print(json.dumps({"slug": wo.get("slug") or "", "dispatched": wo.get("dispatched")}, ensure_ascii=False))
+          PY
+          pushed=0
+          for i in 1 2 3; do
+            git checkout -- state/pit-work-order.json 2>/dev/null || true
+            if ! git pull --rebase --autostash origin main; then
               git rebase --abort 2>/dev/null || true
               sleep 5
-            done
-            if [ "$pushed" -ne 1 ]; then
-              git status --short || true
-              echo "dispatch state push failed after 3 retries"
-              exit 1
+              continue
             fi
+            changed=$(python3 - <<'PY'
+          import json, os
+          p = "state/pit-work-order.json"
+          if not os.path.exists(p):
+              print("0"); raise SystemExit(0)
+          with open("/tmp/wo_dispatched.json", encoding="utf-8") as f:
+              snap = json.load(f)
+          if not snap.get("dispatched"):
+              print("0"); raise SystemExit(0)
+          with open(p, encoding="utf-8") as f:
+              wo = json.load(f)
+          if wo.get("consumed") or wo.get("dispatched"):
+              print("0"); raise SystemExit(0)
+          if snap.get("slug") and (wo.get("slug") or "") and wo.get("slug") != snap.get("slug"):
+              print("0"); raise SystemExit(0)
+          wo["dispatched"] = snap["dispatched"]
+          with open(p, "w", encoding="utf-8") as f:
+              json.dump(wo, f, ensure_ascii=False, indent=1)
+          print("1")
+          PY
+            )
+            if [ "$changed" != "1" ]; then
+              pushed=1
+              break
+            fi
+            git add state/pit-work-order.json
+            if git diff --cached --quiet; then
+              pushed=1
+              break
+            fi
+            git commit -m "auto-onboard: work order dispatched [skip ci]"
+            if git push origin main; then
+              pushed=1
+              break
+            fi
+            git reset --mixed HEAD~1
+            sleep 5
+          done
+          rm -f /tmp/wo_dispatched.json
+          if [ "$pushed" -ne 1 ]; then
+            git status --short || true
+            echo "dispatch state push failed after 3 retries"
+            exit 1
           fi

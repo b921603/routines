@@ -52,6 +52,7 @@ _MODEL_CODE_RE = re.compile(r"(?:gemini|gemma)-[a-z0-9][a-z0-9.\-]*", re.I)
 _VALID_LEVELS = ("minimal", "low", "medium", "high", "xhigh")
 _RETRY_BACKOFFS = (0, 2, 5)
 _MIN_ACTIVE_MODELS = 5
+_CORE_DOCS = ("models", "deprecations", "thinking", "pricing")
 
 
 def fetch(url: str = SRC, *, retries: int = 3, timeout: int = 30, sleep=time.sleep) -> str:
@@ -576,18 +577,29 @@ def main(*, fetch_fn=fetch, prior_path: str = PRIOR, today: datetime.date | None
             errors.append(f"{key}:{type(e).__name__}")
             docs[key] = ""
 
-    if not docs.get("models") and not docs.get("deprecations"):
-        msg = f"freshness fetch failed ({', '.join(errors)}); preserving existing prior.json"
+    prev_active = _prev_active_count(prior_path)
+    failed_core = [k for k in _CORE_DOCS if any(e.startswith(f"{k}:") for e in errors)]
+
+    if (not docs.get("models") and not docs.get("deprecations")) or (
+        failed_core and prev_active >= _MIN_ACTIVE_MODELS
+    ):
+        msg = (
+            f"freshness core doc fetch failed (failed_core={failed_core or 'models+deprecations'}, "
+            f"errors={errors or 'none'}); preserving existing prior.json"
+        )
         print(msg, file=sys.stderr)
-        _alert("steward freshness 抓取失敗", msg)
+        _alert("steward freshness 抓取失敗（保留既有先驗）", msg)
         return 0
 
     models = parse_docs(docs, today=today)
     active = count_active_models(models)
-    prev_active = _prev_active_count(prior_path)
 
-    # Circuit-breaker guard: refuse overwrite if active < 5 or drops > 50%
-    if active < _MIN_ACTIVE_MODELS or (prev_active >= _MIN_ACTIVE_MODELS and active < prev_active * 0.5):
+    # Circuit-breaker guard: refuse overwrite if active < 5 or drops > 50% or models/deprecations missing over healthy prior
+    if (
+        active < _MIN_ACTIVE_MODELS
+        or (prev_active >= _MIN_ACTIVE_MODELS and active < prev_active * 0.5)
+        or (prev_active >= _MIN_ACTIVE_MODELS and (not docs.get("models") or not docs.get("deprecations")))
+    ):
         msg = (
             f"freshness circuit breaker tripped: active={active} (prev={prev_active}, "
             f"errors={errors or 'none'}); refused to overwrite prior.json"

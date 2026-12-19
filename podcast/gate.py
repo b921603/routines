@@ -857,13 +857,18 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
     at = gs.get("llm_model_at") or 0
     fresh = (time.time() - at) < LLM_MODEL_TTL_DAYS * 86400
     if c and fresh and not force_live and c not in skip_set:
-        # Always prefer fresh selection_chain()[0] over a downgraded cached model, while preserving
-        # explicit fresher non-chain caches (e.g. unit test mocks).
+        # Always prefer fresh selection_chain()[0] over a downgraded/deprecated/unavailable cached model,
+        # while preserving explicit fresher non-chain caches (e.g. unit test mocks).
         prefer_recheck = False
         try:
+            sel = GS.load_selection(max_age_days=LLM_MODEL_TTL_DAYS) or {}
             sel_ts = _selection_timestamp()
             sel_chain = [m for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS) if m not in skip_set]
-            if sel_chain:
+            sel_unavail = set(sel.get("unavailable") or [])
+            _, prior_dep = GS.load_prior()
+            if c in sel_unavail or c in prior_dep or str(c).lower() in prior_dep:
+                prefer_recheck = True
+            elif sel_chain:
                 if c in sel_chain and c != sel_chain[0]:
                     prefer_recheck = True
                 elif sel_ts > float(at) and c != sel_chain[0]:
@@ -1094,6 +1099,9 @@ def _llm_call_raw(key, model, prompt, probe=False, schema=None, node="llm"):
                 timeout=req_timeout,
             )
             if r.status_code == 400 and idx + 1 < len(cfg_attempts):
+                low_err = (r.text or "").lower()
+                if "api key not valid" in low_err or "models/" in low_err:
+                    break
                 continue
             break
         if r.status_code == 429 or r.status_code >= 500:
@@ -1257,11 +1265,12 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
 NET_BUDGET_PER_RUN = 40
 
 
-def _net_model_chain(primary):
+def _net_model_chain(primary, skip=None):
+    skip_set = set(skip or ())
     chain = [primary] if primary else []
     try:
         for m in GS.selection_chain(max_age_days=LLM_MODEL_TTL_DAYS):
-            if m and m not in chain:
+            if m and m not in chain and m not in skip_set:
                 chain.append(m)
     except Exception:
         pass
@@ -1276,9 +1285,10 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
     schema = NET_SCHEMAS.get(node, SCHEMA)
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
     # Within a single run, prefer the currently active healthy model if an earlier node already fell back,
-    # but NEVER persist fallback downgrades into gs["llm_model"] (zero sticky downgrade across runs).
+    # and skip models that already failed out in earlier nodes — NEVER persist fallback downgrades into gs["llm_model"].
     active_primary = gs.get("_net_active_model") or model
-    models = _net_model_chain(active_primary)
+    failed_in_run = gs.setdefault("_net_failed_models", [])
+    models = _net_model_chain(active_primary, skip=failed_in_run)
     txt = None
     ok = False
     used_model = active_primary
@@ -1293,6 +1303,10 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
             b = gs.get(bucket_key) or {}
             if b.get("ym") != ym:
                 b = {"ym": ym, "n": 0}
+            if not demo and b["n"] >= LLM_BUDGET_MONTHLY:
+                log(f"net {node}: monthly llm budget exhausted ({b['n']}/{LLM_BUDGET_MONTHLY})")
+                gs["_net_exhausted_reason"] = f"monthly_llm_budget_exhausted:{b['n']}/{LLM_BUDGET_MONTHLY}"
+                return None
             b["n"] += 1
             gs[bucket_key] = b
             ok, txt = _llm_call(key, cur_model, prompt, node=node, schema=schema)
@@ -1314,6 +1328,8 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
             break
         err_s = str(txt or "")
         errs.append(f"{cur_model}:{err_s[:36]}")
+        if cur_model not in failed_in_run:
+            failed_in_run.append(cur_model)
         can_fallback = (
             m_idx + 1 < len(models)
             and err_s
@@ -1613,6 +1629,7 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     gs.pop("_net_active_model", None)
     gs.pop("_net_last_model", None)
     gs.pop("_net_errors", None)
+    gs.pop("_net_failed_models", None)
     gs.pop("_net_exhausted_reason", None)
 
     pipe = pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol if isinstance(pol, dict) else {})
@@ -1623,11 +1640,17 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     fleet_ctx = _build_fleet_context(tp, cooldown_subcats=cooldown_list)
 
     s1 = node_screen(key, model, cands, gs, demo=demo, fleet_ctx=fleet_ctx)
+    if gs.get("llm_key_dead") or gs.get("_net_exhausted_reason"):
+        log(f"net: N1 exhausted/aborted ({gs.get('_net_exhausted_reason') or 'llm_key_dead'}) → safe HOLD")
+        return None
     if not s1 or not s1["ids"]:
         log("net: N1 empty → single-node fallback")
         return _fallback_decide(pits, steady, cands, pol, gs, "N1_empty", demo=demo)
     short = [c for c in cands if c["itunes_id"] in s1["ids"]][:6]
     r2 = node_deep(key, model, short, gs, demo=demo, fleet_ctx=fleet_ctx)
+    if gs.get("llm_key_dead") or gs.get("_net_exhausted_reason"):
+        log(f"net: N2 exhausted/aborted ({gs.get('_net_exhausted_reason') or 'llm_key_dead'}) → safe HOLD")
+        return None
     ranked = (r2 or {}).get("ranked") or []
     if not ranked:
         log("net: N2 empty → single-node fallback")
@@ -1665,6 +1688,9 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         if len(survivors) >= 3 or len(rt_log) >= 4:
             break
         rt = node_redteam(key, model, pick, pits, steady, gs, demo=demo, fleet_ctx=fleet_ctx)
+        if gs.get("llm_key_dead") or gs.get("_net_exhausted_reason"):
+            log(f"net: N3 exhausted/aborted ({gs.get('_net_exhausted_reason') or 'llm_key_dead'}) → safe HOLD")
+            return None
         rt_log.append({"pick": pick["itunes_id"], "name": pick["name"], "track": pick.get("entry_track") or "", **rt})
         if not rt["veto"]:
             survivors.append(pick)
@@ -1705,6 +1731,9 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         demo=demo, fleet_ctx=fleet_ctx, cooldown_subcats=cooldown_list,
         valid_subcats=valid_subcats,
     )
+    if gs.get("llm_key_dead") or gs.get("_net_exhausted_reason"):
+        log(f"net: N4 exhausted/aborted ({gs.get('_net_exhausted_reason') or 'llm_key_dead'}) → safe HOLD")
+        return None
     if not t4:
         log("net: N4 fallback → deep order top")
         final = survivors[0]
@@ -1812,7 +1841,16 @@ def _pending_work_order(wo_path=None, gs=None, repo_root=None):
         disp_ts = disp.get("ts")
         if disp_ts is None and disp.get("at"):
             try:
-                disp_ts = time.mktime(time.strptime(str(disp["at"])[:19], "%Y-%m-%d %H:%M:%S"))
+                import datetime as _dt
+                raw_at = str(disp["at"]).strip()
+                if "T" in raw_at:
+                    dt = _dt.datetime.fromisoformat(raw_at.replace("Z", "+00:00"))
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=_dt.timezone.utc)
+                    disp_ts = dt.timestamp()
+                else:
+                    dt = _dt.datetime.strptime(raw_at[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=_dt.timezone.utc)
+                    disp_ts = dt.timestamp()
             except Exception:
                 disp_ts = None
         if disp_ts is not None and (time.time() - float(disp_ts)) > 7200:
@@ -1971,7 +2009,7 @@ def main():
 
     # 未消費工單鎖（檢查當前工作目錄與倉庫標準路徑）
     wo_path = "state/pit-work-order.json" if os.path.exists("state/pit-work-order.json") else WORK_ORDER
-    pending_wo = _pending_work_order(wo_path, gs=gs)
+    pending_wo = _pending_work_order(wo_path, gs=gs, repo_root=_active_repo)
 
     # 檢查雙帳是否仍有可用名額（僅在 policy 含 allocation 區塊時啟用）
     acct_avail = True
@@ -2151,6 +2189,7 @@ def main():
     gs.pop("_net_active_model", None)
     gs.pop("_net_last_model", None)
     gs.pop("_net_errors", None)
+    gs.pop("_net_failed_models", None)
     gs.pop("_net_exhausted_reason", None)
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
     with open(GSTATE, "w", encoding="utf-8") as f:

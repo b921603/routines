@@ -133,6 +133,19 @@ def retire_podcast(
         })
         sidecar_updated.append(sc2_p)
 
+    # 2b) Fallback title resolution from gate-state approvals or pit-work-order (covers unlanded ghost shows)
+    gs_pre = _rj(gs_p, {}) or {}
+    if title == slug and isinstance(gs_pre, dict):
+        for a in reversed(gs_pre.get("approvals") or []):
+            if isinstance(a, dict) and (a.get("slug") or "").strip().lower() == slug and a.get("name"):
+                title = str(a["name"]).strip()
+                break
+    wo_p_pre = os.path.join(repo_root, "state", "pit-work-order.json")
+    if title == slug:
+        wo_pre = _rj(wo_p_pre)
+        if isinstance(wo_pre, dict) and (wo_pre.get("slug") or "").strip().lower() == slug:
+            title = (wo_pre.get("name") or wo_pre.get("channel_name") or title).strip()
+
     # 3) Mark vetoed in state/candidates.json
     cand_db = _rj(cand_p)
     cand_matched = False

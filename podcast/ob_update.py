@@ -1413,7 +1413,9 @@ def _get_private_channels_cached(cid, *, force=False):
     )
     if need_fetch:
         r = req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
-        chs = r.json().get("channelList", {}).get("UploadedChannels") or []
+        if getattr(r, "status_code", 200) != 200:
+            return None
+        chs = ((r.json() or {}).get("channelList") or {}).get("UploadedChannels") or []
         _PRIV_CH_CACHE["acct"] = cur_acct
         _PRIV_CH_CACHE["req_id"] = cur_req_id
         _PRIV_CH_CACHE["by_id"] = {c.get("Id"): c for c in chs if isinstance(c, dict) and c.get("Id")}

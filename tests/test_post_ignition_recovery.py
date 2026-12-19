@@ -273,6 +273,20 @@ class TestC1FreshnessSelectorAndGateThinking(unittest.TestCase):
             self.assertEqual(json.loads(Path(p).read_text(encoding="utf-8")), orig)
             m_alert2.assert_called_once()
 
+            # Case 3: single core doc (deprecations.md) fetch fails while other 4 succeed -> refuse overwrite & alert
+            sample = self._sample_docs()
+            def fetch_dep_fail(url):
+                if "deprecations.md" in url:
+                    raise TimeoutError("deprecations timeout")
+                for k, u in FR.DOCS.items():
+                    if u == url:
+                        return sample[k]
+                return ""
+            with mock.patch.object(FR, "_alert") as m_alert3:
+                FR.main(fetch_fn=fetch_dep_fail, prior_path=p)
+            self.assertEqual(json.loads(Path(p).read_text(encoding="utf-8")), orig)
+            m_alert3.assert_called_once()
+
     def test_zero_hardcode_ranking_puts_helium_ahead_of_hydrogen_and_filters_aliases(self):
         parsed = FR.parse_docs(self._sample_docs(), today=datetime.date(2026, 12, 19))
         payload = FR.build_prior_payload(self._sample_docs(), parsed)
@@ -465,6 +479,88 @@ class TestC1FreshnessSelectorAndGateThinking(unittest.TestCase):
         self.assertEqual(gs_net["llm_model"], "gemini-helium")
         self.assertEqual(gs_net["_net_active_model"], "gemini-3.8-flash")
 
+        # 3b) Within-run _net_failed_models: if N1 failed m1->m2 and N2 fails m2, jump straight to m3 (never re-try m1!)
+        n2_calls = []
+        def fake_post_n2(url, **kw):
+            m = url.split("/models/")[1].split(":")[0]
+            n2_calls.append(m)
+            if m == "gemini-3.8-flash":
+                return _FakeResp(429, {"error": {"message": "quota"}})
+            return _FakeResp(200, {
+                "modelVersion": "gemini-3.6-flash",
+                "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '{"veto": false, "fatal_risks": "", "hardening": "ok"}'}]}}],
+            })
+        with mock.patch.object(GATE.GS, "load_prior_meta", return_value=pm), \
+             mock.patch.object(GATE.GS, "selection_chain", return_value=["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"]), \
+             mock.patch.object(GATE.requests, "post", side_effect=fake_post_n2), \
+             mock.patch.object(GATE.time, "sleep"):
+            out2 = GATE._net_call("K", "gemini-helium", "p", "N3_redteam", gs_net, demo=False)
+        self.assertEqual(out2, {"veto": False, "fatal_risks": "", "hardening": "ok"})
+        self.assertEqual(n2_calls, ["gemini-3.8-flash", "gemini-3.6-flash"])
+        self.assertNotIn("gemini-helium", n2_calls)
+        self.assertNotIn("gemini-4-hydrogen", n2_calls)
+
+        # 3c) _llm_call_raw HTTP 400 "API key not valid" exits in 1 POST (no wasted thinking step-down retries)
+        bad_key_posts = []
+        with mock.patch.object(GATE.GS, "load_prior_meta", return_value=pm), \
+             mock.patch.object(GATE.requests, "post", side_effect=lambda u, **kw: bad_key_posts.append(u) or _FakeResp(400, {"error": {"message": "API key not valid. Please pass a valid API key."}})):
+            ok_bk, err_bk = GATE._llm_call_raw("BAD", "gemini-helium", "p", probe=False, node="N2_deep")
+        self.assertFalse(ok_bk)
+        self.assertIn("API key not valid", err_bk)
+        self.assertEqual(len(bad_key_posts), 1)
+
+        # 3d) _llm_model invalidates deprecated/unavailable cached model even if llm_model_at > selection.json timestamp
+        gs_dep_cache = {"llm_model": "gemini-2.5-flash", "llm_model_at": now + 60}
+        with mock.patch.object(GATE.GS, "load_selection", return_value={"selected": "gemini-helium", "unavailable": ["gemini-2.5-flash"], "at": "2026-12-19T00:00:00Z"}), \
+             mock.patch.object(GATE.GS, "selection_chain", return_value=["gemini-helium", "gemini-4-hydrogen"]), \
+             mock.patch.object(GATE.GS, "load_prior", return_value=({}, {"gemini-2.5-flash"})), \
+             mock.patch.object(GATE.GS, "load_prior_meta", return_value=pm), \
+             mock.patch.object(GATE, "_selection_timestamp", return_value=now - 3600), \
+             mock.patch.object(GATE.requests, "get", return_value=_FakeResp(200, {"models": [_m("gemini-helium"), _m("gemini-2.5-flash")]})):
+            picked_dep = GATE._llm_model("K", gs_dep_cache)
+        self.assertEqual(picked_dep, "gemini-helium")
+
+        # 3e) Real net_decide() all-429 quota exhaustion -> safe HOLD immediately (NEVER falls into _fallback_decide / llm_decide!)
+        tried_exhaust = []
+        sleeps_exhaust = []
+        fake_cands = [{"itunes_id": 101, "name": "Show A", "artist": "Host A", "score": 90, "cadence": 1, "median_min": 50, "desc": "deep"}]
+        gs_ex = {"llm_model": "gemini-helium", "llm_model_at": now}
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "FAKE"}, clear=False), \
+             mock.patch.object(GATE.GS, "load_prior_meta", return_value=pm), \
+             mock.patch.object(GATE.GS, "selection_chain", return_value=["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash"]), \
+             mock.patch.object(GATE, "_llm_model", return_value="gemini-helium"), \
+             mock.patch.object(GATE, "_fallback_decide", side_effect=AssertionError("must NEVER call _fallback_decide on quota exhaustion")), \
+             mock.patch.object(GATE.requests, "post", side_effect=lambda u, **kw: tried_exhaust.append(u.split("/models/")[1].split(":")[0]) or _FakeResp(429, {"error": {"message": "quota"}})), \
+             mock.patch.object(GATE.time, "sleep", side_effect=lambda s: sleeps_exhaust.append(s)):
+            dec_ex = GATE.net_decide([], [], fake_cands, {}, gs_ex, demo=False)
+        self.assertIsNone(dec_ex)
+        self.assertEqual(tried_exhaust, ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash"])
+        self.assertEqual(sleeps_exhaust, [])
+        self.assertIn("http429", gs_ex.get("_net_exhausted_reason", ""))
+
+        # 3f) Real net_decide() N4 quota exhaustion -> safe HOLD (NEVER approves survivors[0] when N4 exhausted!)
+        gs_n4ex = {"llm_model": "gemini-helium", "llm_model_at": now}
+        def fake_n4_exhaust_post(url, **kw):
+            txt = kw["json"]["contents"][0]["parts"][0]["text"]
+            if "N4_taste" in txt:
+                return _FakeResp(429, {"error": {"message": "quota"}})
+            if "N3_redteam" in txt:
+                out_j = '{"veto": false, "fatal_risks": "", "hardening": "ok"}'
+            elif "N2_deep" in txt:
+                out_j = '{"ranked": [{"itunes_id": 101, "intellectual_density": 22, "five_year_evergreen": 22, "craft_and_voice": 22, "complementarity_or_spark": 22, "taste_score_100": 88, "archetype_comparison": "ok"}], "note": "n2"}'
+            else:
+                out_j = '{"shortlist": [101], "note": "n1", "track_balance_note": "ok"}'
+            return _FakeResp(200, {"modelVersion": "gemini-helium", "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": out_j}]}}]})
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "FAKE"}, clear=False), \
+             mock.patch.object(GATE.GS, "load_prior_meta", return_value=pm), \
+             mock.patch.object(GATE.GS, "selection_chain", return_value=["gemini-helium", "gemini-4-hydrogen"]), \
+             mock.patch.object(GATE, "_llm_model", return_value="gemini-helium"), \
+             mock.patch.object(GATE.requests, "post", side_effect=fake_n4_exhaust_post), \
+             mock.patch.object(GATE.time, "sleep"):
+            dec_n4ex = GATE.net_decide([], [], fake_cands, {}, gs_n4ex, demo=False)
+        self.assertIsNone(dec_n4ex)
+        self.assertIn("http429", gs_n4ex.get("_net_exhausted_reason", ""))
+
         # 4) All models exhausted -> safe HOLD + priority-4 ntfy (0 approvals, 0 work order)
         with tempfile.TemporaryDirectory() as td:
             st = Path(td) / "state"
@@ -503,6 +599,23 @@ class TestC1FreshnessSelectorAndGateThinking(unittest.TestCase):
             self.assertFalse(wo_p.exists())
             self.assertTrue(any(a[2] == 4 and "額度耗盡" in a[0] for a, _ in ntfy_calls), ntfy_calls)
 
+            # 5) main() passes repo_root=_active_repo to _pending_work_order (sandbox work order for real-repo slug holds HOLD!)
+            wo_p.write_text(json.dumps({"name": "Hardcore Literature", "slug": "hardcore_lit"}), encoding="utf-8")
+            old2 = (GATE.POL, GATE.PSTATE, GATE.GSTATE, GATE.WORK_ORDER, os.getcwd())
+            try:
+                os.chdir(td)
+                GATE.POL, GATE.PSTATE, GATE.GSTATE, GATE.WORK_ORDER = str(pol_p), str(ps_p), str(gs_p), str(wo_p)
+                with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False), \
+                     mock.patch.object(GATE, "eligible_top", return_value=[]), \
+                     mock.patch.object(GATE, "ntfy"):
+                    GATE.main()
+            finally:
+                os.chdir(old2[4])
+                GATE.POL, GATE.PSTATE, GATE.GSTATE, GATE.WORK_ORDER = old2[:4]
+            self.assertFalse(json.loads(wo_p.read_text(encoding="utf-8")).get("consumed"),
+                             "sandbox pending_wo must NOT falsely auto-reconcile against real _REPO sidecar")
+            self.assertFalse(json.loads(gs_p.read_text(encoding="utf-8")).get("last_open"))
+
 
 class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
     def test_workflows_use_checkout_v6_token_no_extraheader_hack_and_patrol_order(self):
@@ -525,6 +638,9 @@ class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
         names = [s.get("name", "") for s in pat["jobs"]["run"]["steps"]]
         self.assertLess(names.index("keep"), names.index("auto-onboard (work order → onboard dispatch)"))
         self.assertLess(names.index("auto-onboard (work order → onboard dispatch)"), names.index("keep-dispatch (push pit-work-order dispatched state)"))
+        kd_step = next(s for s in pat["jobs"]["run"]["steps"] if s.get("name") == "keep-dispatch (push pit-work-order dispatched state)")
+        self.assertIn("wo.get(\"consumed\")", kd_step["run"])
+        self.assertIn("wo_dispatched.json", kd_step["run"])
 
         st_wf = yaml.safe_load((ROOT / ".github/workflows/steward-select.yml").read_text(encoding="utf-8"))
         on_blk = st_wf.get("on") or st_wf.get(True)
@@ -563,7 +679,8 @@ class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
                 self.assertEqual(AO.main(), 0)
 
             # _pending_work_order still HARD-LOCKS HOLD while sidecar missing, and alerts once if >2h stale
-            wo_mid["dispatched"]["ts"] = time.time() - 7500
+            # Also verify ISO-8601 UTC 'at' parsing when 'ts' is absent
+            wo_mid["dispatched"] = {"at": "2020-01-01T00:00:00Z", "slug": "deep_science"}
             wo_p.write_text(json.dumps(wo_mid), encoding="utf-8")
             alerts = []
             with mock.patch.object(GATE, "ntfy", side_effect=lambda *a, **kw: alerts.append(a)):
@@ -686,6 +803,36 @@ class TestC3GhostCleanupCoverAndRetire(unittest.TestCase):
             self.assertNotIn("Demo Anchor Show", ca["series_anchor"])
             self.assertIn("Keep Show", ca["series_anchor"])
             self.assertNotIn("Demo Anchor Show", pol["allocation"]["series_anchor"])
+
+        # Also test retiring an unlanded ghost show where slug ("ghost_lit") != _norm(title) ("Ghost Literature")
+        with tempfile.TemporaryDirectory() as td2:
+            for sub in ("policies", "state", "podcast", "trail"):
+                (Path(td2) / sub).mkdir()
+            (Path(td2) / "policies/policies.json").write_text(json.dumps({
+                "allocation": {"series_anchor": {"Ghost Literature": "fleet6591", "Keep Show": "main"}},
+                "pipeline": {"pits": []},
+            }), encoding="utf-8")
+            (Path(td2) / "state/channel_accounts.json").write_text(json.dumps({
+                "series_anchor": {"Ghost Literature": "fleet6591", "Keep Show": "main"},
+                "channels": {},
+            }), encoding="utf-8")
+            (Path(td2) / "state/candidates.json").write_text(json.dumps({
+                "items": {"9991": {"name": "Ghost Literature", "genres": ["Books"]}}
+            }), encoding="utf-8")
+            (Path(td2) / "state/gate-state.json").write_text(json.dumps({
+                "approvals": [{"at": time.time(), "itunes_id": 9991, "name": "Ghost Literature", "slug": "ghost_lit", "status": "pending_onboard"}]
+            }), encoding="utf-8")
+            (Path(td2) / "state/pit-work-order.json").write_text(json.dumps({
+                "name": "Ghost Literature", "slug": "ghost_lit"
+            }), encoding="utf-8")
+
+            res2 = RP.retire_podcast("ghost_lit", "ghost cleanup", repo_root=td2, send_ntfy=False)
+            self.assertEqual(res2["title"], "Ghost Literature")
+            self.assertTrue(res2["candidate_vetoed"])
+            self.assertIn("Ghost Literature", res2["series_anchor_cleaned"])
+            ca2 = json.loads((Path(td2) / "state/channel_accounts.json").read_text(encoding="utf-8"))
+            self.assertNotIn("Ghost Literature", ca2["series_anchor"])
+            self.assertIn("Keep Show", ca2["series_anchor"])
 
         ret_yml = (ROOT / ".github/workflows/retire.yml").read_text(encoding="utf-8")
         self.assertIn("state/channel_accounts.json", ret_yml)
