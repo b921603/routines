@@ -1,10 +1,12 @@
 {
  "ge_k_since": null,
- "cooldown": {},
+ "cooldown": {
+  "hardcore_lit": 1797701805.310473
+ },
  "stall_ntfy": {},
- "last_run_at": 1797699981.0589364,
+ "last_run_at": 1797701805.310473,
  "load_by_acct": {
-  "fleet6591": 1,
+  "fleet6591": 0,
   "main": 0
  }
 }
