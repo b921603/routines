@@ -108,41 +108,61 @@ jobs:
           git config user.name "onboard-bot"
           git config user.email "b921603@users.noreply.github.com"
           rm -rf podcast/__pycache__
-          if [ "$ONB_MODE" = "routines" ] && [ -f "podcast/${ONB_SLUG}_onboard.json" ]; then
-            python3 jobs/auto_onboard.py --mark-onboarded \
-              --slug "$ONB_SLUG" \
-              --show-name "$ONB_NAME" \
-              --acct "$ONB_ACCT" \
-              --run-id "${GITHUB_RUN_ID:-}"
-          fi
-          for p in \
-            "podcast/${ONB_SLUG}_update.py" \
-            "podcast/ONBOARD-${ONB_SLUG}.md" \
-            "podcast/${ONB_SLUG}_onboard.json" \
-            "state/ships/${ONB_SLUG}.json" \
-            ".github/workflows/${ONB_SLUG}-daily.yml" \
-            ".github/workflows/${ONB_SLUG}-backfill.yml" \
-            "policies/policies.json" \
-            "state/pit-work-order.json" \
-            "state/gate-state.json"; do
-            if [ -e "$p" ]; then git add "$p"; fi
-          done
-          if [ -d "_onboard/${ONB_SLUG}" ]; then
-            git add "_onboard/${ONB_SLUG}"
-          fi
-          if git diff --cached --quiet; then
-            echo "nothing to commit"
-            exit 0
-          fi
-          git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
+          stage_and_commit() {
+            # Sync with origin/main BEFORE mutating state/pit-work-order.json (avoids 2s race with patrol keep-dispatch)
+            git pull --rebase --autostash origin main || {
+              git rebase --abort 2>/dev/null || true
+              return 1
+            }
+            if [ "$ONB_MODE" = "routines" ] && [ -f "podcast/${ONB_SLUG}_onboard.json" ]; then
+              python3 jobs/auto_onboard.py --mark-onboarded \
+                --slug "$ONB_SLUG" \
+                --show-name "$ONB_NAME" \
+                --acct "$ONB_ACCT" \
+                --run-id "${GITHUB_RUN_ID:-}"
+            fi
+            for p in \
+              "podcast/${ONB_SLUG}_update.py" \
+              "podcast/ONBOARD-${ONB_SLUG}.md" \
+              "podcast/${ONB_SLUG}_onboard.json" \
+              "state/ships/${ONB_SLUG}.json" \
+              ".github/workflows/${ONB_SLUG}-daily.yml" \
+              ".github/workflows/${ONB_SLUG}-backfill.yml" \
+              "policies/policies.json" \
+              "state/pit-work-order.json" \
+              "state/gate-state.json"; do
+              if [ -e "$p" ]; then git add "$p"; fi
+            done
+            if [ -d "_onboard/${ONB_SLUG}" ]; then
+              git add "_onboard/${ONB_SLUG}"
+            fi
+            if git diff --cached --quiet; then
+              echo "nothing to commit"
+              return 2
+            fi
+            git commit -m "onboard: ${ONB_SLUG} — scaffolder generated (${ONB_MODE})"
+            return 0
+          }
+
           pushed=0
           for i in 1 2 3; do
-            if git push origin HEAD:main; then pushed=1; break; fi
-            if ! git pull --rebase --autostash origin main; then
-              git rebase --abort 2>/dev/null || true
-              echo "rebase conflict — abort to keep trail intact"
+            rc=0
+            stage_and_commit || rc=$?
+            if [ "$rc" -eq 2 ]; then
+              pushed=1
+              break
+            elif [ "$rc" -ne 0 ]; then
+              echo "rebase conflict before commit — abort to keep trail intact"
               exit 1
             fi
+            if git push origin HEAD:main; then
+              pushed=1
+              break
+            fi
+            # Another run pushed concurrently (e.g. patrol keep-dispatch): undo commit, restore state files from HEAD, retry cleanly
+            git reset --mixed HEAD~1
+            git checkout -- state/pit-work-order.json state/gate-state.json 2>/dev/null || true
+            sleep 3
           done
           if [ "$pushed" != "1" ]; then
             echo "push failed after retries"
