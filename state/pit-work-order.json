@@ -1,158 +1,140 @@
 {
  "v": 2,
- "at": 1797686811.897855,
- "itunes_id": 1485574125,
- "name": "Hardcore Literature",
- "channel_name": "Hardcore Literature",
- "short_name": "Hardcore Literature",
- "slug": "hardcore_lit",
- "ch_desc": "由文學學者 Benjamin McEvoy 主持的硬核經典導讀節目。有別於走馬看花式的速讀摘要，本節目秉持極限沉浸與逐段細讀精神，深入剖析莎士比亞、喬伊斯、杜斯妥也夫斯基等世界名著的文本肌理與哲學隱喻。以澎湃熱情與深厚人文素養，帶領英語學習者與文學愛好者領略西方經典的修辭之美與思想震顫，是鍛鍊高階英聽與深邃思維的殿堂級典藏之作。",
+ "at": 1797725228.903731,
+ "itunes_id": 1537788786,
+ "name": "The Rest Is History",
+ "channel_name": "The Rest Is History",
+ "short_name": "The Rest Is History",
+ "slug": "the_rest_is_history",
+ "ch_desc": "由著名歷史學家 Dominic Sandbrook 與 Tom Holland 主理，這檔節目將帶領聽眾穿梭於古羅馬興衰、冷戰風雲與世界文明的關鍵轉折點。節目摒棄枯燥的編年史堆砌，以極具魅力的英倫敘事與學術洞見，還原歷史現場的複雜人性與地緣邏輯。無論是戰爭史愛好者還是人文探索者，都能在兩位學者的深度對談中，獲得跨越時空的認知增量。",
  "assigned_acct": "fleet6591",
- "alloc_reason": "min_managed_load: shows=0/6, backfills=0, wk_eps=0.0, buckets=0/45, vip=False",
- "feed_url": "https://rss.libsyn.com/shows/220640/destinations/1608563.xml",
- "genre": "Books",
+ "alloc_reason": "min_managed_load: shows=1/6, backfills=0, wk_eps=1.0, buckets=1/45, vip=False",
+ "feed_url": "https://feeds.megaphone.fm/GLT4787413333",
+ "genre": "History",
  "genres": [
-  "Books",
-  "Arts",
-  "Education",
-  "Courses"
+  "History"
  ],
- "median_min": 60.3,
- "eps_week": 0.2,
- "est_backfill_days": 0.3,
+ "median_min": 67.8,
+ "eps_week": 2.1,
+ "est_backfill_days": 2.5,
  "coverage_status": "incomplete_or_stale",
  "selected_track": "gap_longtail",
- "target_subcat": "6-4",
- "why_not_top_numeric": "作為全場最高分者（品味分 97），相較於工程金融維度的 Complex Systems (3-1) 與生活幽默向的 Luke's English Podcast (1-1)，Hardcore Literature 展現了不可替代的人文靈魂深度與感官敘事張力。它精準填補艦隊 6-4（設計、建築、藝術與深度書評）零覆蓋優先缺口，且目標平台鏡像停更落後高達 632 天，兼具迫切救援價值與極限沉浸式經典文本細讀的長青典藏力。",
+ "target_subcat": "6-1",
+ "why_not_top_numeric": "作為本次評分最高的候選者，其不可替代性在於將英倫學術深度與大眾敘事魅力完美結合。它不僅填補了 6-1 歷史戰爭史這一核心 0 檔缺口，且在目標平台僅有 28% 的覆蓋率，補完價值極高。相較於 StarTalk 的科普屬性，其歷史敘事的抗衰減力與人文厚度更符合艦隊長青典藏的品味導向。",
  "cooldown_override_reason": "",
  "approved_by": "gate-net-v3",
  "nodes": {
-  "N1": "拒絕照抄高分榜，精準覆蓋歷史、總經底層、文學拆解、實證營養、硬核天文與英語心流六大零覆蓋高親和缺口，兼顧 5 年雋永度與秩序混沌平衡。",
-  "N1_track_balance": "【跨軌配置】overall 軌錄取《Short History Of...》(6-1)，淘汰時效性過強且偏碎聊的女性生活榜首 Mamamia Out Loud；gap_longtail 軌錄取 S 級文學精讀《Hardcore Literature》(6-4)、金融基礎設施硬核解構《Complex Systems》(3-1) 與實證營養長壽《The Proof》(5-2)，精準填補艦隊三大空白；s_tier_upgrade 軌補完平台完全缺席的科普黃金原型《StarTalk》",
-  "N2": "本次深評嚴格貫徹秩序與混沌平衡哲學：優先以頂級品味補足 6-4（Hardcore Literature）、3-1（Complex Systems）與 6-1（Short History Of...）三大空白缺口；同時評估 1-1 S 級語言心流野卡（Luke's English Podcast）與硬核科普生醫原型，整體候選群思想密度與抗衰減力極佳。",
+  "N1": "跨軌精選 6 檔，優先系統性填補 3-1、5-2、4-3、9-1 與 6-1 等 5 大零覆蓋缺口，並破格納入 1-1 全英心流野卡。",
+  "N1_track_balance": "拒絕直抄 v2 總分，本輪兼顧秩序與混沌：從 S 級補完軌與缺口長尾軌選入 StarTalk (4-3)、Complex Systems (3-1) 與 The Rest Is History (6-1) 等原型神作，搭配目標平台完全缺席的 The Proof (5-2) 與 What I survived (9-1) 補齊零覆蓋缺口；野卡軌破格放行 Luke's ENGLISH Podcast 以滿足全英語心流需求。冷卻中子類 6-4 本輪順應輪動降權暫不入選。",
+  "N2": "本次篩選極其理想，精準覆蓋了 6-1, 3-1, 4-3, 5-2, 9-1 五大優先 0 檔缺口。其中 The Rest Is History 與 Complex Systems 具備極高的品味一致性，建議優先滿額開坑。StarTalk 作為 S 級原型回填，可顯著提升艦隊硬核科學權重。Luke's English Podcast 雖非缺口，但作為 1-1 領域的定海神針，建議作為混沌野卡或 S 級升級入庫。",
   "N2_ranked": [
    {
-    "itunes_id": 1485574125,
-    "name": "Hardcore Literature",
+    "itunes_id": 1537788786,
+    "name": "The Rest Is History",
     "track": "gap_longtail",
-    "subcat": "6-4",
+    "subcat": "6-1",
     "intellectual_density": 24,
     "five_year_evergreen": 25,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 97,
-    "archetype_comparison": "直承 Dan Carlin's Hardcore History 的極限沉浸式專題解析力，並具備 On Being 般的精神哲學厚度；徹底超越常規 C 級流水線好書推薦或淺層劇情複述，直抵經典文學文本骨髓。"
+    "craft_and_voice": 25,
+    "complementarity_or_spark": 25,
+    "taste_score_100": 99,
+    "archetype_comparison": "S級黃金原型 Dan Carlin's Hardcore History 的英倫對位版。完全符合 6-1 歷史戰爭史缺口，且具備極高敘事工藝。"
    },
    {
     "itunes_id": 1753399812,
     "name": "Complex Systems with Patrick McKenzie (patio11)",
     "track": "gap_longtail",
     "subcat": "3-1",
-    "intellectual_density": 24,
-    "five_year_evergreen": 23,
-    "craft_and_voice": 22,
-    "complementarity_or_spark": 25,
-    "taste_score_100": 94,
-    "archetype_comparison": "名列品味憲章 3-1 S 級黃金原型；相較於 Odd Lots 的市場熱點流轉，patio11 更聚焦於基礎金融與軟體架構的第一性原理與激勵結構，完全免於 C 級碎片快訊或日更炒作之弊。"
-   },
-   {
-    "itunes_id": 1579040306,
-    "name": "Short History Of...",
-    "track": "overall",
-    "subcat": "6-1",
-    "intellectual_density": 21,
-    "five_year_evergreen": 24,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 93,
-    "archetype_comparison": "具備 Dan Carlin 式的宏大史詩敘事力，但採 50 分鐘精品化單集剪輯，音效與配樂達廣播劇頂級水準；遠離 C 級機械念稿或流水線獵奇百科。"
-   },
-   {
-    "itunes_id": 312059190,
-    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
-    "track": "chaos_wildcard",
-    "subcat": "1-1",
-    "intellectual_density": 21,
+    "intellectual_density": 25,
     "five_year_evergreen": 22,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 89,
-    "archetype_comparison": "憲章 1-1 S 級黃金原型；以脫口秀演員的控場力與道地英音打破常規教學節目刻板感，徹底排除 C 級機械單句跟讀與中文雙語帶讀。"
-   },
-   {
-    "itunes_id": 1367773989,
-    "name": "The Proof with Simon Hill",
-    "track": "gap_longtail",
-    "subcat": "5-2",
-    "intellectual_density": 22,
-    "five_year_evergreen": 21,
-    "craft_and_voice": 20,
-    "complementarity_or_spark": 23,
-    "taste_score_100": 86,
-    "archetype_comparison": "直追 The Peter Attia Drive 與 Huberman Lab 的嚴謹實證水準，依據同儕審查文獻深度詰問專家；徹底劃清與 C 級偽科學、占星養生或空泛心靈療癒的界線。"
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 25,
+    "taste_score_100": 95,
+    "archetype_comparison": "對標 S 級原型 Odd Lots 與 Invest Like the Best。精準填補 3-1 總經與商業思辨缺口。"
    },
    {
     "itunes_id": 325404506,
     "name": "StarTalk with Neil deGrasse Tyson",
     "track": "s_tier_upgrade",
     "subcat": "4-3",
-    "intellectual_density": 19,
-    "five_year_evergreen": 21,
+    "intellectual_density": 22,
+    "five_year_evergreen": 24,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 25,
+    "taste_score_100": 95,
+    "archetype_comparison": "本身即為 S 級黃金原型。完美填補 4-3 硬核科學與數理天文缺口。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 23,
+    "five_year_evergreen": 22,
     "craft_and_voice": 21,
+    "complementarity_or_spark": 25,
+    "taste_score_100": 91,
+    "archetype_comparison": "對標 S 級原型 The Peter Attia Drive 與 Huberman Lab。精準填補 5-2 長壽生醫缺口。"
+   },
+   {
+    "itunes_id": 312059190,
+    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
+    "track": "chaos_wildcard",
+    "subcat": "1-1",
+    "intellectual_density": 19,
+    "five_year_evergreen": 23,
+    "craft_and_voice": 25,
     "complementarity_or_spark": 22,
-    "taste_score_100": 83,
-    "archetype_comparison": "名列 4-3 S 級原型，泰森的天體物理講解生動迷人；然而喜劇搭檔插科打諢的比例偏高，偶爾逼近 C 級閒聊綜藝邊緣，知識淨密度略遜於純硬核科普。"
+    "taste_score_100": 89,
+    "archetype_comparison": "本身即為 S 級黃金原型。雖非 0 檔缺口，但作為 1-1 英語思維心流的頂級增補，遠離 C 級機械跟讀。"
+   },
+   {
+    "itunes_id": 1876387218,
+    "name": "What I survived",
+    "track": "gap_longtail",
+    "subcat": "9-1",
+    "intellectual_density": 18,
+    "five_year_evergreen": 23,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 88,
+    "archetype_comparison": "對標 9-1 非虛構敘事。雖涉及案件，但以第一人稱生存敘事為主，成功避開 C 級流水線真實犯罪的獵奇感。"
    }
   ],
   "redteam": [
    {
-    "pick": 1485574125,
-    "name": "Hardcore Literature",
+    "pick": 1537788786,
+    "name": "The Rest Is History",
     "track": "gap_longtail",
     "veto": false,
-    "fatal_risks": "無致命風險。RSS 來源為標準 Libsyn 託管，無付費牆截斷（rss_vs_apple_ratio=1.0）且無 DRM 防盜鏈；目標平台既有鏡像停更逾 630 天且覆蓋率僅 20.4%，不存在活躍衝突；總集數 93 集（預估回填僅 0.3 天），不佔用過度算力；內容為紮實的經典文學文本精讀與哲學拆解（如聖奧古斯丁《懺悔錄》、喬伊斯《芬尼根的守靈夜》），非純虛構廣播劇，完美契合 6-4 優先缺口與灰色地帶豁免標準。",
-    "hardening": "① 過濾非長青導讀：回填時建議識別並降權極少數行政公告類短音頻（如 Ep 48 年度書單排程等元資訊集數），專注於作品精讀長單元；② 長音頻分段優化：近期單集時長多達 100 分鐘以上，需確保長音頻轉錄切片與標註穩定；③ 元數據增強：建議在節目標題中提取對應經典著作與作家名稱（如 Shakespeare, Joyce, Tolstoy），建立結構化文學索引標籤。"
+    "fatal_risks": "None. Although the rss_vs_apple_ratio is 0.725, this is typical for Goalhanger's 'Club' model where bonus episodes are gated; the public feed still provides over 500 high-quality, long-form episodes (median 67m) which is more than sufficient for a Priority 0 gap (6-1).",
+    "hardening": "Implement a filter to prioritize multi-part narrative arcs (e.g., Watergate, French Revolution) to ensure listener continuity. Monitor for short 'Club' promotional snippets and exclude them from the backfill to maintain the high signal-to-noise ratio required for the 6-1 category."
    },
    {
     "pick": 1753399812,
     "name": "Complex Systems with Patrick McKenzie (patio11)",
     "track": "gap_longtail",
     "veto": false,
-    "fatal_risks": "無致命風險。來源為標準 Transistor.fm 公開代管，無付費牆或 DRM 防盜鏈（rss_vs_apple_ratio=1.0）；屬官方認證 S 級黃金原型（3-1 缺口補位）；現有平台鏡像已停頓 21 天且覆蓋率僅 65.2%（缺口約 40 集），回填工時僅需 0.4 天，信噪比極高且無時效新聞泡沫。",
-    "hardening": "1. 鏡像接管策略：現有平台已收錄 75 集，應設定差量補建（differential backfill）僅抓取缺漏的 40 集與最新集數，避免重複消耗併發槽位；2. 逐字稿優化：該 RSS 具備 transcript_tag 原生標籤，入庫時優先對齊官方逐字稿以大幅降低 ASR 音訊辨識算力消耗；3. 題材標註：針對金融底層技術（如結算、清算、ATM、市場微結構）做專屬術語表注入，提升長青檢索價值。"
+    "fatal_risks": "none",
+    "hardening": "該節目為 3-1 總經與資本配置領域的 S 級原型（patio11），具備極高信噪比與結構性分析深度，完全符合艦隊優先 0 檔缺口。RSS 比例 1.0 且託管於 Transistor.fm，無付費牆或 DRM 風險。中位時長 62.8 分鐘確保了非虛構敘事的硬核程度。唯一技術注意點為目前平台覆蓋率僅 65%，應立即啟動 0.4 日的低工時回填以補齊 40 集缺口。"
    },
    {
-    "pick": 312059190,
-    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
-    "track": "chaos_wildcard",
+    "pick": 325404506,
+    "name": "StarTalk with Neil deGrasse Tyson",
+    "track": "s_tier_upgrade",
     "veto": false,
-    "fatal_risks": "",
-    "hardening": "1. 排除付費促銷噪聲：Luke Thompson 長期運營 LEP Premium，部分公共 feed 可能混入短篇付費導流或試聽剪輯（如小於 15 分鐘之 teaser），入庫排程時需設置長度過濾閾值（過濾 <15 分鐘之付費宣傳音頻）。2. 回填吞吐控管：本節目中位時長高達 94.8 分鐘且待補全集數達 610 集（約 4,000+ 轉錄分段），建議採取倒序（從最新集往歷史回溯）分批回填，避免單一超長音頻隊列擠佔雙帳 5 併發資源。3. 元數據修正：檢測到維基百科實體自動解析誤匹配為 Bridgerton 演員 Luke Thompson，入庫時需人工/規則綁定至英語教學名師 Luke "
+    "fatal_risks": "None. rss_vs_apple_ratio is 0.995 (1153 items), confirming no paywall truncation or RSS hijacking. Simplecast hosting ensures public MP3 accessibility. Content is 4-3 hard science (astrophysics), filling a priority 0 gap. No existing mirrors found (coverage_status: absent).",
+    "hardening": "Monitor for 'SiriusXM Podcasts+' transition to ensure the public feed remains full-length rather than preview-only. Given the 1153-episode backlog, prioritize the 'Cosmic Queries' and 'TYTYK' series in metadata tagging to filter out lighter pop-culture banter for users seeking high-density science. "
    }
   ],
-  "taste": "文學界的 Dan Carlin，以近乎偏執的熱力與哲思厚度，帶領聽者重返西方精神文明的崇高殿堂。",
-  "five_year_case": "世界經典名著承載千百年人性叩問，逐段精讀與修辭哲學剖析具備永恆半衰期；無論時局如何變遷，莎士比亞、喬伊斯與杜斯妥也夫斯基的文本解讀永不過時，具備長達五年以上的反覆聆聽與典藏價值。",
+  "taste": "以英倫冷幽默與深厚史學功底，將宏大敘事拆解為引人入勝的文明切片。",
+  "five_year_case": "歷史敘事具有天然的非時效性，兩位頂尖歷史學家 Dominic Sandbrook 與 Tom Holland 的對談兼具嚴謹性與趣味性，其內容在 5 年後依然是了解文明轉折點的權威參考，具備極高的複聽價值。",
   "selected_track": "gap_longtail",
-  "target_subcat": "6-4",
-  "why_not_top_numeric": "作為全場最高分者（品味分 97），相較於工程金融維度的 Complex Systems (3-1) 與生活幽默向的 Luke's English Podcast (1-1)，Hardcore Literature 展現了不可替代的人文靈魂深度與感官敘事張力。它精準填補艦隊 6-4（設計、建築、藝術與深度書評）零覆蓋優先缺口，且目標平台鏡像停更落後高達 632 天，兼具迫切救援價值與極限沉浸式經典文本細讀的長青典藏力。",
+  "target_subcat": "6-1",
+  "why_not_top_numeric": "作為本次評分最高的候選者，其不可替代性在於將英倫學術深度與大眾敘事魅力完美結合。它不僅填補了 6-1 歷史戰爭史這一核心 0 檔缺口，且在目標平台僅有 28% 的覆蓋率，補完價值極高。相較於 StarTalk 的科普屬性，其歷史敘事的抗衰減力與人文厚度更符合艦隊長青典藏的品味導向。",
   "cooldown_override_reason": "",
-  "short_name": "Hardcore Literature",
-  "slug": "hardcore_lit"
+  "short_name": "The Rest Is History",
+  "slug": "the_rest_is_history"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
- "dispatched": {
-  "at": "2026-12-19 13:26:55",
-  "ts": 1797686815.6319957,
-  "slug": "hardcore_lit",
-  "first_run": true,
-  "assigned_acct": "fleet6591",
-  "dispatch": 204
- },
- "consumed": {
-  "at": "2026-12-19T13:29:10Z",
-  "slug": "hardcore_lit",
-  "assigned_acct": "fleet6591",
-  "onboarded": true,
-  "run_id": "50493170330"
- }
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
 }

@@ -24,7 +24,31 @@
      "vip": false
     }
    }
+  },
+  {
+   "at": "2026-12-20T00:07:07Z",
+   "series": "The Rest Is History",
+   "chosen": "fleet6591",
+   "reason": "min_managed_load: shows=1/6, backfills=0, wk_eps=1.0, buckets=1/45, vip=False",
+   "wants_vip_tiebreak": true,
+   "rejected": {},
+   "load_snapshot": {
+    "main": {
+     "active_shows": 3,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 21,
+     "vip": true
+    },
+    "fleet6591": {
+     "active_shows": 1,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 1,
+     "vip": false
+    }
+   }
   }
  ],
- "updated_at": "2026-12-19T13:26:50Z"
+ "updated_at": "2026-12-20T00:07:07Z"
 }
