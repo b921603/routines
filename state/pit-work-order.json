@@ -136,5 +136,13 @@
   "short_name": "The Rest Is History",
   "slug": "the_rest_is_history"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "dispatched": {
+  "at": "2026-12-20 00:07:12",
+  "ts": 1797725232.531994,
+  "slug": "the_rest_is_history",
+  "first_run": true,
+  "assigned_acct": "fleet6591",
+  "dispatch": 204
+ }
 }
