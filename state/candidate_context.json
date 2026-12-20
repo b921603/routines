@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-19T00:52:30Z",
+ "updated_at": "2026-12-20T17:57:23Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -405,9 +405,9 @@
    "complementary_topics": [],
    "diversity_note": "與現役艦隊重疊：society_behavioral, deep_interview；契合用戶歷史偏好：deep_interview, society_behavioral",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.246,
-   "coverage_stale_days": 1,
-   "coverage_gap_summary": "平台覆蓋率 25% < 70% (399/1624)",
+   "coverage_ratio": 0.247,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "平台覆蓋率 25% < 70% (401/1626)",
    "est_backfill_days": 2.7,
    "gray_zone": "",
    "inferred_subcat": "6-3",
@@ -2696,24 +2696,23 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 8.7,
+   "fleet_diversity_score": 6.1,
    "user_affinity_tags": [
     "economics_finance",
     "history",
     "psychology_learning"
    ],
    "overlap_topics": [
+    "history",
     "economics_finance",
     "psychology_learning"
    ],
-   "complementary_topics": [
-    "history"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：history；與現役艦隊重疊：economics_finance, psychology_learning；契合用戶歷史偏好：economics_finance, history, psychology_learning",
+   "complementary_topics": [],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；與現役艦隊重疊：history, economics_finance, psychology_learning；契合用戶歷史偏好：economics_finance, history, psychology_learning",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.274,
-   "coverage_stale_days": 2,
-   "coverage_gap_summary": "平台覆蓋率 27% < 70% (293/1070)",
+   "coverage_ratio": 0.275,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "平台覆蓋率 28% < 70% (295/1071)",
    "est_backfill_days": 1.8
   },
   "1382804627": {
@@ -2854,18 +2853,18 @@
    ],
    "overlap_topics": [
     "longevity_biomed",
+    "design_arts_books",
     "deep_interview"
    ],
    "complementary_topics": [
     "science_hard",
-    "neuro_nutrition",
-    "design_arts_books"
+    "neuro_nutrition"
    ],
-   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：science_hard, neuro_nutrition, design_arts_books；與現役艦隊重疊：longevity_biomed, deep_interview；契合用戶歷史偏好：science_hard, design_arts_books, deep_interview, neuro_nutrition",
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：longevity_biomed, design_arts_books, deep_interview；契合用戶歷史偏好：science_hard, design_arts_books, deep_interview, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.148,
-   "coverage_stale_days": 1,
-   "coverage_gap_summary": "平台覆蓋率 15% < 70% (178/1200)",
+   "coverage_ratio": 0.149,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "平台覆蓋率 15% < 70% (179/1201)",
    "est_backfill_days": 4
   },
   "1028908750": {
@@ -3436,7 +3435,7 @@
    "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：neuro_nutrition, technology_ai；與現役艦隊重疊：longevity_biomed, psychology_learning；契合用戶歷史偏好：technology_ai, psychology_learning, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.168,
-   "coverage_stale_days": 1,
+   "coverage_stale_days": 6,
    "coverage_gap_summary": "平台覆蓋率 17% < 70% (79/469)",
    "est_backfill_days": 1.6
   },
@@ -3710,8 +3709,8 @@
    "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：economics_finance, technology_ai",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.066,
-   "coverage_stale_days": 344,
-   "coverage_gap_summary": "平台覆蓋率 7% < 70% (55/834)；平台鏡像停更落後 344 天 > 60 天（平台最近更新 2026-01-06）",
+   "coverage_stale_days": 349,
+   "coverage_gap_summary": "平台覆蓋率 7% < 70% (55/836)；平台鏡像停更落後 349 天 > 60 天（平台最近更新 2026-01-06）",
    "est_backfill_days": 1.4
   },
   "73330911": {
@@ -3854,8 +3853,8 @@
    "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：philosophy_ethics, psychology_learning；契合用戶歷史偏好：science_hard, psychology_learning, philosophy_ethics, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.084,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "平台覆蓋率 8% < 70% (88/1053)",
+   "coverage_stale_days": 1,
+   "coverage_gap_summary": "平台覆蓋率 8% < 70% (89/1054)",
    "est_backfill_days": 1.8
   },
   "659155419": {
@@ -3992,8 +3991,8 @@
    "diversity_note": "與現役艦隊重疊：philosophy_ethics, society_behavioral；契合用戶歷史偏好：philosophy_ethics, society_behavioral",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.197,
-   "coverage_stale_days": 13,
-   "coverage_gap_summary": "覆蓋率 20% < 70% (50/254)",
+   "coverage_stale_days": 17,
+   "coverage_gap_summary": "平台覆蓋率 20% < 70% (50/254)",
    "est_backfill_days": 0.4
   },
   "1154105909": {
@@ -4412,7 +4411,7 @@
    "is_s_tier_archetype": false,
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
-   "gray_zone": "nonfiction_humanities_analysis",
+   "gray_zone": "",
    "fleet_diversity_score": 10.0,
    "user_affinity_tags": [
     "science_hard",
@@ -4421,18 +4420,18 @@
     "neuro_nutrition"
    ],
    "overlap_topics": [
-    "economics_finance"
+    "economics_finance",
+    "design_arts_books"
    ],
    "complementary_topics": [
     "science_hard",
-    "neuro_nutrition",
-    "design_arts_books"
+    "neuro_nutrition"
    ],
-   "diversity_note": "補齊艦隊空白題材：science_hard, neuro_nutrition, design_arts_books；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：science_hard, economics_finance, design_arts_books, neuro_nutrition",
+   "diversity_note": "補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：economics_finance, design_arts_books；契合用戶歷史偏好：science_hard, economics_finance, design_arts_books, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.13,
-   "coverage_stale_days": 1,
-   "coverage_gap_summary": "覆蓋率 13% < 70% (264/2026)",
+   "coverage_ratio": 0.131,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "平台覆蓋率 13% < 70% (266/2028)",
    "est_backfill_days": 6.8
   },
   "990897842": {
@@ -4710,7 +4709,7 @@
    "matched_archetype": "Complex Systems with Patrick McKenzie (patio11)",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 7.9,
    "user_affinity_tags": [
     "economics_finance",
     "technology_ai",
@@ -4719,19 +4718,19 @@
     "society_behavioral"
    ],
    "overlap_topics": [
-    "economics_finance",
-    "society_behavioral"
-   ],
-   "complementary_topics": [
     "history",
-    "technology_ai",
+    "economics_finance",
+    "society_behavioral",
     "design_arts_books"
    ],
-   "diversity_note": "優先 0 檔缺口補位：3-1 總體經濟、金融市場與商業思辨；補齊艦隊空白題材：history, technology_ai, design_arts_books；與現役艦隊重疊：economics_finance, society_behavioral；契合用戶歷史偏好：economics_finance, technology_ai, history, design_arts_books",
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-1 總體經濟、金融市場與商業思辨；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：history, economics_finance, society_behavioral, design_arts_books；契合用戶歷史偏好：economics_finance, technology_ai, history, design_arts_books",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.652,
-   "coverage_stale_days": 21,
-   "coverage_gap_summary": "覆蓋率 65% < 70% (75/115)",
+   "coverage_ratio": 0.647,
+   "coverage_stale_days": 26,
+   "coverage_gap_summary": "平台覆蓋率 65% < 70% (75/116)",
    "est_backfill_days": 0.4
   },
   "1278815517": {
@@ -4872,8 +4871,8 @@
    "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard, neuro_nutrition；契合用戶歷史偏好：science_hard, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.026,
-   "coverage_stale_days": 417,
-   "coverage_gap_summary": "平台覆蓋率 3% < 70% (14/547)；平台鏡像停更落後 417 天 > 60 天（平台最近更新 2025-10-24）",
+   "coverage_stale_days": 422,
+   "coverage_gap_summary": "平台覆蓋率 3% < 70% (14/548)；平台鏡像停更落後 422 天 > 60 天（平台最近更新 2025-10-24）",
    "est_backfill_days": 1.8
   },
   "325404506": {
@@ -5863,9 +5862,9 @@
    ],
    "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；契合用戶歷史偏好：science_hard, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.507,
-   "coverage_stale_days": 0,
-   "coverage_gap_summary": "平台覆蓋率 51% < 70% (190/375)",
+   "coverage_ratio": 0.508,
+   "coverage_stale_days": 3,
+   "coverage_gap_summary": "平台覆蓋率 51% < 70% (191/376)",
    "est_backfill_days": 0.6
   },
   "312059190": {
@@ -6011,10 +6010,885 @@
    "coverage_stale_days": 1,
    "coverage_gap_summary": "平台覆蓋率 41% < 70% (419/1029)",
    "est_backfill_days": 3.4
+  },
+  "1654809850": {
+   "itunes_id": 1654809850,
+   "name": "Merryn Talks Money",
+   "artist": "Bloomberg",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/1742e0df-336e-4798-9bdf-af4d00f3c918/b65f5d94-dd18-419c-9276-af4d00f43c32/podcast.rss",
+   "genres": [
+    "Investing",
+    "Business"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts122/v4/03/6e/78/036e7843-bdcd-0050-6133-343c2830bd4a/mza_14536678957372373576.jpg/600x600bb.jpg",
+   "apple_track_count": 426,
+   "rss_items": 426,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Merryn Talks Money with Bloomberg senior columnist Merryn Somerset Webb is your key to understanding how markets work – and how you can make them work for you. Every episode features a relaxed but in-depth conversation with a fund manager, a strategist, a Bloomberg expert or just someone Merryn finds particularly interesting in any given week. Listen in for the kind of insights and explanations everyone can use to help them make better saving and investing choices.",
+   "author": "Bloomberg",
+   "itunes_type": "episodic",
+   "oldest_pub": "2022-11-16",
+   "newest_pub": "2026-12-18",
+   "span_years": 4,
+   "sampled_episodes": [
+    {
+     "title": "Markets Wrap: Where To Invest in 2027",
+     "pub": "2026-12-18",
+     "min": 49.7,
+     "desc": "For our final Markets Wrap of 2026, hosts Merryn Somerset Webb and John Stepek reflect on an eventful year for markets and share the investment themes they’ll be watching in 2027, from the growing demand for cybersecurity to the opportunities in the space econ"
+    },
+    {
+     "title": "Why Argonaut’s Barry Norris Is Betting Against the AI Boom",
+     "pub": "2026-12-14",
+     "min": 42.8,
+     "desc": "Barry Norris says investors are asking the wrong question about artificial intelligence. The Argonaut Capital founder isn’t disputing the demand for the technology — he questions whether the companies spending enormous sums to build it can ever generate enough"
+    },
+    {
+     "title": "Hargreaves Lansdown Hack: Are Your Savings Safe?",
+     "pub": "2026-12-11",
+     "min": 17.0,
+     "desc": "In this week’s Markets Wrap, Merryn Somerset Webb and John Stepek discuss the fallout from a reported cyberattack at Hargreaves Lansdown, which has left customers facing potential fraud risks. What does the hack mean for investors, and how can they protect the"
+    },
+    {
+     "title": "Why Britain’s Stock Market Is Shrinking — And How to Fix It",
+     "pub": "2026-12-07",
+     "min": 46.9,
+     "desc": "Britain’s stock market has performed better than many people think — but the number of listed companies keeps shrinking, takeovers are removing businesses from the market and UK savers still hold huge amounts of money in cash. On this episode, Merryn Somerset "
+    },
+    {
+     "title": "How Do You Pick the Best Wealth Manager?",
+     "pub": "2025-06-10",
+     "min": 24.2,
+     "desc": "The more than $100 trillion wealth transfer that’s projected to be passed down from older to younger generations over the next quarter century is set to reshape the wealth management industry. And younger investors plan to move their money to new advisors, acc"
+    },
+    {
+     "title": "Is China Reversing Its ‘Uninvestable’ Image?",
+     "pub": "2025-06-06",
+     "min": 29.1,
+     "desc": "Fidelity International’s Dale Nicholls joins this week’s Merryn Talks Money to discuss the Asian giant as a viable place to park your money. He explains China is now one the most innovative economies in the world. Its research and development spend is up forty"
+    },
+    {
+     "title": "Saxo’s ‘Outrageous’ Prediction? Gold Will Top $3,000 in 2023",
+     "pub": "2022-12-09",
+     "min": 48.7,
+     "desc": "Holding gold? Better load up since it may jump to $3,000 soon. Work in private equity? Maybe get out now: there could be a new tax regime on the way. As for 2% inflation? Not in this \"war economy.\" These are among Saxo Bank’s self-described \"outrageous\" predic"
+    },
+    {
+     "title": "Introducing: Merryn Talks Money",
+     "pub": "2022-11-16",
+     "min": 12.2,
+     "desc": "Merryn Somerset Webb and Bloomberg Wealth senior reporter and author of the daily Money Distilled newsletter John Stepek are reunited to give listeners a taste of what is to come on Merryn Talks Money. They talk investment tools for inflationary times, strateg"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "Get her a better microphone!",
+     "summary": "For real she sounds like she’s in a large empty room. There’s such good technology for this and I don’t understand how the Bloomberg team doesn’t hear it. Be better Bloomberg. She’s solid though."
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Lazy Labor Bashing",
+     "summary": "The constant Labor bashing by Merryn is getting old and is just so intellectually lazy. The key issues of UK are not because of labor policies it’s because of brexit and thatcher."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Worst of the worst",
+     "summary": "Very heavy British accent! Stay away. Don’t waste your time!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Good discussion",
+     "summary": "Your global flat taxer was out of her depth and should be avoided as a guest. But interesting. Let’s talk more about the future- smart relaxed discussion"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "From an American Big 4 Auditor",
+     "summary": "Great show however, why do you always say you will put the link in the show notes, but never do? Doesn’t tie out you know. Nonetheless, thank you for the value."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "economics_finance",
+    "technology_ai",
+    "deep_interview"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "economics_finance",
+    "technology_ai",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "technology_ai"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance, deep_interview；契合用戶歷史偏好：economics_finance, technology_ai, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.7
+  },
+  "1291423644": {
+   "itunes_id": 1291423644,
+   "name": "The Diary Of A CEO with Steven Bartlett",
+   "artist": "DOAC",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn",
+   "genres": [
+    "Business",
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/69/af/0d/69af0ddd-1e0f-7ae3-c84b-88f18e31ad0c/mza_14445920128472365296.png/600x600bb.jpg",
+   "apple_track_count": 930,
+   "rss_items": 924,
+   "rss_vs_apple_ratio": 0.994,
+   "rss_truncated_suspect": false,
+   "full_description": "Welcome to The Diary Of A CEO where you'll find raw, human conversations with the world’s most fascinating experts, storytellers, thinkers and business leaders. Hosted by Steven Bartlett (entrepreneur, investor, author, and founder of Steven.com and Flight Fund) this channel was created with a simple mission: to share personal lessons that help both you live better, more fulfilling lives. What is DOAC? Beyond Diary Of A CEO, the acronym reflects our core ethos: - Dreamers — Dream boldly. - Open-minded — Think without limits. - Awareness — Expand your perspective. - Connection — Feel more connected. This is your corner of the internet to dream boldly, think openly, expand your awareness, and feel more connected. The Diary Of A CEO: ◼ Join DOAC circle here - https://doaccircle.com/ ◼ Buy The Diary Of A CEO book here - https://link.thediaryofaceo.com/BWjLTZK ◼ Shop The Diary Of A CEO collection: https://thediary.com/collections/shop ◼ Get email updates - https://link.thediaryofaceo.com/5IB1H6E ◼ Follow Steven - https://link.thediaryofaceo.com/AGU9QP4",
+   "author": "DOAC",
+   "itunes_type": "episodic",
+   "oldest_pub": "2017-09-29",
+   "newest_pub": "2026-12-18",
+   "span_years": 9,
+   "sampled_episodes": [
+    {
+     "title": "Most Replayed Moment: Rick Rubin - Why You Doubt Yourself And How To Stop",
+     "pub": "2026-12-18",
+     "min": 20.3,
+     "desc": "Rick Rubin is a legendary music producer and co-founder of Def Jam Recordings. He has worked with artists from Johnny Cash and Adele to Jay-Z and the Red Hot Chili Peppers, and he wrote the bestselling book The Creative Act. In this Moments episode, Rick Rubin"
+    },
+    {
+     "title": "Sam Altman's Coach: How Silicon Valley's Top Minds Actually Transform Themselves | Joe Hudson",
+     "pub": "2026-12-17",
+     "min": 123.7,
+     "desc": "Why do we repeat the exact same self destructive habits year after year after year? Executive coach Joe Hudson reveals why New Year's resolutions and personal change fail, unpacking the psychology that keeps us stuck and how to finally break free. Joe Hudson i"
+    },
+    {
+     "title": "No.1 Christianity Expert: They're Lying About Jesus, I Have The Evidence! | Dr Jeremiah Johnston",
+     "pub": "2026-12-14",
+     "min": 137.2,
+     "desc": "Can you scientifically prove the existence of Jesus without ever opening the Bible? Dr Jeremiah Johnston breaks down the physical evidence for Jesus, the resurrection, and the Shroud of Turin to show why even the fiercest skeptics are rethinking the historical"
+    },
+    {
+     "title": "Most Replayed Moment: How To Get Ahead Before The New Year Even Starts! James Clear",
+     "pub": "2026-12-11",
+     "min": 19.3,
+     "desc": "How you spend your days is how you spend your life. What do you want the new year to bring, and are your days set up to make it happen? James Clear is the bestselling author of Atomic Habits, which has sold more than 30 million copies worldwide, and one of the"
+    },
+    {
+     "title": "The Fasting Doctor: “Fasting Cures Obesity!”, This Controversial New Drug Melts Fat, Fasting Fixes Hormones! Skip Breakfast!",
+     "pub": "2024-01-22",
+     "min": 82.2,
+     "desc": "There seems to be endless ways to lose weight and yet none seem to work, but could it be that there was one health metric that held the key to long term weight loss? Dr Jason Fung is a nephrologist (medical expert specialising in kidneys) and world-leading exp"
+    },
+    {
+     "title": "Moment 145: The Alarming Link Between Your GUT & Depression: Tim Spector",
+     "pub": "2024-01-19",
+     "min": 11.6,
+     "desc": "In this week’s moment, gut health and diet expert Dr Tim Spector discusses the power of the microbiome, your crucial community of gut microbes. Discoveries about the microbiome have exploded in the last 10 years and revolutionised the way we see the tiny bugs "
+    },
+    {
+     "title": "E2: Happiness, Meditation & Weird Wins",
+     "pub": "2017-10-15",
+     "min": 42.7,
+     "desc": "In this Chapter, I reflect on what this podcast hitting #1 on the business podcast chart taught me, I touch on what it takes to find happiness, the benefits of meditation, letting people go from Social Chain and my latest relationship update... Learn more abou"
+    },
+    {
+     "title": "E1: Sacrifice, Work/Life Balance & Purpose",
+     "pub": "2017-09-29",
+     "min": 29.3,
+     "desc": "In the first chapter of my diary, I discuss what it takes to be an entrepreneur including the immense sacrifice involved from relationships to financial and personal, the unpredictable chaos surrounding your life, how people will be the most important part of "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Well rounded top tier podcast",
+     "summary": "I love Stephen’s show. It’s not afraid to take everything at face value and isn’t afraid to ask questions. I noticed that everyone’s upset about the religious scholars that Steven has on, but it’s highly important that these types of guests are on and allowed to spread word of th"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Leads with Curiosity",
+     "summary": "I always enjoy these conversations, even when I don’t love the guest. Steven leads with curiosity, clearly puts hours of research into each interview, and isn’t afraid to push (in a polite way) the guests for further explanations. On a personal note (in case you ever read these r"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great Podcast",
+     "summary": "Love this podcast. Just wish you would skip the religious crackpot interviews that have no proof."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "What the what?",
+     "summary": "Liked this podcast until he had Jeremiah Johnston. Guy is a misinformed hack. Don’t know why he’d even be given a platform on this podcast. 👎"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing interview",
+     "summary": "Absolutely amazing interview with the Christianity expert…all your questions were questions I have in me and I thought I was crazy but this interview laid it out to objectively AND I guess subjectively see that IMO Christianity is man made…possibly the whole Bible is a lie. (I sa"
+    }
+   ],
+   "wikipedia": {
+    "title": "The Diary of a CEO",
+    "description": "British podcast",
+    "extract": "The Diary of a CEO is a podcast hosted and produced by British entrepreneur and investor Steven Bartlett. The first episode was released on September 29, 2017. The first interview for the podcast was with fellow CEO Mark Stringer, and Bartlett has since gone on to interview an array of guests. The Diary of a CEO is one of the world's most popular podcasts, regularly receiving millions of views per episode, and topping podcast charts, ranking second globally and sixth in the United States according to Spotify Wrapped 2026.",
+    "url": "https://en.wikipedia.org/wiki/The_Diary_of_a_CEO"
+   },
+   "topics": [
+    "economics_finance",
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "inferred_subcat": "8-1",
+   "inferred_domain_id": 8,
+   "inferred_subcat_name": "深度思想與跨領域長訪談",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": true,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 1.8,
+   "user_affinity_tags": [
+    "economics_finance",
+    "deep_interview",
+    "society_behavioral"
+   ],
+   "overlap_topics": [
+    "economics_finance",
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "已飽和區（8-1 深度訪談三檔重疊，須具高度題材區隔）；與現役艦隊重疊：economics_finance, society_behavioral, deep_interview；契合用戶歷史偏好：economics_finance, deep_interview, society_behavioral",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.404,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "平台覆蓋率 40% < 70% (373/924)",
+   "est_backfill_days": 3.1
+  },
+  "73802620": {
+   "itunes_id": 73802620,
+   "name": "The Documentary Podcast",
+   "artist": "BBC World Service",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://podcasts.files.bbci.co.uk/p02nq0lx.rss",
+   "genres": [
+    "Documentary",
+    "Society & Culture"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/e7/8b/5f/e78b5fcb-579d-82d0-dd2f-9d145e1c2f2f/mza_779123451913038707.jpg/600x600bb.jpg",
+   "apple_track_count": 2001,
+   "rss_items": 2000,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "The best documentaries from the BBC World Service. Hear the voices at the heart of global stories. Where curious minds can uncover hidden truths and make sense of the world. From a Ukrainian daughter's grief, to Gaza's bird watchers, to why an imaginary friend is good for you, we go beyond the headlines. Each week, all year round, we bring you the stories shaping our world. From the personal voices behind the headlines to perspectives on faith and spirituality and how work and money impact our lives. Discover how people find solutions to global problems and look at the world through the lens of its media. Powered by the BBC World Service's global network, The Documentary Podcast is about the people living the story - helping you see the world with greater clarity.",
+   "author": "BBC World Service",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-01-17",
+   "newest_pub": "2026-12-20",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "Izabela in Peru",
+     "pub": "2026-12-20",
+     "min": 26.6,
+     "desc": "Izabela Dłużyk, blind from birth, is a self-taught recordist with a wonderful ear for sound and limitless passion for the natural world. She is ‘rather shy and modest’ by her own account, but indefatigable in her adventurous pursuit of lovely recordings, leavi"
+    },
+    {
+     "title": "At school in a warzone",
+     "pub": "2026-12-19",
+     "min": 23.1,
+     "desc": "It is almost five years since Russian forces invaded Ukraine. Every day Russia continues to attack the country with missile and drone attacks, often killing or injuring civilians. During all this, families try to get on with their lives and children still need"
+    },
+    {
+     "title": "Is the Kremlin afraid of Russia’s youth?",
+     "pub": "2026-12-19",
+     "min": 34.6,
+     "desc": "Moscow’s military patriotic drive for the young generation - and the crackdown on youth subcultures. Non-conformist youth across Russia have been attracting increasing scrutiny from the authorities. Colourful teenage crowds, manga inspired communities and kids"
+    },
+    {
+     "title": "Faith and love after the Tsunami",
+     "pub": "2026-12-18",
+     "min": 26.6,
+     "desc": "When the 2004 tsunami hit Thailand, Ian Proud was among the first British diplomats on the scene. He and a handful of staff worked tirelessly to try to help the survivors and families of the thousands killed. What he saw changed his life. In the years that fol"
+    },
+    {
+     "title": "The Fifth Floor: From Paris to the world, Olympics 2024",
+     "pub": "2024-07-20",
+     "min": 26.7,
+     "desc": "What is it like to cover such a globally significant sporting event such as the Olympic Games? We've invited three of our Fifth Floor colleagues to discuss what the Olympics means to their audiences and to tell us about some of the lesser known stories behind "
+    },
+    {
+     "title": "BBC OS Conversations: After the attempted assassination of Donald Trump",
+     "pub": "2024-07-20",
+     "min": 23.2,
+     "desc": "The former President, with his face bloodied, surrounded by Secret Service agents, the American flag behind him, his fist in the air defiant – how much will that image change the United States? This is the focus of our conversations in this week’s edition of t"
+    },
+    {
+     "title": "President-elect Joe Biden",
+     "pub": "2021-01-19",
+     "min": 27.8,
+     "desc": "On Wednesday, 20 January Joe Biden will be sworn in as America’s 46th president of the United States, after scoring a record-breaking victory on his third attempt at winning the White House. After 36 years in the Senate, and Barack Obama’s VP for eight more, J"
+    },
+    {
+     "title": "My viral video and me",
+     "pub": "2021-01-17",
+     "min": 50.5,
+     "desc": "Colm Flynn tracks down the internet's original viral video superstars and reveals how becoming an online sensation changed their life. So many people spend their time chasing the allure of fame, however, very few ever reach the level of world-wide recognition "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 4,
+     "title": "12 November 2022 Qatar",
+     "summary": "How do expats feel about the classes and their rights? Qatar is highly supported by the expat’s that keep the country running, and allow these women their positions in society. These women are living a fairytale. The toll must eventually be payed for this extortion of others, not"
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Terrific series, but COMMERCIALS!",
+     "summary": "Love this series, but as a paying subscriber to BBC World Service, why am I hearing annoying commercials? Minus 4 stars."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Informative but sadly all the ads seem to be from ARAMCO (big oil) lately",
+     "summary": "Great episodes about protecting wildlife, nature, etc. …sponsored by big oil and hacksawed journalists. #BRAVO !!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Classic British propaganda.",
+     "summary": "Always well produced but sadly subtle petite bourgeois pro western propaganda that the British craft so well."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Epstein apologists?",
+     "summary": "Really?"
+    }
+   ],
+   "wikipedia": {
+    "title": "BBC World Service",
+    "description": "International radio division of the BBC",
+    "extract": "The BBC World Service is a British public service broadcaster owned and operated by the BBC. It is the world's largest external broadcaster in terms of reception area, language selection and audience reach. It broadcasts radio news, speech and discussions in more than 40 languages to many parts of the world on analogue and digital shortwave platforms, internet streaming, podcasting, satellite, DAB, FM, LW and MW relays. In 2024, the World Service reached an average of 450 million people a week.",
+    "url": "https://en.wikipedia.org/wiki/BBC_World_Service"
+   },
+   "topics": [
+    "society_behavioral",
+    "documentary_narrative",
+    "deep_interview"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 7.7,
+   "user_affinity_tags": [
+    "deep_interview",
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：society_behavioral, deep_interview；契合用戶歷史偏好：deep_interview, society_behavioral, documentary_narrative",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.328,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "平台覆蓋率 33% < 70% (655/2000)",
+   "est_backfill_days": 3.3
+  },
+  "1406534739": {
+   "itunes_id": 1406534739,
+   "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+   "artist": "Sean Carroll",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://rss.libsyn.com/shows/604590/destinations/5264190.xml",
+   "genres": [
+    "Physics",
+    "Science"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts125/v4/d3/22/95/d32295a0-f278-1807-9fde-5698c30aac30/mza_16649100911920251614.jpeg/600x600bb.jpg",
+   "apple_track_count": 457,
+   "rss_items": 457,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Ever wanted to know how music affects your brain, what quantum mechanics really is, or how black holes work? Do you wonder why you get emotional each time you see a certain movie, or how on earth video games are designed? Then you've come to the right place. Each week, Sean Carroll will host conversations with some of the most interesting thinkers in the world. From neuroscientists and engineers to authors and television producers, Sean and his guests talk about the biggest ideas in science, philosophy, culture and much more.",
+   "author": "Sean Carroll",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-07-01",
+   "newest_pub": "2026-12-14",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "377 | Slavoj Žižek on Ideology, Fascism, Humanism, and History",
+     "pub": "2026-12-14",
+     "min": 106.2,
+     "desc": "Sometimes a podcast episode is not easy to summarize. In November I was asked to serve as host of a live discussion in Washington DC with philosopher Slavoj Žižek, sponsored by How To Academy . Žižek is a renowned scholar and commentator, studying psychoanalys"
+    },
+    {
+     "title": "Ask Me Anything | December 2026",
+     "pub": "2026-12-07",
+     "min": 219.1,
+     "desc": "Welcome to the December 2026 Ask Me Anything episode of Mindscape! These monthly excursions are funded by Patreon supporters (who are also the ones asking the questions). We take questions asked by Patreons, whittle them down to a more manageable number -- bas"
+    },
+    {
+     "title": "376 | Sergiu Pasca on What We Can Learn from Artificial Brain Organoids",
+     "pub": "2026-11-30",
+     "min": 75.3,
+     "desc": "With eighty-six billion neurons, the human brain is a system of intimidating complexity. To better understand it, one natural strategy is to build up something like it, piece by piece. An \"organoid\" is an artificial organ, outside the body, developed from stem"
+    },
+    {
+     "title": "375 | Karen Lutfey Spencer on Dying and How to Prepare for It",
+     "pub": "2026-11-23",
+     "min": 60.8,
+     "desc": "It is one thing to recognize, in an intellectual and abstract sense, that each of us will one day die. It is another to be practical about it, facing up to the challenges of the end of our lives with open eyes. As emphasized by today's guest Karen Lutfey Spenc"
+    },
+    {
+     "title": "204 | John Asher Johnson on Hunting for Exoplanets",
+     "pub": "2022-07-18",
+     "min": 75.3,
+     "desc": "Recent years have seen a revolution in the study of exoplanets, planets that orbit stars other than the Sun (or don't orbit stars at all). After a few tentative detections in the 1990s, dedicated instruments in the 2000s have now pushed the number of known exo"
+    },
+    {
+     "title": "203 | N.J. Enfield on Why Language is Good for Lawyers and Not Scientists",
+     "pub": "2022-07-11",
+     "min": 84.2,
+     "desc": "We describe the world using language — we can't help it. And we all know that ordinary language is an imperfect way of communicating rigorous scientific statements, but sometimes it's the best we can do. Linguist N.J. Enfield argues that the difficulties run m"
+    },
+    {
+     "title": "1 | Carol Tavris on Mistakes, Justification, and Cognitive Dissonance",
+     "pub": "2018-07-04",
+     "min": 71.3,
+     "desc": "For the first full episode of Mindscape, it's an honor to welcome social psychologist Carol Tavris. Her book with co-author Eliot Aronson, Mistakes Were Made (But Not By Me), explores the effect that cognitive dissonance has on how we think. We talk about the "
+    },
+    {
+     "title": "Welcome to the Mindscape Podcast!",
+     "pub": "2018-07-01",
+     "min": 16.1,
+     "desc": "I've decided to officially take the plunge into the world of podcasting. The new show will be called Mindscape, and will mostly consist of me talking to smart people about interesting ideas. (Occasionally it will be me talking by myself about ideas of question"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Continuing education",
+     "summary": "As a retired scientist with degrees in physics and electrical engineering I value the wide ranging subjects covered. It helps keep me thinking about science and philosophy."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "How Microbes Talk",
+     "summary": "I gave up listening to Bonnie Bassler’s very interesting topic after about the 100th use of the word “right”. It’s almost as bad as “uh”. The transcript is better as it omits many of these annoying usages. Also, is it a requirement that scientists confirm with one another they do"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Nightly Ritual",
+     "summary": "Nearly every night I unwind by listening to this. Sean is great ti listen to. If you’re smart, and you’re interested in how the world works…this is for you. If you’re not that smart…this is probably not for you."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "I know ads are necessary, but…",
+     "summary": "The ads are oddly placed and feel like a cash grab. They seem vulgar and the volume of the ads differ from the content. It’s a great show otherwise. But those ads don’t allow me to relax and enjoy the show."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The subtitle says it all …",
+     "summary": "I have been listening for years and loving it. Dr Carroll’s choice of topics and guests span the gamut as the subtitle of the show says. Listening to informed people (who don’t always agree on everything) having a civilized and respectful conversation is reassuring."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.2,
+   "user_affinity_tags": [
+    "science_hard",
+    "history",
+    "philosophy_ethics",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "history",
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：history, philosophy_ethics, society_behavioral, design_arts_books, deep_interview；契合用戶歷史偏好：science_hard, history, philosophy_ethics, design_arts_books",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.5
+  },
+  "152249110": {
+   "itunes_id": 152249110,
+   "name": "Radiolab",
+   "artist": "WNYC Studios",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://feeds.simplecast.com/EmVW7VGp",
+   "genres": [
+    "Natural Sciences",
+    "Science",
+    "Society & Culture",
+    "Documentary"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/2b/b2/4d/2bb24d28-f3bb-916f-6bf3-9e125ba5219b/mza_4476298389845914795.jpg/600x600bb.jpg",
+   "apple_track_count": 881,
+   "rss_items": 685,
+   "rss_vs_apple_ratio": 0.778,
+   "rss_truncated_suspect": false,
+   "full_description": "Radiolab is on a curiosity bender. We ask deep questions and use investigative journalism to get the answers. A given episode might whirl you through science, legal history, and into the home of someone halfway across the world. The show is known for innovative sound design, smashing information into music. It is hosted by Latif Nasser and Molly Webster.",
+   "author": "WNYC Studios",
+   "itunes_type": "episodic",
+   "oldest_pub": "2006-05-05",
+   "newest_pub": "2026-12-18",
+   "span_years": 20,
+   "sampled_episodes": [
+    {
+     "title": "Don't Open the Box",
+     "pub": "2026-12-18",
+     "min": 70.0,
+     "desc": "What if we can’t know anything about anything, ever?"
+    },
+    {
+     "title": "Terrestrials: The Dark",
+     "pub": "2026-12-15",
+     "min": 41.0,
+     "desc": "Why have some of history’s brightest minds believed that darkness shouldn’t exist?"
+    },
+    {
+     "title": "The Flight Before Christmas",
+     "pub": "2026-12-11",
+     "min": 44.0,
+     "desc": "Tales of the endurance test that is flying on a commercial airliner with your fellow humans."
+    },
+    {
+     "title": "The Almost Perfect Match",
+     "pub": "2026-12-04",
+     "min": 54.6,
+     "desc": "You can cut an organ out of one person and stitch it into another person. But that’s the easy part."
+    },
+    {
+     "title": "Why Fish Don't Exist",
+     "pub": "2020-05-13",
+     "min": 28.0,
+     "desc": "Our old friend Lulu Miller — former Radiolab producer, co-creator of Invisibilia — has been obsessed by the chaos that rules the universe since long before it showed up as a global pandemic, and a few weeks ago, she published a book about it. It’s called Why F"
+    },
+    {
+     "title": "David and Dominique",
+     "pub": "2020-05-08",
+     "min": 30.0,
+     "desc": "David Gebel and Dominique Crisden have a couple of things in common: they both live in New York, they’re both gay, and they’re both HIV-positive. But David is in his 60s, and has been living with the disease since moving to New York in the ‘80s. Dominique, on "
+    },
+    {
+     "title": "Radiolab | We Go Places",
+     "pub": "2007-04-08",
+     "min": 0.6,
+     "desc": "Radiolab is on a curiosity bender. We ask deep questions and use investigative journalism to get the answers. A given episode might whirl you through science, legal history, and into the home of someone halfway across the world. The show is known for innovativ"
+    },
+    {
+     "title": "Where Am I?",
+     "pub": "2006-05-05",
+     "min": 58.0,
+     "desc": "OK. Maybe you're in your desk chair. You're in your office. You're in New York, or Detroit, or Timbuktu. You're on planet Earth. But where are you, really? This hour, Radiolab tries to find out."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "It's hard to estimate the value of this podcast",
+     "summary": "This podcast stands out as pretty much constantly astounding. As someone who writes about science for a living, the 'scientific' concepts here are rendered in an enviably fascinating and pretty much idiot-proof way. It's a testament to the skills of the hosts in their use of the "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Terminal Delerium",
+     "summary": "I was told dying patients go through a “transitioning”. My mom went through it. But hospice kept her comfortable. Your hospice nurses should have informed you. I’m sorry you had to go through that!! 😞🙏"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Thought-provoking and eye-opening",
+     "summary": "This is my favorite podcast in the entire world ever. Thank you so much for making this."
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Disappointed about sponsors",
+     "summary": "Listened to my first ep in a while today, and I was surprised and disappointed to hear Anthropic and their AI as a sponsor. These are people who have plundered the curiosity of others. Sad to see them platformed by this show"
+    },
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Too many reruns",
+     "summary": "Have loved this show for many years. These days it seems nearly every episode is a replay or rehash of a previous episode. Where are the new stories?"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "society_behavioral",
+    "design_arts_books",
+    "documentary_narrative"
+   ],
+   "inferred_subcat": "4-4",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "跨領域生活科普與好奇心探索",
+   "routines_tier": "secondary",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.7,
+   "user_affinity_tags": [
+    "science_hard",
+    "history",
+    "design_arts_books",
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "history",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "complementary_topics": [
+    "science_hard",
+    "documentary_narrative"
+   ],
+   "diversity_note": "補齊艦隊空白題材：science_hard, documentary_narrative；與現役艦隊重疊：history, society_behavioral, design_arts_books；契合用戶歷史偏好：science_hard, history, design_arts_books, society_behavioral",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.394,
+   "coverage_stale_days": 2,
+   "coverage_gap_summary": "平台覆蓋率 39% < 70% (270/685)",
+   "est_backfill_days": 1.1
+  },
+  "279999557": {
+   "itunes_id": 279999557,
+   "name": "Culips Everyday English Podcast",
+   "artist": "Culips English Podcast",
+   "enriched_at": 1797789431,
+   "enriched_iso": "2026-12-20T17:57:11Z",
+   "feed_url": "https://esl.culips.com/feed/podcast/",
+   "genres": [
+    "Language Learning",
+    "Education",
+    "Courses"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts125/v4/ca/bd/be/cabdbe46-9408-6ff9-dd4c-fa944d90d9f4/mza_9088968848133222748.jpg/600x600bb.jpg",
+   "apple_track_count": 1259,
+   "rss_items": 1258,
+   "rss_vs_apple_ratio": 0.999,
+   "rss_truncated_suspect": false,
+   "full_description": "An English podcast for learners who want to understand real, everyday English. Culips gives you English listening practice through natural English conversation between native speakers, with clear explanations of English idioms, slang, phrasal verbs and common expressions. Made for intermediate and advanced English learners and ESL students. Catch Word explains one English idiom or slang expression per episode, with its meaning and examples. Chatterbox is natural English conversation about everyday topics and the news. Simplified Speech is easy English listening practice for intermediate learners. Real Talk teaches the phrases native speakers use in real situations, like small talk, work and travel. Study every episode with an interactive transcript, vocabulary glossary and study guide in the Culips app at app.culips.com. New episodes every week. Improve your English listening, vocabulary, speaking and fluency with Culips.",
+   "author": "Culips English Podcast",
+   "itunes_type": "episodic",
+   "oldest_pub": "2008-03-19",
+   "newest_pub": "2026-12-19",
+   "span_years": 18,
+   "sampled_episodes": [
+    {
+     "title": "Simplified Speech #260 – The best and worst gifts",
+     "pub": "2026-12-19",
+     "min": 13.7,
+     "desc": "Andrew and Indiana talk about the best and worst gifts they’ve ever received. Indiana remembers a gift that helped her start a new hobby, and Andrew tells the story of a big Christmas surprise from his childhood. They also share some funny stories about the wo"
+    },
+    {
+     "title": "Bonus Episode #185 – My fall 2026 marathon story",
+     "pub": "2026-12-13",
+     "min": 44.7,
+     "desc": "In this bonus episode, Andrew tells the story of running in the 2026 JTBC Marathon in Seoul, South Korea. He talks about his summer of training, what race day was like, and what he hopes to do next. Listen along to learn some vocabulary that will help make you"
+    },
+    {
+     "title": "Simplified Speech #259 – The five-second rule",
+     "pub": "2026-12-11",
+     "min": 18.5,
+     "desc": "Andrew and Kassy talk about “the five-second rule,” the idea that food you drop on the floor is still safe to eat if you pick it up quickly. They also talk about sharing food and drinks, and whether a little dirt might be good for kids. Along the way, you’ll l"
+    },
+    {
+     "title": "Better Safe Than Sorry: Meaning & Examples | English Idiom (Chatterbox 356)",
+     "pub": "2026-12-06",
+     "min": 28.5,
+     "desc": "What does “better safe than sorry” mean? In this English conversation lesson, Andrew and Anna talk about prepping, which means keeping things like water, food, and a flashlight at home in case of an emergency. More and more ordinary people are doing it, and An"
+    },
+    {
+     "title": "Simplified Speech #079 – Escape rooms",
+     "pub": "2020-02-21",
+     "min": 13.2,
+     "desc": "Escape rooms are a fun, entertaining, and sometimes challenging way to spend an hour or two with friends. Andrew and Kassy talk about the escape rooms they’ve tried and how this fun experience can be different depending on where you are in the world. Study thi"
+    },
+    {
+     "title": "Chatterbox #244 – Meeting celebrities",
+     "pub": "2020-02-19",
+     "min": 28.7,
+     "desc": "It seems everybody has a story about meeting a celebrity. Sometimes it is an uncomfortable situation, and sometimes it ends up being a great story. In this Chatterbox episode, hosts Andrew and Suzanne have some interesting stories to share with you about their"
+    },
+    {
+     "title": "Catch Word #1 -Turn",
+     "pub": "2008-03-22",
+     "min": 3.6,
+     "desc": "In this episode we look at verbs and nouns with the word turn; Turn on, turn off, turn up, and turn down! When we add a different preposition on the end the meaning changes and here we talk about all their meanings. So turn on this episode and turn up the volu"
+    },
+    {
+     "title": "Curious Questions #1 – Miss, Mrs. or Ms?",
+     "pub": "2008-03-19",
+     "min": 5.9,
+     "desc": "When and how do you use these formal titles for females? Should you call every woman Mrs.? Miss or Ms.? Ms. Maura and Ms.Harp will tell you here. They will give you a tip for how to pronounce Ms. and Miss. Expressions included in the Study Guide Pronunciation "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Amazing show!",
+     "summary": "To be honest I have tried countless shows to improve my English, but this is the only one I have actually stuck with and truly enjoyed. I learnt so much from it!!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Culips is super awesome",
+     "summary": "I've been listening to Culips for over a year now, tuning in for an hour during my daily commute. It's become a routine that brings me a lot of fun and joy. I've finished all the free episodes, which is why I decided to become a member yesterday. I've improved so much by listenin"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "10 stars review",
+     "summary": "Love this podcast, I’ve learned soooo much with you guys! I love how easy to digest is this content, so clear, everything explained detailed and enjoyable. Congrats for such a good job."
+    },
+    {
+     "market": "us",
+     "rating": 3,
+     "title": "Boring",
+     "summary": "Most of the topics are easy to understand and feel natural. However, many of them are boring and superficial, lacking deep insight. I don’t appreciate how Andrew keeps repeating his marathon experiences. Besides, he comes off as a poser, pandering to Korean listeners by pretendin"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Boost your English skills with calm and ease.",
+     "summary": "I’ve been listening to this podcast for a while. As an English learner, I regularly listen to different English-teaching podcasts, but I often feel nervous for various reasons. However, with this podcast, I found the voices of the podcaster, Andrew, and the co-hosts, Kassy, to be"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "deep_interview",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "1-1",
+   "inferred_domain_id": 1,
+   "inferred_subcat_name": "英語思維、道地口語與發音",
+   "routines_tier": "secondary",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "english_flow_exam",
+   "fleet_diversity_score": 3.3,
+   "user_affinity_tags": [
+    "psychology_learning",
+    "philosophy_ethics",
+    "deep_interview"
+   ],
+   "overlap_topics": [
+    "philosophy_ethics",
+    "deep_interview",
+    "psychology_learning"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "與現役艦隊重疊：philosophy_ethics, deep_interview, psychology_learning；契合用戶歷史偏好：psychology_learning, philosophy_ethics, deep_interview",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.199,
+   "coverage_stale_days": 5,
+   "coverage_gap_summary": "平台覆蓋率 20% < 70% (250/1258)",
+   "est_backfill_days": 2.1
   }
  },
  "fleet_profile": {
   "active_shows": [
+   "The Rest Is History",
+   "Hardcore Literature",
    "The Tim Ferriss Show",
    "How To Fail With Elizabeth Day",
    "On Being with Krista Tippett"
@@ -6030,10 +6904,12 @@
    "deep_interview"
   ],
   "fleet_topic_counts": {
-   "economics_finance": 1,
-   "deep_interview": 3,
-   "longevity_biomed": 1,
+   "history": 1,
+   "design_arts_books": 1,
    "psychology_learning": 2,
+   "longevity_biomed": 1,
+   "deep_interview": 3,
+   "economics_finance": 1,
    "society_behavioral": 2,
    "philosophy_ethics": 1
   },
