@@ -1,0 +1,25 @@
+{
+ "at": "2026-12-20 04:16:52",
+ "slug": "the_rest_is_history",
+ "desc": true,
+ "channels": [
+  {
+   "cid": "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f",
+   "acct": "fleet6591",
+   "name": "The Rest Is History",
+   "n": 113,
+   "ok": true,
+   "first": "2021-09-23 100. Decolonising Africa",
+   "last": "2020-10-28 Trailer"
+  },
+  {
+   "cid": "a2cafdaf-ba72-428d-b550-264a12d70bc1",
+   "acct": "fleet6591",
+   "name": "The Rest Is History 101-200",
+   "n": 36,
+   "ok": true,
+   "first": "2021-12-13 130. Superheroes（1/2）",
+   "last": "2021-09-27 101. James Bond"
+  }
+ ]
+}
