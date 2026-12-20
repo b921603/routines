@@ -44,6 +44,7 @@
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
+   "The Rest Is History": "fleet6591",
    "Hardcore Literature": "fleet6591",
    "_doc": "系列錨定：同一系列的新頻道一律由錨定帳號建立；絕不跨帳漂移。未列者依動態受管負載擇優並記入 state.series_anchor 後固定。",
    "On Being with Krista Tippett": "main",
@@ -132,6 +133,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "The Rest Is History": {
+    "repo": "routines",
+    "writer": "podcast/the_rest_is_history_update.py",
+    "patrol": "read-only"
+   },
    "Hardcore Literature": {
     "repo": "routines",
     "writer": "podcast/hardcore_lit_update.py",
@@ -287,6 +293,13 @@
    "execution": "full=核准→work order→auto_onboard 自動上艦+首跑（事後可由 retire.yml 一鍵否決並寫入負面記憶）；propose=僅提案不開坑"
   },
   "pits": [
+   {
+    "family": "the_rest_is_history",
+    "prefix": "The Rest Is History",
+    "mode": "backlog",
+    "search": "The Rest Is History",
+    "status_report": "pit-status/1"
+   },
    {
     "family": "hardcore_lit",
     "prefix": "Hardcore Literature",

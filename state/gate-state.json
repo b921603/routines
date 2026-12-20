@@ -1966,7 +1966,7 @@
    "name": "The Rest Is History",
    "slug": "the_rest_is_history",
    "assigned_acct": "fleet6591",
-   "status": "pending_onboard",
+   "status": "onboarded",
    "selected_track": "gap_longtail",
    "target_subcat": "6-1",
    "why_not_top_numeric": "作為本次評分最高的候選者，其不可替代性在於將英倫學術深度與大眾敘事魅力完美結合。它不僅填補了 6-1 歷史戰爭史這一核心 0 檔缺口，且在目標平台僅有 28% 的覆蓋率，補完價值極高。相較於 StarTalk 的科普屬性，其歷史敘事的抗衰減力與人文厚度更符合艦隊長青典藏的品味導向。",
@@ -1976,7 +1976,9 @@
    "model": "gemini-3-flash-preview",
    "perennial": 15,
    "score": 102,
-   "auto": true
+   "auto": true,
+   "onboarded_at": "2026-12-20T00:07:23Z",
+   "onboard_run_id": "50557485991"
   }
  ],
  "llm_model": "gemini-4-hydrogen",
