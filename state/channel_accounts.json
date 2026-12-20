@@ -719,10 +719,18 @@
    "at": "2026-12-19 13:29:37",
    "name": "Hardcore Literature",
    "series": "Hardcore Literature"
+  },
+  "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f": {
+   "acct": "fleet6591",
+   "source": "the_rest_is_history",
+   "origin": "assigned",
+   "at": "2026-12-20 00:07:59",
+   "name": "The Rest Is History",
+   "series": "The Rest Is History"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1797725227,
+ "updated": 1797725279,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
