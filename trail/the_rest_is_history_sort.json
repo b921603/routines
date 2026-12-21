@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21 00:44:06",
+ "at": "2026-12-21 04:53:42",
  "slug": "the_rest_is_history",
  "desc": true,
  "channels": [
@@ -7,19 +7,19 @@
    "cid": "0972549d-0225-4c65-8441-418d986b634e",
    "acct": "fleet6591",
    "name": "The Rest Is History 501-600",
-   "n": 146,
+   "n": 160,
    "ok": true,
-   "first": "2025-06-29 578. The Irish War of Independence: Bloody Sunday (Part 3)",
+   "first": "2025-07-30 587. Mary, Queen of Scots: Murder Most Foul (Part 4)",
    "last": "2024-08-28 488. Hundred Years' War: The Road to Agincourt (Part 2)"
   },
   {
-   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "cid": "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0",
    "acct": "fleet6591",
-   "name": "The Rest Is History 401-500",
-   "n": 132,
+   "name": "The Rest Is History 601-700",
+   "n": 71,
    "ok": true,
-   "first": "2024-08-25 487. Hundred Years' War: Henry V’s Invasion of France (Part 1)",
-   "last": "2023-11-14 388. The Fall of the Aztecs: The Festival of Blood (Part 5)"
+   "first": "2025-12-29 630. Tchaikovsky: LIVE at the Royal Albert Hall（1/2）",
+   "last": "2025-08-03 588. Mary, Queen of Scots: The Mystery of the Exploding Mansion (Part 5)（1/2）"
   }
  ]
 }
