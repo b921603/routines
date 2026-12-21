@@ -764,7 +764,7 @@
    "acct": "fleet6591",
    "source": "the_rest_is_history",
    "origin": "assigned",
-   "at": "2026-12-20 19:21:07",
+   "at": "2026-12-21 04:52:58",
    "name": "The Rest Is History 701-800",
    "series": "The Rest Is History"
   },
@@ -786,7 +786,7 @@
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1797813780,
+ "updated": 1797828778,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
