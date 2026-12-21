@@ -1,24 +1,24 @@
 {
- "at": "2026-12-20 20:39:16",
+ "at": "2026-12-21 00:44:06",
  "slug": "the_rest_is_history",
  "desc": true,
  "channels": [
   {
-   "cid": "1944348c-d8ad-4fdb-b740-3d0018de5c78",
+   "cid": "0972549d-0225-4c65-8441-418d986b634e",
    "acct": "fleet6591",
-   "name": "The Rest Is History 301-400",
-   "n": 107,
+   "name": "The Rest Is History 501-600",
+   "n": 146,
    "ok": true,
-   "first": "2023-11-13 387. The Fall of the Aztecs: Prisoners of Montezuma (Part 4)",
-   "last": "2022-12-22 288: Jesus Christ: The History (Part 2)（2/2）"
+   "first": "2025-06-29 578. The Irish War of Independence: Bloody Sunday (Part 3)",
+   "last": "2024-08-28 488. Hundred Years' War: The Road to Agincourt (Part 2)"
   },
   {
    "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
    "acct": "fleet6591",
    "name": "The Rest Is History 401-500",
-   "n": 118,
+   "n": 132,
    "ok": true,
-   "first": "2024-08-04 479. The French Revolution: The Storming of the Bastille (Part 5)（1/2）",
+   "first": "2024-08-25 487. Hundred Years' War: Henry V’s Invasion of France (Part 1)",
    "last": "2023-11-14 388. The Fall of the Aztecs: The Festival of Blood (Part 5)"
   }
  ]
