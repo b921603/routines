@@ -255,7 +255,7 @@ def prep_audio(url, key):
         subprocess.run([ff, "-y", "-i", raw, "-ac", "1", "-b:a", "32k",
                         "-ar", "44100", dst], check=True, capture_output=True)
         log(f"  ⚙ 32k {os.path.getsize(raw)/1e6:.0f}→{os.path.getsize(dst)/1e6:.0f}MB")
-    d = subprocess.run([ff, "-i", dst], capture_output=True, text=True).stderr
+    d = subprocess.run([ff, "-i", dst], capture_output=True, encoding="utf-8", errors="replace").stderr
     m = re.search(r"Duration: (\d+):(\d+):(\d+)", d)
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else 0
     if dur <= SEG:

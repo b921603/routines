@@ -18,7 +18,7 @@ import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
-GENERATED_FROM = "engine-template@21932aaa6ece"
+GENERATED_FROM = "engine-template@1f97a6730ecb"
 FEED = "https://feeds.megaphone.fm/GLT4787413333"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
@@ -1004,7 +1004,7 @@ def prep_audio(url, key):
         ff = ff_boot()
         if not ff:
             raise RuntimeError("ffmpeg bootstrap failed (source unreachable)")
-    d = subprocess.run([ff, "-i", dst], capture_output=True, text=True).stderr
+    d = subprocess.run([ff, "-i", dst], capture_output=True, encoding="utf-8", errors="replace").stderr
     m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", d)
     dur_f = (int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))) if m else 0.0
     n_parts, seg_len = plan_segments(dur_f)

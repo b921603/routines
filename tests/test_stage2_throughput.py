@@ -430,6 +430,44 @@ class TestObUpdateStage2(unittest.TestCase):
              mock.patch.object(OB, "_ff_fetch", side_effect=AssertionError("must not download")):
             self.assertEqual(OB.ff_boot(), "/usr/bin/ffmpeg")
 
+    def test_prep_audio_handles_non_utf8_ffmpeg_stderr(self):
+        import subprocess as _sp
+        import bulwark_update as BW
+
+        real_run = _sp.run
+        probe_py = (
+            "import sys; sys.stderr.buffer.write("
+            "b'Metadata:\\n  comment: bad \\xc2\\x00 tag\\n  Duration: 00:45:12.34, start: 0.0\\n')"
+        )
+
+        def fake_run(cmd, *a, **kw):
+            return real_run([sys.executable, "-c", probe_py], *a, **kw)
+
+        with tempfile.TemporaryDirectory() as td:
+            # 1) ob_update (template for all scaffolded ships)
+            dst = os.path.join(td, "ep1_32.mp3")
+            with open(dst, "wb") as f:
+                f.write(b"\x00" * 600_000)
+            with mock.patch.object(OB, "AUD", td), \
+                 mock.patch.object(OB, "ff_boot", return_value="/usr/bin/ffmpeg"), \
+                 mock.patch.object(OB.subprocess, "run", side_effect=fake_run):
+                parts = OB.prep_audio("https://example.com/a.mp3", "ep1")
+            self.assertEqual(parts, [(dst, 1, 1)])
+            self.assertAlmostEqual(OB._PART_DURS.get(dst), 45 * 60 + 12.34, places=2)
+
+            # 2) bulwark_update
+            raw = os.path.join(td, "ep2.mp3")
+            dst2 = os.path.join(td, "ep2_32.mp3")
+            with open(raw, "wb") as f:
+                f.write(b"\x00" * 1_100_000)
+            with open(dst2, "wb") as f:
+                f.write(b"\x00" * 600_000)
+            with mock.patch.object(BW, "AUD", td), \
+                 mock.patch.object(BW, "ff_boot", return_value="/usr/bin/ffmpeg"), \
+                 mock.patch.object(BW.subprocess, "run", side_effect=fake_run):
+                parts2 = BW.prep_audio("https://example.com/b.mp3", "ep2")
+            self.assertEqual(parts2, [(dst2, 1, 1)])
+
     def test_post_vip_mt_no_dead_key_no_pre_exists_and_slot_busy_raises_immediately(self):
         calls = []
 

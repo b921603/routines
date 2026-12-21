@@ -1,7 +1,7 @@
 # Hardcore Literature（`hardcore_lit`）上線手冊
 
 > scaffolder 生成；形制比照既有模板（daily + backfill + show_sort 收尾排序）。
-> 模板溯源：`engine-template@21932aaa6ece`（生成器改動請跑 `jobs/scaffolder_selftest.py` 金絲雀）。
+> 模板溯源：`engine-template@1f97a6730ecb`（生成器改動請跑 `jobs/scaffolder_selftest.py` 金絲雀）。
 > 預配帳號：`fleet6591`
 
 ## Secrets（repo Actions secrets）
