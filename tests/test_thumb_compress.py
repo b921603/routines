@@ -12,7 +12,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _p in (os.path.join(_ROOT, "podcast"), os.path.join(_ROOT, "jobs"), os.path.join(_ROOT, "lib")):
@@ -50,6 +53,7 @@ class _Resp:
 
 
 class ThumbCompressTests(unittest.TestCase):
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_passthrough_under_limit(self):
         small = _noisy_image_bytes(128, 128, fmt="PNG")
         self.assertLess(len(small), MC.MAX_THUMB_BYTES)
@@ -57,6 +61,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertIs(out, small)
         self.assertEqual(MC.fit_thumb_bytes(b""), b"")
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_compresses_oversized_png_close_to_ceiling(self):
         # 1600x1600 noisy PNG (~7.7 MB) -> binary-search quality lands close to 1_990_000 B ceiling
         big_png = _noisy_image_bytes(1600, 1600, fmt="PNG", seed=7)
@@ -69,6 +74,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertEqual(im.format, "JPEG")
         self.assertEqual(im.mode, "RGB")
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_compresses_oversized_rgba_and_resize_fallback(self):
         # Test RGBA flattening AND resize fallback under a tight ceiling
         rgba_png = _noisy_image_bytes(800, 800, fmt="PNG", mode="RGBA", seed=9)
@@ -80,6 +86,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertEqual(im.mode, "RGB")
         self.assertLess(max(im.size), 800)
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_prepare_thumb_upload_normalizes_extension_and_mime(self):
         big_png = _noisy_image_bytes(1200, 1200, fmt="PNG", seed=11)
         fn, payload, mime = MC.prepare_thumb_upload("art.png", big_png, "image/png")
@@ -92,6 +99,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertGreater(len(junk), MC.MAX_THUMB_BYTES)
         self.assertEqual(MC.fit_thumb_bytes(junk), junk)
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_media_client_upload_ting_file_auto_compresses_and_fast_fails_size(self):
         big_png = _noisy_image_bytes(1200, 1200, fmt="PNG", seed=13)
         cli = MC.MediaClient(cookie="EudicWebSession=ok")
@@ -120,6 +128,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         m_sleep.assert_not_called()
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_ob_bulwark_engine_kit_upload_hooks_compress(self):
         big_png = _noisy_image_bytes(1200, 1200, fmt="PNG", seed=17)
 
@@ -143,6 +152,7 @@ class ThumbCompressTests(unittest.TestCase):
         self.assertEqual(seen_ek[0][2], "image/jpeg")
         self.assertLessEqual(len(seen_ek[0][1]), MC.MAX_THUMB_BYTES)
 
+    @unittest.skipIf(Image is None, "Pillow not installed")
     def test_repair_oversized_covers_preserves_metadata_and_respects_limit(self):
         big_png = _noisy_image_bytes(1200, 1200, fmt="PNG", seed=21)
         rss = """<rss><channel>

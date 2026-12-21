@@ -14,6 +14,7 @@ on:
       - "lib/candidates.cjs"
       - "steward/model_select.py"
       - "podcast/gate.py"
+      - "podcast/media_core.py"
       - "podcast/eudic_slots.py"
       - "podcast/slot_controller.py"
       - "podcast/ob_update.py"
@@ -70,7 +71,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "20"
-      - run: python3 -m pip install -q pyflakes requests pyyaml
+      - run: python3 -m pip install -q pyflakes requests pyyaml pillow
       - name: lint
         run: python3 -m pyflakes lib/gemini_selector.py lib/ntfy.py steward/model_select.py podcast/gate.py podcast/eudic_slots.py podcast/slot_controller.py jobs/tier_oracle_selftest.py jobs/scaffolder_selftest.py jobs/ob_sort.py jobs/shift_guard.py jobs/fleet_conductor.py tests/test_phase_a_fixes.py tests/test_phase_b_fixes.py tests/test_stage2_throughput.py
       - name: unified model selector + gate selftest
