@@ -238,35 +238,47 @@ def patch_article_cover(
     title: str,
     thumb_fid: str,
     *,
-    max_tries: int = 5,
+    refresh_fid_fn=None,
+    fid_ts: float = 0.0,
+    max_tries: int = 12,
     sleep_fn=time.sleep,
 ) -> tuple[bool, str]:
     """Safely patch one article's cover in edit_mode=True, preserving title/lrc/desc/intros/audio."""
     info = cli.get_edit_page(cid, mid)
     if not info or not (info.get("title") or "").strip():
         return False, "edit page empty or missing title"
+    before_src = info.get("thumb_data_src") or ""
 
-    payload = MC.build_upload_media_payload(
-        cid,
-        info["title"],
-        thumb_fid,
-        "",
-        info.get("desc") or "",
-        ai_sub=False,
-        acct_is_vip=False,
-        media_id=mid,
-        lrc=info.get("lrc") or "",
-        intros=info.get("intros") or "",
-        edit_mode=True,
-    )
+    cur_fid = thumb_fid
+    cur_ts = fid_ts or time.time()
     for attempt in range(max_tries):
+        if refresh_fid_fn is not None and (time.time() - cur_ts) > _FID_TTL_S:
+            new_fid = refresh_fid_fn()
+            if new_fid:
+                cur_fid = new_fid
+                cur_ts = time.time()
+        payload = MC.build_upload_media_payload(
+            cid,
+            info["title"],
+            cur_fid,
+            "",
+            info.get("desc") or "",
+            ai_sub=False,
+            acct_is_vip=False,
+            media_id=mid,
+            lrc=info.get("lrc") or "",
+            intros=info.get("intros") or "",
+            edit_mode=True,
+        )
         try:
             ok, msg = cli.upload_private_media(payload, timeout=120)
             if ok:
                 after = cli.get_edit_page(cid, mid)
                 src_after = (after.get("thumb_data_src") or "") if after else ""
                 if src_after and "default.png" not in src_after:
-                    return True, src_after[:64]
+                    changed = bool(before_src and src_after != before_src)
+                    tag = "changed" if changed else "verified"
+                    return True, f"{tag}:{src_after[:64]}"
                 return True, "saved (thumb_data_src unverified)"
             log(f"  patch try{attempt} failed ({title[:44]}): {msg[:90]}")
         except MC.SlotBusyError as sbe:
@@ -412,15 +424,29 @@ def repair_show_covers(
             fid = ""
             fid_ts = 0.0
             ep_ok = 0
+
+            def _mint_fid() -> str:
+                nonlocal fid, fid_ts
+                fid = client.upload_ting_file("thumb", "cover.jpg", comp_bytes, "image/jpeg") or ""
+                fid_ts = time.time() if fid else 0.0
+                return fid
+
             for a in pending:
                 if not fid or (time.time() - fid_ts) > _FID_TTL_S:
-                    fid = client.upload_ting_file("thumb", "cover.jpg", comp_bytes, "image/jpeg") or ""
-                    fid_ts = time.time() if fid else 0.0
+                    _mint_fid()
                 if not fid:
                     summary["parts_failed"] += 1
                     summary["failed_items"].append({"mid": a["mid"], "title": a["title"][:60], "err": "thumb upload failed"})
                     continue
-                ok, detail = patch_article_cover(client, a["cid"], a["mid"], a["title"], fid)
+                ok, detail = patch_article_cover(
+                    client,
+                    a["cid"],
+                    a["mid"],
+                    a["title"],
+                    fid,
+                    refresh_fid_fn=_mint_fid,
+                    fid_ts=fid_ts,
+                )
                 if ok:
                     ep_ok += 1
                     summary["parts_repaired"] += 1
@@ -430,9 +456,10 @@ def repair_show_covers(
                         "title": a["title"],
                         "orig_bytes": len(raw_bytes),
                         "compressed_bytes": len(comp_bytes),
+                        "thumb_after": detail,
                         "at": time.strftime("%F %T"),
                     }
-                    log(f"  ✓ {a['title'][:56]} ({len(raw_bytes)//1024}KB -> {len(comp_bytes)//1024}KB)")
+                    log(f"  ✓ {a['title'][:52]} ({len(raw_bytes)//1024}KB -> {len(comp_bytes)//1024}KB | {detail[:48]})")
                 else:
                     summary["parts_failed"] += 1
                     summary["failed_items"].append({"mid": a["mid"], "title": a["title"][:60], "err": detail})
