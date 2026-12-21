@@ -1,0 +1,32 @@
+{
+ "slug": "the_rest_is_history",
+ "repaired_mids": {
+  "536bbcf6-b9aa-432e-8ea5-6652a27fbbb3": {
+   "guid": "61ee84130b5e910012b79e93",
+   "cid": "a2cafdaf-ba72-428d-b550-264a12d70bc1",
+   "title": "2022-01-25 142. General Gordon and the Siege of Khartoum",
+   "orig_bytes": 2035818,
+   "compressed_bytes": 1978474,
+   "at": "2026-12-21 03:53:16"
+  }
+ },
+ "last_run": {
+  "at": "2026-12-21 03:49:55",
+  "slug": "the_rest_is_history",
+  "acct": "fleet6591",
+  "dry_run": false,
+  "min_bytes": 2000000,
+  "limit": 1,
+  "oversized_rss_eps": 59,
+  "channels_scanned": 8,
+  "articles_scanned": 797,
+  "episodes_matched": 1,
+  "episodes_repaired": 1,
+  "parts_repaired": 1,
+  "parts_skipped_done": 0,
+  "parts_skipped_processing": 0,
+  "parts_failed": 0,
+  "episodes_not_uploaded": 0,
+  "failed_items": []
+ }
+}
