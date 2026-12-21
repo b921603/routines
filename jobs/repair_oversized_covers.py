@@ -240,7 +240,7 @@ def patch_article_cover(
     *,
     refresh_fid_fn=None,
     fid_ts: float = 0.0,
-    max_tries: int = 12,
+    max_tries: int = 24,
     sleep_fn=time.sleep,
 ) -> tuple[bool, str]:
     """Safely patch one article's cover in edit_mode=True, preserving title/lrc/desc/intros/audio."""
@@ -282,9 +282,9 @@ def patch_article_cover(
                 return True, "saved (thumb_data_src unverified)"
             log(f"  patch try{attempt} failed ({title[:44]}): {msg[:90]}")
         except MC.SlotBusyError as sbe:
-            log(f"  slot busy ({title[:44]}): {str(sbe)[:70]} -> wait 30s")
+            log(f"  slot busy ({title[:44]}): {str(sbe)[:70]} -> wait 15s")
             if attempt < max_tries - 1:
-                sleep_fn(30)
+                sleep_fn(15)
                 continue
             return False, str(sbe)[:90]
         except MC.AuthError:
@@ -303,6 +303,8 @@ def repair_show_covers(
     limit: int = 0,
     dry_run: bool = False,
     force: bool = False,
+    before_ts: str = "",
+    time_budget_min: int = 0,
     repo_root: str = _REPO,
     client: MC.MediaClient | None = None,
     rss_xml: str | None = None,
@@ -377,11 +379,20 @@ def repair_show_covers(
         }
 
         ep_budget_used = 0
+        t_start = time.time()
         for ep in oversized:
             if limit and ep_budget_used >= limit:
                 log(f"limit={limit} reached — stopping cleanly")
                 break
-            arts = match_episode_articles(ep, done_ledger.get(ep["guid"]), articles_by_base)
+            if time_budget_min and (time.time() - t_start) >= time_budget_min * 60:
+                log(f"time_budget_min={time_budget_min} reached — stopping cleanly for ledger commit")
+                break
+            done_ent = done_ledger.get(ep["guid"])
+            if before_ts and isinstance(done_ent, dict):
+                ent_at = str(done_ent.get("at") or "")
+                if ent_at and ent_at >= before_ts:
+                    continue
+            arts = match_episode_articles(ep, done_ent, articles_by_base)
             if not arts:
                 summary["episodes_not_uploaded"] += 1
                 continue
@@ -492,6 +503,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=0, help="Max episodes to repair in this run (0=unlimited)")
     ap.add_argument("--dry-run", action="store_true", help="Scan & report only; do not upload or patch")
     ap.add_argument("--force", action="store_true", help="Ignore prior repair ledger and re-patch")
+    ap.add_argument("--before-ts", default="", help="Only repair episodes uploaded before this ledger timestamp (YYYY-MM-DD HH:MM:SS)")
+    ap.add_argument("--time-budget-min", type=int, default=160, help="Graceful time budget in minutes (0=unlimited)")
     args = ap.parse_args(argv)
 
     summary = repair_show_covers(
@@ -500,6 +513,8 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         dry_run=args.dry_run,
         force=args.force,
+        before_ts=args.before_ts.strip(),
+        time_budget_min=args.time_budget_min,
     )
     ntfy_url = os.environ.get("NTFY_URL", "").strip()
     if ntfy_url and not args.dry_run:

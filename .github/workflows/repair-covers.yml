@@ -19,6 +19,10 @@ on:
         description: "Re-patch even if already in ledger (true/false)"
         required: false
         default: "false"
+      before_ts:
+        description: "Optional ledger cutoff YYYY-MM-DD HH:MM:SS (skip post-fix uploads)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -30,7 +34,7 @@ concurrency:
 jobs:
   repair:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -54,7 +58,11 @@ jobs:
           ARGS="--slug ${{ github.event.inputs.slug || 'the_rest_is_history' }} --limit ${{ github.event.inputs.limit || '0' }}"
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           if [ "${{ github.event.inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
-          python jobs/repair_oversized_covers.py $ARGS
+          if [ -n "${{ github.event.inputs.before_ts }}" ]; then
+            python jobs/repair_oversized_covers.py $ARGS --before-ts "${{ github.event.inputs.before_ts }}"
+          else
+            python jobs/repair_oversized_covers.py $ARGS
+          fi
         env:
           SVC_USER: ${{ secrets.SVC_USER }}
           SVC_PASS: ${{ secrets.SVC_PASS }}
