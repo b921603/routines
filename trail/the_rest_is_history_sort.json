@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21 08:59:08",
+ "at": "2026-12-21 13:05:46",
  "slug": "the_rest_is_history",
  "desc": true,
  "channels": [
@@ -7,10 +7,19 @@
    "cid": "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0",
    "acct": "fleet6591",
    "name": "The Rest Is History 601-700",
-   "n": 172,
+   "n": 184,
    "ok": true,
-   "first": "2026-06-10 678. Britain: God Save the King (Part 2)（1/2）",
+   "first": "2026-06-24 682.  South Africa: Mandela and the Death of Apartheid (Part 6)（1/2）",
    "last": "2025-08-03 588. Mary, Queen of Scots: The Mystery of the Exploding Mansion (Part 5)（1/2）"
+  },
+  {
+   "cid": "4154a6c2-105a-4384-b840-051d2633d8c1",
+   "acct": "fleet6591",
+   "name": "The Rest Is History 701-800",
+   "n": 88,
+   "ok": true,
+   "first": "2026-12-17 732. Watergate: Nixon’s Downfall (Part 4)（1/2）",
+   "last": "2026-06-28 683. Washington: Hero of the Revolution (Part 1)（2/2）"
   }
  ]
 }
