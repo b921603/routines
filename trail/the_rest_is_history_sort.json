@@ -1,16 +1,25 @@
 {
- "at": "2026-12-21 13:47:15",
+ "at": "2026-12-21 13:57:10",
  "slug": "the_rest_is_history",
  "desc": true,
  "channels": [
   {
-   "cid": "4154a6c2-105a-4384-b840-051d2633d8c1",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
    "acct": "fleet6591",
-   "name": "The Rest Is History 701-800",
-   "n": 102,
+   "name": "The Rest Is History 401-500",
+   "n": 133,
    "ok": true,
-   "first": "2026-12-21 733. Dickens: How He Became Britain’s Greatest Writer (Part 1)（1/2）",
-   "last": "2026-06-28 683. Washington: Hero of the Revolution (Part 1)（2/2）"
+   "first": "2024-08-25 487. Hundred Years' War: Henry V’s Invasion of France (Part 1)",
+   "last": "2023-11-14 388. The Fall of the Aztecs: The Festival of Blood (Part 5)"
+  },
+  {
+   "cid": "a2cafdaf-ba72-428d-b550-264a12d70bc1",
+   "acct": "fleet6591",
+   "name": "The Rest Is History 101-200",
+   "n": 117,
+   "ok": true,
+   "first": "2022-05-23 187. Australian Prime Ministers: Edmund Barton - Robert Menzies (Part 1)",
+   "last": "2021-09-27 101. James Bond"
   }
  ]
 }
