@@ -8,25 +8,234 @@
    "orig_bytes": 2035818,
    "compressed_bytes": 1978474,
    "at": "2026-12-21 03:53:16"
+  },
+  "6c9853dd-cdf9-4c06-9b3a-84258bfb2a0a": {
+   "guid": "62b1b21ccdd8c80011eefc7f",
+   "cid": "dea1b127-f6d5-4eb6-ab25-f407cebaf73b",
+   "title": "2022-06-30 202. American Civil War: Gettysburg (Part 3)",
+   "orig_bytes": 2644204,
+   "compressed_bytes": 1961709,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/6c9853dd-cdf9-4c06-9b3a-8",
+   "at": "2026-12-21 03:57:46"
+  },
+  "74a8cb12-835e-4072-8d78-53f06331b75a": {
+   "guid": "63e9210ba8620900105b8e1c",
+   "cid": "1944348c-d8ad-4fdb-b740-3d0018de5c78",
+   "title": "2023-02-13 304: The Murder of Julius Caesar",
+   "orig_bytes": 3144651,
+   "compressed_bytes": 1914996,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/74a8cb12-835e-4072-8d78-5",
+   "at": "2026-12-21 04:07:04"
+  },
+  "ba0bc005-a1f8-44a6-bd41-40d7153384f0": {
+   "guid": "cb5341e2-7a3e-11ee-a6eb-2799f1df2dde",
+   "cid": "1944348c-d8ad-4fdb-b740-3d0018de5c78",
+   "title": "2023-11-06 384. The Fall of the Aztecs: The Adventure Begins (Part 1)",
+   "orig_bytes": 2477502,
+   "compressed_bytes": 1974402,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/ba0bc005-a1f8-44a6-bd41-4",
+   "at": "2026-12-21 04:31:57"
+  },
+  "a976e6b8-f61a-4918-85b3-60abb616856f": {
+   "guid": "c2f98f62-dc93-11ee-84ce-0be94f6402e7",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-11 427. Titanic: The Tragedy Begins (Part 1)",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/a976e6b8-f61a-4918-85b3-6",
+   "at": "2026-12-21 04:33:35"
+  },
+  "c942a1fd-a837-41b4-8127-08365a8145b0": {
+   "guid": "1afb6820-dc94-11ee-865f-0381664506e2",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-12 428. Titanic: Kings of the World (Part 2)",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/c942a1fd-a837-41b4-8127-0",
+   "at": "2026-12-21 04:34:35"
+  },
+  "d8bb30f6-7031-458c-9109-bcd3bf013cbf": {
+   "guid": "89c3c842-dc94-11ee-9b20-27d574f26c2f",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-14 429. Titanic: Countdown to Disaster (Part 3)",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/d8bb30f6-7031-458c-9109-b",
+   "at": "2026-12-21 04:39:12"
+  },
+  "741cd65b-3c43-47c6-8dbd-200caf977e42": {
+   "guid": "ca49b1ba-dc94-11ee-8206-53a500ab6d78",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-18 430. Titanic: The Iceberg Strikes (Part 4)",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/741cd65b-3c43-47c6-8dbd-2",
+   "at": "2026-12-21 04:40:11"
+  },
+  "d01646f5-8cb0-4d8d-9be9-9c77dc5927d6": {
+   "guid": "ef57dff4-dc94-11ee-b5af-9b6e25b68ace",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-19 431. Titanic: Nightmare at Midnight (Part 5)（1/2）",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/d01646f5-8cb0-4d8d-9be9-9",
+   "at": "2026-12-21 04:43:10"
+  },
+  "86c6129d-7fb8-4169-ab7c-7c6e4f6e44ba": {
+   "guid": "ef57dff4-dc94-11ee-b5af-9b6e25b68ace",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-19 431. Titanic: Nightmare at Midnight (Part 5)（2/2）",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/ChannelImg/6062b530-8bc7-",
+   "at": "2026-12-21 04:43:23"
+  },
+  "73a13e37-8864-47c5-b30b-25f49dfb2e82": {
+   "guid": "5f9f6570-dc95-11ee-b571-6fafb799026c",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-03-21 432. Titanic: The Survivors (Part 6)",
+   "orig_bytes": 2723397,
+   "compressed_bytes": 1906231,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/73a13e37-8864-47c5-b30b-2",
+   "at": "2026-12-21 04:44:42"
+  },
+  "a65a426e-6d76-4b02-b70a-28051198ee79": {
+   "guid": "3e1bf360-163c-11ef-b0e7-970acae362a9",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-05-20 452. Custer's Last Stand: The Battle of the Little Bighorn (Part 7)（1/2）",
+   "orig_bytes": 4170043,
+   "compressed_bytes": 1987104,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/a65a426e-6d76-4b02-b70a-2",
+   "at": "2026-12-21 04:45:45"
+  },
+  "2931d025-b8a9-4108-af17-c0fdc9180407": {
+   "guid": "3e1bf360-163c-11ef-b0e7-970acae362a9",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-05-20 452. Custer's Last Stand: The Battle of the Little Bighorn (Part 7)（2/2）",
+   "orig_bytes": 4170043,
+   "compressed_bytes": 1987104,
+   "thumb_after": "verified:https://static.eudic.net/UserMediaPool/ChannelImg/6062b530-8bc7-",
+   "at": "2026-12-21 04:45:57"
+  },
+  "9ed3dfe3-0bf1-488a-89e9-3939877dd6b5": {
+   "guid": "1dda1fe2-1dcf-11ef-8af5-f3d78fbf51dd",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-06-02 457. Helen of Troy: Queen of the Greek Myths (Part 1)",
+   "orig_bytes": 4455897,
+   "compressed_bytes": 1968812,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/9ed3dfe3-0bf1-488a-89e9-3",
+   "at": "2026-12-21 04:50:35"
+  },
+  "920270cb-d74b-4543-bc58-fdce5735d2b6": {
+   "guid": "be329cfa-240d-11ef-bc7e-7f4551732c03",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-06-12 460. The Empress of the Apocalypse",
+   "orig_bytes": 3638651,
+   "compressed_bytes": 1959702,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/920270cb-d74b-4543-bc58-f",
+   "at": "2026-12-21 04:56:26"
+  },
+  "d95360e6-a280-449e-b52c-113130ea3218": {
+   "guid": "db1a39f6-3ddd-11ef-9153-b37127418dd2",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-07-14 469. The Road to The Great War: Countdown to Armageddon (Part 1)",
+   "orig_bytes": 3357298,
+   "compressed_bytes": 1965230,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/d95360e6-a280-449e-b52c-1",
+   "at": "2026-12-21 04:57:46"
+  },
+  "28aaca1a-4b0b-4492-89f6-b1a1a577d099": {
+   "guid": "e7b36f9e-45b6-11ef-b95c-bf3d690adb33",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-07-28 475. The French Revolution: Marie Antoinette (Part 1)",
+   "orig_bytes": 2834090,
+   "compressed_bytes": 1937434,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/28aaca1a-4b0b-4492-89f6-b",
+   "at": "2026-12-21 05:05:21"
+  },
+  "67a88b60-5f84-4a4a-8ffc-9e6de3438d0a": {
+   "guid": "a834b3ae-45bc-11ef-a3d4-bf2db107dedb",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-07-29 476. The French Revolution: The Diamond Necklace Scandal (Part 2)",
+   "orig_bytes": 3326736,
+   "compressed_bytes": 1919149,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/67a88b60-5f84-4a4a-8ffc-9",
+   "at": "2026-12-21 05:10:55"
+  },
+  "3f89497f-dbed-4af6-9f4f-2ad4e07ab8b6": {
+   "guid": "53e559c6-49c6-11ef-964d-a737f1066da2",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-07-31 477. The French Revolution: The Violence Begins (Part 3)（1/2）",
+   "orig_bytes": 2511089,
+   "compressed_bytes": 750150,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/3f89497f-dbed-4af6-9f4f-2",
+   "at": "2026-12-21 05:12:50"
+  },
+  "6e26a976-87a7-4d16-90b7-0543fa26147e": {
+   "guid": "53e559c6-49c6-11ef-964d-a737f1066da2",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-07-31 477. The French Revolution: The Violence Begins (Part 3)（2/2）",
+   "orig_bytes": 2511089,
+   "compressed_bytes": 750150,
+   "thumb_after": "verified:https://static.esdict.cn/UserMediaPool/ChannelImg/6062b530-8bc7-",
+   "at": "2026-12-21 05:13:03"
+  },
+  "f9862c9d-7fbf-4de7-b5b7-97e01639b7ee": {
+   "guid": "f6a14ddc-49ad-11ef-9a47-83287a515126",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-08-01 478. The French Revolution: Showdown in Versailles (Part 4)（1/2）",
+   "orig_bytes": 2511089,
+   "compressed_bytes": 750150,
+   "thumb_after": "changed:https://static.esdict.cn/UserMediaPool/f9862c9d-7fbf-4de7-b5b7-9",
+   "at": "2026-12-21 05:17:41"
+  },
+  "25e8f55b-e0df-4709-8e3a-3cad5739a2d4": {
+   "guid": "159508aa-4846-11ef-ba68-9fd478d8583f",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-08-04 479. The French Revolution: The Storming of the Bastille (Part 5)（1/2）",
+   "orig_bytes": 2511089,
+   "compressed_bytes": 750150,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/25e8f55b-e0df-4709-8e3a-3",
+   "at": "2026-12-21 05:20:05"
+  },
+  "5e66206e-6b57-4a3c-a37b-1a950219a512": {
+   "guid": "159508aa-4846-11ef-ba68-9fd478d8583f",
+   "cid": "6062b530-8bc7-4620-8ab3-72d4874a5915",
+   "title": "2024-08-04 479. The French Revolution: The Storming of the Bastille (Part 5)（2/2）",
+   "orig_bytes": 2511089,
+   "compressed_bytes": 750150,
+   "thumb_after": "changed:https://static.eudic.net/UserMediaPool/ChannelImg/6062b530-8bc7-",
+   "at": "2026-12-21 05:20:17"
   }
  },
  "last_run": {
-  "at": "2026-12-21 03:49:55",
+  "at": "2026-12-21 03:57:11",
   "slug": "the_rest_is_history",
   "acct": "fleet6591",
   "dry_run": false,
   "min_bytes": 2000000,
-  "limit": 1,
+  "limit": 0,
   "oversized_rss_eps": 59,
   "channels_scanned": 8,
-  "articles_scanned": 797,
-  "episodes_matched": 1,
-  "episodes_repaired": 1,
-  "parts_repaired": 1,
-  "parts_skipped_done": 0,
+  "articles_scanned": 800,
+  "episodes_matched": 21,
+  "episodes_repaired": 18,
+  "parts_repaired": 22,
+  "parts_skipped_done": 1,
   "parts_skipped_processing": 0,
-  "parts_failed": 0,
+  "parts_failed": 2,
   "episodes_not_uploaded": 0,
-  "failed_items": []
+  "failed_items": [
+   {
+    "mid": "1afb3af4-e1bc-42b4-8932-b9f9857596fa",
+    "title": "2023-04-03 318: Hundred Years' War: A Game of Thrones (Part ",
+    "err": "slot busy: {\"code\":500,\"message\":\"你已有 5 个资源进程在上传，请等待处理完成再上传。如果资源较多可以选择批量上传..\",\"data\":null}"
+   },
+   {
+    "mid": "84ae8d2b-26b6-4d64-807a-c58adf771d60",
+    "title": "2023-08-02 356: The Blood-Drinking Bride of Christ",
+    "err": "slot busy: {\"code\":500,\"message\":\"你已有 5 个资源进程在上传，请等待处理完成再上传。如果资源较多可以选择批量上传..\",\"data\":null}"
+   }
+  ]
  }
 }
