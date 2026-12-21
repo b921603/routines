@@ -26,6 +26,10 @@ _LIB = os.path.join(_REPO, "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
 import ntfy as _NTFY  # noqa: E402
+try:
+    import media_core as _MC  # noqa: E402
+except Exception:
+    _MC = None
 TRAIL = os.path.join(_REPO, "trail")
 AUD = os.path.join(_REPO, "state", "kit_audio")
 
@@ -153,9 +157,15 @@ def login():
 # ─────────────────────────── 模式①：UploadTingFile 兩步式 ───────────────────────────
 def eudic_upload(kind, filename, payload, mime, media_timeout=900):
     """binary → fileId（正確端點；iter-7：multipart 直砸 uploadprivatemedia＝500 風暴）。"""
-    files = {"file": (filename, payload, mime)}
     big = kind != "thumb"
+    if not big and payload and _MC is not None and hasattr(_MC, "prepare_thumb_upload"):
+        orig_len = len(payload)
+        filename, payload, mime = _MC.prepare_thumb_upload(filename, payload, mime)
+        if len(payload) < orig_len:
+            log(f"  thumb compress: {orig_len // 1024}KB -> {len(payload) // 1024}KB")
+    files = {"file": (filename, payload, mime)}
     timeout, tries = ((media_timeout, 2) if big else (180, 6))
+    too_large_toks = getattr(_MC, "THUMB_TOO_LARGE_TOKENS", ("不能超过", "不能超過", "切割后上传", "切割後上傳"))
     for i in range(tries):
         busy = False
         try:
@@ -164,8 +174,12 @@ def eudic_upload(kind, filename, payload, mime, media_timeout=900):
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
                 return j.get("fileId") or j.get("result").split("/")[-1]
-            busy = any(b in (r.text or "") for b in ("处理程序", "还在处理"))
-            log(f"  {kind} upload try{i}: {(r.text or '')[:90]}")
+            txt = r.text or ""
+            if not big and any(tok in txt for tok in too_large_toks):
+                log(f"  {kind} upload rejected (size): {txt[:90]}")
+                return None
+            busy = any(b in txt for b in ("处理程序", "还在处理"))
+            log(f"  {kind} upload try{i}: {txt[:90]}")
         except AuthError:
             raise
         except Exception as ex:

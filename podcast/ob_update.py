@@ -875,7 +875,13 @@ def channel_cover_bytes(cid):
 
 
 def upload_thumb(img):
-    """UploadTingFile?type=thumb → fileId（兩步式流程；小檔不卡在慢速 media 上傳鎖後面）。"""
+    """UploadTingFile?type=thumb → fileId（兩步式流程；小檔不卡在慢速 media 上傳鎖後面；>1.99M 自動壓縮至接近 2M）。"""
+    if img and _MC is not None and hasattr(_MC, "fit_thumb_bytes"):
+        orig_len = len(img)
+        img = _MC.fit_thumb_bytes(img)
+        if len(img) < orig_len:
+            log(f"  thumb compress: {orig_len // 1024}KB -> {len(img) // 1024}KB")
+    too_large_toks = getattr(_MC, "THUMB_TOO_LARGE_TOKENS", ("不能超过", "不能超過", "切割后上传", "切割後上傳"))
     for i in range(6):
         busy = False
         try:
@@ -884,8 +890,12 @@ def upload_thumb(img):
             j = r.json()
             if j.get("success") and (j.get("fileId") or j.get("result")):
                 return j.get("fileId") or j.get("result").split("/")[-1]
-            busy = "处理程序" in (r.text or "") or "还在处理" in (r.text or "")
-            log(f"  thumb try{i}: {(r.text or '')[:90]}")
+            txt = r.text or ""
+            if any(tok in txt for tok in too_large_toks):
+                log(f"  thumb rejected (size): {txt[:90]}")
+                return None
+            busy = "处理程序" in txt or "还在处理" in txt
+            log(f"  thumb try{i}: {txt[:90]}")
         except AuthError:
             raise
         except Exception as ex:
@@ -1391,7 +1401,7 @@ def feed_channel_art():
             re.search(r"<image>.*?<url>([^<]+)</url>", head, re.S)
         if not m:
             return None
-        img = requests.get(m.group(1), headers=UA, timeout=60)
+        img = requests.get(html.unescape(m.group(1)).strip(), headers=UA, timeout=60)
         return img.content if img.status_code == 200 and len(img.content) > 5000 else None
     except Exception as ex:
         log(f"feed art err: {str(ex)[:60]}")

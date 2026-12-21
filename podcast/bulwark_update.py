@@ -31,6 +31,10 @@ _LIB = os.path.join(_REPO, "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
 import ntfy as _NTFY  # noqa: E402
+try:
+    import media_core as _MC  # noqa: E402
+except Exception:
+    _MC = None
 TRAIL = os.path.join(_REPO, "trail")
 LEDGER = os.path.join(TRAIL, "done_bulwark.json")
 PIT = os.path.join(TRAIL, "bulwark-pit.json")
@@ -215,6 +219,8 @@ def channel_cover_bytes(cid):
 
 
 def upload_thumb(img):
+    if img and _MC is not None and hasattr(_MC, "fit_thumb_bytes"):
+        img = _MC.fit_thumb_bytes(img)
     r = req("POST", f"{BASE}/ting/UploadTingFile?type=thumb",
             files={"file": ("keep.jpg", img, "image/jpeg")}, timeout=120)
     m = re.search(r'"fileId"\s*:\s*"([^"]+)"', r.text or "")

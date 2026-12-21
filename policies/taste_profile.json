@@ -1,7 +1,7 @@
 {
   "schema": "curation-taste-profile/v1",
   "version": "1.0.0",
-  "generated_at": "2026-12-16",
+  "generated_at": "2026-12-21",
   "domains": [
     {
       "id": 1,
@@ -1279,6 +1279,12 @@
     "ob": [
       "6-2",
       "8-1"
+    ],
+    "hardcore_lit": [
+      "6-4"
+    ],
+    "the_rest_is_history": [
+      "6-1"
     ]
   },
   "s_tier_rss_archetypes": [
@@ -1488,16 +1494,6 @@
       ]
     },
     {
-      "name": "The Rest Is History",
-      "subcat": "6-1",
-      "secondary_subcats": [],
-      "tags": [
-        "history",
-        "british-accent",
-        "evergreen"
-      ]
-    },
-    {
       "name": "Dan Carlin's Hardcore History: Addendum",
       "subcat": "6-1",
       "secondary_subcats": [],
@@ -1557,18 +1553,6 @@
       "tags": [
         "design",
         "architecture",
-        "evergreen"
-      ]
-    },
-    {
-      "name": "Hardcore Literature",
-      "subcat": "6-4",
-      "secondary_subcats": [
-        "9-3"
-      ],
-      "tags": [
-        "literary-criticism",
-        "classics",
         "evergreen"
       ]
     },

@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -97,34 +98,58 @@ def mark_onboarded(
     run_id: str = "",
     repo_root: str = _REPO,
 ) -> dict:
-    """Atomically mark matching work order consumed + flip matching gate approval to 'onboarded'."""
+    """Atomically mark matching work order consumed + flip gate approval to 'onboarded' + mark candidates.json active."""
     slug_l = (slug or "").strip().lower()
     want_norm = _norm_name(show_name)
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     wo_updated = False
     appr_updated = 0
+    cand_updated = 0
+    matched_iid = ""
+    matched_feed = ""
 
     wo_p = os.path.join(repo_root, "state", "pit-work-order.json")
     if os.path.exists(wo_p):
         try:
             with open(wo_p, encoding="utf-8") as f:
                 wo = json.load(f)
-            if isinstance(wo, dict) and not wo.get("consumed"):
+            if isinstance(wo, dict):
                 wo_slug = (wo.get("slug") or "").strip().lower()
                 wo_name = _norm_name(wo.get("channel_name") or wo.get("name") or "")
                 if (slug_l and wo_slug == slug_l) or (want_norm and wo_name == want_norm):
-                    wo["consumed"] = {
-                        "at": now_iso,
-                        "slug": slug_l or wo_slug,
-                        "assigned_acct": assigned_acct or wo.get("assigned_acct") or "",
-                        "onboarded": True,
-                        **({"run_id": str(run_id)} if run_id else {}),
-                    }
-                    with open(wo_p, "w", encoding="utf-8") as f:
-                        json.dump(wo, f, ensure_ascii=False, indent=1)
-                    wo_updated = True
+                    if wo.get("itunes_id"):
+                        matched_iid = str(wo["itunes_id"]).strip()
+                    if wo.get("feed_url"):
+                        matched_feed = str(wo["feed_url"]).strip()
+                    if not wo.get("consumed"):
+                        wo["consumed"] = {
+                            "at": now_iso,
+                            "slug": slug_l or wo_slug,
+                            "assigned_acct": assigned_acct or wo.get("assigned_acct") or "",
+                            "onboarded": True,
+                            **({"run_id": str(run_id)} if run_id else {}),
+                        }
+                        with open(wo_p, "w", encoding="utf-8") as f:
+                            json.dump(wo, f, ensure_ascii=False, indent=1)
+                        wo_updated = True
         except Exception as ex:
             log(f"mark_onboarded wo err: {str(ex)[:80]}")
+
+    # Also read sidecar RSS if available for exact feed matching in candidates.json
+    if not matched_feed and slug_l:
+        for sc_p in (
+            os.path.join(repo_root, "podcast", f"{slug_l}_onboard.json"),
+            os.path.join(repo_root, "state", "ships", f"{slug_l}.json"),
+        ):
+            if os.path.exists(sc_p):
+                try:
+                    with open(sc_p, encoding="utf-8") as f:
+                        sc = json.load(f)
+                    if isinstance(sc, dict) and sc.get("rss"):
+                        matched_feed = str(sc["rss"]).strip()
+                        break
+                except Exception:
+                    pass
 
     gs_p = os.path.join(repo_root, "state", "gate-state.json")
     if os.path.exists(gs_p):
@@ -139,6 +164,8 @@ def mark_onboarded(
                     a_slug = (a.get("slug") or "").strip().lower()
                     a_name = _norm_name(a.get("name") or "")
                     if (slug_l and a_slug == slug_l) or (want_norm and a_name == want_norm):
+                        if not matched_iid and a.get("itunes_id"):
+                            matched_iid = str(a["itunes_id"]).strip()
                         if a.get("status") != "onboarded":
                             a["status"] = "onboarded"
                             a["onboarded_at"] = now_iso
@@ -152,7 +179,61 @@ def mark_onboarded(
         except Exception as ex:
             log(f"mark_onboarded gs err: {str(ex)[:80]}")
 
-    return {"wo_updated": wo_updated, "approvals_updated": appr_updated, "slug": slug_l}
+    # Mark matching candidate active/complete in state/candidates.json immediately upon onboarding
+    cand_p = os.path.join(repo_root, "state", "candidates.json")
+    if os.path.exists(cand_p):
+        try:
+            with open(cand_p, encoding="utf-8") as f:
+                cdb = json.load(f)
+            items = cdb.get("items") if isinstance(cdb, dict) else None
+            if isinstance(items, dict):
+                norm_feed = re.sub(r"^https?://(?:www\.)?", "", matched_feed, flags=re.I).rstrip("/").lower() if matched_feed else ""
+                d_now = datetime.datetime.now(datetime.timezone.utc).date()
+                y_iso, w_iso, _ = d_now.isocalendar()
+                cur_wk = f"{y_iso}-W{w_iso:02d}"
+                today_s = d_now.isoformat()
+                for k, v in items.items():
+                    if not isinstance(v, dict):
+                        continue
+                    v_norm = _norm_name(v.get("name") or "")
+                    v_feed = re.sub(r"^https?://(?:www\.)?", "", str(v.get("feed_url") or ""), flags=re.I).rstrip("/").lower()
+                    hit = (
+                        (matched_iid and str(k) == matched_iid)
+                        or (norm_feed and v_feed and v_feed == norm_feed)
+                        or (want_norm and v_norm == want_norm)
+                        or (slug_l and v_norm and v_norm.replace(" ", "_") == slug_l)
+                    )
+                    if hit:
+                        v["status"] = "active"
+                        v["coverage_status"] = "complete"
+                        v["onboarded_slug"] = slug_l
+                        v["onboarded_at"] = now_iso
+                        cov = v.setdefault("coverage", {})
+                        if isinstance(cov, dict):
+                            cov[cur_wk] = {
+                                "present": True,
+                                "hits": 1,
+                                "status": "complete",
+                                "best_ratio": 1,
+                                "best_ep_count": (v.get("rss") or {}).get("items") or v.get("track_count") or None,
+                                "stale_days": 0,
+                                "latest_update": today_s,
+                                "gap_summary": "艦隊既有維護節目（跳過）",
+                            }
+                        cand_updated += 1
+                if cand_updated:
+                    cdb["updated"] = now_iso
+                    with open(cand_p, "w", encoding="utf-8") as f:
+                        json.dump(cdb, f, ensure_ascii=False)
+        except Exception as ex:
+            log(f"mark_onboarded cand err: {str(ex)[:80]}")
+
+    return {
+        "wo_updated": wo_updated,
+        "approvals_updated": appr_updated,
+        "candidates_updated": cand_updated,
+        "slug": slug_l,
+    }
 
 
 def post_dispatch(token: str, repo: str, payload: dict):

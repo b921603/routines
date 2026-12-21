@@ -692,6 +692,9 @@ class TestC4GateStratifiedPoolHybridLLMAndCooldown(unittest.TestCase):
                 self.assertEqual(gs_saved["approvals"][0]["selected_track"], "chaos_wildcard")
                 self.assertIn("設計人文空白", gs_saved["approvals"][0]["why_not_top_numeric"])
                 self.assertEqual(gs_saved["latest_decision"]["target_subcat"], "6-4")
+                self.assertEqual(gs_saved["log"][-1]["budget_used"], 1, "log[-1] must reflect post-approval budget_used")
+                self.assertTrue(gs_saved["log"][-1]["pending_wo"])
+                self.assertTrue(gs_saved["log"][-1]["approved_this_run"])
 
                 wo_saved = json.loads(Path("state/pit-work-order.json").read_text(encoding="utf-8"))
                 self.assertEqual(wo_saved["target_subcat"], "6-4")
@@ -796,6 +799,214 @@ class TestC5WeeklyReportV3(unittest.TestCase):
             })
             self.assertIn("觀望（紅隊全否決／暫不開坑）", veto_html)
             self.assertNotIn("<b>0</b>", veto_html)
+
+
+class TestC6OwnedFleetDedupAndLifecycleReport(unittest.TestCase):
+    def test_owned_fleet_exclusion_across_id_feed_owners_sidecars_and_title_drift(self):
+        with tempfile.TemporaryDirectory() as td:
+            pod_d = Path(td) / "podcast"
+            st_d = Path(td) / "state"
+            pod_d.mkdir()
+            st_d.mkdir()
+            # Sidecar with exact RSS URL (even if show title renamed on Apple)
+            (pod_d / "sidecar_ship_onboard.json").write_text(json.dumps({
+                "slug": "sidecar_ship",
+                "name": "Sidecar Classic",
+                "short": "Sidecar Classic",
+                "rss": "https://feeds.example.org/sidecar-feed/",
+                "paused": False,
+            }), encoding="utf-8")
+            # Unconsumed work order for a show being onboarded right now
+            (st_d / "pit-work-order.json").write_text(json.dumps({
+                "slug": "pending_ship",
+                "name": "Pending Ship Show",
+                "itunes_id": 7770001,
+                "feed_url": "https://feeds.example.org/pending.xml",
+            }), encoding="utf-8")
+
+            pol = {
+                "podcast": {
+                    "owners": {
+                        "Cross Repo Master": {"repo": "tf-engine", "writer": "tfs_engine"},
+                    }
+                },
+                "allocation": {"series_anchor": {"Anchored Wisdom": "fleet6591"}},
+                "pipeline": {
+                    "pits": [
+                        {"family": "the_rest_is_history", "prefix": "The Rest Is History", "search": "The Rest Is History", "mode": "backlog"},
+                        {"family": "hardcore_lit", "prefix": "Hardcore Literature", "search": "Hardcore Literature", "mode": "backlog"},
+                    ],
+                    "curation": {"funnel_v3": {}},
+                },
+            }
+            # Non-refunded approval from 90 days ago (>30d expiry!) must STILL exclude by itunes_id
+            gs = {
+                "approvals": [
+                    {
+                        "at": time.time() - 90 * 86400,
+                        "itunes_id": 8880001,
+                        "name": "Old Approved Gem",
+                        "slug": "old_approved",
+                        "target_subcat": "6-1",
+                        "status": "onboarded",
+                    }
+                ]
+            }
+            owned = CE.build_owned_fleet_index(pol, gs, repo_root=td)
+
+            # 1) Excluded by >30d approval itunes_id even with totally different name
+            self.assertTrue(CE.is_owned_candidate("8880001", {"name": "Renamed Old Gem"}, owned))
+            # 2) Excluded by normalized sidecar RSS URL (http vs https, trailing slash, utm param)
+            self.assertTrue(CE.is_owned_candidate(
+                "9990001",
+                {"name": "Completely Different Title", "feed_url": "http://www.feeds.example.org/sidecar-feed?utm_source=apple"},
+                owned,
+            ))
+            # 3) Excluded by cross-repo podcast.owners & allocation.series_anchor & unconsumed work order
+            self.assertTrue(CE.is_owned_candidate("9990002", {"name": "Cross Repo Master"}, owned))
+            self.assertTrue(CE.is_owned_candidate("9990003", {"name": "Anchored Wisdom"}, owned))
+            self.assertTrue(CE.is_owned_candidate("7770001", {"name": "Renamed Pending"}, owned))
+            # 4) Title drift matched (subtitle / host suffix)
+            self.assertTrue(CE.is_owned_candidate("9990004", {"name": "Hardcore Literature with Benjamin McEvoy"}, owned))
+            self.assertTrue(CE.is_owned_candidate("9990005", {"name": "The Rest Is History: Complete Archive"}, owned))
+            # 5) False-positive guards: sister/similar shows MUST NOT be excluded!
+            self.assertFalse(CE.is_owned_candidate("9990010", {"name": "The Rest Is Science"}, owned))
+            self.assertFalse(CE.is_owned_candidate("9990011", {"name": "Short History Of..."}, owned))
+            self.assertFalse(CE.is_owned_candidate("9990012", {"name": "Dan Carlin's Hardcore History"}, owned))
+
+            # Verify GATE._collect_eligible filters out >30d approved ID, cross-repo owner, and title-drifted pit
+            entries = {
+                "8880001": _cand("Renamed Old Gem", "History", 99.0),
+                "9990002": _cand("Cross Repo Master", "Business", 98.0),
+                "9990004": _cand("Hardcore Literature with Benjamin McEvoy", "Books", 97.0),
+                "9990010": _cand("The Rest Is Science", "Science", 95.0, desc="Physics astronomy and natural science"),
+            }
+            tp = CE.load_taste_profile()
+            elig, *_ = GATE._collect_eligible(pol=pol, gs=gs, taste_profile=tp, entries_override=entries, ctx_override={})
+            self.assertEqual([c["itunes_id"] for c in elig], [9990010])
+
+            # Verify live taste_profile.json retired onboarded shows from s_tier_rss_archetypes
+            arch_names = {a["name"].lower() for a in (tp.get("s_tier_rss_archetypes") or [])}
+            self.assertNotIn("the rest is history", arch_names)
+            self.assertNotIn("hardcore literature", arch_names)
+
+            # Verify dynamic covered_fleet_subcats removes covered 6-1/6-4 from is_priority_gap
+            cov_subs = CE.covered_fleet_subcats(tp, pol=pol, gs=gs)
+            self.assertIn("6-1", cov_subs)
+            self.assertIn("6-4", cov_subs)
+            c_hist = CE.classify_candidate_subcat(
+                {"name": "Another History Show", "genre": "History", "description": "World war history"},
+                {}, tp, covered_subcats=cov_subs,
+            )
+            self.assertEqual(c_hist["subcat"], "6-1")
+            self.assertFalse(c_hist["is_priority_gap"], "Covered 6-1 must not be flagged as 0-show priority gap")
+            c_lon = CE.classify_candidate_subcat(
+                {"name": "The Peter Attia Drive", "genre": "Health & Fitness"},
+                {}, tp, covered_subcats=cov_subs,
+            )
+            self.assertTrue(c_lon["is_priority_gap"], "Uncovered 5-1 must remain a priority gap")
+
+    def test_auto_onboard_mark_onboarded_updates_candidates_json(self):
+        import auto_onboard as AO
+        with tempfile.TemporaryDirectory() as td:
+            st = Path(td) / "state"
+            st.mkdir()
+            (st / "pit-work-order.json").write_text(json.dumps({
+                "slug": "hardcore_lit",
+                "name": "Hardcore Literature",
+                "itunes_id": 1485574125,
+                "feed_url": "https://rss.libsyn.com/shows/220640/destinations/1608563.xml",
+                "assigned_acct": "fleet6591",
+            }), encoding="utf-8")
+            (st / "gate-state.json").write_text(json.dumps({
+                "approvals": [{"slug": "hardcore_lit", "name": "Hardcore Literature", "itunes_id": 1485574125, "status": "pending_onboard"}]
+            }), encoding="utf-8")
+            (st / "candidates.json").write_text(json.dumps({
+                "version": 2,
+                "items": {
+                    "1485574125": {
+                        "name": "Hardcore Literature",
+                        "feed_url": "https://rss.libsyn.com/shows/220640/destinations/1608563.xml",
+                        "status": "candidate",
+                        "coverage_status": "incomplete_or_stale",
+                        "coverage": {"2026-W50": {"status": "incomplete_or_stale"}},
+                    }
+                },
+            }), encoding="utf-8")
+
+            res = AO.mark_onboarded("hardcore_lit", "Hardcore Literature", assigned_acct="fleet6591", run_id="12345", repo_root=td)
+            self.assertTrue(res["wo_updated"])
+            self.assertEqual(res["approvals_updated"], 1)
+            self.assertEqual(res["candidates_updated"], 1)
+            cand_after = json.loads((st / "candidates.json").read_text(encoding="utf-8"))["items"]["1485574125"]
+            self.assertEqual(cand_after["status"], "active")
+            self.assertEqual(cand_after["coverage_status"], "complete")
+
+    def test_weekly_report_excludes_owned_from_actionable_and_renders_onboarded_lifecycle(self):
+        pol = {
+            "allocation": {"managed_accounts": ["main", "fleet6591"], "account_series_caps": {"main": 6, "fleet6591": 6}, "series_anchor": {"The Rest Is History": "fleet6591"}},
+            "pipeline": {
+                "monthly_pit_budget": 2,
+                "pits": [
+                    {"family": "the_rest_is_history", "prefix": "The Rest Is History", "search": "The Rest Is History", "mode": "backlog"},
+                    {"family": "hardcore_lit", "prefix": "Hardcore Literature", "search": "Hardcore Literature", "mode": "backlog"},
+                ],
+                "curation": {"funnel_v3": {}},
+            },
+        }
+        items = {
+            "1485574125": _cand("Hardcore Literature", "Books", 73.1, cov_status="incomplete_or_stale"),
+            "1537788786": _cand("The Rest Is History", "History", 102.0, cov_status="incomplete_or_stale"),
+            "3001": _cand("The Peter Attia Drive", "Health & Fitness", 82.0, cov_status="absent", s_tier_archetype=True, s_tier_subcat="5-1"),
+        }
+        gstate = {
+            "approvals": [
+                {"at": time.time() - 7200, "itunes_id": 1485574125, "name": "Hardcore Literature", "slug": "hardcore_lit", "target_subcat": "6-4", "status": "onboarded"},
+                {"at": time.time() - 3600, "itunes_id": 1537788786, "name": "The Rest Is History", "slug": "the_rest_is_history", "target_subcat": "6-1", "status": "onboarded", "onboarded_at": "2026-12-20T00:07:23Z"},
+            ],
+            "latest_decision": {
+                "at": "2026-12-20 00:07:09",
+                "demo": False,
+                "model": "gemini-3-flash-preview",
+                "recommend": 1537788786,
+                "name": "The Rest Is History",
+                "slug": "the_rest_is_history",
+                "assigned_acct": "fleet6591",
+                "selected_track": "gap_longtail",
+                "target_subcat": "6-1",
+                "five_year_case": "歷史長青",
+                "taste_note": "英倫敘事",
+                "n2_ranked": [],
+                "redteam": [],
+            },
+            # Simulate stale pre-onboard OPEN log entry (budget_used=1) to verify report still renders HOLD & 2/2!
+            "log": [{"at": "2026-12-20 00:07:09", "open": True, "streak": 12, "budget_used": 1}],
+        }
+        pstate = {
+            "runs": [{
+                "pits": [
+                    {"family": "the_rest_is_history", "completion": 0.651, "true_missing": 262, "status": "in_progress"},
+                    {"family": "hardcore_lit", "completion": 1.0, "true_missing": 0, "status": "complete"},
+                ]
+            }]
+        }
+        html_txt, stats = WR.build_report_html("2026-W51", {"items": items}, {"items": {}}, pol, gstate, pstate, {})
+        self.assertEqual(stats["actionable"], 1, "Owned Hardcore Literature & TRIH must be excluded from actionable KPI")
+        self.assertIn("已上艦・回填中（65.1%，尚缺 262 集）", html_txt)
+        self.assertIn("最近一次開坑決策（歷史紀錄）", html_txt)
+        self.assertIn("配帳：fleet6591", html_txt)
+        self.assertNotIn("預判配帳：fleet6591", html_txt)
+        self.assertIn("本月額度 2/2", html_txt)
+        self.assertIn("HOLD", html_txt)
+
+    def test_patrol_and_onboard_workflow_report_and_candidates_sync(self):
+        patrol_yml = (ROOT / ".github" / "workflows" / "patrol.yml").read_text(encoding="utf-8")
+        self.assertIn("jobs/weekly_report.py", patrol_yml)
+        self.assertIn("docs/reports/", patrol_yml)
+        self.assertIn("patrol state [skip ci]", patrol_yml)
+        self.assertIn("pages.yml/dispatches", patrol_yml)
+        onboard_yml = (ROOT / ".github" / "workflows" / "onboard.yml").read_text(encoding="utf-8")
+        self.assertIn("state/candidates.json", onboard_yml)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import time
 
 _JOBS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_JOBS)
@@ -270,7 +271,9 @@ def _render_domain_heatmap(taste_profile: dict, pol: dict, gstate: dict) -> str:
     cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
     cooldown_list = CE.active_cooldown_subcats(gstate, rounds=cooldown_rounds)
     cooldown_set = set(cooldown_list)
+    covered_subs = CE.covered_fleet_subcats(taste_profile, pol=pol, gs=gstate)
     priority_gaps = set((taste_profile or {}).get("priority_gap_subcats") or [])
+    remaining_gaps = priority_gaps - covered_subs
     saturated = set((taste_profile or {}).get("saturated_subcats") or [])
     fleet_sub_map = (taste_profile or {}).get("active_fleet_subcats") or {}
 
@@ -317,7 +320,7 @@ def _render_domain_heatmap(taste_profile: dict, pol: dict, gstate: dict) -> str:
         did = int(d["id"])
         shows = dom_shows.get(did) or []
         d_subs = subs_by_dom.get(did) or []
-        d_gaps = [s["code"] for s in d_subs if s.get("code") in priority_gaps]
+        d_gaps = [s["code"] for s in d_subs if s.get("code") in remaining_gaps]
         d_cool = [s["code"] for s in d_subs if s.get("code") in cooldown_set]
         d_sat = [s["code"] for s in d_subs if s.get("code") in saturated]
 
@@ -343,10 +346,19 @@ def _render_domain_heatmap(taste_profile: dict, pol: dict, gstate: dict) -> str:
 
     cool_txt = "、".join(cooldown_list) if cooldown_list else "（無冷卻子類，五大缺口全開輪動）"
     gap_groups = (taste_profile or {}).get("priority_gap_groups") or []
-    gap_pills = "".join(
-        f'<span class="badge b-t2">{_esc("/".join(g.get("subcats") or []))} {_esc(g.get("label"))}</span>'
-        for g in gap_groups
-    )
+    gap_pills_list = []
+    for g in gap_groups:
+        g_subs = list(g.get("subcats") or [])
+        g_rem = [sc for sc in g_subs if sc not in covered_subs]
+        if g_rem:
+            gap_pills_list.append(
+                f'<span class="badge b-t2">{_esc("/".join(g_rem))} {_esc(g.get("label"))}</span>'
+            )
+        else:
+            gap_pills_list.append(
+                f'<span class="badge b-ok">✓ {_esc("/".join(g_subs))} {_esc(g.get("label"))}（已補位）</span>'
+            )
+    gap_pills = "".join(gap_pills_list)
     return (
         f'<div class="card" style="margin-bottom:12px">'
         f'<div class="meta-row"><b>5 大零覆蓋高親和優先缺口</b></div>'
@@ -357,13 +369,94 @@ def _render_domain_heatmap(taste_profile: dict, pol: dict, gstate: dict) -> str:
     )
 
 
-def _render_latest_decision_block(gstate: dict) -> str:
-    """Render latest Gate decision (live or demo) with N2 4-dim subjective taste scores & N4 rationale."""
+def _resolve_decision_lifecycle(
+    ld: dict,
+    gstate: dict,
+    pol: dict | None = None,
+    patrol_state: dict | None = None,
+) -> tuple[str, str, bool]:
+    """Return (status_label, badge_class, is_executed) for latest_decision."""
+    if bool(ld.get("demo")):
+        return "DEMO 預演（零副作用）", "b-warn", False
+    rec_id = str(ld.get("recommend") or "").strip()
+    rec_slug = str(ld.get("slug") or "").strip().lower()
+    rec_name = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", str(ld.get("name") or "").lower()).strip()
+    if not rec_id or rec_id == "0":
+        return "LIVE 決策（觀望）", "b-warn", False
+
+    def _matches(entry_id=None, entry_slug="", entry_name="") -> bool:
+        if rec_id and entry_id is not None and str(entry_id).strip() == rec_id:
+            return True
+        if rec_slug and entry_slug and str(entry_slug).strip().lower() == rec_slug:
+            return True
+        if rec_name and entry_name:
+            en = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", str(entry_name).lower()).strip()
+            if en == rec_name:
+                return True
+        return False
+
+    # 1) Check vetoes / refunded approvals
+    for vt in (gstate.get("vetoes") or []):
+        if isinstance(vt, dict) and _matches(vt.get("itunes_id"), vt.get("slug") or "", vt.get("title") or vt.get("name") or ""):
+            return "已事後否決（已停更）", "b-bad", True
+
+    matched_appr = None
+    for ap in reversed(gstate.get("approvals") or []):
+        if isinstance(ap, dict) and _matches(ap.get("itunes_id"), ap.get("slug") or "", ap.get("name") or ""):
+            matched_appr = ap
+            break
+    if matched_appr and matched_appr.get("refunded"):
+        return "已事後否決（已退額度）", "b-bad", True
+
+    # 2) Check active/paused pit + patrol completion progress
+    pits = ((pol or {}).get("pipeline") or {}).get("pits") or []
+    latest_run = (((patrol_state or {}).get("runs") or [{}])[0] or {})
+    pit_map = {
+        str(p.get("family") or "").lower(): p
+        for p in (latest_run.get("pits") or [])
+        if isinstance(p, dict) and p.get("family")
+    }
+    for p in pits:
+        if not isinstance(p, dict):
+            continue
+        fam = str(p.get("family") or "").strip().lower()
+        if _matches(p.get("itunes_id"), fam, p.get("search") or p.get("prefix") or ""):
+            if p.get("status") == "paused" or p.get("mode") == "paused":
+                return "已上艦（已停更）", "b-warn", True
+            pm = pit_map.get(fam) or {}
+            comp = pm.get("completion")
+            miss = pm.get("true_missing")
+            if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
+                pct = f"{float(comp) * 100:.1f}%" if isinstance(comp, (int, float)) else "進行中"
+                return f"已上艦・回填中（{pct}，尚缺 {miss} 集）", "b-acc", True
+            if pm.get("status") == "complete" and miss == 0:
+                return "已上艦・穩態維護中", "b-ok", True
+            onb_dt = str((matched_appr or {}).get("onboarded_at") or "")[:10]
+            return (f"已上艦・艦隊現役（{onb_dt}）" if onb_dt else "已上艦・艦隊現役"), "b-ok", True
+
+    # 3) Check approval lifecycle
+    if matched_appr:
+        st = str(matched_appr.get("status") or "").lower()
+        if st == "onboarded":
+            onb_dt = str(matched_appr.get("onboarded_at") or "")[:10]
+            return (f"已上艦（{onb_dt}）" if onb_dt else "已上艦"), "b-ok", True
+        return "已核准・待上艦落地", "b-warn", True
+
+    return "LIVE 提案（未自動開坑）", "b-warn", False
+
+
+def _render_latest_decision_block(
+    gstate: dict,
+    *,
+    pol: dict | None = None,
+    patrol_state: dict | None = None,
+) -> str:
+    """Render latest Gate decision (live or demo) with execution lifecycle badge, N2 4-dim scores & N4 rationale."""
     ld = gstate.get("latest_decision") if isinstance(gstate, dict) else None
     if not isinstance(ld, dict) or not (ld.get("recommend") or ld.get("n2_ranked")):
         return '<p class="meta-row">尚無本版四軌 4 維主觀品味裁決紀錄（將於下次 patrol / demo 運行後更新）。</p>'
 
-    is_demo = bool(ld.get("demo"))
+    life_lbl, life_cls, is_executed = _resolve_decision_lifecycle(ld, gstate, pol=pol, patrol_state=patrol_state)
     trk = str(ld.get("selected_track") or "")
     trk_lbl, trk_cls = TRACK_META.get(trk, (trk or "—", ""))
     sub = str(ld.get("target_subcat") or "—")
@@ -413,17 +506,19 @@ def _render_latest_decision_block(gstate: dict) -> str:
     rt_line = f'<div class="meta-row"><b>強制紅隊（N3）</b>：{" ｜ ".join(rt_parts)}</div>' if rt_parts else ""
 
     pick_display = ld.get("name") or (str(ld.get("recommend")) if ld.get("recommend") else "觀望（紅隊全否決／暫不開坑）")
+    pick_heading = "最近一次開坑決策（歷史紀錄）" if is_executed else "N4 總策展人欽點"
+    acct_heading = "配帳" if is_executed else "預判配帳"
     return (
         f'<div class="box" style="margin-top:10px">'
         f'<div class="badges">'
-        f'<span class="badge {"b-warn" if is_demo else "b-ok"}">{"DEMO 預演（零副作用）" if is_demo else "LIVE 決策"}</span>'
+        f'<span class="badge {life_cls}">{_esc(life_lbl)}</span>'
         f'<span class="badge {trk_cls}">軌道：{_esc(trk_lbl)}</span>'
         f'<span class="badge b-acc">目標子類：{_esc(sub)}</span>'
         f'<span class="badge">模型：{_esc(ld.get("model") or "—")}</span>'
-        f'<span class="badge">時間：{_esc(ld.get("at") or "—")}</span>'
+        f'<span class="badge">決策時間：{_esc(ld.get("at") or "—")}</span>'
         f'</div>'
-        f'<div class="meta-row"><b>N4 總策展人欽點</b>：<b>{_esc(pick_display)}</b>'
-        f'（slug: <code>{_esc(ld.get("slug") or "—")}</code> ｜ 預判配帳：{_esc(ld.get("assigned_acct") or "—")}）</div>'
+        f'<div class="meta-row"><b>{_esc(pick_heading)}</b>：<b>{_esc(pick_display)}</b>'
+        f'（slug: <code>{_esc(ld.get("slug") or "—")}</code> ｜ {acct_heading}：{_esc(ld.get("assigned_acct") or "—")}）</div>'
         f'<div class="meta-row"><b>5 年判詞</b>：{_esc(ld.get("five_year_case") or "—")}</div>'
         f'<div class="meta-row"><b>策展評語</b>：{_esc(ld.get("taste_note") or "—")}</div>'
         f'{rt_line}'
@@ -441,10 +536,13 @@ def build_report_html(
     pstate: dict,
     accts_state: dict,
     taste_profile: dict | None = None,
+    *,
+    repo_root: str | None = None,
 ) -> tuple[str, dict]:
     items = (db.get("items") if isinstance(db, dict) else {}) or {}
     ctx_items = (ctx_db.get("items") if isinstance(ctx_db, dict) else {}) or {}
     tp = taste_profile if isinstance(taste_profile, dict) else CE.load_taste_profile(TASTE_PATH)
+    owned_idx = CE.build_owned_fleet_index(pol, gstate, repo_root=repo_root)
 
     actionable, rejected, complete_cnt, unknown_cnt, vetoed_cnt = [], [], 0, 0, 0
     for k, v in items.items():
@@ -452,6 +550,9 @@ def build_report_html(
             continue
         if v.get("vetoed") or (v.get("status") or "").lower() in ("vetoed", "avoid", "excluded"):
             vetoed_cnt += 1
+            continue
+        if CE.is_owned_candidate(k, v, owned_idx) or (v.get("status") or "").lower() in ("active", "paused"):
+            complete_cnt += 1
             continue
         cov = CE.latest_coverage_of(v)
         cov_st = cov.get("status") or "unknown"
@@ -606,7 +707,7 @@ def build_report_html(
         top_cards_html.append('<div class="card">本週無符合條件的新增候選。</div>')
 
     heatmap_html = _render_domain_heatmap(tp, pol, gstate)
-    latest_dec_html = _render_latest_decision_block(gstate)
+    latest_dec_html = _render_latest_decision_block(gstate, pol=pol, patrol_state=pstate)
 
     rej_rows_html = []
     for tot, _k, v, _cov in rejected[:35]:
@@ -639,15 +740,30 @@ def build_report_html(
     else:
         veto_html = "<p class=\"meta-row\">尚無歷史事後否決紀錄。</p>"
 
-    gate_open = latest_log.get("open")
-    gate_badge = (
-        '<span class="badge b-ok">OPEN</span>'
-        if gate_open is True
-        else '<span class="badge b-warn">HOLD</span>'
+    budget_cap = int((pol.get("pipeline") or {}).get("monthly_pit_budget", 2))
+    now_ts = time.time()
+    live_appr = [
+        a for a in (gstate.get("approvals") or [])
+        if isinstance(a, dict) and not a.get("refunded") and (now_ts - float(a.get("at") or 0)) < 30 * 86400
+    ]
+    budget_used_val = len(live_appr) if isinstance(gstate.get("approvals"), list) else latest_log.get("budget_used", "—")
+    has_active_backfill = any(fr.get("active_backfills", 0) > 0 for fr in fleet_rows)
+    gate_open_raw = latest_log.get("open")
+    gate_open_eff = (
+        gate_open_raw is True
+        and not latest_log.get("approved_this_run")
+        and not (isinstance(budget_used_val, int) and budget_used_val >= budget_cap)
+        and not has_active_backfill
     )
+    if gate_open_eff:
+        gate_badge = '<span class="badge b-ok">OPEN</span>'
+    elif gate_open_raw is True:
+        gate_badge = '<span class="badge b-warn">HOLD（已開坑／待補庫）</span>'
+    else:
+        gate_badge = '<span class="badge b-warn">HOLD</span>'
     gate_info = (
         f"最近巡檢閘門狀態：{gate_badge} ｜ 連綠 {latest_log.get('streak', '—')} ｜ "
-        f"本月額度 {latest_log.get('budget_used', '—')}/{((pol.get('pipeline') or {}).get('monthly_pit_budget', 2))} ｜ "
+        f"本月額度 {budget_used_val}/{budget_cap} ｜ "
         f"更新時間 {_esc(latest_log.get('at') or '—')}"
     )
 
@@ -793,7 +909,11 @@ def generate_weekly_report(
     accts_state = _rj(accts_path, {}) or {}
     tp = CE.load_taste_profile(taste_profile_path)
 
-    page_html, stats = build_report_html(week, db, ctx_db, pol, gstate, pstate, accts_state, taste_profile=tp)
+    page_html, stats = build_report_html(
+        week, db, ctx_db, pol, gstate, pstate, accts_state,
+        taste_profile=tp,
+        repo_root=(_REPO if os.path.abspath(cand_path) == os.path.abspath(CAND_PATH) else None),
+    )
     wk_file = os.path.join(reports_dir, f"weekly-report-{week}.html")
     latest_file = os.path.join(reports_dir, "latest.html")
     index_file = os.path.join(reports_dir, "index.html")

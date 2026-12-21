@@ -1,0 +1,75 @@
+name: repair-covers
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Show slug to repair (default: the_rest_is_history)"
+        required: true
+        default: "the_rest_is_history"
+      limit:
+        description: "Max episodes to repair in this run (0 = all)"
+        required: false
+        default: "0"
+      dry_run:
+        description: "Dry run only (true/false)"
+        required: false
+        default: "false"
+      force:
+        description: "Re-patch even if already in ledger (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repair-covers-${{ github.event.inputs.slug || 'the_rest_is_history' }}
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow pyyaml
+      - name: import smoke test (pyflakes + entrypoints)
+        run: |
+          python3 -m pip install pyflakes -q
+          if python3 -m pyflakes podcast/media_core.py jobs/repair_oversized_covers.py | grep -q "undefined name"; then
+            python3 -m pyflakes podcast/media_core.py jobs/repair_oversized_covers.py | grep "undefined name"
+            exit 1
+          fi
+          python3 -c "
+          import sys; sys.path.insert(0, 'podcast'); sys.path.insert(0, 'jobs'); sys.path.insert(0, 'lib')
+          import media_core, repair_oversized_covers
+          assert callable(media_core.fit_thumb_bytes) and callable(repair_oversized_covers.main)
+          print('smoke OK')"
+      - name: repair oversized episode covers
+        run: |
+          ARGS="--slug ${{ github.event.inputs.slug || 'the_rest_is_history' }} --limit ${{ github.event.inputs.limit || '0' }}"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          python jobs/repair_oversized_covers.py $ARGS
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+      - name: commit repair ledger
+        if: always()
+        run: |
+          git config user.name "routines-bot"
+          git config user.email "b921603@users.noreply.github.com"
+          git add trail/repair_covers_*.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "repair-covers ledger [skip ci]"
+            if ! git pull --rebase --autostash origin main; then git rebase --abort 2>/dev/null || true; fi
+            git push || (sleep 8 && git pull origin main --no-rebase -X ours --autostash && git push) || true
+          fi

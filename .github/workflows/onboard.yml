@@ -129,6 +129,7 @@ jobs:
               ".github/workflows/${ONB_SLUG}-daily.yml" \
               ".github/workflows/${ONB_SLUG}-backfill.yml" \
               "policies/policies.json" \
+              "state/candidates.json" \
               "state/pit-work-order.json" \
               "state/gate-state.json"; do
               if [ -e "$p" ]; then git add "$p"; fi
@@ -161,7 +162,7 @@ jobs:
             fi
             # Another run pushed concurrently (e.g. patrol keep-dispatch): undo commit, restore state files from HEAD, retry cleanly
             git reset --mixed HEAD~1
-            git checkout -- state/pit-work-order.json state/gate-state.json 2>/dev/null || true
+            git checkout -- state/candidates.json state/pit-work-order.json state/gate-state.json 2>/dev/null || true
             sleep 3
           done
           if [ "$pushed" != "1" ]; then

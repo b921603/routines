@@ -19,6 +19,7 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import glob
 import html
 import json
 import os
@@ -478,6 +479,296 @@ def _norm_show_title(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
+_OWNED_BUCKET_RE = re.compile(r"\s*#?\d{3,4}\s*[-–—~]\s*\d{3,4}\s*$", re.I)
+_OWNED_STOP_WORDS = frozenset({
+    "the", "a", "an", "of", "in", "on", "to", "for", "and", "is", "are",
+    "podcast", "podcasts", "show", "with", "official",
+})
+
+
+def normalize_feed_url(url: str) -> str:
+    """Normalize an RSS feed URL for stable cross-source equality matching."""
+    if not isinstance(url, str):
+        return ""
+    raw = url.strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urllib.parse.urlsplit(raw)
+        host = (parsed.netloc or "").strip().lower()
+        if host.startswith("www."):
+            host = host[4:]
+        path_s = (parsed.path or "").rstrip("/")
+        # Keep non-tracking query params sorted
+        q_pairs = [
+            (k.lower(), v)
+            for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=False)
+            if not k.lower().startswith(("utm_", "ref", "source", "fbclid", "gclid"))
+        ]
+        q_str = urllib.parse.urlencode(sorted(q_pairs)) if q_pairs else ""
+        if host:
+            return f"{host}{path_s}" + (f"?{q_str}" if q_str else "")
+    except Exception:
+        pass
+    return re.sub(r"^https?://(?:www\.)?", "", raw, flags=re.I).rstrip("/").lower()
+
+
+def _clean_owned_title(s: str) -> str:
+    t = (s or "").lower()
+    t = _OWNED_BUCKET_RE.sub("", t)
+    t = re.sub(r"\b(?:season|vol|part)\s*\d+\b", "", t, flags=re.I)
+    t = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", t).strip()
+    t = re.sub(r"^the\s+", "", t)
+    t = re.sub(r"\s+(?:podcasts?|show)$", "", t).strip()
+    return t
+
+
+def title_matches_owned(cand_title: str, owned_title: str) -> bool:
+    """Match candidate title against an owned fleet title while avoiding false positives."""
+    c_clean = _clean_owned_title(cand_title)
+    o_clean = _clean_owned_title(owned_title)
+    if not c_clean or not o_clean:
+        return False
+    if c_clean == o_clean:
+        return True
+
+    # Exact base-title match (strip subtitles after :, —, –, |, or " - ")
+    c_base = _clean_owned_title(re.split(r"\s*(?:[:：|—–]| - )\s*", cand_title or "")[0])
+    o_base = _clean_owned_title(re.split(r"\s*(?:[:：|—–]| - )\s*", owned_title or "")[0])
+    if c_base and o_base and len(c_base) >= 4 and c_base == o_base:
+        return True
+
+    # Guard against derivative fan/recap/summary shows
+    if re.search(r"\b(summary|unofficial|recap|companion|fan club)\b", cand_title or "", re.I):
+        return False
+
+    c_toks = c_clean.split()
+    o_toks = o_clean.split()
+    if not c_toks or not o_toks:
+        return False
+
+    # Contiguous token-sequence containment when shorter has >=2 significant tokens
+    # AND either starts at token 0 (e.g. "Hardcore Literature" in "Hardcore Literature with ...")
+    # or covers >=50% of significant tokens.
+    shorter, longer = (c_toks, o_toks) if len(c_toks) <= len(o_toks) else (o_toks, c_toks)
+    sig_short = [w for w in shorter if w not in _OWNED_STOP_WORDS]
+    sig_long = [w for w in longer if w not in _OWNED_STOP_WORDS]
+    if len(sig_short) >= 2 and sig_long:
+        short_str = " ".join(shorter)
+        long_str = " ".join(longer)
+        if long_str.startswith(short_str + " ") or (
+            len(sig_short) / len(sig_long) >= 0.5
+            and re.search(rf"(?:^|\s){re.escape(short_str)}(?:\s|$)", long_str)
+        ):
+            return True
+
+    # High significant-token Jaccard (>= 0.70, >= 2 overlapping tokens)
+    c_set = {w for w in c_toks if w not in _OWNED_STOP_WORDS}
+    o_set = {w for w in o_toks if w not in _OWNED_STOP_WORDS}
+    if not c_set or not o_set:
+        return False
+    inter = len(c_set & o_set)
+    union = len(c_set | o_set)
+    if inter >= 2 and union > 0 and (inter / union) >= 0.70:
+        return True
+    if len(c_set) == 1 and len(o_set) == 1 and inter == 1 and len(next(iter(c_set))) >= 5:
+        return True
+    return False
+
+
+def build_owned_fleet_index(
+    pol: dict | None = None,
+    gs: dict | None = None,
+    *,
+    repo_root: str | None = None,
+    include_paused: bool = True,
+    include_work_order: bool = True,
+) -> dict:
+    """Build canonical owned-fleet exclusion index across pits, cross-repo owners, anchors, sidecars, approvals & work orders."""
+    ids: set[str] = set()
+    feeds: set[str] = set()
+    names: list[str] = []
+    norm_names: set[str] = set()
+    slugs: set[str] = set()
+    seen_names: set[str] = set()
+
+    def _add_name(raw: str, min_len: int = 4) -> None:
+        s = (raw or "").strip()
+        if not s:
+            return
+        n = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", s.lower()).strip()
+        if len(n) >= min_len:
+            norm_names.add(n)
+            if n not in seen_names:
+                seen_names.add(n)
+                names.append(s)
+
+    def _add_slug(raw: str) -> None:
+        sl = (raw or "").strip().lower()
+        if sl and len(sl) >= 3:
+            slugs.add(sl)
+            norm_names.add(re.sub(r"[^a-z0-9]+", " ", sl).strip())
+
+    def _add_feed(raw: str) -> None:
+        nf = normalize_feed_url(raw)
+        if nf:
+            feeds.add(nf)
+
+    def _add_id(raw) -> None:
+        if raw is not None and str(raw).strip().isdigit():
+            ids.add(str(raw).strip())
+
+    full_pol = pol if isinstance(pol, dict) else {}
+    pipe = full_pol.get("pipeline") if isinstance(full_pol.get("pipeline"), dict) else full_pol
+
+    # 1) pipeline.pits (active + paused)
+    for p in (pipe.get("pits") or []):
+        if not isinstance(p, dict):
+            continue
+        if not include_paused and (p.get("status") == "paused" or p.get("mode") == "paused"):
+            continue
+        _add_name(p.get("search") or "")
+        _add_name(p.get("prefix") or "")
+        _add_slug(p.get("family") or "")
+        _add_feed(p.get("rss") or p.get("feed_url") or "")
+        _add_id(p.get("itunes_id"))
+
+    # 2) podcast.owners (cross-repo registry: routines, tf-engine, htf-engine)
+    owners = (full_pol.get("podcast") or {}).get("owners") or {}
+    if isinstance(owners, dict):
+        for show_name, meta in owners.items():
+            if show_name.startswith("_"):
+                continue
+            _add_name(show_name)
+            if isinstance(meta, dict):
+                _add_feed(meta.get("rss") or meta.get("feed_url") or "")
+                _add_id(meta.get("itunes_id"))
+
+    # 3) allocation.series_anchor
+    anchors = (full_pol.get("allocation") or {}).get("series_anchor") or {}
+    if isinstance(anchors, dict):
+        for series_name in anchors.keys():
+            if not str(series_name).startswith("_"):
+                _add_name(series_name)
+
+    # 4) gate-state approvals (ALL non-refunded approvals — NO 30-day expiry!)
+    if isinstance(gs, dict):
+        for ap in (gs.get("approvals") or []):
+            if not isinstance(ap, dict) or ap.get("refunded"):
+                continue
+            _add_id(ap.get("itunes_id"))
+            _add_name(ap.get("name") or "", min_len=3)
+            _add_slug(ap.get("slug") or "")
+            _add_feed(ap.get("feed_url") or ap.get("rss") or "")
+
+    # 5) Ship sidecars (podcast/*_onboard.json & state/ships/*.json) + unconsumed pit-work-order.json
+    if repo_root:
+        for pat in (
+            os.path.join(repo_root, "podcast", "*_onboard.json"),
+            os.path.join(repo_root, "state", "ships", "*.json"),
+        ):
+            for sp in sorted(glob.glob(pat)):
+                try:
+                    with open(sp, encoding="utf-8") as f:
+                        sc = json.load(f)
+                    if not isinstance(sc, dict):
+                        continue
+                    if not include_paused and sc.get("paused"):
+                        continue
+                    _add_name(sc.get("name") or "")
+                    _add_name(sc.get("short") or "")
+                    _add_slug(sc.get("slug") or "")
+                    _add_feed(sc.get("rss") or sc.get("feed_url") or "")
+                    _add_id(sc.get("itunes_id"))
+                except Exception:
+                    pass
+        if include_work_order:
+            wo_p = os.path.join(repo_root, "state", "pit-work-order.json")
+            if os.path.exists(wo_p):
+                try:
+                    with open(wo_p, encoding="utf-8") as f:
+                        wo = json.load(f)
+                    if isinstance(wo, dict) and not wo.get("consumed"):
+                        _add_id(wo.get("itunes_id"))
+                        _add_feed(wo.get("feed_url") or wo.get("rss") or "")
+                        _add_name(wo.get("name") or "", min_len=3)
+                        _add_name(wo.get("channel_name") or "", min_len=3)
+                        _add_name(wo.get("short_name") or "", min_len=3)
+                        _add_slug(wo.get("slug") or "")
+                except Exception:
+                    pass
+
+    return {
+        "ids": ids,
+        "feeds": feeds,
+        "names": names,
+        "norm_names": norm_names,
+        "slugs": slugs,
+    }
+
+
+def is_owned_candidate(itunes_id, item: dict | None, owned_index: dict | None) -> bool:
+    """Return True if candidate matches any owned/managed/backfilling fleet show by ID, RSS feed, or title."""
+    if not isinstance(owned_index, dict):
+        return False
+    if itunes_id is not None and str(itunes_id).strip() in (owned_index.get("ids") or ()):
+        return True
+    it = item if isinstance(item, dict) else {}
+    raw_feed = it.get("feed_url") if isinstance(it.get("feed_url"), str) and it.get("feed_url") else (
+        it.get("rss") if isinstance(it.get("rss"), str) else ""
+    )
+    nf = normalize_feed_url(raw_feed)
+    if nf and nf in (owned_index.get("feeds") or ()):
+        return True
+    name = (it.get("name") or "").strip()
+    if name:
+        n = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", name.lower()).strip()
+        if n in (owned_index.get("norm_names") or ()):
+            return True
+        if n.replace(" ", "_") in (owned_index.get("slugs") or ()):
+            return True
+        for owned_name in (owned_index.get("names") or ()):
+            if title_matches_owned(name, owned_name):
+                return True
+    return False
+
+
+def covered_fleet_subcats(
+    taste_profile: dict | None = None,
+    *,
+    pol: dict | None = None,
+    gs: dict | None = None,
+) -> set[str]:
+    """Return subcategory codes already covered by active (non-paused) fleet shows + non-refunded approvals."""
+    tp = taste_profile if isinstance(taste_profile, dict) else load_taste_profile()
+    fleet_sub_map = (tp.get("active_fleet_subcats") or {}) if isinstance(tp, dict) else {}
+    covered: set[str] = set()
+
+    if isinstance(pol, dict):
+        pipe = pol.get("pipeline") if isinstance(pol.get("pipeline"), dict) else pol
+        for p in (pipe.get("pits") or []):
+            if not isinstance(p, dict) or p.get("status") == "paused" or p.get("mode") == "paused":
+                continue
+            fam = str(p.get("family") or "").strip()
+            for sc in (fleet_sub_map.get(fam) or []):
+                if sc:
+                    covered.add(str(sc).strip())
+    else:
+        for subs in fleet_sub_map.values():
+            for sc in (subs or []):
+                if sc:
+                    covered.add(str(sc).strip())
+
+    if isinstance(gs, dict):
+        for ap in (gs.get("approvals") or []):
+            if not isinstance(ap, dict) or ap.get("refunded"):
+                continue
+            sc = str(ap.get("target_subcat") or "").strip()
+            if sc:
+                covered.add(sc)
+    return covered
+
+
 def _strip_arch_base(s: str) -> str:
     head = re.split(r"\s*(?:[:|—–]| - |\(|\bwith\b)\s*", s or "", flags=re.I)[0]
     base = _norm_show_title(head)
@@ -536,12 +827,14 @@ def classify_candidate_subcat(
     cand: dict,
     ctx: dict | None = None,
     taste_profile: dict | None = None,
+    *,
+    covered_subcats: set[str] | None = None,
 ) -> dict:
     """Infer closest 9×39 subcategory code, routines_tier, gap/saturation & S-tier archetype match."""
     tp = taste_profile if isinstance(taste_profile, dict) else load_taste_profile()
     subcats = tp.get("subcategories") or []
     sub_by_code = {str(s.get("code")): s for s in subcats if isinstance(s, dict) and s.get("code")}
-    priority_gaps = set(tp.get("priority_gap_subcats") or [])
+    priority_gaps = set(tp.get("priority_gap_subcats") or []) - set(covered_subcats or ())
     saturated = set(tp.get("saturated_subcats") or [])
     archetypes = tp.get("s_tier_rss_archetypes") or []
 
@@ -1089,14 +1382,14 @@ def _stratified_pick_keys(
     def _nm(s: str) -> str:
         return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
 
+    owned_idx = build_owned_fleet_index(
+        pol if isinstance(pol, dict) else {},
+        gs if isinstance(gs, dict) else {},
+        repo_root=_REPO if isinstance(pol, dict) and pol else None,
+    )
+    covered_subs = covered_fleet_subcats(taste_profile, pol=pol, gs=gs)
     excluded_names: set[str] = set()
     excluded_ids: set[str] = set()
-    for p in (pipe.get("pits") or []):
-        if isinstance(p, dict):
-            for field in ("search", "prefix", "family"):
-                v_nm = _nm(p.get(field) or "")
-                if len(v_nm) >= 4:
-                    excluded_names.add(v_nm)
     for vt in ((gs or {}).get("vetoes") or []):
         if isinstance(vt, dict):
             if vt.get("itunes_id"):
@@ -1111,6 +1404,8 @@ def _stratified_pick_keys(
             continue
         if str(k) in excluded_ids or _nm(v.get("name") or "") in excluded_names:
             continue
+        if is_owned_candidate(k, v, owned_idx):
+            continue
         if v.get("vetoed") or (v.get("status") or "").lower() in ("avoid", "excluded", "vetoed", "paused", "active"):
             continue
         if v.get("hard_reject_reason"):
@@ -1123,7 +1418,7 @@ def _stratified_pick_keys(
             if not (rss.get("itunes_type") == "serial" and (rss.get("items") or 0) >= 6):
                 continue
         ctx = ctx_items.get(str(k)) or {}
-        sub = classify_candidate_subcat(v, ctx, taste_profile)
+        sub = classify_candidate_subcat(v, ctx, taste_profile, covered_subcats=covered_subs)
         gray_zone = _resolve_gray_zone(v, ctx)
         if sub.get("routines_tier") == "excluded" and not gray_zone:
             continue

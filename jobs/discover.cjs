@@ -289,14 +289,134 @@ function loadLocalKnownChannels(rootDir = REPO_ROOT) {
   return known;
 }
 
-function loadManagedPitNames(pol = P) {
+function loadManagedPitNames(pol = P, rootDir = null) {
+  const seen = new Set();
   const names = [];
-  for (const p of ((pol.pipeline || {}).pits || [])) {
+  const add = (v) => {
+    const s = String(v || '').trim();
+    const k = norm(s);
+    if (s && k.length >= 4 && !seen.has(k)) {
+      seen.add(k);
+      names.push(s);
+    }
+  };
+  for (const p of ((pol && pol.pipeline && pol.pipeline.pits) || [])) {
     if (!p) continue;
-    if (p.search) names.push(String(p.search));
-    if (p.prefix) names.push(String(p.prefix));
+    add(p.search);
+    add(p.prefix);
+    add(p.family);
+  }
+  const owners = (pol && pol.podcast && pol.podcast.owners) || {};
+  for (const showName of Object.keys(owners)) {
+    if (!showName.startsWith('_')) add(showName);
+  }
+  const anchors = (pol && pol.allocation && pol.allocation.series_anchor) || {};
+  for (const seriesName of Object.keys(anchors)) {
+    if (!seriesName.startsWith('_')) add(seriesName);
+  }
+  if (rootDir) {
+    for (const relDir of [['podcast'], ['state', 'ships']]) {
+      const dir = path.join(rootDir, ...relDir);
+      if (!fs.existsSync(dir)) continue;
+      try {
+        for (const fn of fs.readdirSync(dir)) {
+          if (relDir[0] === 'podcast' && !fn.endsWith('_onboard.json')) continue;
+          if (relDir[0] === 'state' && !fn.endsWith('.json')) continue;
+          const sc = JSON.parse(fs.readFileSync(path.join(dir, fn), 'utf8'));
+          if (sc && typeof sc === 'object') {
+            add(sc.name);
+            add(sc.short);
+            add(sc.slug);
+          }
+        }
+      } catch (_) { /* optional */ }
+    }
   }
   return names;
+}
+
+function loadOwnedFleet(pol = P, rootDir = REPO_ROOT) {
+  const names = loadManagedPitNames(pol, rootDir);
+  const feedUrls = new Set();
+  const ids = new Set();
+  const addFeed = (u) => {
+    const nf = DB.normalizeFeedUrl(u);
+    if (nf) feedUrls.add(nf);
+  };
+  const addId = (v) => {
+    const s = String(v || '').trim();
+    if (/^\d+$/.test(s)) ids.add(s);
+  };
+  const addName = (v) => {
+    const s = String(v || '').trim();
+    if (s && norm(s).length >= 3 && !names.some((x) => norm(x) === norm(s))) names.push(s);
+  };
+
+  for (const p of ((pol && pol.pipeline && pol.pipeline.pits) || [])) {
+    if (!p) continue;
+    addFeed(p.rss || p.feed_url);
+    addId(p.itunes_id);
+  }
+  if (rootDir) {
+    for (const relDir of [['podcast'], ['state', 'ships']]) {
+      const dir = path.join(rootDir, ...relDir);
+      if (!fs.existsSync(dir)) continue;
+      try {
+        for (const fn of fs.readdirSync(dir)) {
+          if (relDir[0] === 'podcast' && !fn.endsWith('_onboard.json')) continue;
+          if (relDir[0] === 'state' && !fn.endsWith('.json')) continue;
+          const sc = JSON.parse(fs.readFileSync(path.join(dir, fn), 'utf8'));
+          if (sc && typeof sc === 'object') {
+            addName(sc.name);
+            addName(sc.short);
+            addFeed(sc.rss || sc.feed_url);
+            addId(sc.itunes_id);
+          }
+        }
+      } catch (_) { /* optional */ }
+    }
+    try {
+      const gsPath = path.join(rootDir, 'state', 'gate-state.json');
+      if (fs.existsSync(gsPath)) {
+        const gs = JSON.parse(fs.readFileSync(gsPath, 'utf8'));
+        for (const ap of ((gs && gs.approvals) || [])) {
+          if (!ap || ap.refunded) continue;
+          addId(ap.itunes_id);
+          addName(ap.name);
+          addName(ap.slug);
+          addFeed(ap.feed_url || ap.rss);
+        }
+      }
+    } catch (_) { /* optional */ }
+    try {
+      const woPath = path.join(rootDir, 'state', 'pit-work-order.json');
+      if (fs.existsSync(woPath)) {
+        const wo = JSON.parse(fs.readFileSync(woPath, 'utf8'));
+        if (wo && !wo.consumed) {
+          addId(wo.itunes_id);
+          addFeed(wo.feed_url || wo.rss);
+          addName(wo.name);
+          addName(wo.channel_name);
+          addName(wo.short_name);
+        }
+      }
+    } catch (_) { /* optional */ }
+  }
+  return { names, feedUrls: Array.from(feedUrls), ids: Array.from(ids) };
+}
+
+function isOwnedCandidate(cand, owned) {
+  if (!cand || !owned) return false;
+  const idSet = new Set((owned.ids || []).map(String));
+  if (cand.itunes_id && idSet.has(String(cand.itunes_id))) return true;
+  const rawFeed = typeof cand.feed_url === 'string' && cand.feed_url ? cand.feed_url : (typeof cand.rss === 'string' ? cand.rss : '');
+  const nf = DB.normalizeFeedUrl(rawFeed);
+  if (nf && (owned.feedUrls || []).includes(nf)) return true;
+  const nm = String(cand.name || '').trim();
+  if (nm && (owned.names || []).some((mn) => X.titleTokensMatch(nm, mn) || matchArchetypeTitle(mn, nm))) {
+    return true;
+  }
+  return false;
 }
 
 async function main() {
@@ -366,7 +486,8 @@ async function main() {
   }
 
   // Track 3: Tag chart/hint matches against S-tier archetypes & sweep remaining off-chart S-tier archetypes
-  const managedPitNames = loadManagedPitNames(P);
+  const ownedFleet = loadOwnedFleet(P, REPO_ROOT);
+  const managedPitNames = ownedFleet.names;
   const allArchetypes = loadSTierArchetypeSeeds({ managedPitNames, existingNames: [] });
   for (const c of cands) {
     const matchedArch = allArchetypes.find((a) => matchArchetypeTitle(a.name, c.name));
@@ -453,10 +574,11 @@ async function main() {
       eps_week: (c.rss && c.rss.eps_week) || 0,
     };
 
-    // Already managed by our own fleet (pits) -> mark complete/managed immediately
-    const isManaged = managedPitNames.some((mn) => X.titleTokensMatch(c.name, mn));
+    // Already managed by our own fleet (pits / cross-repo owners / sidecars / approvals / work order) -> mark complete/active immediately
+    const isManaged = isOwnedCandidate(c, ownedFleet);
     let cov;
     if (isManaged) {
+      c.status = 'active';
       cov = {
         status: 'complete',
         present: true,
@@ -545,10 +667,14 @@ async function main() {
   }
   for (const c of feedCheckTargets) await feedCheck(c);
 
-  // 5. Merge into state/candidates.json
+  // 5. Merge into state/candidates.json (also sweeping untouched historical owned-fleet items)
   const week = DB.wk();
   try {
-    const db = await DB.mergeDB(results, rank, week, { grayZones });
+    const db = await DB.mergeDB(results, rank, week, {
+      grayZones,
+      ownedFleet,
+      isOwnedFn: (key, item, fleet) => isOwnedCandidate(Object.assign({ itunes_id: key }, item), fleet),
+    });
     console.log(`db merged: ${Object.keys(db.items).length} items`);
   } catch (e) {
     console.log('db merge error:', String(e).slice(0, 120));
@@ -595,7 +721,7 @@ async function main() {
 
 module.exports = {
   DEFAULT_PERENNIAL_CHART_IDS, isojwk, norm, score,
-  loadSearchHints, loadLocalKnownChannels, loadManagedPitNames,
+  loadSearchHints, loadLocalKnownChannels, loadManagedPitNames, loadOwnedFleet, isOwnedCandidate,
   matchArchetypeTitle, loadSTierArchetypeSeeds, resolveSTierArchetypeSeeds,
 };
 

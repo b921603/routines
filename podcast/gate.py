@@ -201,16 +201,41 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
     cooldown_list = active_cooldown_subcats(gs, rounds=cooldown_rounds)
     cooldown_set = set(cooldown_list)
 
-    # Build exclusion sets: active + paused pits + historical vetoes
+    # Build canonical owned-fleet exclusion index + historical vetoes (no 30-day expiry on owned approvals!)
+    owned_idx = (
+        CE.build_owned_fleet_index(
+            full_pol,
+            gs,
+            repo_root=(_REPO if entries_override is None else None),
+        )
+        if CE is not None
+        else None
+    )
+    covered_subs = CE.covered_fleet_subcats(tp, pol=full_pol, gs=gs) if CE is not None else set()
+
     excluded_names = set()
     excluded_ids = set()
-    for p in (pipe.get("pits") or []):
-        if not isinstance(p, dict):
-            continue
-        for field in ("search", "prefix", "family"):
-            nm = _norm_name(p.get(field) or "")
+    if owned_idx is None:
+        for p in (pipe.get("pits") or []):
+            if not isinstance(p, dict):
+                continue
+            for field in ("search", "prefix", "family"):
+                nm = _norm_name(p.get(field) or "")
+                if nm and len(nm) >= 4:
+                    excluded_names.add(nm)
+        for show_name in ((full_pol.get("podcast") or {}).get("owners") or {}).keys():
+            nm = _norm_name(show_name)
             if nm and len(nm) >= 4:
                 excluded_names.add(nm)
+        for ap in (gs.get("approvals") or []):
+            if not isinstance(ap, dict) or ap.get("refunded"):
+                continue
+            if ap.get("itunes_id"):
+                excluded_ids.add(str(ap["itunes_id"]))
+            for field in ("name", "slug"):
+                nm = _norm_name(ap.get(field) or "")
+                if nm and len(nm) >= 3:
+                    excluded_names.add(nm)
     for vt in (gs.get("vetoes") or []):
         if not isinstance(vt, dict):
             continue
@@ -220,24 +245,14 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             nm = _norm_name(vt.get(field) or "")
             if nm and len(nm) >= 3:
                 excluded_names.add(nm)
-    now_ts = time.time()
-    for ap in (gs.get("approvals") or []):
-        if not isinstance(ap, dict) or ap.get("refunded"):
-            continue
-        if (now_ts - float(ap.get("at") or 0)) >= 30 * 86400:
-            continue
-        if ap.get("itunes_id"):
-            excluded_ids.add(str(ap["itunes_id"]))
-        for field in ("name", "slug"):
-            nm = _norm_name(ap.get(field) or "")
-            if nm and len(nm) >= 3:
-                excluded_names.add(nm)
 
     out = []
     for k, v in entries.items():
         if not isinstance(v, dict) or not str(k).isdigit():
             continue
         if str(k) in excluded_ids:
+            continue
+        if owned_idx is not None and CE.is_owned_candidate(k, v, owned_idx):
             continue
         if v.get("vetoed") or (v.get("status") or "").lower() in ("avoid", "excluded", "vetoed", "paused", "active"):
             continue
@@ -268,7 +283,7 @@ def _collect_eligible(pol=None, gs=None, taste_profile=None, *, entries_override
             gray_zone = str(ctx.get("gray_zone") or "").strip()
 
         if CE is not None and tp:
-            sub_info = CE.classify_candidate_subcat(v, ctx, tp)
+            sub_info = CE.classify_candidate_subcat(v, ctx, tp, covered_subcats=covered_subs)
         else:
             sub_info = {
                 "subcat": str(ctx.get("inferred_subcat") or v.get("s_tier_subcat") or ""),
@@ -724,10 +739,37 @@ FLEET_CONTEXT = (
 )
 
 
-def _build_fleet_context(taste_profile=None, cooldown_subcats=None):
+def _build_fleet_context(taste_profile=None, cooldown_subcats=None, *, pol=None, gs=None):
     """Build dynamic curation constitution injected into N1/N2/N3/N4 prompts."""
     tp = taste_profile if isinstance(taste_profile, dict) else load_taste_profile()
     parts = [FLEET_CONTEXT]
+    # Dynamically list all active fleet shows & remaining priority 0-show gaps so LLM never treats newly onboarded shows as gaps
+    full_pol = pol if isinstance(pol, dict) else (_rj(POL, {}) or {})
+    pipe = full_pol.get("pipeline") if isinstance(full_pol.get("pipeline"), dict) else full_pol
+    gs_obj = gs if isinstance(gs, dict) else {}
+    fleet_sub_map = (tp.get("active_fleet_subcats") or {}) if isinstance(tp, dict) else {}
+    appr_sub_by_slug = {
+        str(a.get("slug") or "").lower(): str(a.get("target_subcat") or "")
+        for a in (gs_obj.get("approvals") or [])
+        if isinstance(a, dict) and not a.get("refunded") and a.get("slug")
+    }
+    active_labels = []
+    for p in (pipe.get("pits") or []):
+        if not isinstance(p, dict) or p.get("status") == "paused" or p.get("mode") == "paused":
+            continue
+        fam = str(p.get("family") or "").strip()
+        nm = str(p.get("search") or p.get("prefix") or fam).strip()
+        subs = list(fleet_sub_map.get(fam) or [])
+        if not subs and appr_sub_by_slug.get(fam.lower()):
+            subs = [appr_sub_by_slug[fam.lower()]]
+        active_labels.append(f"{nm}({'/'.join(subs)})" if subs else nm)
+    if active_labels:
+        parts.append("【當前現役艦隊（嚴禁重複開坑）】" + "、".join(active_labels))
+    if CE is not None and isinstance(tp, dict) and tp.get("priority_gap_subcats"):
+        cov_subs = CE.covered_fleet_subcats(tp, pol=full_pol, gs=gs_obj)
+        rem_gaps = [sc for sc in (tp.get("priority_gap_subcats") or []) if sc not in cov_subs]
+        if rem_gaps:
+            parts.append("【尚未覆蓋的 0 檔優先缺口】" + ", ".join(rem_gaps))
     manifesto = tp.get("taste_manifesto") if isinstance(tp, dict) else None
     if isinstance(manifesto, dict):
         if manifesto.get("order_vs_chaos"):
@@ -1638,7 +1680,7 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     cooldown_rounds = int(fv3.get("domain_cooldown_rounds", 2))
     cooldown_list = active_cooldown_subcats(gs, rounds=cooldown_rounds)
     tp = load_taste_profile(pol)
-    fleet_ctx = _build_fleet_context(tp, cooldown_subcats=cooldown_list)
+    fleet_ctx = _build_fleet_context(tp, cooldown_subcats=cooldown_list, pol=pol, gs=gs)
 
     s1 = node_screen(key, model, cands, gs, demo=demo, fleet_ctx=fleet_ctx)
     if gs.get("llm_key_dead") or gs.get("_net_exhausted_reason"):
@@ -2068,6 +2110,7 @@ def main():
 
     demo_env = bool(os.environ.get("GATE_NET_DEMO"))
     dec = None
+    approved_this_run = False
     if open_gate and top and not demo_env:
         dec = net_decide(pits, steady, top, pol, gs, demo=False)
         if dec and dec["valid"] and dec["recommend"]:
@@ -2083,6 +2126,7 @@ def main():
                     )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:
+                approved_this_run = True
                 tgt_sub = dec.get("target_subcat") or c.get("inferred_subcat") or ""
                 sel_trk = dec.get("selected_track") or c.get("entry_track") or "overall"
                 gs.setdefault("approvals", []).append({
@@ -2171,6 +2215,7 @@ def main():
             "assigned_acct": dec.get("assigned_acct") or "",
             "short_name": dec.get("short_name") or "",
             "slug": dec.get("slug") or "",
+            "approved": bool(approved_this_run),
             "n2_ranked": (net_snap.get("N2_ranked") or [])[:6],
             "redteam": [
                 {"pick": r.get("pick"), "name": r.get("name"), "veto": bool(r.get("veto")), "hardening": (r.get("hardening") or "")[:140]}
@@ -2178,11 +2223,14 @@ def main():
             ],
         }
 
+    post_budget_used = len(appr) + (1 if approved_this_run else 0)
+    post_pending_wo = bool(pending_wo or approved_this_run)
     gs["last_open"] = open_gate
     gs.setdefault("log", []).append({
         "at": time.strftime("%F %T"), "open": open_gate, "streak": streak,
-        "active": active, "wip": max_shows, "budget_used": len(appr),
-        "pending_wo": bool(pending_wo),
+        "active": active, "wip": max_shows, "budget_used": post_budget_used,
+        "pending_wo": post_pending_wo,
+        "approved_this_run": bool(approved_this_run),
         "cooldown_subcats": cooldown_list,
         "pits": steady, "decision": dec and {k: dec[k] for k in ("recommend", "valid")},
     })
@@ -2207,7 +2255,7 @@ def main():
             "# Gate 決策過程 " + time.strftime("%F %T"), "",
             f"**裁定：{'✅ OPEN' if open_gate else '⌛ HOLD'}** ｜ 連綠 streak {streak}/{need_streak} ｜ "
             f"活躍節目 {active}/{max_shows} ｜ 積欠坑位 {backlog_active_count}/{backlog_wip_limit} ｜ "
-            f"月預算 {len(appr)}/{budget} ｜ 未消費工單 {'有' if pending_wo else '無'}",
+            f"月預算 {post_budget_used}/{budget} ｜ 未消費工單 {'有' if post_pending_wo else '無'}",
             "", "## 1. 坑位債務判定（補完前提）",
         ]
         for s_ in steady:

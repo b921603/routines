@@ -386,6 +386,44 @@ class TestWorkflowsPoliciesAndStatePhaseB(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f"fleet_report failed without FLEET_KEY: {proc.stdout} {proc.stderr}")
         self.assertIn("shadow fleet.json entries:", proc.stdout)
 
+    def test_pages_workflow_and_discover_dispatch_guard(self):
+        pages_path = ROOT / ".github/workflows/pages.yml"
+        self.assertTrue(pages_path.exists(), "pages.yml missing")
+        pdoc = yaml.safe_load(pages_path.read_text(encoding="utf-8"))
+        self.assertIsInstance(pdoc, dict)
+        on_blk = pdoc.get("on") or pdoc.get(True) or {}
+        self.assertIn("workflow_dispatch", on_blk)
+        push_blk = on_blk.get("push") or {}
+        self.assertIn("main", push_blk.get("branches") or [])
+        self.assertEqual(push_blk.get("paths"), ["docs/**"])
+
+        perms = pdoc.get("permissions") or {}
+        self.assertEqual(perms.get("contents"), "read")
+        self.assertEqual(perms.get("pages"), "write")
+        self.assertEqual(perms.get("id-token"), "write")
+
+        conc = pdoc.get("concurrency") or {}
+        self.assertEqual(conc.get("group"), "pages")
+        self.assertIs(conc.get("cancel-in-progress"), False)
+
+        deploy = (pdoc.get("jobs") or {}).get("deploy") or {}
+        self.assertEqual((deploy.get("environment") or {}).get("name"), "github-pages")
+        steps = deploy.get("steps") or []
+        uses_list = [s.get("uses") for s in steps if isinstance(s, dict) and s.get("uses")]
+        self.assertIn("actions/checkout@v6", uses_list)
+        self.assertIn("actions/configure-pages@v6", uses_list)
+        self.assertIn("actions/upload-pages-artifact@v5", uses_list)
+        self.assertIn("actions/deploy-pages@v5", uses_list)
+        up_step = next(s for s in steps if isinstance(s, dict) and s.get("uses") == "actions/upload-pages-artifact@v5")
+        self.assertEqual((up_step.get("with") or {}).get("path"), "docs")
+
+        disc_txt = (ROOT / ".github/workflows/discover.yml").read_text(encoding="utf-8")
+        ddoc = yaml.safe_load(disc_txt)
+        self.assertEqual((ddoc.get("permissions") or {}).get("actions"), "write")
+        self.assertIn("[skip ci]", disc_txt)
+        self.assertIn("git diff --cached --quiet -- docs/", disc_txt)
+        self.assertIn("actions/workflows/pages.yml/dispatches", disc_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

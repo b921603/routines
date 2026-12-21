@@ -372,3 +372,79 @@ test('candidates.cjs: v3 scoring boosts longevity/neuroscience/investing & Q3 th
   assert.equal(inOurTime.rejected, false);
   assert.equal(inOurTime.gray_zone, '', 'Pure History show should not receive noisy gray_zone badge');
 });
+
+test('discover.cjs & candidates.cjs: owned-fleet matching (owners/sidecar RSS/approvals) and mergeDB historical sweep', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'owned-fleet-'));
+  fs.mkdirSync(path.join(tmp, 'podcast'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'state'), { recursive: true });
+
+  fs.writeFileSync(path.join(tmp, 'podcast', 'hardcore_lit_onboard.json'), JSON.stringify({
+    slug: 'hardcore_lit',
+    name: 'Hardcore Literature',
+    short: 'Hardcore Literature',
+    rss: 'https://rss.libsyn.com/shows/220640/destinations/1608563.xml',
+  }));
+  fs.writeFileSync(path.join(tmp, 'state', 'gate-state.json'), JSON.stringify({
+    approvals: [
+      { itunes_id: 1537788786, name: 'The Rest Is History', slug: 'the_rest_is_history', refunded: false },
+      { itunes_id: 999999999, name: 'Refunded Show', slug: 'refunded_show', refunded: true },
+    ],
+  }));
+  const pol = {
+    podcast: { owners: { 'The Tim Ferriss Show': { repo: 'tf-engine', writer: 'tfs_engine' } } },
+    allocation: { series_anchor: { 'Anchored Show': 'fleet6591' } },
+    pipeline: { pits: [{ family: 'hardcore_lit', prefix: 'Hardcore Literature', search: 'Hardcore Literature' }] },
+  };
+
+  const owned = DISC.loadOwnedFleet(pol, tmp);
+  assert.equal(DISC.isOwnedCandidate({ itunes_id: '1537788786', name: 'Renamed TRIH' }, owned), true);
+  assert.equal(DISC.isOwnedCandidate({ name: 'Different Name', feed_url: 'http://www.rss.libsyn.com/shows/220640/destinations/1608563.xml?utm_source=x' }, owned), true);
+  assert.equal(DISC.isOwnedCandidate({ name: 'The Tim Ferriss Show' }, owned), true);
+  assert.equal(DISC.isOwnedCandidate({ name: 'Anchored Show' }, owned), true);
+  assert.equal(DISC.isOwnedCandidate({ itunes_id: '999999999', name: 'Refunded Show' }, owned), false);
+  assert.equal(DISC.isOwnedCandidate({ name: 'The Rest Is Science', feed_url: 'https://other/rss' }, owned), false);
+
+  // mergeDB must sweep untouched off-chart owned items (e.g. Hardcore Literature) to active + complete
+  const dbFile = path.join(tmp, 'state', 'candidates.json');
+  fs.writeFileSync(dbFile, JSON.stringify({
+    version: 2,
+    items: {
+      '1485574125': {
+        name: 'Hardcore Literature',
+        genre: 'Books',
+        feed_url: 'https://rss.libsyn.com/shows/220640/destinations/1608563.xml',
+        status: 'candidate',
+        coverage_status: 'incomplete_or_stale',
+        coverage: { '2026-W50': { status: 'incomplete_or_stale' } },
+        rss: { items: 93, enclosures: 93, median_min: 60, latest: '2026-11-20', language: 'en' },
+      },
+      '777777': {
+        name: 'The Rest Is Science',
+        genre: 'Science',
+        feed_url: 'https://feeds.example.org/rest-is-science',
+        status: 'candidate',
+        coverage_status: 'absent',
+        coverage: { '2026-W50': { status: 'absent' } },
+        rss: { items: 40, enclosures: 40, median_min: 48, latest: '2026-12-10', language: 'en' },
+      },
+    },
+  }));
+
+  const merged = await DB.mergeDB([], {}, '2026-W51', {
+    dbPath: dbFile,
+    ownedFleet: owned,
+    isOwnedFn: (key, item, fleet) => DISC.isOwnedCandidate(Object.assign({ itunes_id: key }, item), fleet),
+  });
+  assert.equal(merged.items['1485574125'].status, 'active');
+  assert.equal(merged.items['1485574125'].coverage_status, 'complete');
+  assert.equal(merged.items['1485574125'].coverage['2026-W51'].gap_summary, '艦隊既有維護節目（跳過）');
+  assert.equal(merged.items['777777'].status, 'candidate');
+  assert.equal(merged.items['777777'].coverage_status, 'absent');
+
+  fs.unlinkSync(path.join(tmp, 'podcast', 'hardcore_lit_onboard.json'));
+  fs.unlinkSync(path.join(tmp, 'state', 'gate-state.json'));
+  fs.unlinkSync(dbFile);
+  fs.rmdirSync(path.join(tmp, 'podcast'));
+  fs.rmdirSync(path.join(tmp, 'state'));
+  fs.rmdirSync(tmp);
+});

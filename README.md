@@ -28,7 +28,7 @@
 | 領域 | 核心檔案 | 主要 Workflows |
 |---|---|---|
 | 主力歸檔引擎（模板真身） | `podcast/ob_update.py`、`podcast/preflight.py`、`podcast/media_core.py`、`podcast/slot_controller.py` | `ob-backfill.yml`、`ob-daily.yml`、`ob-sort.yml`、`ob-doctor.yml`、`face-maint.yml`、`ob-batchfix.yml` |
-| 智能海選、上下文與週報 | `jobs/discover.cjs`、`lib/candidates.cjs`、`lib/context_enrich.py`、`jobs/weekly_report.py` | `discover.yml` |
+| 智能海選、上下文與週報 | `jobs/discover.cjs`、`lib/candidates.cjs`、`lib/context_enrich.py`、`jobs/weekly_report.py` | `discover.yml`、`pages.yml` |
 | 治理裁決、巡檢與事後否決 | `podcast/patrol.py`、`podcast/gate.py`、`jobs/auto_onboard.py`、`jobs/retire_podcast.py` | `patrol.yml`、`retire.yml` |
 | 新船生成、升級與全艦維護 | `jobs/onboard_podcast.py`、`jobs/fleet_upgrade.py`、`jobs/fleet_conductor.py`、`jobs/show_sort.py`、`jobs/fleet_dedup.py` | `onboard.yml`、`fleet-upgrade.yml`、`fleet-conductor.yml`、`fleet-dedup.yml`、`scaffolder-selftest.yml` |
 | 帳號動態配帳與跨倉同步 | `podcast/account_alloc.py`、`podcast/eudic_slots.py`、`podcast/slot_drift.py`、`podcast/shared_sync_gate.py` | `shared-sync-gate.yml`、`alloc-init.yml`、`account-fleet.yml` |
