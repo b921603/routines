@@ -1,14 +1,14 @@
-# Gate 決策過程 2026-12-22 02:56:21
+# Gate 決策過程 2026-12-24 01:43:56
 
-**裁定：⌛ HOLD** ｜ 連綠 streak 0/7 ｜ 活躍節目 5/12 ｜ 積欠坑位 0/0 ｜ 月預算 2/2 ｜ 未消費工單 無
+**裁定：⌛ HOLD** ｜ 連綠 streak 1/7 ｜ 活躍節目 5/12 ｜ 積欠坑位 0/0 ｜ 月預算 2/2 ｜ 未消費工單 無
 
 ## 1. 坑位債務判定（補完前提）
-- **the_rest_is_history**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
-- **hardcore_lit**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
-- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
-- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
+- **the_rest_is_history**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
+- **hardcore_lit**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
+- **tff**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
+- **htf**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
 - **bulwark**: ✅ steady — paused——不計入補完條件
-- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 0/7
+- **ob**: ⌛ 未穩 — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 1/7
 
 ## 2. 四軌分層入圍池 Top15（absent / incomplete_or_stale、過紅線＋三灰區放行）
 - 當前軟性領域冷卻子類（近 2 輪）：6-1, 6-4
