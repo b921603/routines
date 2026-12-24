@@ -1,17 +1,17 @@
 {
  "selector_version": 2,
- "at": "2026-12-21T10:52:22.531661+00:00",
- "selected": "gemini-helium",
+ "at": "2026-12-24T10:41:04.288143+00:00",
+ "selected": "gemini-4-helium",
  "top5": [
-  "gemini-helium",
-  "gemini-4-hydrogen",
+  "gemini-4-helium",
+  "gemini-3.6-flash",
   "gemini-3-flash-preview",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"
  ],
  "available": [
-  "gemini-helium",
-  "gemini-4-hydrogen",
+  "gemini-4-helium",
+  "gemini-3.6-flash",
   "gemini-3-flash-preview",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"
@@ -39,9 +39,10 @@
   "gemini-4-neon"
  ],
  "flaky": [
-  "gemini-3.6-flash",
   "gemini-3.8-flash",
-  "gemini-flash-latest"
+  "gemini-4-hydrogen",
+  "gemini-flash-latest",
+  "gemini-helium"
  ],
  "candidates_ranked": [
   "gemini-4-carbon",
@@ -84,21 +85,19 @@
   },
   {
    "name": "gemini-helium",
-   "status": "ok",
-   "http": 200,
-   "latency_s": 6.82,
-   "model_version": "gemini-helium",
-   "thinking_level": "MINIMAL",
+   "status": "flaky",
+   "http": 503,
+   "latency_s": 3.9,
+   "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
    "in": 1048576,
    "out": 65536
   },
   {
    "name": "gemini-4-hydrogen",
-   "status": "ok",
-   "http": 200,
-   "latency_s": 2.43,
-   "model_version": "gemini-4-hydrogen",
-   "thinking_level": "LOW",
+   "status": "flaky",
+   "http": 0,
+   "latency_s": 34.62,
+   "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
@@ -106,12 +105,11 @@
    "name": "gemini-4-helium",
    "status": "ok",
    "http": 200,
-   "latency_s": 1.75,
+   "latency_s": 2.81,
    "model_version": "gemini-helium",
    "thinking_level": "LOW",
    "in": 1048576,
-   "out": 65536,
-   "duplicate_of_version": "gemini-helium"
+   "out": 65536
   },
   {
    "name": "gemini-3.1-pro-preview",
@@ -126,7 +124,7 @@
    "name": "gemini-pro-latest",
    "status": "quota",
    "http": 429,
-   "latency_s": 0.16,
+   "latency_s": 0.11,
    "error": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo",
    "in": 1048576,
    "out": 65536
@@ -135,17 +133,18 @@
    "name": "gemini-3.8-flash",
    "status": "flaky",
    "http": 0,
-   "latency_s": 30.05,
+   "latency_s": 30.07,
    "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
   },
   {
    "name": "gemini-3.6-flash",
-   "status": "flaky",
-   "http": 503,
-   "latency_s": 7.73,
-   "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+   "status": "ok",
+   "http": 200,
+   "latency_s": 11.92,
+   "model_version": "gemini-3.6-flash",
+   "thinking_level": "MINIMAL",
    "in": 1048576,
    "out": 65536
   },
@@ -153,7 +152,7 @@
    "name": "gemini-3-flash-preview",
    "status": "ok",
    "http": 200,
-   "latency_s": 1.54,
+   "latency_s": 0.75,
    "model_version": "gemini-3-flash-preview",
    "thinking_level": "MINIMAL",
    "in": 1048576,
@@ -163,7 +162,7 @@
    "name": "gemini-flash-latest",
    "status": "flaky",
    "http": 0,
-   "latency_s": 30.06,
+   "latency_s": 34.87,
    "error": "TimeoutError",
    "in": 1048576,
    "out": 65536
@@ -172,7 +171,7 @@
    "name": "gemini-3.5-flash-lite",
    "status": "ok",
    "http": 200,
-   "latency_s": 0.64,
+   "latency_s": 0.59,
    "model_version": "gemini-3.5-flash-lite",
    "thinking_level": "MINIMAL",
    "in": 1048576,
@@ -182,7 +181,7 @@
    "name": "gemini-3.1-flash-lite",
    "status": "ok",
    "http": 200,
-   "latency_s": 0.64,
+   "latency_s": 2.97,
    "model_version": "gemini-3.1-flash-lite",
    "thinking_level": "MINIMAL",
    "in": 1048576,
