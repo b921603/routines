@@ -2,32 +2,6 @@
  "last_open": false,
  "log": [
   {
-   "at": "2026-11-23 04:00:21",
-   "open": false,
-   "streak": 4,
-   "active": 3,
-   "wip": 4,
-   "budget_used": 0,
-   "pits": [
-    {
-     "family": "tff",
-     "steady": false,
-     "detail": "engine completion 0.427 （缺 512｜lag Noned）｜streak 4/7"
-    },
-    {
-     "family": "htf",
-     "steady": false,
-     "detail": "engine completion 1.0 （缺 0｜lag -0.7d）｜streak 4/7"
-    },
-    {
-     "family": "bulwark",
-     "steady": false,
-     "detail": "RSS 4天缺 0｜streak 4/7"
-    }
-   ],
-   "decision": null
-  },
-  {
    "at": "2026-11-24 05:30:27",
    "open": false,
    "streak": 0,
@@ -2008,6 +1982,53 @@
      "family": "ob",
      "steady": false,
      "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 2/7"
+    }
+   ],
+   "decision": null
+  },
+  {
+   "at": "2026-12-26 01:32:38",
+   "open": false,
+   "streak": 3,
+   "active": 5,
+   "wip": 12,
+   "budget_used": 2,
+   "pending_wo": false,
+   "approved_this_run": false,
+   "cooldown_subcats": [
+    "6-1",
+    "6-4"
+   ],
+   "pits": [
+    {
+     "family": "the_rest_is_history",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "hardcore_lit",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "tff",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "htf",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": false,
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 3/7"
     }
    ],
    "decision": null
