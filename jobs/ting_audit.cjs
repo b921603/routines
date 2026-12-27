@@ -14,21 +14,36 @@ const PAGE_SIZE = 100;
 const VALID_UNITS = new Set(['a', 'b']);
 
 /* Parse PROTECTED_CHANNEL_IDS / MANAGED_CHANNEL_IDS from comma/whitespace/semicolon-separated
- * strings, JSON arrays, JSON objects ({channel_ids|ids}), arrays, or Sets.
- * Always normalizes IDs to trimmed lowercase strings so case differences cannot bypass filtering. */
+ * strings, JSON arrays (strings or channel objects), JSON objects ({channel_ids|protected_ids|
+ * managed_ids|ids|channels|items|uuids}), malformed/trailing-comma JSON, arrays, or Sets.
+ * Always normalizes IDs to trimmed lowercase strings so case/format quirks cannot bypass filtering. */
 function parseIdList(raw) {
   const out = new Set();
   if (!raw) return out;
+  const cleanStr = (v) => String(v)
+    .replace(/[\uFEFF\u200B]/g, '')
+    .trim()
+    .replace(/^['"`]+|['"`]+$/g, '')
+    .trim()
+    .toLowerCase();
   const addVal = (v) => {
     if (v === null || v === undefined) return;
-    const s = String(v).trim().replace(/^['"]+|['"]+$/g, '').trim().toLowerCase();
+    if (typeof v === 'object') {
+      if (v instanceof Set || Array.isArray(v)) {
+        for (const item of v) addVal(item);
+        return;
+      }
+      for (const id of channelIdsOf(v)) out.add(id);
+      return;
+    }
+    const s = cleanStr(v);
     if (s) out.add(s);
   };
   if (raw instanceof Set || Array.isArray(raw)) {
     for (const item of raw) addVal(item);
     return out;
   }
-  const text = String(raw).trim();
+  const text = String(raw).replace(/[\uFEFF\u200B]/g, '').trim();
   if (!text) return out;
   if (text.startsWith('[') || text.startsWith('{')) {
     const parsed = X.jparse(text);
@@ -37,25 +52,69 @@ function parseIdList(raw) {
       return out;
     }
     if (parsed && typeof parsed === 'object') {
-      const arr = Array.isArray(parsed.channel_ids)
-        ? parsed.channel_ids
-        : (Array.isArray(parsed.ids) ? parsed.ids : null);
-      if (arr) {
-        for (const item of arr) addVal(item);
-        return out;
+      const objKeys = ['channel_ids', 'protected_ids', 'managed_ids', 'ids', 'channels', 'items', 'uuids'];
+      let matchedAny = false;
+      for (const k of objKeys) {
+        if (Array.isArray(parsed[k])) {
+          matchedAny = true;
+          for (const item of parsed[k]) addVal(item);
+        }
       }
+      if (matchedAny) return out;
+      // Fallback: if single-key or custom-key JSON object contains arrays of IDs, harvest them
+      for (const val of Object.values(parsed)) {
+        if (Array.isArray(val)) {
+          matchedAny = true;
+          for (const item of val) addVal(item);
+        }
+      }
+      if (matchedAny) return out;
     }
   }
-  for (const part of text.split(/[\s,;]+/)) {
-    addVal(part);
+  // Robust token fallback: also strips stray JSON brackets/braces from malformed/trailing-comma JSON
+  for (const part of text.split(/[\s,;[\]{}]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    // Skip malformed JSON key tokens like `"protected_ids":` or take value after `key:value`
+    if (trimmed.endsWith(':')) continue;
+    const colonIdx = trimmed.indexOf(':');
+    const candidate = (colonIdx > 0 && /^['"]?[a-zA-Z0-9_-]+['"]?$/.test(trimmed.slice(0, colonIdx)))
+      ? trimmed.slice(colonIdx + 1)
+      : trimmed;
+    addVal(candidate);
   }
   return out;
+}
+
+function primaryChannelId(ch) {
+  if (!ch || typeof ch !== 'object') return '';
+  for (const k of ['uuid', 'id', 'channel_id', 'cid', 'Uuid', 'Id', 'ChannelId']) {
+    const v = ch[k];
+    if (v !== undefined && v !== null) {
+      const s = String(v).trim();
+      if (s) return s;
+    }
+  }
+  return '';
 }
 
 function channelIdsOf(ch) {
   if (!ch || typeof ch !== 'object') return [];
   const ids = [];
-  for (const k of ['cid', 'uuid', 'id', 'channel_id']) {
+  for (const k of ['cid', 'uuid', 'id', 'channel_id', 'Id', 'Uuid', 'ChannelId']) {
+    const v = ch[k];
+    if (v !== undefined && v !== null) {
+      const s = String(v).trim().toLowerCase();
+      if (s && !ids.includes(s)) ids.push(s);
+    }
+  }
+  return ids;
+}
+
+function parentIdsOf(ch) {
+  if (!ch || typeof ch !== 'object') return [];
+  const ids = [];
+  for (const k of ['parent_uuid', 'parent_id', 'group_id', 'ParentUuid', 'ParentId', 'GroupId']) {
     const v = ch[k];
     if (v !== undefined && v !== null) {
       const s = String(v).trim().toLowerCase();
@@ -70,11 +129,14 @@ function isProtectedChannel(ch, protectedSet) {
   for (const id of channelIdsOf(ch)) {
     if (protectedSet.has(id)) return true;
   }
+  for (const pid of parentIdsOf(ch)) {
+    if (protectedSet.has(pid)) return true;
+  }
   return false;
 }
 
 function parseCliArgs(argv = process.argv.slice(2), env = process.env) {
-  let unit = String((env && env.TING_AUDIT_UNIT) || 'a').trim().toLowerCase();
+  let unit = (String((env && env.TING_AUDIT_UNIT) || '').trim() || 'a').toLowerCase();
   let outPath = (env && env.TING_AUDIT_OUT) || OUT_PATH;
   const args = Array.isArray(argv) ? argv : [];
   for (let i = 0; i < args.length; i++) {
@@ -134,19 +196,24 @@ function activePrefixesFromPolicy(pol) {
 function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false, opts = {}) {
   const list = Array.isArray(uploads) ? uploads : [];
   const prefs = Array.isArray(prefixes) ? prefixes.filter(Boolean) : [];
-  const protectedSet = parseIdList(opts && opts.protectedIds);
-  const managedSet = parseIdList(opts && opts.managedIds);
+  const protectedSet = parseIdList(
+    opts && opts.protectedIds !== undefined ? opts.protectedIds : process.env.PROTECTED_CHANNEL_IDS
+  );
+  const managedSet = parseIdList(
+    opts && opts.managedIds !== undefined ? opts.managedIds : process.env.MANAGED_CHANNEL_IDS
+  );
   const hasManagedWhitelist = managedSet.size > 0;
+  const bulCidNorm = String(bulCid || '').trim().toLowerCase();
   const out = [];
   for (const ch of list) {
     if (!ch || typeof ch !== 'object') continue;
-    // Hard privacy lock: protected channels/groups are ALWAYS dropped in memory first,
-    // regardless of prefix match, bulCid, or managed whitelist.
+    // Hard privacy lock: protected channels/groups (and child channels of protected groups)
+    // are ALWAYS dropped in memory first, regardless of prefix match, bulCid, or managed whitelist.
     if (isProtectedChannel(ch, protectedSet)) continue;
     // item_type === 1 = regular channel (item_type === 7 = group)
     if (ch.item_type !== undefined && Number(ch.item_type) !== 1) continue;
-    const cid = String(ch.uuid || ch.id || '').trim();
-    const title = String(ch.title || ch.name || '').trim();
+    const cid = primaryChannelId(ch);
+    const title = String(ch.title || ch.name || ch.Name || '').trim();
     if (!cid || !title) continue;
     if (hasManagedWhitelist) {
       const inManaged = channelIdsOf(ch).some((id) => managedSet.has(id));
@@ -156,7 +223,7 @@ function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false, 
     }
     const matched = (prefs.length === 0)
       || prefs.some((p) => title.startsWith(p))
-      || (bulActive && bulCid && cid === bulCid);
+      || (bulActive && bulCidNorm && channelIdsOf(ch).includes(bulCidNorm));
     if (matched) out.push(ch);
   }
   return out;
@@ -335,6 +402,19 @@ async function auditAccount(acct, creds, scope, opts = {}) {
       ? opts.managedIds
       : ((scope && scope.managedIds !== undefined) ? scope.managedIds : process.env.MANAGED_CHANNEL_IDS)
   );
+  // Fail-closed privacy hard-lock: NEVER audit main's Spanish (unit='b') uploads when
+  // PROTECTED_CHANNEL_IDS is absent/empty, preventing accidental secret-misconfig exposure.
+  if (String(acct || '').trim().toLowerCase() === 'main' && unitId === 'b' && protectedSet.size === 0) {
+    return {
+      ok: false,
+      skipped: true,
+      reason: 'protected_ids_required_for_main_es',
+      uploads_total: 0,
+      protected_filtered: 0,
+      fleet_channels: 0,
+      channels: [],
+    };
+  }
   const loginFn = opts.loginFn || ((u, p, id, tries, portal) => X.login(u, p, id, tries, portal));
   const lockShapeFn = opts.lockShapeFn || ((u, cred, portal) => X.lockShape(u, cred, portal));
   const callFn = opts.callFn || ((m, rel, b, h, t, portal) => X.call(m, rel, b, h, t, portal));
@@ -379,8 +459,8 @@ async function auditAccount(acct, creds, scope, opts = {}) {
   );
   const channels = [];
   for (const ch of fleetChs) {
-    const cid = String(ch.uuid || ch.id || '').trim();
-    const title = String(ch.title || ch.name || '').trim();
+    const cid = primaryChannelId(ch);
+    const title = String(ch.title || ch.name || ch.Name || '').trim();
     const meta = parseChannelMeta(ch.meta);
     const chTimes = {};
     const chLatest = extractArticleCreatedAt({ create_time: ch.media_latest_time || ch.update_time || ch.create_time });
@@ -438,7 +518,8 @@ function buildAuditReport(accountResults, snapshotStartedAt = null, opts = {}) {
     let emitted = 0;
     let extraProtectedFiltered = 0;
     for (const ch of ((res && res.channels) || [])) {
-      if (!ch || !ch.cid) continue;
+      const cid = primaryChannelId(ch);
+      if (!ch || !cid) continue;
       if (isProtectedChannel(ch, protectedSet)) {
         extraProtectedFiltered++;
         continue;
@@ -446,8 +527,8 @@ function buildAuditReport(accountResults, snapshotStartedAt = null, opts = {}) {
       if (hasManagedWhitelist && !channelIdsOf(ch).some((id) => managedSet.has(id))) {
         continue;
       }
-      byCid[ch.cid] = ch;
-      if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = ch.cid;
+      byCid[cid] = ch;
+      if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = cid;
       emitted++;
     }
     accounts[acct] = {
@@ -534,6 +615,9 @@ if (require.main === module) {
 
 module.exports = {
   parseIdList,
+  primaryChannelId,
+  channelIdsOf,
+  parentIdsOf,
   isProtectedChannel,
   parseCliArgs,
   parseChannelMeta,

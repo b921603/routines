@@ -572,6 +572,72 @@ test('ting_audit.cjs: PROTECTED_CHANNEL_IDS & MANAGED_CHANNEL_IDS hard-filter pr
   assert.ok(!serialized.toLowerCase().includes('prot-es-001'), 'protected cid 1 must NEVER appear in output JSON');
   assert.ok(!serialized.toLowerCase().includes('prot-es-002'), 'protected cid 2 must NEVER appear in output JSON');
   assert.ok(!serialized.toLowerCase().includes('prot-grp-003'), 'protected group cid must NEVER appear in output JSON');
+
+  // 5) Hardened edge cases: malformed/trailing-comma JSON, BOM, object arrays, parent_uuid group lock,
+  //    channel_id fallback, env fallback in filterFleetChannels, and fail-closed on main unit='b' without PROTECTED_CHANNEL_IDS
+  assert.deepEqual([...audit.parseIdList('["prot-1", "prot-2",]')], ['prot-1', 'prot-2']);
+  assert.deepEqual([...audit.parseIdList('["prot-1","prot-2"')], ['prot-1', 'prot-2']);
+  assert.deepEqual([...audit.parseIdList('\uFEFF{"protected_ids":["PROT-A","prot-b"]}\u200B')], ['prot-a', 'prot-b']);
+  assert.deepEqual([...audit.parseIdList('[{"uuid":"OBJ-A"},{"Id":"obj-b"}]')], ['obj-a', 'obj-b']);
+  assert.equal(audit.parseCliArgs([], { TING_AUDIT_UNIT: '   ' }).unit, 'a');
+
+  // Child channel belonging to a protected personal group (parent_uuid in protectedSet) MUST be dropped
+  const childOfProtectedGroup = [
+    { uuid: 'brand-new-child-999', parent_uuid: 'PROT-GRP-003', title: 'On Being New Personal Child', item_type: 1 },
+    { channel_id: 'FLEET-CID-ONLY-1', title: 'On Being 001-100', item_type: 1 },
+  ];
+  const fParent = audit.filterFleetChannels(childOfProtectedGroup, ['On Being'], '', false, {
+    protectedIds: 'prot-grp-003',
+  });
+  assert.deepEqual(fParent.map((c) => audit.primaryChannelId(c)), ['FLEET-CID-ONLY-1']);
+
+  // filterFleetChannels falls back to process.env.PROTECTED_CHANNEL_IDS when opts.protectedIds is omitted
+  const prevProtEnv = process.env.PROTECTED_CHANNEL_IDS;
+  process.env.PROTECTED_CHANNEL_IDS = 'prot-env-999';
+  try {
+    const fEnv = audit.filterFleetChannels(
+      [{ uuid: 'prot-env-999', title: 'On Being Env Protected', item_type: 1 }],
+      ['On Being']
+    );
+    assert.equal(fEnv.length, 0, 'filterFleetChannels must honor process.env.PROTECTED_CHANNEL_IDS by default');
+  } finally {
+    if (prevProtEnv === undefined) delete process.env.PROTECTED_CHANNEL_IDS;
+    else process.env.PROTECTED_CHANNEL_IDS = prevProtEnv;
+  }
+
+  // Fail-closed privacy hard-lock: main on unit='b' with empty PROTECTED_CHANNEL_IDS MUST refuse with 0 network calls
+  let mainEsNetworkCalls = 0;
+  const failClosed = await audit.auditAccount(
+    'main',
+    { user: 'u', pass: 'p' },
+    { unit: 'b', prefixes: [], protectedIds: '' },
+    {
+      unit: 'b',
+      sleepMs: 0,
+      loginFn: async () => { mainEsNetworkCalls++; return { u: X.unit('b'), cred: { user: 'U1', token: 'T1' } }; },
+      lockShapeFn: async () => { mainEsNetworkCalls++; return { vip: true, first: 0, launch: 1, camp: '' }; },
+      callFn: async () => { mainEsNetworkCalls++; return { code: 200, text: '[]' }; },
+    }
+  );
+  assert.equal(failClosed.ok, false);
+  assert.equal(failClosed.skipped, true);
+  assert.equal(failClosed.reason, 'protected_ids_required_for_main_es');
+  assert.equal(mainEsNetworkCalls, 0, 'fail-closed main unit=b must make zero network calls');
+
+  // Non-main worker (fleet6591) on unit='b' is NOT blocked when protectedIds is empty
+  const workerEs = await audit.auditAccount(
+    'fleet6591',
+    { user: 'u', pass: 'p' },
+    { unit: 'b', prefixes: [], protectedIds: '' },
+    {
+      unit: 'b',
+      sleepMs: 0,
+      loginFn: async () => ({ u: X.unit('b'), cred: { user: 'U2', token: 'T2' } }),
+      lockShapeFn: async () => ({ vip: false, first: 0, launch: 1, camp: '' }),
+      callFn: async () => ({ code: 200, text: '[]' }),
+    }
+  );
+  assert.equal(workerEs.ok, true);
 });
 
 test('eudic.cjs: parseShareBonusStatus enforces 03:00 TPE day boundary and rejects stale/WAF 403', () => {
