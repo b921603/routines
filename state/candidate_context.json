@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T05:01:49Z",
+ "updated_at": "2026-12-27T18:41:48Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -283,60 +283,60 @@
    "itunes_id": 928350893,
    "name": "Mamamia Out Loud",
    "artist": "Mamamia Podcasts",
-   "enriched_at": 1797187082,
-   "enriched_iso": "2026-12-13T18:38:02Z",
+   "enriched_at": 1798396900,
+   "enriched_iso": "2026-12-27T18:41:40Z",
    "feed_url": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/fb1f46f6-b3d6-4068-8ab5-a44f016e5066/7f09e143-5892-47cc-a7e2-a4e4015c8eee/podcast.rss",
    "genres": [
     "Society & Culture"
    ],
    "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/f5/0f/b9/f50fb90b-69db-d127-2714-f236461130ae/mza_4169683199864382337.jpg/600x600bb.jpg",
-   "apple_track_count": 2052,
-   "rss_items": 1623,
-   "rss_vs_apple_ratio": 0.791,
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/00/ce/81/00ce81a6-7b49-f2d7-d5b8-0d7ccbc3a110/mza_14678081062225890408.jpg/600x600bb.jpg",
+   "apple_track_count": 2062,
+   "rss_items": 1630,
+   "rss_vs_apple_ratio": 0.79,
    "rss_truncated_suspect": false,
-   "full_description": "Australia's #1 podcast for women is where inquisitive minds come for great conversation — with an occasional side serve of chaos. Covering news, pop culture, and big ideas, plus the small stuff that matters, Mamamia Out Loud features a rotating panel of hosts, including Mia Freedman, Jessie Stephens, Holly Wainwright, Clare Stephens, Amelia Lester, and Em Vernem. It's your daily dose of conversation that feels like catching up with your funniest and sharpest friends in the group chat. It’s conversation at its most addictive.",
-   "author": "Mamamia Podcasts",
+   "full_description": "Australia’s #1 podcast for women is where inquisitive minds come for great conversation — with an occasional side serve of chaos. Covering news, pop culture, and big ideas, plus the small stuff that matters, Mamamia Out Loud features a rotating panel of hosts, including Mia Freedman, Jessie Stephens, Holly Wainwright and Em Vernem.",
+   "author": "Mamamia",
    "itunes_type": "episodic",
    "oldest_pub": "2015-01-22",
-   "newest_pub": "2026-12-10",
+   "newest_pub": "2026-12-24",
    "span_years": 11,
    "sampled_episodes": [
     {
-     "title": "A ‘Decide Once’ List & The Affair We’d All Forgiven",
-     "pub": "2026-12-10",
-     "min": 51.3,
-     "desc": "Holly Wainwright has found a two-word contender for word of the year. It's called 'decide once', and she wants to know if it can fix more than what's for dinner on a Thursday. Plus, the 'Couples TikToks' dividing the internet. What happens when a husband start"
+     "title": "Revisiting Three Very Different Opinions On Lindy West’s Throuple",
+     "pub": "2026-12-24",
+     "min": 31.8,
+     "desc": "One of our most talked-about subscriber episodes, now for everyone. Is Lindy West happy in her throuple, or are we just refusing to believe her? Her memoir Adult Braces has been called the tombstone of millennial feminism, and Mia Freedman, Holly Wainwright an"
     },
     {
-     "title": "FREE SUBS TASTER: Jessie’s Feedback On Mia’s Nana Era",
-     "pub": "2026-12-10",
-     "min": 2.2,
-     "desc": "Outlouders, enjoy this free taster of Mia Freedman, Jessie Stephens & Holly Wainwright on our subscriber-only episode. You can listen to the full conversation here: SUBS: Jessie’s Feedback On Mia’s Nana Era What happens when you become a grandmother and have n"
+     "title": "Revisiting The Six Roles In Every Family. Which One Are You?",
+     "pub": "2026-12-23",
+     "min": 21.2,
+     "desc": "An Out Loud favourite from the subscriber vault, perfect for the family-heavy weeks ahead. The hero, the black sheep, the rescuer, the lost child, the mascot or the struggling one: which are you? Jessie Stephens, Holly Wainwright and Em Vernem work through the"
     },
     {
-     "title": "‘Pilates Puss’ & The Biggest ‘Blowhard’ In Hollywood",
-     "pub": "2026-12-09",
-     "min": 45.1,
-     "desc": "We now know, one 100% certainty, the real reason why Prince Harry and Meghan Duchess moved back to Britain. And the audio evidence is all here. Also, a multi-millionaire is picking a fight with The Trillionaire and Holly, Em and Jessie can't agree about stones"
+     "title": "Revisiting Why Yesteryear Is The Ultimate Revenge Fantasy",
+     "pub": "2026-12-22",
+     "min": 24.7,
+     "desc": "One of our most talked-about subscriber episodes, now for everyone. What happens when a tradwife influencer goes to sleep on her luxury ranch and wakes up in 1855? Mia Freedman, Holly Wainwright and Em Vernem dig into Yesteryear, the novel everyone was arguing"
     },
     {
-     "title": "You’re Not Going To Get A Pregnancy Announcement & ‘Bonnet Gate’",
-     "pub": "2026-12-07",
-     "min": 43.8,
-     "desc": "Almost a year on from the Bondi terrorist attack, Holly Wainwright, Jessie Stephens and Amelia Lester reflect on last night's Hannukah memorial. They talk about the people still living with what happened that night, including the young man who ran back towards"
+     "title": "Our Favourite Stories of the Year: Brooklyn’s “Danced On Me,\" Fergie’s Cloned Corgis & Taylor’s Missing Wedding Photos",
+     "pub": "2026-12-20",
+     "min": 38.2,
+     "desc": "Welcome to our silly-stories-of-2026 special with Holly Wainwright, Em Vernem and Amelia Lester. There's a wine bar that only serves wine harvested under a full moon by goats. It's where one of our age-gap friendships started, and Em Vernem has a theory about "
     },
     {
-     "title": "The Best Gossip Story In The World Right Now",
-     "pub": "2022-05-13",
-     "min": 43.5,
-     "desc": "Want more Mamamia Out Loud? Subscribe to Mamamia for unlimited access to Out Loud, five days a week. There's a new kind of man that straight women are being warned to stay away from. Enter, 'The Podcast Bro,' but have we been too quick to judge? Plus, Holly is"
+     "title": "Election Special: Will We Get A Result On Saturday?",
+     "pub": "2022-05-19",
+     "min": 18.7,
+     "desc": "What's a soft voter? Are there any election policies centered around women? If I care about the environment, who should I vote for? How many of us are early voting, and how will that impact getting a result on election day? As we crawl slowly towards the end o"
     },
     {
-     "title": "Johnny Depp's Army & An 'Imperfect' Victim",
-     "pub": "2022-05-11",
-     "min": 33.4,
-     "desc": "Want more Mamamia Out Loud? Subscribe to Mamamia for unlimited access to Out Loud, five days a week. The Johnny Depp/Amber Heard defamation case is the first 'Trial by TikTok' the world has seen. As #JusticeForJohnny videos continue to attract billions of view"
+     "title": "‘Sorry. Not Beautiful.’",
+     "pub": "2022-05-18",
+     "min": 29.3,
+     "desc": "Want more Mamamia Out Loud? Subscribe to Mamamia for unlimited access to Out Loud, five days a week. We are a handful of sleeps out from the election. As we begin to reflect on the last six weeks, have we seen anything different about this campaign? Is an Amer"
     },
     {
      "title": "Sam Armytage: The Swimsuit Edition",
@@ -393,6 +393,16 @@
     "society_behavioral",
     "deep_interview"
    ],
+   "inferred_subcat": "6-3",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "社會科學、行為經濟與語言文化",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
    "fleet_diversity_score": 3.4,
    "user_affinity_tags": [
     "deep_interview",
@@ -405,20 +415,10 @@
    "complementary_topics": [],
    "diversity_note": "與現役艦隊重疊：society_behavioral, deep_interview；契合用戶歷史偏好：deep_interview, society_behavioral",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.247,
+   "coverage_ratio": 0.248,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "平台覆蓋率 25% < 70% (401/1626)",
-   "est_backfill_days": 2.7,
-   "gray_zone": "",
-   "inferred_subcat": "6-3",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "社會科學、行為經濟與語言文化",
-   "routines_tier": "core",
-   "is_priority_gap": false,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre"
+   "coverage_gap_summary": "平台覆蓋率 25% < 70% (405/1630)",
+   "est_backfill_days": 2.7
   },
   "1042631089": {
    "itunes_id": 1042631089,
@@ -1502,150 +1502,6 @@
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 0.8
   },
-  "335549005": {
-   "itunes_id": 335549005,
-   "name": "The Great Detectives of Old Time Radio| Daily Mystery Dramas",
-   "artist": "Adam Graham|Old Time Radio Detective Host",
-   "enriched_at": 1797187082,
-   "enriched_iso": "2026-12-13T18:38:02Z",
-   "feed_url": "https://rss.pdrl.fm/997ffb/www.spreaker.com/show/4607052/episodes/feed",
-   "genres": [
-    "Performing Arts",
-    "Arts",
-    "Fiction",
-    "Drama"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/26/43/5b/26435b06-55f7-5c54-d60b-fb9c650b5ac0/mza_4306229530643535494.jpg/600x600bb.jpg",
-   "apple_track_count": 1000,
-   "rss_items": 1000,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "Are you ready for a mystery? Get ready to unleash your inner sleuth. Every day Monday-Saturday, we feature a different detective audio drama from the Golden Age of Radio. Our current mystery-solving line-up of radio detectives includes The Adventures of the Falcon, Charlie Chan, Broadway's My Beat, Yours Truly Johnny Dollar, and Dragnet. Whether you want to listen to a mystery before going to sleep or enjoy some drama while driving, or just feel nostalgia for old-school radio fiction, we have you covered with six audio dramas every week. Podcast Award finalist Host Adam Graham has been your guide through dozens of old-time radio detective series since 2009. He provides insightful commentary and humor after each episode and responds to listener questions and feedback. You can subscribe to the Great Detectives of Old Time Radio from your favorite podcast app or by visiting our website at http://www.greatdetectives.net . We are currently in our fifteenth season of provided suspenseful mystery dramas. Our podcast feed captures the last 1,000 episodes we've released including all of seasons thirteen and fourteen, and part of season twelve. We have created two archive feeds: Volume 1, which features our first three seasons and Volume 2 , which features seasons four-six, and Volume 3 which will feature Seasons Seven through Nine. Our feed includes old time radio recorded in Los Angeles, New York, Chicago and also Australia. The current actors featured in our old time radio detective",
-   "author": "Adam Graham|Old Time Radio Detective Host",
-   "itunes_type": "episodic",
-   "oldest_pub": "2024-01-13",
-   "newest_pub": "2026-12-13",
-   "span_years": 2,
-   "sampled_episodes": [
-    {
-     "title": "Casey. Crime Photographer: The Santa of Bums Boulevard (Encore) (EP5125e)",
-     "pub": "2026-12-13",
-     "min": 43.9,
-     "desc": "A man who gives new dollar bills to homeless men in the worst part of town is mugged on Christmas Day. Original Air Date: December 25, 1947 Originating in New York Starring Staats Cotsworth as Casey,. Jan Miner, and John Gibson Support the show monthly atÂ htt"
-    },
-    {
-     "title": "Counterspy: The Murdered Confessor (A0148)",
-     "pub": "2026-12-12",
-     "min": 34.6,
-     "desc": "Today's Adventure: A diplomat who escapes from behind the Iron Curtain is assassinated upon his arrival in Washington, D.C., before he can reveal vital information to American officials. David Harding and Harry Peters must bring those responsible to justice an"
-    },
-    {
-     "title": "Yours Truly Johnny Dollar: The Bayou Body Matter (EP5125)",
-     "pub": "2026-12-11",
-     "min": 31.4,
-     "desc": "Today's Mystery: Just three days after purchasing a $50,000 life insurance policy, a wealthy Florida retiree is found dead in a bayou. Johnny Dollar flies to Sarasota to investigate and learns that the policy's beneficiary is a former burlesque dancer rather t"
-    },
-    {
-     "title": "Dragnet: The Big Shot (EP5124)",
-     "pub": "2026-12-10",
-     "min": 34.2,
-     "desc": "Todays Mystery: A nightclub manager is shot and killed during a robbery. Sergeant Joe Friday and Officer Frank Smith suspect that the two robbers had inside information and begin investigating the nightclub's current and former employees. Original Radio Broadc"
-    },
-    {
-     "title": "Charlie Chan: The Second Bullet/Conversation with Ah Sing (EP4744)",
-     "pub": "2025-07-01",
-     "min": 33.1,
-     "desc": "Today's Mystery:Charlie Chan wants to have a conversation with Ah Sing while other guests and staff continue to evade him. Original Radio Broadcast Date: 1935 or 1936 Originating from Los Angeles Starring: Walter Connolly as Inspector Charlie Chan Thank you to"
-    },
-    {
-     "title": "The Falcon: The Case of the Silent Butler (EP4743)",
-     "pub": "2025-06-30",
-     "min": 35.5,
-     "desc": "Today's Mystery:Mike goes to Lisbon on a tip that a woman working at the US embassy is a spy. Original Radio Broadcast Date: August 24, 1952 Originating from New York Starring: Les Damon as The Falcon; Mandel Kramer; Bryna Raeburn Support the show monthly at p"
-    },
-    {
-     "title": "The Falcon: The Case of the Larcenous Lark (EP4287)",
-     "pub": "2024-01-15",
-     "min": 29.6,
-     "desc": "Today's Mystery:A song writer, whose business manager is embezzling from him, is murdered. Original Radio Broadcast Date: August 23, 1950 Originating from New York Starring: Les Damon as the Falcon; Ralph Bell; Larry Haines Support the show monthly at patreon."
-    },
-    {
-     "title": "Dragnet: The Big Bar (TV Soundtrack) (EP4286)",
-     "pub": "2024-01-13",
-     "min": 36.6,
-     "desc": "Today's Mystery:Friday and Smith look for a man who has committed a series of bar robberies and killed several of the victims. Original Television Broadcast Date: October 8, 1954 based on a Radio Play from November 10, 1949 Originating from HollywoodStarring: "
-    }
-   ],
-   "apple_reviews": [
-    {
-     "market": "us",
-     "rating": 4,
-     "title": "Improved but just one annoying thing.",
-     "summary": "Updated this review. Ads are now in an appropriate place. I hate you might also like suggestions automatically downloaded and added that are not the same type of show. Is there any way to turn that off? I almost want to unsubscribe so I don’t get the you might also like. I would "
-    },
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "JUST DONT COMMENT",
-     "summary": "It’s a great show. It’s nice to hear the old time radio. ALSO for the people that were clearly never taught. “If you can’t say anything nice, don’t say anything at all. “You can leave a review without having to share your opinion on somebody’s voice. If you fast forward, it, then"
-    },
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "Wouldn’t Miss It",
-     "summary": "Took me awhile to adapt my listening to the host’s unique voice, but now I always appreciate the extensive background he presents for each episode. I like most of the old time shows I get to listen to here with just a couple of exceptions, but that’s my personal taste and has wit"
-    },
-    {
-     "market": "us",
-     "rating": 1,
-     "title": "Great content not a great host",
-     "summary": "While I enjoy the content of this podcast I spend more time using the fast forward button to avoid the “host” (tormentor would be a better word.) seems to consider himself an expert on old time radio shows and while some of the information he shares is interesting. His voice is s"
-    },
-    {
-     "market": "us",
-     "rating": 3,
-     "title": "I’m a Fan, mostly",
-     "summary": "I really enjoy Dragnet, Johnny Dollar, Broadway is My Beat, and, sometimes,The Big Story. Unfortunately, the sound quality of The Saint and Counterspy is so poor they are unlistenable in my car for my morning commute. They are muffled with almost no presence, like the sound is be"
-    }
-   ],
-   "wikipedia": {
-    "title": "Great Detectives of Old Time Radio Live",
-    "description": "Australian Comedy-Mystery radio show",
-    "extract": "Great Detectives of Old Time Radio Live is an Australian Comedy-Mystery radio show that debuted in 2015.",
-    "url": "https://en.wikipedia.org/wiki/Great_Detectives_of_Old_Time_Radio_Live"
-   },
-   "topics": [
-    "history",
-    "technology",
-    "arts_literature",
-    "interview_biography",
-    "health_longevity"
-   ],
-   "fleet_diversity_score": 8.7,
-   "user_affinity_tags": [
-    "technology",
-    "interview_biography",
-    "history",
-    "arts_literature",
-    "health_longevity"
-   ],
-   "overlap_topics": [
-    "technology",
-    "interview_biography",
-    "health_longevity"
-   ],
-   "complementary_topics": [
-    "history",
-    "arts_literature"
-   ],
-   "diversity_note": "補齊艦隊空白題材：history, arts_literature；與現役艦隊重疊：technology, interview_biography, health_longevity；契合用戶歷史偏好：technology, interview_biography, history, arts_literature",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 1.7
-  },
   "283605519": {
    "itunes_id": 283605519,
    "name": "Stuff You Missed in History Class",
@@ -2427,153 +2283,6 @@
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 1
   },
-  "1560904383": {
-   "itunes_id": 1560904383,
-   "name": "Next Level Soul Podcast with Alex Ferrari",
-   "artist": "Alex Ferrari",
-   "enriched_at": 1797392019,
-   "enriched_iso": "2026-12-16T03:33:39Z",
-   "feed_url": "https://www.spreaker.com/show/4858435/episodes/feed",
-   "genres": [
-    "Religion & Spirituality",
-    "History"
-   ],
-   "content_advisory": "Explicit",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/82/33/df/8233df68-fc50-a2d4-00c2-03887b16bccb/mza_15463495654775847599.jpg/600x600bb.jpg",
-   "apple_track_count": 1000,
-   "rss_items": 1000,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "The Next Level SoulÂ® Podcast is your guide to awakening, self-discovery, and aligning with the infinite power within â Spirituality for the Rest of Usâ¢. Hosted by Alex Ferrari, the podcast dives deep into life's profound questions, exploring how we can thrive, evolve, and embrace our divine journey.Â Through candid and inspiring conversations with renowned spiritual teachers, thought leaders, and visionaries from around the globe, we uncover grounded wisdom to elevate your soul's path â without dogma, fear, or hype. Each episode explores the sacred mysteries of existence, touching on transformative topics like Spirituality, Near-Death Experiences, Channeling, Quantum Physics, Creativity, Ancient Civilizations, Lost History, Spiritual Masters, End-of-Life, Mindset, and Healing & Wellness. Our mission is to illuminate your path, expand your consciousness, and empower you to live with greater purpose and clarity. New episodes of Next Level Soul are released weekly on all major podcast platforms. Letâs journey together and take your SOUL to the next level. Learn more at https://nextlevelsoul.tv . Guest Disclaimer: The views and opinions expressed in this podcast are those of the guests and do not necessarily reflect the views or positions of NextLevelSoul.com, Alex Ferrari, its subsidiaries, or any affiliated entities. Become a supporter of this podcast: https://www.spreaker.com/podcast/next-level-soul-podcast-with-alex-ferrari--4858435/support .",
-   "author": "Alex Ferrari",
-   "itunes_type": "episodic",
-   "oldest_pub": "2022-10-27",
-   "newest_pub": "2026-12-15",
-   "span_years": 4,
-   "sampled_episodes": [
-    {
-     "title": "Finding God Without Fear with John Davis",
-     "pub": "2026-12-15",
-     "min": 114.9,
-     "desc": "What if questioning everything you were taught about God could bring you closer to the true spiritual message of Jesus? On today's episode of Next Level Soul, returning guest John Davis explores the deconstruction of Christianity, the origins of hell, religiou"
-    },
-    {
-     "title": "AI & Humanity's Hopeful Future with Jessie Herman",
-     "pub": "2026-12-14",
-     "min": 68.6,
-     "desc": "BONUS MONDAYS: Jessie Herman and Alex Ferrari discuss the role of AI in spiritual evolution, emphasizing its potential as a tool for humanity's growth. They explore the concept of shifting from participant to observer in life's challenges, stressing the import"
-    },
-    {
-     "title": "Kryon's Message on 2027, 2030 and the Future of Humanity with Lee Carroll",
-     "pub": "2026-12-12",
-     "min": 96.4,
-     "desc": "What are the mysterious objects appearing in our skies, and could humanity be approaching an extraordinary moment of extraterrestrial contact? In this fascinating episode of Next Level Soul, Lee Carroll, the longtime channel of Kryon, returns to explore UAP di"
-    },
-    {
-     "title": "Scientific Proof of Psychic Mediums with Dr. Jeff Tarrant",
-     "pub": "2026-12-11",
-     "min": 92.4,
-     "desc": "FLASHBACK FRIDAYS: Dr. Jeff Tarrant discusses his research on psychic mediums, focusing on brain activity using quantitative EEG. He highlights the involvement of the right parietal lobe, often referred to as the \"God spot,\" in mediumship. Dr. Jeff Tarrant has"
-    },
-    {
-     "title": "What the Otherside Is Trying to Tell Us with Matt Fraser",
-     "pub": "2024-09-28",
-     "min": 76.6,
-     "desc": "On todayâs episode, we welcome Matt Fraser, a psychic medium with a unique connection to the spirit world. This conversation flows between profound insights and practical wisdom, exploring the mysteries of life after death, our connection to loved ones beyon"
-    },
-    {
-     "title": "Bizarre NDE: Who and What are Walk-Ins Souls? with Mike Ben Avi",
-     "pub": "2024-09-27",
-     "min": 66.1,
-     "desc": "FLASHBACK FRIDAYS: After a deadly car accident and a near-death experience, Michael became a \"walk-in,\" and his new soul inherited abilities such as mediumship, secrets of creation, Kaballah, and soul reading. His life was changed completely as his new soul ha"
-    },
-    {
-     "title": "Formula to Achieve Anything You Want with Mark Victor Hansen",
-     "pub": "2022-10-29",
-     "min": 88.0,
-     "desc": "On today's episode, we welcome Mark Victor Hansen, a beacon of entrepreneurial spirit and boundless energy. Known globally as the co-creator of the renowned \"Chicken Soup for the Soul\" series, Mark has dedicated his life to inspiring others to find their uniqu"
-    },
-    {
-     "title": "The Man Who Saw the Future with Ken Leth",
-     "pub": "2022-10-27",
-     "min": 108.0,
-     "desc": "Kenneth P. Leth died and went to heaven when he was 8, but the full picture of what he experienced didnât come to the forefront right away. When he became a young adult Ken experienced a STE that opened a door. From then on the memories have been coming back"
-    }
-   ],
-   "apple_reviews": [
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "Alex Ferrari",
-     "summary": "Thank you for what you do!! This podcast has helped me find the light in a very dark time!!"
-    },
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "Omg😂",
-     "summary": "I love your scarface spiritual impersonation! Im laughing so hard and its was spot on! I love you both"
-    },
-    {
-     "market": "us",
-     "rating": 1,
-     "title": "Please let them speak",
-     "summary": "I love this podcast& your content but *please* let the people that you're interviewing speak. You cut them off far too often and sometimes they don't go back to the original point they were making. Thank you. Actually I can't make it through one episode, you interrupt far too muc"
-    },
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "Loved the Julie Ryan interview!!",
-     "summary": "Julie Ryan has such a great way of explaining things in such a positive way. Really enjoyed this episode."
-    },
-    {
-     "market": "us",
-     "rating": 5,
-     "title": "Great mix of ideas",
-     "summary": "You present a wonderful mix of guests and ideas. Love your laugh."
-    }
-   ],
-   "wikipedia": {},
-   "topics": [
-    "history",
-    "science_hard",
-    "philosophy_ethics",
-    "technology_ai",
-    "deep_interview"
-   ],
-   "inferred_subcat": "6-1",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre",
-   "gray_zone": "",
-   "fleet_diversity_score": 10.0,
-   "user_affinity_tags": [
-    "science_hard",
-    "technology_ai",
-    "history",
-    "philosophy_ethics",
-    "deep_interview"
-   ],
-   "overlap_topics": [
-    "philosophy_ethics",
-    "deep_interview"
-   ],
-   "complementary_topics": [
-    "history",
-    "science_hard",
-    "technology_ai"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, science_hard, technology_ai；與現役艦隊重疊：philosophy_ethics, deep_interview；契合用戶歷史偏好：science_hard, technology_ai, history, philosophy_ethics",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 3.3
-  },
   "1468033698": {
    "itunes_id": 1468033698,
    "name": "She's On The Money",
@@ -2710,9 +2419,9 @@
    "complementary_topics": [],
    "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；與現役艦隊重疊：history, economics_finance, psychology_learning；契合用戶歷史偏好：economics_finance, history, psychology_learning",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.275,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "平台覆蓋率 28% < 70% (295/1071)",
+   "coverage_ratio": 0.278,
+   "coverage_stale_days": 0,
+   "coverage_gap_summary": "平台覆蓋率 28% < 70% (300/1079)",
    "est_backfill_days": 1.8
   },
   "1382804627": {
@@ -2844,7 +2553,7 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 7.9,
    "user_affinity_tags": [
     "science_hard",
     "design_arts_books",
@@ -2852,19 +2561,19 @@
     "neuro_nutrition"
    ],
    "overlap_topics": [
+    "science_hard",
     "longevity_biomed",
     "design_arts_books",
     "deep_interview"
    ],
    "complementary_topics": [
-    "science_hard",
     "neuro_nutrition"
    ],
-   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：longevity_biomed, design_arts_books, deep_interview；契合用戶歷史偏好：science_hard, design_arts_books, deep_interview, neuro_nutrition",
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：science_hard, longevity_biomed, design_arts_books, deep_interview；契合用戶歷史偏好：science_hard, design_arts_books, deep_interview, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.149,
-   "coverage_stale_days": 3,
-   "coverage_gap_summary": "平台覆蓋率 15% < 70% (179/1201)",
+   "coverage_ratio": 0.15,
+   "coverage_stale_days": 4,
+   "coverage_gap_summary": "平台覆蓋率 15% < 70% (181/1203)",
    "est_backfill_days": 4
   },
   "1028908750": {
@@ -3134,21 +2843,21 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 8.3,
    "user_affinity_tags": [
     "science_hard",
     "deep_interview",
     "neuro_nutrition"
    ],
    "overlap_topics": [
+    "science_hard",
     "longevity_biomed",
     "deep_interview"
    ],
    "complementary_topics": [
-    "science_hard",
     "neuro_nutrition"
    ],
-   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：longevity_biomed, deep_interview；契合用戶歷史偏好：science_hard, deep_interview, neuro_nutrition",
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：science_hard, longevity_biomed, deep_interview；契合用戶歷史偏好：science_hard, deep_interview, neuro_nutrition",
    "coverage_status": "absent",
    "coverage_ratio": 0,
    "coverage_stale_days": null,
@@ -3434,9 +3143,9 @@
    ],
    "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：neuro_nutrition, technology_ai；與現役艦隊重疊：longevity_biomed, psychology_learning；契合用戶歷史偏好：technology_ai, psychology_learning, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.168,
+   "coverage_ratio": 0.17,
    "coverage_stale_days": 6,
-   "coverage_gap_summary": "平台覆蓋率 17% < 70% (79/469)",
+   "coverage_gap_summary": "平台覆蓋率 17% < 70% (80/470)",
    "est_backfill_days": 1.6
   },
   "1853007888": {
@@ -3709,8 +3418,8 @@
    "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：economics_finance, technology_ai",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.066,
-   "coverage_stale_days": 349,
-   "coverage_gap_summary": "平台覆蓋率 7% < 70% (55/836)；平台鏡像停更落後 349 天 > 60 天（平台最近更新 2026-01-06）",
+   "coverage_stale_days": 356,
+   "coverage_gap_summary": "平台覆蓋率 7% < 70% (55/838)；平台鏡像停更落後 356 天 > 60 天（平台最近更新 2026-01-06）",
    "est_backfill_days": 1.4
   },
   "73330911": {
@@ -3835,7 +3544,7 @@
    "matched_archetype": "All In The Mind",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 7.3,
    "user_affinity_tags": [
     "science_hard",
     "psychology_learning",
@@ -3843,18 +3552,18 @@
     "neuro_nutrition"
    ],
    "overlap_topics": [
+    "science_hard",
     "philosophy_ethics",
     "psychology_learning"
    ],
    "complementary_topics": [
-    "science_hard",
     "neuro_nutrition"
    ],
-   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：philosophy_ethics, psychology_learning；契合用戶歷史偏好：science_hard, psychology_learning, philosophy_ethics, neuro_nutrition",
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：science_hard, philosophy_ethics, psychology_learning；契合用戶歷史偏好：science_hard, psychology_learning, philosophy_ethics, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.084,
+   "coverage_ratio": 0.085,
    "coverage_stale_days": 1,
-   "coverage_gap_summary": "平台覆蓋率 8% < 70% (89/1054)",
+   "coverage_gap_summary": "平台覆蓋率 9% < 70% (90/1055)",
    "est_backfill_days": 1.8
   },
   "659155419": {
@@ -3978,7 +3687,7 @@
    "matched_archetype": "Philosophize This!",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 4.4,
+   "fleet_diversity_score": 3.4,
    "user_affinity_tags": [
     "philosophy_ethics",
     "society_behavioral"
@@ -3991,7 +3700,7 @@
    "diversity_note": "與現役艦隊重疊：philosophy_ethics, society_behavioral；契合用戶歷史偏好：philosophy_ethics, society_behavioral",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.197,
-   "coverage_stale_days": 17,
+   "coverage_stale_days": 24,
    "coverage_gap_summary": "平台覆蓋率 20% < 70% (50/254)",
    "est_backfill_days": 0.4
   },
@@ -4412,7 +4121,7 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 7.5,
    "user_affinity_tags": [
     "science_hard",
     "economics_finance",
@@ -4420,18 +4129,18 @@
     "neuro_nutrition"
    ],
    "overlap_topics": [
+    "science_hard",
     "economics_finance",
     "design_arts_books"
    ],
    "complementary_topics": [
-    "science_hard",
     "neuro_nutrition"
    ],
-   "diversity_note": "補齊艦隊空白題材：science_hard, neuro_nutrition；與現役艦隊重疊：economics_finance, design_arts_books；契合用戶歷史偏好：science_hard, economics_finance, design_arts_books, neuro_nutrition",
+   "diversity_note": "補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：science_hard, economics_finance, design_arts_books；契合用戶歷史偏好：science_hard, economics_finance, design_arts_books, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.131,
-   "coverage_stale_days": 2,
-   "coverage_gap_summary": "平台覆蓋率 13% < 70% (266/2028)",
+   "coverage_ratio": 0.132,
+   "coverage_stale_days": 4,
+   "coverage_gap_summary": "平台覆蓋率 13% < 70% (268/2031)",
    "est_backfill_days": 6.8
   },
   "990897842": {
@@ -4561,24 +4270,23 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "nonfiction_humanities_analysis",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 6.1,
    "user_affinity_tags": [
     "history",
     "design_arts_books",
     "society_behavioral"
    ],
    "overlap_topics": [
-    "society_behavioral"
-   ],
-   "complementary_topics": [
     "history",
+    "society_behavioral",
     "design_arts_books"
    ],
-   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；補齊艦隊空白題材：history, design_arts_books；與現役艦隊重疊：society_behavioral；契合用戶歷史偏好：history, design_arts_books, society_behavioral",
+   "complementary_topics": [],
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；與現役艦隊重疊：history, society_behavioral, design_arts_books；契合用戶歷史偏好：history, design_arts_books, society_behavioral",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.064,
-   "coverage_stale_days": 13,
-   "coverage_gap_summary": "平台覆蓋率 6% < 70% (35/546)",
+   "coverage_ratio": 0.066,
+   "coverage_stale_days": 11,
+   "coverage_gap_summary": "平台覆蓋率 7% < 70% (36/547)",
    "est_backfill_days": 0.9
   },
   "1753399812": {
@@ -4729,7 +4437,7 @@
    "diversity_note": "優先 0 檔缺口補位：3-1 總體經濟、金融市場與商業思辨；補齊艦隊空白題材：technology_ai；與現役艦隊重疊：history, economics_finance, society_behavioral, design_arts_books；契合用戶歷史偏好：economics_finance, technology_ai, history, design_arts_books",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.647,
-   "coverage_stale_days": 26,
+   "coverage_stale_days": 33,
    "coverage_gap_summary": "平台覆蓋率 65% < 70% (75/116)",
    "est_backfill_days": 0.4
   },
@@ -5287,7 +4995,7 @@
    "matched_archetype": "Worklife with Adam Grant",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 7.9,
+   "fleet_diversity_score": 6.9,
    "user_affinity_tags": [
     "economics_finance",
     "technology_ai",
@@ -5850,21 +5558,22 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 10.0,
+   "fleet_diversity_score": 9.8,
    "user_affinity_tags": [
     "science_hard",
     "neuro_nutrition"
    ],
-   "overlap_topics": [],
+   "overlap_topics": [
+    "science_hard"
+   ],
    "complementary_topics": [
-    "science_hard",
     "neuro_nutrition"
    ],
-   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：science_hard, neuro_nutrition；契合用戶歷史偏好：science_hard, neuro_nutrition",
+   "diversity_note": "優先 0 檔缺口補位：5-2 神經科學、營養運動與體能優化；補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：science_hard；契合用戶歷史偏好：science_hard, neuro_nutrition",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.508,
+   "coverage_ratio": 0.511,
    "coverage_stale_days": 3,
-   "coverage_gap_summary": "平台覆蓋率 51% < 70% (191/376)",
+   "coverage_gap_summary": "平台覆蓋率 51% < 70% (193/378)",
    "est_backfill_days": 0.6
   },
   "312059190": {
@@ -6292,9 +6001,9 @@
    "complementary_topics": [],
    "diversity_note": "已飽和區（8-1 深度訪談三檔重疊，須具高度題材區隔）；與現役艦隊重疊：economics_finance, society_behavioral, deep_interview；契合用戶歷史偏好：economics_finance, deep_interview, society_behavioral",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.404,
+   "coverage_ratio": 0.406,
    "coverage_stale_days": 2,
-   "coverage_gap_summary": "平台覆蓋率 40% < 70% (373/924)",
+   "coverage_gap_summary": "平台覆蓋率 41% < 70% (376/927)",
    "est_backfill_days": 3.1
   },
   "73802620": {
@@ -7028,14 +6737,570 @@
    ],
    "diversity_note": "優先 0 檔缺口補位：5-3 生命科學、自然生態與環境永續；補齊艦隊空白題材：neuro_nutrition, nature_ecology；與現役艦隊重疊：history, science_hard；契合用戶歷史偏好：science_hard, history, neuro_nutrition, nature_ecology",
    "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.285,
-   "coverage_stale_days": 4,
-   "coverage_gap_summary": "平台覆蓋率 28% < 70% (90/316)",
+   "coverage_ratio": 0.287,
+   "coverage_stale_days": 5,
+   "coverage_gap_summary": "平台覆蓋率 29% < 70% (91/317)",
    "est_backfill_days": 1.1
+  },
+  "1773104705": {
+   "itunes_id": 1773104705,
+   "name": "Begin Again with Davina McCall",
+   "artist": "Begin Again",
+   "enriched_at": 1798396900,
+   "enriched_iso": "2026-12-27T18:41:40Z",
+   "feed_url": "https://rss2.flightcast.com/ct57yyzqasnbbf9cw8ibzpt8.xml",
+   "genres": [
+    "Self-Improvement",
+    "Education",
+    "Society & Culture"
+   ],
+   "content_advisory": "Explicit",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/1a/25/f3/1a25f39f-a4c3-7a03-f256-d0c86663f203/mza_16084548294158924584.jpg/600x600bb.jpg",
+   "apple_track_count": 165,
+   "rss_items": 165,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Begin Again with Davina McCall is your reminder to live a life that you love! We’re all guilty of staying inside our comfort zone. We’ve convinced ourselves to settle, to accept our lot in life, that it’s too late, too scary, too much. But what if you could approach change in your life differently? What if you could be excited about stepping outside of your comfort zone? What if you gave yourself permission to reinvent yourself? Every week, Davina grabs you by the hands and sits you down on the big green sofa for honest, personal conversations with the people who chose change. These are national treasures, everyday heroes, and leading experts, who help you step outside of your comfort zone, embrace reinvention, and get excited about what comes next. Begin Again is a space where both big changes and small shifts are celebrated as a chance to grow, rediscover yourself, and start again. So come on in, get comfortable, and join Davina in Britain’s living room where you get to begin again and again and again! Instagram: @beginagain LinkedIn: linkedin.com/in/davina-mccall-82204a19b/",
+   "author": "Begin Again",
+   "itunes_type": "episodic",
+   "oldest_pub": "2024-10-09",
+   "newest_pub": "2026-12-27",
+   "span_years": 2,
+   "sampled_episodes": [
+    {
+     "title": "Dr Rangan Chatterjee: Can't Switch Off at Night? The Simple Habit That Changes Your Sleep & Stress!",
+     "pub": "2026-12-27",
+     "min": 33.8,
+     "desc": "Are you putting all your energy into the healthy habits you're already good at, while ignoring the one that's actually holding you back? In this episode of Begin Again, in partnership with Do Health, Davina McCall welcomes back Do Health co-founder, Dr Rangan "
+    },
+    {
+     "title": "Greg Wise: Stop Waiting Until It's Too Late to Talk About Grief, Death & Love!",
+     "pub": "2026-12-24",
+     "min": 62.7,
+     "desc": "Why do we wait until it's too late to talk honestly about death and grief? In this episode of Begin Again, actor and author Greg Wise joins Davina McCall to talk about grief and love. Greg opens up about the losses that shaped him: the sudden drowning of his 2"
+    },
+    {
+     "title": "Begin Again Moments: How To Stay Friends After Divorce",
+     "pub": "2026-12-20",
+     "min": 9.9,
+     "desc": "In this episode of Begin Again Moments, Davina McCall revisits three conversations with Jojo Moyes, Dame Meera Syal and Si King about staying friends after divorce, co-parenting with kindness and finding a new way forward when a marriage ends. Jojo shares what"
+    },
+    {
+     "title": "Sue Perkins: \"What You Lack in Smarts You Make Up For in Stupidity!\" From ADHD No-hoper to Cambridge",
+     "pub": "2026-12-17",
+     "min": 55.8,
+     "desc": "What if the chance to have children was taken away from you by your doctor? In this episode of Begin Again, Davina McCall is joined by comedian, broadcaster and author Sue Perkins, who opens up about the circumstances that meant having biological children was "
+    },
+    {
+     "title": "Joel Dommett: Why Loving My Life Terrifies Me!",
+     "pub": "2026-03-19",
+     "min": 73.4,
+     "desc": "Sometimes beginning again means not starting over, but learning how to see your life in a new way… In this episode of Begin Again, Joel Dommett opens up about the unexpected path behind his success, and the quiet insecurities that never quite go away. From gro"
+    },
+    {
+     "title": "Mother's Day Special: Begin Again Moments",
+     "pub": "2026-03-13",
+     "min": 32.9,
+     "desc": "Whoever your mother figure is, celebrate them this weekend with our sponsor Bloom & Wild. Use code DAVINA for 15% off at https://www.bloomandwild.com?utm_source=podcast+&utm_medium=podcasted&utm_campaign=Mother%27s+Day In this heartfelt Mother's Day Special, w"
+    },
+    {
+     "title": "Fearne Cotton: I'm Saying No More and It Feels Great! At 43 I Feel More Me Than Ever.",
+     "pub": "2024-10-17",
+     "min": 73.6,
+     "desc": "In the first episode of Begin Again, Davina McCall sits down with Fearne Cotton, a familiar face from our TV screens who found her true self after stepping away from the spotlights of fame and other people's expectations. Starting her career as a TV presenter "
+    },
+    {
+     "title": "Begin Again - Official Trailer",
+     "pub": "2024-10-09",
+     "min": 1.5,
+     "desc": "This show is dedicated to empowering people to embrace midlife as their most transformative era yet. Davina’s guests will share stories of growth and rediscovery, letting you in on their own life journeys - many of which have challenged outdated narratives and"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Susie was a great guest",
+     "summary": "I am new to this podcast and i can see why Davina is so adored. All of these interviews are so valuable i particularly got a lot out of Susie M. Thanks for all you do here!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "what I needed to hear",
+     "summary": "Discovered this pod through Susie Moore and so glad I did. I’m taking notes on everything — and more confident now that I can transform my life all over again. Thanks Davina :)"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great listen",
+     "summary": "The latest episode with Susie Moore was really empowering. There's real work that goes behind self help. I appreciated all the practical tips she offered and the mental tricks she gave us to move past the doubts and emotional fear."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wow what a fabulous conversation",
+     "summary": "I’m loving this HONEST and raw conversation with Susie Moore and Davina 🙏 such an incredible episode that will help so many. Thank you both!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wow!! This episode was AMAZING",
+     "summary": "The episode with Confidence Expert, Susie Moore, was intriguing, inspiring, and transformative! What an amazing podcast and podcast interview. Thank you for bringing this into life!!"
+    }
+   ],
+   "wikipedia": {
+    "title": "Davina McCall",
+    "description": "British television presenter (born 1967)",
+    "extract": "Davina Lucy Pascale McCall is an English television presenter. She has presented various television shows for Channel 4, including Streetmate, Big Brother (2000–2010), The Million Pound Drop (2010–2015), Five Minutes to a Fortune (2013), and The Jump (2014–2017), as well as the ITV shows The Biggest Loser (2011–2012), Long Lost Family (2011–present), and This Time Next Year (2016–2019). McCall was a regular co-presenter of the Comic Relief annual telethons from 2005 to 2015. Since 2020, she has been a judge on the ITV singing competition show The Masked Singer.",
+    "url": "https://en.wikipedia.org/wiki/Davina_McCall"
+   },
+   "topics": [
+    "neuro_nutrition",
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "inferred_subcat": "7-2",
+   "inferred_domain_id": 7,
+   "inferred_subcat_name": "深度工作、學習方法與個人效能",
+   "routines_tier": "secondary",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 5.9,
+   "user_affinity_tags": [
+    "deep_interview",
+    "society_behavioral",
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [
+    "society_behavioral",
+    "deep_interview"
+   ],
+   "complementary_topics": [
+    "neuro_nutrition"
+   ],
+   "diversity_note": "補齊艦隊空白題材：neuro_nutrition；與現役艦隊重疊：society_behavioral, deep_interview；契合用戶歷史偏好：deep_interview, society_behavioral, neuro_nutrition",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.6
+  },
+  "1841460327": {
+   "itunes_id": 1841460327,
+   "name": "No Appointment Necessary",
+   "artist": "Made You Look Studios",
+   "enriched_at": 1798396900,
+   "enriched_iso": "2026-12-27T18:41:40Z",
+   "feed_url": "https://feeds.megaphone.fm/NSR1099550381",
+   "genres": [
+    "Medicine",
+    "Health & Fitness",
+    "Nutrition"
+   ],
+   "content_advisory": "",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/1d/05/a5/1d05a51b-9b14-73ea-22c3-6f9d7c9b1934/mza_10476416849779455333.jpeg/600x600bb.jpg",
+   "apple_track_count": 65,
+   "rss_items": 65,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Struggling to see your GP? Left late-night Googling your symptoms? You're not alone – and we’re here to help! No Appointment Necessary is your weekly prescription of trusted, no-nonsense health advice from working GP Dr Amir Khan, who’s here to cut through the confusion, bust the myths, and help you take charge of your well-being. Alongside him is his close friend and co-host Cherry Healey – a passionate health advocate on hand to ask your questions and get the very best info to help you feel in control. Over 80% of women say they don’t feel heard at the doctor’s, and with appointments so hard to get, and when you do get one they’re over in a flash, that’s why we’ve opened our doors for you to join us each week for real, relatable health advice, helpful lifestyle tips, and a catch-up with Dr Amir and Cherry. No pressure, no rush – and no receptionist to get past! The content of No Appointment Necessary is for general information — it's not a substitute for a personalised medical assessment. Always consider your own medical history and personal circumstances before acting on any health information. Have a question, feedback, or want to suggest a topic? Get in touch: Email: noappointmentpodcast@gmail.com Created and produced by James Carpenter and Jo Scaratt-Jones",
+   "author": "Made You Look Studios",
+   "itunes_type": "episodic",
+   "oldest_pub": "2025-10-03",
+   "newest_pub": "2026-12-22",
+   "span_years": 1,
+   "sampled_episodes": [
+    {
+     "title": "Are Your Bones Weakening? How to Stop It!",
+     "pub": "2026-12-22",
+     "min": 35.9,
+     "desc": "Do you really need HRT to protect your bones? And why do they start getting weaker from 30? This week Dr Amir Khan and Cherry Healey are talking bone health and osteoporosis. Dr Amir explains why your bones are very much alive, what menopause does to them, and"
+    },
+    {
+     "title": "Why Am I Leaking Wee? Incontinence, Pelvic Floor & Prolapse Explained",
+     "pub": "2026-12-15",
+     "min": 38.5,
+     "desc": "Leaking a little when you cough, sneeze, laugh or jump? You're not alone, but it isn't something you should just put up with. This week, Dr Amir Khan and Cherry Healey talk about urinary incontinence; why it happens, who it affects and what you can actually do"
+    },
+    {
+     "title": "Why Can't We Handle Alcohol Like We Used To?",
+     "pub": "2026-12-08",
+     "min": 34.5,
+     "desc": "Ever wondered why you wake up at 3am after a glass of wine, why your hangovers seem to be getting worse, or why you just can't handle alcohol like you used to? With party season in full swing, Cherry Healey and Dr Amir Khan look at what alcohol really does to "
+    },
+    {
+     "title": "Why Am I So Tired But Can't Sleep?",
+     "pub": "2026-12-01",
+     "min": 35.6,
+     "desc": "Ever feel exhausted all day, only for your brain to come alive the moment your head hits the pillow? This week, Cherry and Dr Amir look at the science of sleep, why the mental load keeps us awake and what we can do to finally switch off. Dr Amir & Cherry cover"
+    },
+    {
+     "title": "The 5 Things That ACTUALLY Increase Lifespan",
+     "pub": "2026-05-18",
+     "min": 42.3,
+     "desc": "People are living longer… but are we actually living healthier? This week, Cherry Healey and Dr Amir Khan go into the booming world of longevity, wellness trends and healthy ageing, separating science from “bakwas”. They talk everything from vaping to vitamin "
+    },
+    {
+     "title": "Are These Everyday Symptoms Actually Serious?",
+     "pub": "2026-05-11",
+     "min": 37.9,
+     "desc": "In this important episode of No Appointment Necessary, Dr Amir Khan and Cherry Healey look at the symptoms of the five gynaecological cancers every woman should know (ovarian, cervical, womb, vaginal and vulval cancer). They cover everything from bloating and "
+    },
+    {
+     "title": "Are Weight Loss Injections Really Safe?",
+     "pub": "2025-10-06",
+     "min": 30.9,
+     "desc": "Are weight loss jabs like Wegovy and Mounjaro safe, or a risky shortcut? Dr Amir Khan and Cherry Healey begin their weekly check-in by cutting through the hype to reveal how these injections work, their side effects, costs, and the truth about obesity, genetic"
+    },
+    {
+     "title": "Introducing... No Appointment Necessary - Launching 7th October",
+     "pub": "2025-10-03",
+     "min": 1.2,
+     "desc": "Struggling to see your GP? Left late-night Googling your symptoms? You're not alone – and we’re here to help! No Appointment Necessary is your weekly prescription of trusted, no-nonsense health advice from working GP Dr Amir Khan, who’s here to cut through the"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Amazing Podcast",
+     "summary": "Dear Dr Amir and Ms Cherry, I listen to your podcast religiously every week and find it so interesting, you cover such a diverse range of topics which I am sure so many people are wanting to know more about. Have you done one on hysterectomy? I had a full one when I was 42, the s"
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Love this pod",
+     "summary": "Brilliant. Amir is so knowledgeable and explains things clearly and with such compassion. Cherry is a brilliant co host. Really funny. And it cracks me up when she reads out medical terminology, so badly!!! Brilliant partnership x"
+    },
+    {
+     "market": "gb",
+     "rating": 1,
+     "title": "What is this",
+     "summary": "I thought the episode was about menopause symptoms but I’ve heard more about making chickpea curry and travelling than anything related to the menopause. I understand there’s a need for advertising but there is more advertising than actual content."
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "Informative and just plain lovely",
+     "summary": "Dr Amir is just the perfect doctor and Cherry is a perfect co host."
+    },
+    {
+     "market": "gb",
+     "rating": 5,
+     "title": "So useful to listen to",
+     "summary": "So useful to listen to , and feel knowledge is power"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "neuro_nutrition"
+   ],
+   "inferred_subcat": "5-1",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "長壽科學、抗老預防與臨床醫學",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.6,
+   "user_affinity_tags": [
+    "neuro_nutrition"
+   ],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "neuro_nutrition"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：neuro_nutrition；契合用戶歷史偏好：neuro_nutrition",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.1
+  },
+  "1540251892": {
+   "itunes_id": 1540251892,
+   "name": "I’m Not a Monster Presents… Where is Austin Tice?",
+   "artist": "BBC Sounds",
+   "enriched_at": 1798396900,
+   "enriched_iso": "2026-12-27T18:41:40Z",
+   "feed_url": "https://podcasts.files.bbci.co.uk/p08yblkf.rss",
+   "genres": [
+    "Documentary",
+    "Society & Culture",
+    "True Crime"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/cf/ad/15/cfad15a1-cfa7-20d1-7f8c-c3fd28c7edeb/mza_7118491075845801878.jpg/600x600bb.jpg",
+   "apple_track_count": 44,
+   "rss_items": 38,
+   "rss_vs_apple_ratio": 0.864,
+   "rss_truncated_suspect": false,
+   "full_description": "Josh Baker enters a dangerous world of fear, greed and betrayal as he sets out to uncover the truth behind one of the biggest missing-person cases of our time - the abduction of American journalist Austin Tice. Josh - creator of two of the BBC's most award-winning and widely listened-to investigative podcasts, I'm Not a Monster and The Shamima Begum Story - returns for his most ambitious chapter yet, in a major new series from BBC Radio 4 and NPR's Embedded. This is not the retelling of a closed case. It is a real-time investigation into a disappearance that has remained unsolved for more than a decade, conducted in close contact with Austin's family. What started out as a personal effort to help a mother find her son has turned into a multi-year journalistic investigation stretching from the corridors of power in Washington DC to the depths of the Syrian security state. Austin Tice is a journalist, law student and former Marine officer, who vanished in Syria in 2012. Since then, competing stories have emerged about his fate. In some, he is alive - held in a cell and waiting to be rescued. In others, he was smuggled out of Syria and hidden away. In the darkest versions, he died long ago. His disappearance has reached the highest levels of power - from presidents to popes - yet remarkably little is known about what happened to him. Investigative journalists Josh Baker and Sara Obeidat begin following Austin's trail long before the fall of the Syrian regime. Then everything cha",
+   "author": "BBC Sounds",
+   "itunes_type": "serial",
+   "oldest_pub": "2020-11-13",
+   "newest_pub": "2026-10-16",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "I'm Not A Monster: Trailer",
+     "pub": "2020-11-13",
+     "min": 2.8,
+     "desc": "An American mother living in the heart of the ISIS caliphate. Her husband an ISIS sniper. Her 10-year-old son forced to threaten the U.S. president in a propaganda video shown around the world. She claims she was tricked into taking her young children to war-t"
+    },
+    {
+     "title": "I'm Not A Monster: 1. I Love You, I Miss You",
+     "pub": "2020-11-23",
+     "min": 20.1,
+     "desc": "A suicide bombing in Iraq and a home video from inside the ISIS caliphate begin the search for a family trapped in Syria. A desperate plea arrives from an American woman who says she wants to escape the Islamic State group with her young children. This episode"
+    },
+    {
+     "title": "I'm Not A Monster: 2. Read Between the Lines",
+     "pub": "2020-11-30",
+     "min": 31.0,
+     "desc": "A man who says he’s a people smuggler offers to help the family, while a drive around a suburb in Indiana reveals their past. Sam’s father adds a new twist on who his daughter really is. This episode includes descriptions of violence and some upsetting moments"
+    },
+    {
+     "title": "I'm Not A Monster: 3. My Name is Yusef",
+     "pub": "2020-12-07",
+     "min": 24.1,
+     "desc": "The Islamic State group forces Sam’s son Matthew to spread its propaganda. Josh searches the woods of Idaho looking for a man on an elk hunt. Then an obscure tweet leads him to Syria to try to find the family. If you know something that you think might help th"
+    },
+    {
+     "title": "The Shamima Begum Story: 4. When You’re In Love",
+     "pub": "2023-02-01",
+     "min": 33.7,
+     "desc": "Friendship, propaganda and the promise of paradise - why Shamima Begum left London at 15 for the Islamic State group in war torn Syria. But how did she ignore the group’s brutal violence? And who convinced her to go? The feature length documentary, \"The Shamim"
+    },
+    {
+     "title": "The Shamima Begum Story: 5. Empty Paper",
+     "pub": "2023-02-08",
+     "min": 34.5,
+     "desc": "Shamima Begum’s new life under ISIS isn’t what she expected. She says what she thought would be paradise is more like a prison. At just 15 years-old she finds herself trapped in an ISIS guesthouse, where the only way out is to get married. In his first intervi"
+    },
+    {
+     "title": "Where Is Austin Tice?: 9. “The Hardest Thing”",
+     "pub": "2026-10-16",
+     "min": 41.4,
+     "desc": "The team get answers. Then Josh tells Debra what they’ve found. Josh and Sara track down a witness who says he knows what happened to Austin Tice. He says people are trying to stop the truth from coming out, but that he has been trying to find Austin for years"
+    },
+    {
+     "title": "Where Is Austin Tice?: Trailer",
+     "pub": "2026-09-01",
+     "min": 2.2,
+     "desc": "Josh Baker enters a dangerous world of fear, greed and betrayal as he sets out to uncover the truth behind one of the biggest missing-person cases of our time - the abduction of American journalist Austin Tice. Archive: NBC; PBS; CNN. Writer and showrunner: Jo"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Riveting & Troubling",
+     "summary": "This show is gripping and masterfully reported—started with season 3 and am making my way backward—but I’m also uncomfortable about the western lens on Syria. I have nothing good to say about ISIS, but my god, look at the US, Israel, the UK—the disproportionate warfare, death of "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Gripping",
+     "summary": "The series is intense and keeping me riveted. I’m not done yet, but I know I will finish - can’t seem to put it down."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "5+ Stars",
+     "summary": "I just finished this and I was riveted. One of the best I’ve listened to although the outcome was sad and probably forecasted in earlier episodes. Professional, compassionate, detailed, informative and the profile of a young man wanting to live life to better human kind. My heart"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Exceptional",
+     "summary": "Really impressive investigation and reporting. I couldn’t stop listening."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "I can’t recommend this podcast enough",
+     "summary": "All three seasons are among the best—if not the best podcast—I’ve heard. I hope there will be more seasons."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 8.8,
+   "user_affinity_tags": [
+    "society_behavioral",
+    "documentary_narrative"
+   ],
+   "overlap_topics": [
+    "society_behavioral"
+   ],
+   "complementary_topics": [
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：society_behavioral；契合用戶歷史偏好：society_behavioral, documentary_narrative",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.1
+  },
+  "1798575126": {
+   "itunes_id": 1798575126,
+   "name": "Alex Andreou's Podyssey",
+   "artist": "Alex Andreou",
+   "enriched_at": 1798396900,
+   "enriched_iso": "2026-12-27T18:41:40Z",
+   "feed_url": "https://feeds.megaphone.fm/podyssey",
+   "genres": [
+    "Arts",
+    "History"
+   ],
+   "content_advisory": "",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/8f/93/8b/8f938bb0-06da-d2ab-f22a-03eb2c620aee/mza_16408000909690478019.jpeg/600x600bb.jpg",
+   "apple_track_count": 32,
+   "rss_items": 32,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Alex Andreou revisits the classic Greek myths, and uncovers universal themes they share with us across the millennia",
+   "author": "Alex Andreou",
+   "itunes_type": "episodic",
+   "oldest_pub": "2025-02-25",
+   "newest_pub": "2026-12-12",
+   "span_years": 1,
+   "sampled_episodes": [
+    {
+     "title": "2.7 Mental health advice from Ancient Greece",
+     "pub": "2026-12-12",
+     "min": 57.5,
+     "desc": "To receive the illustrated guide to each full episode and an invitation to the live Q&A on Thursday 7th January at 7pm, become a monthly supporter! *** SUPPORT PODYSSEY ON ⁠⁠⁠⁠⁠⁠⁠⁠⁠KO-FI.COM/PODYSSEY⁠⁠⁠⁠⁠⁠⁠⁠⁠ *** After an enforced mid-season break, the Podysse"
+    },
+    {
+     "title": "2.6 ODD-POD: Podyssey's Deep Dive into Chris Nolan's Odyssey",
+     "pub": "2026-07-25",
+     "min": 91.0,
+     "desc": "To receive the illustrated guide to each episode and an invitation to the live Q&A on Thursday 13th August at 6pm, become a monthly supporter! *** SUPPORT PODYSSEY ON ⁠⁠⁠⁠⁠⁠⁠⁠KO-FI.COM/PODYSSEY⁠⁠⁠⁠⁠⁠⁠⁠ *** Look you have to have known this was coming. How can a"
+    },
+    {
+     "title": "SISYPHUS LIVE Q&A - From Ironing and Chat GPT to Burnout and Camus",
+     "pub": "2026-06-15",
+     "min": 61.6,
+     "desc": "To receive the illustrated guide to each episode and an invitation to the live Q&As, become a monthly supporter! *** SUPPORT PODYSSEY ON ⁠⁠⁠⁠⁠⁠⁠⁠⁠KO-FI.COM/PODYSSEY⁠⁠⁠⁠⁠⁠⁠⁠⁠ *** We needn't \"imagine Sisyphus happy\". He IS happy, just not for the reasons we thou"
+    },
+    {
+     "title": "2.5 SISYPHUS - Papa Was a Rollin' Stone",
+     "pub": "2026-05-25",
+     "min": 97.9,
+     "desc": "To receive the illustrated guide to each episode and an invitation to the live Q&A on Thursday 4th June at 7pm, become a monthly supporter! *** SUPPORT PODYSSEY ON ⁠⁠⁠⁠⁠⁠⁠KO-FI.COM/PODYSSEY⁠⁠⁠⁠⁠⁠⁠ *** Sisyphus - condemned to an eternity of torment. Forever rol"
+    },
+    {
+     "title": "Podyssey Season 2 - All The Details",
+     "pub": "2025-11-04",
+     "min": 9.1,
+     "desc": "*** SUPPORT SEASON 2 OF PODYSSEY ON ⁠⁠KO-FI.COM/PODYSSEY⁠⁠ *** The myths, tales, and concepts of ancient Greece echo and reach into every aspect of modern life. Often misunderstood, frequently romanticised, and sometimes deliberately twisted - to understand th"
+    },
+    {
+     "title": "10. MEDUSA - Here's Looking at You, Kid",
+     "pub": "2025-09-19",
+     "min": 95.5,
+     "desc": "*** SUPPORT SEASON 2 OF PODYSSEY ON ⁠KO-FI.COM/PODYSSEY⁠ *** The myths, tales, and concepts of ancient Greece echo and reach into every aspect of modern life. Often misunderstood, frequently romanticised, and sometimes deliberately twisted - to understand thei"
+    },
+    {
+     "title": "1. Narcissus & Echo - The Influencer & The Follower",
+     "pub": "2025-04-28",
+     "min": 54.5,
+     "desc": "The myths, tales, and concepts of ancient Greece echo and reach into every aspect of modern life. Often misunderstood, frequently romanticised, and sometimes deliberately twisted - to understand their origins and truth is to get a real glimpse into the univers"
+    },
+    {
+     "title": "Coming soon: Podyssey, Greek myths through a modern lens",
+     "pub": "2025-02-25",
+     "min": 1.3,
+     "desc": "Introducing Podyssey with Alex Andreou Learn more about your ad choices. Visit podcastchoices.com/adchoices"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Love it.",
+     "summary": "One of the best history podcasts. Well researched, inspiring, informative, intelligent and beautifully written and narrated by Alex Andreou and friends! Thank you!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Inspired series",
+     "summary": "Andreou casts a spell of wisdom and charm that simultaneously tickles, comforts, and provokes deeper thoughts."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Joyous Brain Food",
+     "summary": "Exactly what you want from a podcast. Informative, thoughtful, laugh out loud funny at times. The weaving of so many cultural elements (movies, operas, art, books) across the span of human history inspired and informed by the myths ties the whole package into a perfect present fo"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Treasure!",
+     "summary": "This has it all! The whole Enchilada! My brain is on fire! Goddess bless this podcast."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Wonderful",
+     "summary": "I am so glad that I found this podcast. I have always loved mythology, folklore, and fairy tales and this podcast takes a fascinating journey through the stories of mythology and how they echo through the ages into the modern world. Absolutely wonderful!"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history"
+   ],
+   "inferred_subcat": "6-4",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "設計、建築、藝術與深度書評",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "nonfiction_humanities_analysis",
+   "fleet_diversity_score": 7.0,
+   "user_affinity_tags": [
+    "history"
+   ],
+   "overlap_topics": [
+    "history"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；與現役艦隊重疊：history；契合用戶歷史偏好：history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.1
   }
  },
  "fleet_profile": {
   "active_shows": [
+   "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
    "The Rest Is History",
    "Hardcore Literature",
    "The Tim Ferriss Show",
@@ -7053,15 +7318,17 @@
    "deep_interview"
   ],
   "fleet_topic_counts": {
+   "philosophy_ethics": 2,
+   "society_behavioral": 3,
+   "science_hard": 1,
    "history": 1,
    "design_arts_books": 1,
-   "psychology_learning": 2,
-   "longevity_biomed": 1,
    "deep_interview": 3,
-   "economics_finance": 1,
-   "society_behavioral": 2,
-   "philosophy_ethics": 1
+   "longevity_biomed": 1,
+   "psychology_learning": 2,
+   "economics_finance": 1
   },
   "collection_count": 43
- }
+ },
+ "lang": "en"
 }
