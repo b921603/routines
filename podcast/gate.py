@@ -42,6 +42,7 @@ GSTATE = os.path.join(_REPO, "state", "gate-state.json")
 CAND = os.path.join(_REPO, "state", "candidates.json")
 CTX = os.path.join(_REPO, "state", "candidate_context.json")
 WORK_ORDER = os.path.join(_REPO, "state", "pit-work-order.json")
+_DEFAULT_WORK_ORDER = WORK_ORDER
 
 TRACK_LABELS = {
     "overall": "綜合高分",
@@ -2188,8 +2189,15 @@ def main():
     ]
     budget = int(pol.get("monthly_pit_budget", 2))
 
-    # 未消費工單鎖（檢查當前工作目錄與倉庫標準路徑）
-    wo_path = "state/pit-work-order.json" if os.path.exists("state/pit-work-order.json") else WORK_ORDER
+    # 未消費工單鎖（沙盒測試未覆寫 WORK_ORDER 時不外洩讀到主倉真實工單）
+    if WORK_ORDER != _DEFAULT_WORK_ORDER:
+        wo_path = WORK_ORDER
+    elif os.path.exists("state/pit-work-order.json"):
+        wo_path = "state/pit-work-order.json"
+    elif os.path.abspath(_active_repo) != os.path.abspath(_REPO):
+        wo_path = os.path.join(_active_repo, "state", "pit-work-order.json")
+    else:
+        wo_path = WORK_ORDER
     pending_wo = _pending_work_order(wo_path, gs=gs, repo_root=_active_repo)
 
     # 上艦冷卻窗（onboard_cooldown_hours，預設 24h）
