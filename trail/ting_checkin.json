@@ -1,25 +1,25 @@
 {
- "at": "2026-12-26T23:00:52.316Z",
+ "at": "2026-12-27T23:16:31.428Z",
  "mode": "checkin",
  "results": {
   "a": {
-   "logical_day": "2026-12-27",
+   "logical_day": "2026-12-28",
    "get_code": 200,
    "get_body": {
-    "count": 457,
-    "continuous": 17,
-    "goldcount": 14245,
+    "count": 458,
+    "continuous": 18,
+    "goldcount": 14260,
     "ischeckin": true,
-    "checkin_date": "2026-12-27",
+    "checkin_date": "2026-12-28",
     "checkins": [
+     "2026-12-28",
      "2026-12-27",
      "2026-12-26",
      "2026-12-25",
      "2026-12-24",
      "2026-12-23",
      "2026-12-22",
-     "2026-12-21",
-     "2026-12-20"
+     "2026-12-21"
     ],
     "tip_items": [
      {
@@ -30,7 +30,7 @@
       "source_url": "https://<host>/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 43 天",
+      "title": "继续打卡 42 天",
       "item_action": 43,
       "excerpt": "可获得 星火长明 徽章",
       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
@@ -41,46 +41,46 @@
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 457,
-    "continuous": 17,
-    "goldcount": 14245,
+    "count": 458,
+    "continuous": 18,
+    "goldcount": 14260,
     "badge_challenge": {
-     "title": "继续打卡 43 天",
+     "title": "继续打卡 42 天",
      "excerpt": "可获得 星火长明 徽章",
-     "days_left": 43
+     "days_left": 42
     }
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-27",
+   "checkin_date": "2026-12-28",
    "share": {
-    "logical_day": "2026-12-27",
+    "logical_day": "2026-12-28",
     "code": 403,
     "ok": true,
     "status": "already_claimed",
     "claimed": false,
     "already": true,
-    "share_date": "2026-12-27",
-    "golds": 14245
+    "share_date": "2026-12-28",
+    "golds": 14260
    }
   },
   "b": {
-   "logical_day": "2026-12-27",
+   "logical_day": "2026-12-28",
    "get_code": 200,
    "get_body": {
-    "count": 475,
-    "continuous": 50,
-    "goldcount": 17400,
+    "count": 476,
+    "continuous": 51,
+    "goldcount": 17415,
     "ischeckin": true,
-    "checkin_date": "2026-12-27",
+    "checkin_date": "2026-12-28",
     "checkins": [
+     "2026-12-28",
      "2026-12-27",
      "2026-12-26",
      "2026-12-25",
      "2026-12-24",
      "2026-12-23",
      "2026-12-22",
-     "2026-12-21",
-     "2026-12-20"
+     "2026-12-21"
     ],
     "tip_items": [
      {
@@ -91,7 +91,7 @@
       "source_url": "https://<host>/account/gold?userid={userid}&useragent={useragent}"
      },
      {
-      "title": "继续打卡 25 天",
+      "title": "继续打卡 24 天",
       "item_action": 43,
       "excerpt": "可获得 星火长明 徽章",
       "image_url_thumbnail": "https://<host>/MediaPool/ChannelImg/b8440711-61e1-4fcd-b806-641c2d63ff52.png",
@@ -102,91 +102,91 @@
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 475,
-    "continuous": 50,
-    "goldcount": 17400,
+    "count": 476,
+    "continuous": 51,
+    "goldcount": 17415,
     "badge_challenge": {
-     "title": "继续打卡 25 天",
+     "title": "继续打卡 24 天",
      "excerpt": "可获得 星火长明 徽章",
-     "days_left": 25
+     "days_left": 24
     }
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-27",
+   "checkin_date": "2026-12-28",
    "share": {
-    "logical_day": "2026-12-27",
+    "logical_day": "2026-12-28",
     "code": 403,
     "ok": true,
     "status": "already_claimed",
     "claimed": false,
     "already": true,
-    "share_date": "2026-12-27",
-    "golds": 17400
+    "share_date": "2026-12-28",
+    "golds": 17415
    }
   },
   "c": {
-   "logical_day": "2026-12-27",
+   "logical_day": "2026-12-28",
    "get_code": 200,
    "get_body": {
-    "count": 544,
-    "continuous": 35,
+    "count": 545,
+    "continuous": 36,
     "goldcount": 0,
     "ischeckin": true,
-    "checkin_date": "2026-12-27",
+    "checkin_date": "2026-12-28",
     "checkins": [
+     "2026-12-28",
      "2026-12-27",
      "2026-12-26",
      "2026-12-25",
      "2026-12-24",
      "2026-12-23",
      "2026-12-22",
-     "2026-12-21",
-     "2026-12-20"
+     "2026-12-21"
     ],
     "tip_items": null,
     "tip_activity": null,
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 544,
-    "continuous": 35,
+    "count": 545,
+    "continuous": 36,
     "goldcount": 0,
     "badge_challenge": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-27"
+   "checkin_date": "2026-12-28"
   },
   "d": {
-   "logical_day": "2026-12-27",
+   "logical_day": "2026-12-28",
    "get_code": 200,
    "get_body": {
-    "count": 523,
-    "continuous": 35,
+    "count": 524,
+    "continuous": 36,
     "goldcount": 0,
     "ischeckin": true,
-    "checkin_date": "2026-12-27",
+    "checkin_date": "2026-12-28",
     "checkins": [
+     "2026-12-28",
      "2026-12-27",
      "2026-12-26",
      "2026-12-25",
      "2026-12-24",
      "2026-12-23",
      "2026-12-22",
-     "2026-12-21",
-     "2026-12-20"
+     "2026-12-21"
     ],
     "tip_items": null,
     "tip_activity": null,
     "checkin_reward_config": null
    },
    "stats": {
-    "count": 523,
-    "continuous": 35,
+    "count": 524,
+    "continuous": 36,
     "goldcount": 0,
     "badge_challenge": null
    },
    "checked_in_today": true,
-   "checkin_date": "2026-12-27"
+   "checkin_date": "2026-12-28"
   }
  }
 }
