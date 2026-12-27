@@ -161,12 +161,13 @@ def main() -> int:
         check(os.path.exists(os.path.join(tmp, "state", "ships", "canary.json")),
               "state/ships/canary.json 同步落盤")
 
-        print("== group 三層加固（語意 bug 回歸）==")
-        check("if False:  # scaffolder" in eng, "elimination 層已標死")
-        check('"03e9492a"' in eng, "排除表含 ob 真 gid")
-        check("OB_GROUP.lower() in" in eng.replace("TRIH_GROUP", "OB_GROUP")
-              or re.search(r"\w+_GROUP\.lower\(\) in", eng),
-              "層3 改全名匹配")
+        print("== group 安全查找與強制寫入守衛（消除 _find_ob_group 消去法）==")
+        check("def _find_ob_group" not in eng and "len(unk) == 1" not in eng,
+              "已徹底刪除危險 _find_ob_group 消去法")
+        check('"9007fbda"' not in eng and '"de9abbba"' not in eng and '"87c5aed8"' not in eng,
+              "無寫死 TFF/HTF/Bulwark 排除表")
+        check("def _find_managed_group" in eng and "assert_writable_channel" in eng,
+              "改用安全 _find_managed_group 與強制寫入守衛")
 
         print("== yml 步驟去 ob 化＋Stage 3 show_sort / media_core ==")
         check("preflight (" not in daily and "preflight (" not in backf,

@@ -1,0 +1,95 @@
+{
+  "schema": "curation-lang-pack/v1",
+  "lang": "es",
+  "label": "西班牙語（ES）",
+  "unit": "b",
+  "markets": ["es", "mx", "ar", "co", "cl"],
+  "language_regex": "^es(?:[-_]|$)",
+  "wiki_host": "es.wikipedia.org",
+  "taste_profile": "policies/taste_profile_es.json",
+  "candidates_path": "state/candidates_es.json",
+  "context_path": "state/candidate_context_es.json",
+  "gate_state_path": "state/gate_es.json",
+  "patrol_state_path": "state/patrol_es.json",
+  "reports_dir": "docs/reports/es",
+  "discovery_prefix": "discovery-es",
+  "perennial_chart_ids": [1304, 1533, 1321, 1318, 1512, 1487, 1324, 1301, 1314],
+  "genre_bonus": [
+    "Education", "Educación",
+    "Business", "Negocios", "Empresa",
+    "Technology", "Tecnología",
+    "History", "Historia",
+    "Science", "Ciencia", "Ciencias",
+    "Society & Culture", "Sociedad y cultura",
+    "Philosophy", "Filosofía",
+    "Arts", "Arte",
+    "Documentary", "Documentales",
+    "Religion & Spirituality", "Religión y espiritualidad",
+    "Health & Fitness", "Salud y bienestar",
+    "Medicine", "Medicina",
+    "Nutrition", "Nutrición",
+    "Mental Health", "Salud mental",
+    "Investing", "Inversión",
+    "Management", "Gestión",
+    "Entrepreneurship", "Emprendimiento",
+    "Language Learning", "Aprendizaje de idiomas",
+    "Design", "Diseño",
+    "Books", "Libros"
+  ],
+  "stop_words": [
+    "el", "la", "los", "las", "de", "del", "un", "una", "con", "por", "para",
+    "en", "y", "podcast", "podcasts", "show"
+  ],
+  "peren_hi": [
+    "historia", "ciencia", "filosofía", "filosofia", "conciencia", "mente",
+    "cerebro", "universo", "cosmos", "neurociencia", "longevidad", "medicina",
+    "nutrición", "nutricion", "psicología", "psicologia", "literatura",
+    "arquitectura", "civilización", "civilizacion", "antigua", "biografía",
+    "biografia", "economía", "economia", "inversión", "inversion", "ética",
+    "etica", "sabiduría", "sabiduria", "lingüística", "linguistica",
+    "arqueología", "arqueologia", "geografía", "geografia", "naturaleza",
+    "misterio", "cultura", "geopolítica", "geopolitica", "investigación",
+    "investigacion", "crónica", "cronica", "entrevista", "documental"
+  ],
+  "peren_lo_re": [
+    "\\besta semana\\b",
+    "\\bhoy en\\b",
+    "\\búltima hora\\b",
+    "\\bultima hora\\b",
+    "\\bnoticias del día\\b",
+    "\\bresumen diario\\b",
+    "\\belecciones\\b",
+    "\\bepisodio\\s+\\d+\\b",
+    "\\btemporada\\s+\\d+\\b",
+    "\\bpartido\\b",
+    "\\bactualidad diaria\\b"
+  ],
+  "learn_hi": [
+    "entrevista", "historia", "ciencia", "documental", "análisis", "analisis",
+    "economía", "economia", "filosofía", "filosofia", "cultura", "negocios",
+    "emprendimiento", "periodismo", "conversación", "conversacion", "ideas",
+    "longevidad", "nutrición", "nutricion", "neurociencia", "inversión",
+    "inversion", "estrategia", "dele", "español", "espanol", "fluidez",
+    "arquitectura", "diseño", "diseno", "literatura", "psicología",
+    "psicologia", "arqueología", "arqueologia", "divulgación", "divulgacion"
+  ],
+  "learn_lo": [
+    "chisme", "cotilleo", "salseo", "broma", "meme", "reacción"
+  ],
+  "gray_zones": {
+    "allow_longform_policy_investigative": {
+      "max_eps_week": 2.5,
+      "min_median_min": 40
+    },
+    "allow_spanish_flow_exam": true,
+    "allow_nonfiction_humanities_analysis": true,
+    "flow_exam_re": "\\b(dele|siele|español avanzado|español intermedio|español automático|español con|charlas hispanas|aprender español|hablar español|fluidez|inmersión|español natural|spanish podcast|intermediate spanish|advanced spanish|hoy hablamos)\\b",
+    "target_lang_re": "\\b(español|espanol|spanish|dele|siele|ele)\\b",
+    "non_target_course_re": "\\b(?:aprende(?:r)?|habla(?:r)?|curso de|learn(?:ing)?|speak(?:ing)?)\\s+(?:inglés|ingles|english|francés|frances|french|italiano|italian|alemán|aleman|german|japonés|japones|japanese|coreano|korean|chino|chinese|portugués|portugues|portuguese|ruso|russian|árabe|arabe|arabic)\\b",
+    "humanities_re": "\\b(literatura|crítica literaria|libros clásicos|reseña de libros|un libro una hora|musicología|historia de la música|mitología|folclore|leyendas antiguas|arquitectura|historia del arte)\\b",
+    "daily_news_title_re": "\\b(un tema al día|al día|noticias diarias|resumen diario|boletín diario|lo que hay que saber|telediario|hoy en el país|las noticias de hoy|mañana en)\\b",
+    "news_signal_re": "\\b(noticias|titulares|última hora|elecciones|congreso|senado|parlamento|gobierno|boletín|resumen diario)\\b",
+    "paywall_title_re": "\\b(adelanto|avance|tráiler|trailer|preview|solo suscriptores|exclusivo suscriptores|acceso anticipado|fragmento)\\b",
+    "audio_drama_re": "\\b(ficción sonora|audiolibro dramatizado|radioteatro|radionovela|serie de ficción|audio drama|podcast de ficción|drama sonoro)\\b"
+  }
+}

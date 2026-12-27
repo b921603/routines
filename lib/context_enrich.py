@@ -25,6 +25,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 import urllib.parse
 from email.utils import parsedate_to_datetime
 from typing import Callable
@@ -37,6 +38,50 @@ CTX_PATH = os.path.join(_REPO, "state", "candidate_context.json")
 POL_PATH = os.path.join(_REPO, "policies", "policies.json")
 TASTE_PROFILE_PATH = os.path.join(_REPO, "policies", "taste_profile.json")
 TING_EXPORT_PATH = os.path.join(_REPO, "trail", "ting_export.json")
+LANG_PACKS_DIR = os.path.join(_REPO, "config", "lang_packs")
+
+
+def load_lang_pack(lang: str = "en") -> dict:
+    """Load optional config/lang_packs/{lang}.json (returns {} for EN or missing)."""
+    lk = (lang or "en").strip().lower()
+    if lk in ("", "en"):
+        return {}
+    p = os.path.join(LANG_PACKS_DIR, f"{lk}.json")
+    try:
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        pass
+    return {}
+
+
+def lang_paths(lang: str = "en", repo_root: str = _REPO) -> dict[str, str]:
+    """Resolve isolated state & profile paths for lang ('en' | 'es')."""
+    lk = (lang or "en").strip().lower()
+    if lk == "es":
+        pack = load_lang_pack("es")
+        return {
+            "lang": "es",
+            "cand_path": os.path.join(repo_root, pack.get("candidates_path") or "state/candidates_es.json"),
+            "ctx_path": os.path.join(repo_root, pack.get("context_path") or "state/candidate_context_es.json"),
+            "taste_profile_path": os.path.join(repo_root, pack.get("taste_profile") or "policies/taste_profile_es.json"),
+            "gate_state_path": os.path.join(repo_root, pack.get("gate_state_path") or "state/gate_es.json"),
+            "patrol_state_path": os.path.join(repo_root, pack.get("patrol_state_path") or "state/patrol_es.json"),
+            "wiki_host": str(pack.get("wiki_host") or "es.wikipedia.org"),
+            "markets": tuple(pack.get("markets") or ("es", "mx", "ar", "co", "cl")),
+        }
+    return {
+        "lang": "en",
+        "cand_path": os.path.join(repo_root, "state", "candidates.json"),
+        "ctx_path": os.path.join(repo_root, "state", "candidate_context.json"),
+        "taste_profile_path": os.path.join(repo_root, "policies", "taste_profile.json"),
+        "gate_state_path": os.path.join(repo_root, "state", "gate-state.json"),
+        "patrol_state_path": os.path.join(repo_root, "state", "patrol-state.json"),
+        "wiki_host": "en.wikipedia.org",
+        "markets": ("us", "gb"),
+    }
 
 CACHE_TTL_S = 14 * 86400
 UA = {"User-Agent": "PodcastCurationContext/1.0 (compatible; Mozilla/5.0)"}
@@ -142,6 +187,60 @@ APPLE_GENRE_NAME_TO_ID = {
     "sports": 1545,
     "film reviews": 1561,
     "tv reviews": 1564,
+    # Spanish Apple Podcast localized genre names
+    "arte": 1301,
+    "artes": 1301,
+    "comedia": 1303,
+    "educación": 1304,
+    "educacion": 1304,
+    "diseño": 1406,
+    "diseno": 1406,
+    "gastronomía": 1306,
+    "televisión y cine": 1309,
+    "música": 1310,
+    "religión y espiritualidad": 1314,
+    "tecnología": 1318,
+    "tecnologia": 1318,
+    "negocios": 1321,
+    "empresa": 1321,
+    "empresas": 1321,
+    "sociedad y cultura": 1324,
+    "inversión": 1412,
+    "inversion": 1412,
+    "lugares y viajes": 1441,
+    "filosofía": 1443,
+    "filosofia": 1443,
+    "espiritualidad": 1444,
+    "relaciones": 1454,
+    "libros": 1482,
+    "ficción": 1483,
+    "historia": 1487,
+    "crímenes reales": 1488,
+    "noticias": 1489,
+    "noticias de negocios": 1490,
+    "gestión": 1491,
+    "emprendimiento": 1493,
+    "aprendizaje de idiomas": 1498,
+    "superación personal": 1500,
+    "cursos": 1504,
+    "gobierno": 1511,
+    "salud y bienestar": 1512,
+    "salud mental": 1517,
+    "nutrición": 1518,
+    "medicina": 1519,
+    "noticias diarias": 1526,
+    "política": 1527,
+    "ciencia": 1533,
+    "ciencias": 1533,
+    "astronomía": 1534,
+    "ciencias de la vida": 1538,
+    "matemáticas": 1539,
+    "ciencias naturales": 1540,
+    "física": 1541,
+    "naturaleza": 1542,
+    "ciencias sociales": 1543,
+    "documentales": 1544,
+    "deportes": 1545,
 }
 _BROAD_PARENT_GIDS = frozenset({1301, 1304, 1321, 1324, 1489, 1512, 1533})
 
@@ -323,16 +422,21 @@ def fetch_apple_reviews(itunes_id: str | int, markets=("us", "gb"),
     return []
 
 
-_WIKI_STOP = frozenset({"the", "and", "for", "with", "from", "into", "about", "podcast", "podcasts", "show"})
+_WIKI_STOP = frozenset({
+    "the", "and", "for", "with", "from", "into", "about", "podcast", "podcasts", "show",
+    "el", "la", "los", "las", "de", "del", "un", "una", "con", "por", "para", "en", "sobre",
+})
 _WIKI_UNRELATED_DESC_RE = re.compile(
     r"\b(video game|moba|multiplayer online|esports|footballer|soccer player|"
-    r"rock band|indie rock|musical group|studio album|television series|feature film|manga|anime)\b",
+    r"rock band|indie rock|musical group|studio album|television series|feature film|manga|anime|"
+    r"videojuego|futbolista|banda de rock|álbum de estudio|película de|serie de televisión)\b",
     re.I,
 )
 
 
 def _wiki_tokens(s: str) -> list[str]:
-    return [t for t in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(t) >= 3 and t not in _WIKI_STOP]
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return [t for t in re.findall(r"[^\W_]+", nfc, flags=re.UNICODE) if len(t) >= 3 and t not in _WIKI_STOP]
 
 
 def _wiki_title_relevant(wiki_title: str, clean_show: str, artist: str) -> bool:
@@ -344,19 +448,19 @@ def _wiki_title_relevant(wiki_title: str, clean_show: str, artist: str) -> bool:
         if not _WIKI_UNRELATED_DESC_RE.search(f"{clean_show} {artist}"):
             return False
 
-    wt = re.sub(r"\s*\([^)]*\)\s*", " ", raw_wt.lower()).strip()
-    w_norm = re.sub(r"[^a-z0-9]+", " ", wt).strip()
+    wt = re.sub(r"\s*\([^)]*\)\s*", " ", unicodedata.normalize("NFC", raw_wt).lower()).strip()
+    w_norm = re.sub(r"[\W_]+", " ", wt, flags=re.UNICODE).strip()
     wt_tokens = _wiki_tokens(w_norm)
     if not wt_tokens:
         return False
 
     for target in (clean_show, artist):
-        t_norm = re.sub(r"[^a-z0-9]+", " ", (target or "").lower()).strip()
+        t_norm = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", target or "").lower(), flags=re.UNICODE).strip()
         if not t_norm:
             continue
-        # 1) Exact match (ignoring leading 'the ')
-        w_bare = re.sub(r"^the\s+", "", w_norm)
-        t_bare = re.sub(r"^the\s+", "", t_norm)
+        # 1) Exact match (ignoring leading 'the '/'el '/'la '/'los '/'las ')
+        w_bare = re.sub(r"^(?:the|el|la|los|las)\s+", "", w_norm)
+        t_bare = re.sub(r"^(?:the|el|la|los|las)\s+", "", t_norm)
         if w_norm == t_norm or (w_bare and w_bare == t_bare):
             return True
 
@@ -384,9 +488,16 @@ def _wiki_title_relevant(wiki_title: str, clean_show: str, artist: str) -> bool:
     return False
 
 
-def fetch_wikipedia_summary(show_name: str, artist: str = "",
-                            http_get: Callable = _default_get) -> dict:
+def fetch_wikipedia_summary(
+    show_name: str,
+    artist: str = "",
+    http_get: Callable = _default_get,
+    *,
+    lang: str = "en",
+    wiki_host: str | None = None,
+) -> dict:
     """Lookup show (or host) encyclopedia summary via Wikipedia Search + REST Summary."""
+    host = wiki_host or ("es.wikipedia.org" if (lang or "en").strip().lower() == "es" else "en.wikipedia.org")
     queries = []
     clean_show = re.sub(r"\s*[:|—–-].*$", "", show_name or "").strip().rstrip(".")
     if clean_show:
@@ -400,7 +511,7 @@ def fetch_wikipedia_summary(show_name: str, artist: str = "",
             qs = urllib.parse.urlencode(
                 {"action": "query", "list": "search", "srsearch": q, "srlimit": 3, "format": "json"}
             )
-            code, body = http_get(f"https://en.wikipedia.org/w/api.php?{qs}", 15)
+            code, body = http_get(f"https://{host}/w/api.php?{qs}", 15)
             if code != 200 or not body:
                 continue
             hits = ((json.loads(body).get("query") or {}).get("search") or [])
@@ -417,7 +528,7 @@ def fetch_wikipedia_summary(show_name: str, artist: str = "",
                 continue
             slug = urllib.parse.quote(picked.replace(" ", "_"), safe="")
             code2, body2 = http_get(
-                f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}", 15
+                f"https://{host}/api/rest_v1/page/summary/{slug}", 15
             )
             if code2 != 200 or not body2:
                 continue
@@ -476,13 +587,15 @@ def _kw_match(kw: str, blob: str) -> bool:
 
 
 def _norm_show_title(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", " ", nfc, flags=re.UNICODE).strip()
 
 
 _OWNED_BUCKET_RE = re.compile(r"\s*#?\d{3,4}\s*[-–—~]\s*\d{3,4}\s*$", re.I)
 _OWNED_STOP_WORDS = frozenset({
     "the", "a", "an", "of", "in", "on", "to", "for", "and", "is", "are",
     "podcast", "podcasts", "show", "with", "official",
+    "el", "la", "los", "las", "de", "del", "un", "una", "con", "por", "para", "en", "y",
 })
 
 
@@ -514,11 +627,11 @@ def normalize_feed_url(url: str) -> str:
 
 
 def _clean_owned_title(s: str) -> str:
-    t = (s or "").lower()
+    t = unicodedata.normalize("NFC", s or "").lower()
     t = _OWNED_BUCKET_RE.sub("", t)
-    t = re.sub(r"\b(?:season|vol|part)\s*\d+\b", "", t, flags=re.I)
-    t = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", t).strip()
-    t = re.sub(r"^the\s+", "", t)
+    t = re.sub(r"\b(?:season|vol|part|temporada)\s*\d+\b", "", t, flags=re.I)
+    t = re.sub(r"[\W_]+", " ", t, flags=re.UNICODE).strip()
+    t = re.sub(r"^(?:the|el|la|los|las)\s+", "", t)
     t = re.sub(r"\s+(?:podcasts?|show)$", "", t).strip()
     return t
 
@@ -596,7 +709,7 @@ def build_owned_fleet_index(
         s = (raw or "").strip()
         if not s:
             return
-        n = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", s.lower()).strip()
+        n = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s).lower(), flags=re.UNICODE).strip()
         if len(n) >= min_len:
             norm_names.add(n)
             if n not in seen_names:
@@ -1201,9 +1314,12 @@ def enrich_one(
     *,
     http_get: Callable = _default_get,
     now_ts: float | None = None,
+    lang: str = "en",
 ) -> dict:
     """Build a complete deep context dossier for one candidate."""
     now_ts = time.time() if now_ts is None else now_ts
+    lk = (lang or item.get("lang") or "en").strip().lower()
+    lp = lang_paths(lk)
     iid = str(itunes_id)
     name = item.get("name") or ""
     artist = item.get("artist") or ""
@@ -1224,8 +1340,8 @@ def enrich_one(
         except Exception:
             rss_deep = {}
 
-    reviews = fetch_apple_reviews(iid, http_get=http_get)
-    wiki = fetch_wikipedia_summary(name, artist=artist, http_get=http_get)
+    reviews = fetch_apple_reviews(iid, markets=lp["markets"], http_get=http_get)
+    wiki = fetch_wikipedia_summary(name, artist=artist, http_get=http_get, lang=lk, wiki_host=lp["wiki_host"])
 
     genres = list(
         dict.fromkeys(
@@ -1380,7 +1496,7 @@ def _stratified_pick_keys(
     cooldown_set = set(active_cooldown_subcats(gs, rounds=cooldown_rounds))
 
     def _nm(s: str) -> str:
-        return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+        return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s or "").lower(), flags=re.UNICODE).strip()
 
     owned_idx = build_owned_fleet_index(
         pol if isinstance(pol, dict) else {},
@@ -1540,32 +1656,41 @@ def enrich_top_candidates(
     *,
     top_n: int = 22,
     force: bool = False,
-    cand_path: str = CAND_PATH,
-    ctx_path: str = CTX_PATH,
+    lang: str = "en",
+    cand_path: str | None = None,
+    ctx_path: str | None = None,
     pol_path: str = POL_PATH,
-    ting_path: str = TING_EXPORT_PATH,
+    ting_path: str | None = None,
     taste_profile_path: str | None = None,
     http_get: Callable = _default_get,
     sleep_s: float = 0.4,
 ) -> dict:
     """Enrich stratified 4-track top N eligible candidates + search_hints & S-tier archetypes."""
-    if not os.path.exists(cand_path):
-        return load_context_cache(ctx_path)
-    with open(cand_path, encoding="utf-8") as f:
+    lk = (lang or "en").strip().lower()
+    lp = lang_paths(lk)
+    eff_cand = cand_path or lp["cand_path"]
+    eff_ctx = ctx_path or lp["ctx_path"]
+    eff_tp = taste_profile_path or lp["taste_profile_path"]
+    eff_ting = ting_path if ting_path is not None else ("" if lk == "es" else TING_EXPORT_PATH)
+
+    if not os.path.exists(eff_cand):
+        return load_context_cache(eff_ctx)
+    with open(eff_cand, encoding="utf-8") as f:
         db = json.load(f)
     items = (db.get("items") if isinstance(db, dict) else {}) or {}
 
     profile = load_user_taste_profile(
-        ting_export_path=ting_path,
+        ting_export_path=eff_ting,
         policies_path=pol_path,
-        taste_profile_path=taste_profile_path,
+        taste_profile_path=eff_tp,
     )
     taste_profile = profile.get("taste_profile") or {}
-    cache = load_context_cache(ctx_path)
+    cache = load_context_cache(eff_ctx)
+    cache["lang"] = lk
     cache["fleet_profile"] = {
-        "active_shows": profile["active_shows"],
+        "active_shows": [] if lk == "es" else profile["active_shows"],
         "top_user_topics": profile["top_user_topics"],
-        "fleet_topic_counts": profile["fleet_topic_counts"],
+        "fleet_topic_counts": {} if lk == "es" else profile["fleet_topic_counts"],
         "collection_count": profile.get("collection_count", 0),
     }
 
@@ -1577,7 +1702,7 @@ def enrich_top_candidates(
         except Exception:
             pol_data = {}
     gs_data = {}
-    gs_path = os.path.join(os.path.dirname(cand_path) or ".", "gate-state.json")
+    gs_path = lp["gate_state_path"] if cand_path is None else os.path.join(os.path.dirname(eff_cand) or ".", "gate_es.json" if lk == "es" else "gate-state.json")
     if os.path.exists(gs_path):
         try:
             with open(gs_path, encoding="utf-8") as f:
@@ -1586,7 +1711,8 @@ def enrich_top_candidates(
             gs_data = {}
 
     picked_keys = _stratified_pick_keys(
-        items, cache.get("items") or {}, taste_profile, top_n=top_n, pol=pol_data, gs=gs_data
+        items, cache.get("items") or {}, taste_profile, top_n=top_n,
+        pol=({} if lk == "es" else pol_data), gs=gs_data
     )
     picked_map = {k: items[k] for k in picked_keys if k in items}
 
@@ -1630,15 +1756,15 @@ def enrich_top_candidates(
             cached.update(div)
             reused += 1
             continue
-        dossier = enrich_one(k, v, profile, http_get=http_get, now_ts=now_ts)
+        dossier = enrich_one(k, v, profile, http_get=http_get, now_ts=now_ts, lang=lk)
         cache.setdefault("items", {})[k] = dossier
         refreshed += 1
         if sleep_s > 0:
             time.sleep(sleep_s)
 
-    save_context_cache(cache, ctx_path)
+    save_context_cache(cache, eff_ctx)
     print(
-        f"[context_enrich] targets={len(picked_map)} refreshed={refreshed} reused={reused} "
+        f"[context_enrich:{lk}] targets={len(picked_map)} refreshed={refreshed} reused={reused} "
         f"total_cached={len(cache.get('items') or {})} collections={profile.get('collection_count', 0)}"
     )
     return cache
@@ -1646,10 +1772,11 @@ def enrich_top_candidates(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Build deep context dossiers for 4-track podcast candidates.")
+    ap.add_argument("--lang", choices=["en", "es"], default="en")
     ap.add_argument("--top", type=int, default=22)
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
-    enrich_top_candidates(top_n=args.top, force=args.force)
+    enrich_top_candidates(top_n=args.top, force=args.force, lang=args.lang)
     return 0
 
 

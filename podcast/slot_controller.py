@@ -31,6 +31,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 
 _RL_TITLE_TAG_RE = re.compile(
     r'<([a-zA-Z0-9]+)[^>]*class="[^"]*rl-title[^"]*"[^>]*>.*?</\1>',
@@ -56,7 +57,8 @@ _STORM_TOKENS = (
 
 
 def norm_title(s: str) -> str:
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", (s or "").lower())
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", "", nfc, flags=re.UNICODE)
 
 
 def estimate_hold_s(dur_s: float) -> float:

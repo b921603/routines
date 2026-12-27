@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import requests
 
 _JOBS = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +34,14 @@ import ntfy as _NTFY  # noqa: E402
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", " ", nfc, flags=re.UNICODE).strip()
+
+
+def _slug_fold(s: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", s or "")
+    stripped = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "_", stripped.lower()).strip("_")
 
 
 def _rj(path: str, default=None):
@@ -159,7 +167,7 @@ def retire_podcast(
             if not isinstance(v, dict):
                 continue
             vname = v.get("name") or ""
-            if _norm(vname) == want_norm or _norm(vname).replace(" ", "_") == slug:
+            if _norm(vname) == want_norm or _norm(vname).replace(" ", "_") == slug or _slug_fold(vname) == slug:
                 v["vetoed"] = True
                 v["status"] = "vetoed"
                 v["veto_reason"] = reason
@@ -230,7 +238,7 @@ def retire_podcast(
             if k.startswith("_"):
                 continue
             kn = _norm(k)
-            if (want_norm and kn == want_norm) or kn.replace(" ", "_") == slug or k.strip().lower() == slug:
+            if (want_norm and kn == want_norm) or kn.replace(" ", "_") == slug or _slug_fold(k) == slug or k.strip().lower() == slug:
                 amap.pop(k, None)
                 removed.append(k)
         return removed

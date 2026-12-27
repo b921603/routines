@@ -25,12 +25,31 @@ import shutil
 import sys
 import time
 import traceback
+import unicodedata
 
 _PODCAST = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_PODCAST)
 for _p in (_PODCAST, os.path.join(_REPO, "lib"), os.path.join(_REPO, "jobs")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+import media_core as MC  # noqa: E402
+
+ChannelWriteGuardError = MC.ChannelWriteGuardError
+assert_writable_channel = MC.assert_writable_channel
+
+
+def slugify_ascii(name: str) -> str:
+    """NFKD diacritic-stripping ASCII slug fold (e.g. 'Español con Juan' -> 'espanol_con_juan')."""
+    nfkd = unicodedata.normalize("NFKD", name or "")
+    stripped = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "_", stripped.lower()).strip("_")
+
+
+def norm_show_name(name: str) -> str:
+    """Unicode-preserving title normalization (retains Spanish accents áéíóúüñ)."""
+    nfc = unicodedata.normalize("NFC", name or "").lower()
+    return re.sub(r"[\W_]+", " ", nfc, flags=re.UNICODE).strip()
 
 
 def log(msg: str) -> None:
@@ -153,7 +172,8 @@ def configure_ob_engine(
     name = str(cfg["name"]).strip()
     short = str(cfg.get("short") or "").strip() or re.split(r"\s*(?:[:：|—–]| - )\s*", name)[0].strip() or name
     rss = str(cfg["rss"]).strip()
-    desc = str(cfg.get("desc") or "").strip() or f"{name}：精選原聲播客節目。"
+    default_desc_label = "精選西語原聲播客節目。" if lang == "es" else "精選英語原聲播客節目。"
+    desc = str(cfg.get("desc") or "").strip() or f"{name}：{default_desc_label}"
 
     trail_dir = os.path.join(repo_root, "trail")
     os.makedirs(trail_dir, exist_ok=True)
@@ -169,7 +189,10 @@ def configure_ob_engine(
 
     is_backfill = (mode == "backfill")
     ob_mod.SHOW_FAMILY_OVERRIDE = slug
-    ob_mod.SHOW_LANG = lang
+    if hasattr(ob_mod, "configure_lang"):
+        ob_mod.configure_lang(lang)
+    else:
+        ob_mod.SHOW_LANG = lang
     ob_mod.CID_ENV_KEY = str(cfg.get("cid_env") or f"{slug.upper()}_CID")
     ob_mod.FEED = rss
     ob_mod.SERIES_NAME = name
@@ -321,6 +344,12 @@ def run_single_show(
     try:
         import ob_update as OB
         cfg = load_show_config(lang, slug, repo_root=repo_root)
+        # Stage 0 shadow safety hard-lock: refuse non-dry-run ES writes while es_autonomy == 'shadow'
+        if not dry_run and str(cfg.get("lang") or lang).strip().lower() == "es":
+            pol_cur = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
+            es_auto = str(((pol_cur.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+            if es_auto == "shadow":
+                raise ChannelWriteGuardError("REFUSED ES write: policies.pipeline.es_autonomy == 'shadow' (read-only)")
         configure_ob_engine(OB, cfg, mode=mode, delta_only=delta_only, repo_root=repo_root)
         if dry_run:
             summary = _dry_run_show(OB, cfg, mode=mode, delta_only=delta_only, repo_root=repo_root)

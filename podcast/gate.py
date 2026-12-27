@@ -10,6 +10,7 @@
   4. 滑動 30 天核准數（排除已退款 veto）< monthly_pit_budget (2)
   5. 候選覆蓋狀態嚴格限定 absent 或 incomplete_or_stale（絕不放行 present=None / unknown）
 """
+import argparse
 import glob
 import json
 import math
@@ -17,6 +18,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import requests
 
 _PODCAST = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +78,8 @@ def _rj(path, default=None):
 
 
 def _norm_name(s):
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", " ", nfc, flags=re.UNICODE).strip()
 
 
 def _latest_cov(v):
@@ -102,9 +105,11 @@ def _latest_cov(v):
 
 
 def _safe_slug(raw_slug, fallback_name=""):
-    """Normalize slug on word boundaries (3-21 chars, [a-z][a-z0-9_]*, never starts with ob)."""
-    src = (raw_slug or fallback_name or "").strip().lower()
-    words = [w for w in re.split(r"[^a-z0-9]+", src) if w]
+    """Normalize slug on word boundaries with NFKD ASCII fold (3-21 chars, [a-z][a-z0-9_]*, never starts with ob)."""
+    src = (raw_slug or fallback_name or "").strip()
+    nfkd = unicodedata.normalize("NFKD", src)
+    folded = "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+    words = [w for w in re.split(r"[^a-z0-9]+", folded) if w]
     if not words:
         return ""
     if not words[0][0].isalpha():
@@ -138,12 +143,13 @@ def _clean_short_name(raw_short, full_name):
     return s[:48]
 
 
-def _clean_desc(raw_desc, show_name):
+def _clean_desc(raw_desc, show_name, lang="en"):
     s = _BANNED_DESC_RE.sub("", (raw_desc or "").strip())
     s = re.sub(r"https?://\S+", "", s)
     s = re.sub(r"\s+", " ", s).strip()
     if len(s) < 10:
-        return f"{_clean_short_name('', show_name)}：深度英語原聲節目，適合精聽與長期複習。"
+        lang_lbl = "深度西語原聲節目" if (lang or "en").strip().lower() == "es" else "深度英語原聲節目"
+        return f"{_clean_short_name('', show_name)}：{lang_lbl}，適合精聽與長期複習。"
     return s[:280]
 
 
@@ -2446,8 +2452,61 @@ def _check_milestones(active: int, bucket_usage: dict, gs: dict, pol: dict) -> l
     return fired
 
 
-def main():
+def run_es_shadow_gate(full_pol=None, repo_root=_REPO):
+    """Stage 0 ES shadow gate: 100% read-only candidate evaluation; ZERO work orders, ZERO EN state mutation."""
+    pol_all = full_pol if isinstance(full_pol, dict) else (_rj(POL, {}) or {})
+    pipe = pol_all.get("pipeline") or {}
+    es_autonomy = str(pipe.get("es_autonomy") or "shadow").strip().lower()
+    cand_es_p = os.path.join(repo_root, "state", "candidates_es.json")
+    ctx_es_p = os.path.join(repo_root, "state", "candidate_context_es.json")
+    gs_es_p = os.path.join(repo_root, "state", "gate_es.json")
+    tp_es_p = os.path.join(repo_root, "policies", "taste_profile_es.json")
+
+    db = _rj(cand_es_p, {"items": {}}) or {"items": {}}
+    ctx_db = _rj(ctx_es_p, {"items": {}}) or {"items": {}}
+    gs = _rj(gs_es_p, {}) or {}
+    tp = _rj(tp_es_p, {}) or {}
+
+    pool = build_stratified_pool(
+        pol=pol_all,
+        gs=gs,
+        taste_profile=tp,
+        allow_on_demand=False,
+        entries_override=(db.get("items") or {}),
+        ctx_override=(ctx_db.get("items") or {}),
+    )
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    gs["lang"] = "es"
+    gs["autonomy"] = es_autonomy
+    gs["last_open"] = False
+    gs["shadow_only"] = True
+    gs["work_orders_emitted"] = 0
+    gs.setdefault("log", []).append({
+        "at": now_iso,
+        "lang": "es",
+        "autonomy": es_autonomy,
+        "open": False,
+        "shadow_only": True,
+        "pool_size": len(pool),
+        "top_names": [c.get("name") for c in pool[:5]],
+    })
+    gs["log"] = gs["log"][-60:]
+    os.makedirs(os.path.dirname(gs_es_p) or ".", exist_ok=True)
+    with open(gs_es_p, "w", encoding="utf-8") as f:
+        json.dump(gs, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    log(f"gate[es]: autonomy={es_autonomy} shadow_only=True open=False pool={len(pool)} work_orders=0")
+    return gs
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Gate v3 curation decision engine.")
+    ap.add_argument("--lang", choices=["en", "es"], default="en")
+    args, _unknown = ap.parse_known_args([] if argv is None and "unittest" in sys.modules else argv)
     full_pol = _rj(POL, {}) or {}
+    if args.lang == "es":
+        run_es_shadow_gate(full_pol=full_pol, repo_root=_REPO)
+        return
     pol = full_pol.get("pipeline", {})
     autonomy = (pol.get("gate_autonomy") or "propose")
     ps = _rj(PSTATE, {"runs": []}) or {"runs": []}

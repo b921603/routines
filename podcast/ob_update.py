@@ -10,7 +10,7 @@ guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 �
 簡介紀律：無「RSS 同步」類尾綴；官方逐字稿 feed 未提供（transcript_tag=false）不宣稱。
 憑證：PODCAST_COOKIE（免登入）／SVC_USER+SVC_PASS／GH_TOKEN（槽位）／NTFY_URL。
 """
-import os, re, io, json, math, shutil, time, html, subprocess, sys
+import os, re, io, json, math, shutil, time, html, subprocess, sys, unicodedata
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -61,6 +61,133 @@ DISABLE_GIT_PROGRESS = os.environ.get("OB_DISABLE_GIT_PROGRESS", "") == "1"
 SHOW_FAMILY_OVERRIDE = ""
 CID_ENV_KEY = "OB_CID"
 SHOW_LANG = "en"
+MANAGED_CHANNELS_PATH = os.path.join(_REPO, "state", "managed_channels.json")
+_RUNTIME_MANAGED_IDS = set()
+
+ChannelWriteGuardError = getattr(_MC, "ChannelWriteGuardError", PermissionError)
+assert_writable_channel = getattr(_MC, "assert_writable_channel", None)
+
+
+def configure_lang(lang="en"):
+    """Switch ob_update platform endpoints to PLATFORM_PROFILES[lang] ('en' | 'es')."""
+    global SHOW_LANG, BASE
+    prof = _MC.get_platform_profile(lang) if (_MC is not None and hasattr(_MC, "get_platform_profile")) else {
+        "lang": "en", "base": "https://my.eudic.net",
+    }
+    SHOW_LANG = prof["lang"]
+    BASE = prof["base"]
+    try:
+        SES.headers["Referer"] = f"{BASE}/ting/index"
+        SES.headers["Origin"] = BASE
+        _SES_GEN[0] += 1
+    except Exception:
+        pass
+    return prof
+
+
+def _load_ob_managed_ids():
+    """Build managed channel/group allowlist from state/managed_channels.json + env + show trail + runtime creates."""
+    extra = set(_RUNTIME_MANAGED_IDS)
+    for p in (OBCHS, CHFILE, OB_GANCHOR, BINDS):
+        data = rj(p)
+        if isinstance(data, dict):
+            for k in ("cid", "gid"):
+                v = str(data.get(k) or "").strip().lower()
+                if v:
+                    extra.add(v)
+            for m in (data.get("members") or []):
+                v = str(m or "").strip().lower()
+                if v:
+                    extra.add(v)
+        elif isinstance(data, list):
+            for item in data:
+                if isinstance(item, dict):
+                    v = str(item.get("cid") or item.get("gid") or "").strip().lower()
+                    if v:
+                        extra.add(v)
+                elif isinstance(item, str) and item.strip():
+                    extra.add(item.strip().lower())
+    if _MC is not None and hasattr(_MC, "load_managed_channel_ids"):
+        return _MC.load_managed_channel_ids(MANAGED_CHANNELS_PATH, extra=extra)
+    return extra
+
+
+def _register_managed_id(cid, kind="channel", name=""):
+    """Register newly created channel/group ID into runtime set (and managed_channels.json if present)."""
+    cid_n = str(cid or "").strip().lower()
+    if not cid_n:
+        return
+    _RUNTIME_MANAGED_IDS.add(cid_n)
+    try:
+        if os.path.isfile(MANAGED_CHANNELS_PATH):
+            data = rj(MANAGED_CHANNELS_PATH, {"v": 1, "channels": {}, "groups": {}}) or {"v": 1, "channels": {}, "groups": {}}
+            bucket = "groups" if kind == "group" else "channels"
+            sec = data.setdefault(bucket, {})
+            if cid_n not in sec:
+                sec[cid_n] = {
+                    "lang": SHOW_LANG,
+                    "acct": _SESS_ACCT[0] if "_SESS_ACCT" in globals() else "main",
+                    "source": _eff_family(),
+                    "name": name or SERIES_NAME,
+                }
+                wj(MANAGED_CHANNELS_PATH, data)
+    except Exception:
+        pass
+
+
+_WRITE_ENDPOINT_TOKENS = (
+    "uploadprivatemedia",
+    "UpdatePrivateChannel",
+    "DeletePrivateChannel",
+    "OrderPriveteMedia",
+    "OrderUserGroupChannels",
+    "MoveMedia2Top",
+    "AddChannelsToPrivateGroup",
+    "BatchAiSubtitle",
+)
+
+
+def _extract_write_target_cids(url, data):
+    """Extract target channel/group IDs from a write POST payload for mandatory write-guard verification."""
+    targets = []
+    if isinstance(data, dict):
+        for k in ("channelId", "groupId", "id"):
+            v = data.get(k)
+            if isinstance(v, str) and v.strip():
+                targets.append(v.strip())
+        cids_v = data.get("channelIds") or data.get("channelIds[]")
+        if isinstance(cids_v, (list, tuple)):
+            targets.extend(str(x).strip() for x in cids_v if str(x or "").strip())
+    elif isinstance(data, (list, tuple)):
+        for kv in data:
+            if isinstance(kv, (list, tuple)) and len(kv) == 2:
+                k, v = str(kv[0]), str(kv[1] or "").strip()
+                if k in ("channelId", "groupId", "id", "channelIds", "channelIds[]") and v:
+                    targets.append(v)
+    elif isinstance(data, str) and data.strip().startswith("{"):
+        try:
+            obj = json.loads(data)
+            if isinstance(obj, dict):
+                return _extract_write_target_cids(url, obj)
+        except Exception:
+            pass
+    return targets
+
+
+def _guard_write_request(method, url, data):
+    """Enforce assert_writable_channel on all mutating channel/group HTTP endpoints."""
+    if str(method).upper() != "POST" or _MC is None or not hasattr(_MC, "assert_writable_channel"):
+        return
+    u = str(url or "")
+    matched = next((tok for tok in _WRITE_ENDPOINT_TOKENS if tok in u), None)
+    if not matched:
+        return
+    targets = _extract_write_target_cids(u, data)
+    if not targets:
+        return
+    managed_ids = _load_ob_managed_ids()
+    for cid in targets:
+        _MC.assert_writable_channel(cid, managed_ids=managed_ids, protected_ids=None, action=matched)
 
 
 def _eff_family():
@@ -469,6 +596,7 @@ def _reset_session_pool(ses):
 def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None,
         auth_check=True):
     """Rate-gated（寫 GAP=2.4 / 讀 GAP_READ=0.8）＋auth 偵測＋斷連清池（單一純量 timeout）。"""
+    _guard_write_request(method, url, data)
     if _MC is not None:
         return _MC.req_with_session(
             _get_session,
@@ -553,21 +681,30 @@ def login(force_password=False):
             return
         except Exception:
             log("cookie 失效 → 密碼登入")
-    s = requests.Session()
-    s.headers.update({**UA, "Referer": "https://dict.eudic.net/account/login"})
-    s.get("https://dict.eudic.net/account/login",
-          params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
-    s.post("https://dict.eudic.net/Account/Login",
-           params={"returnUrl": "http://my.eudic.net/Account/Login"},
-           data={"UserName": svc_u or os.environ["SVC_USER"], "Password": svc_p or os.environ["SVC_PASS"],
-                 "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
-           timeout=45, allow_redirects=True)
-    ck = {c.name: c.value for c in s.cookies
-          if (c.domain or "").endswith("eudic.net") and c.name not in
-          ("__cf_bm", "cf_clearance", "__cf_chl")}
-    raw = "; ".join(f"{k}={v}" for k, v in sorted(ck.items()))
-    if "EudicWebSession" not in raw:
-        raise RuntimeError("login did not yield session cookie")
+    if _MC is not None and hasattr(_MC, "login_password"):
+        raw = _MC.login_password(
+            svc_u or os.environ["SVC_USER"],
+            svc_p or os.environ["SVC_PASS"],
+            base=BASE,
+            lang=SHOW_LANG,
+            timeout=45,
+        )
+    else:
+        s = requests.Session()
+        s.headers.update({**UA, "Referer": "https://dict.eudic.net/account/login"})
+        s.get("https://dict.eudic.net/account/login",
+              params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
+        s.post("https://dict.eudic.net/Account/Login",
+               params={"returnUrl": "http://my.eudic.net/Account/Login"},
+               data={"UserName": svc_u or os.environ["SVC_USER"], "Password": svc_p or os.environ["SVC_PASS"],
+                     "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
+               timeout=45, allow_redirects=True)
+        ck = {c.name: c.value for c in s.cookies
+              if (c.domain or "").endswith("eudic.net") and c.name not in
+              ("__cf_bm", "cf_clearance", "__cf_chl")}
+        raw = "; ".join(f"{k}={v}" for k, v in sorted(ck.items()))
+        if "EudicWebSession" not in raw:
+            raise RuntimeError("login did not yield session cookie")
     SES.headers["Cookie"] = raw
     _SES_GEN[0] += 1
     r = req("GET", f"{BASE}/ting/GetPrivateChannels",
@@ -754,7 +891,10 @@ def rss_items():
 
 
 def norm(s):
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", (s or "").lower())
+    if _MC is not None and hasattr(_MC, "norm_text"):
+        return _MC.norm_text(s)
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", "", nfc, flags=re.UNICODE)
 
 
 def _banned_check(name):
@@ -1264,34 +1404,43 @@ def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
 OB_GROUP = os.environ.get("OB_GROUP_NAME", "On Being with Krista Tippett")
 
 
-def _find_ob_group(gl):
-    """OB 分組查找三層：名稱全等 → 唯一非 TFF/HTF/Bulwark（elimination）→ 名含 being。
-    11-26 用戶已自行改名分組（實名 'On Being with Krista Tippett'）——名稱非恆定，
-    啟發法保證改名後仍能找到、不重複建組。"""
-    grp = next((c for c in gl if c.get("Name") == OB_GROUP), None)
-    if grp:
-        return grp
-    if SHOW_FAMILY_OVERRIDE:
-        unk_v2 = [c for c in gl
-                  if not any((c.get("Id") or "").startswith(p)
-                             for p in ("9007fbda", "de9abbba", "87c5aed8", "03e9492a"))]
-        target_l = (OB_GROUP or "").lower()
-        if target_l:
-            hit = next((c for c in unk_v2 if target_l in (c.get("Name") or "").lower()), None)
+def _find_managed_group(gl, expected_name=None, anchor_gid="", protected_ids=None, candidate_names=None):
+    """Safe anchor + exact-name group lookup (zero elimination heuristics, zero hardcoded exclusions).
+
+    Matches only anchor_gid or exact/normalized declared show names (OB_GROUP / CH_NAME / CH_NAME_CANDS).
+    Never uses single-unknown-group elimination; filters out PROTECTED_CHANNEL_IDS unconditionally.
+    """
+    prot = (
+        _MC.parse_channel_id_set(
+            os.environ.get("PROTECTED_CHANNEL_IDS", "") if protected_ids is None else protected_ids
+        )
+        if (_MC is not None and hasattr(_MC, "parse_channel_id_set"))
+        else set()
+    )
+    safe_gl = [
+        c for c in (gl or [])
+        if isinstance(c, dict) and str(c.get("Id") or "").strip().lower() not in prot
+    ]
+    anc = str(anchor_gid or "").strip().lower()
+    if anc:
+        hit = next((c for c in safe_gl if str(c.get("Id") or "").strip().lower() == anc), None)
+        if hit:
+            return hit
+    names = []
+    for cand in ([expected_name if expected_name is not None else OB_GROUP] + list(candidate_names or [])):
+        s = (cand or "").strip()
+        if s and s not in names:
+            names.append(s)
+    for want in names:
+        hit = next((c for c in safe_gl if c.get("Name") == want), None)
+        if hit:
+            return hit
+    for want in names:
+        want_n = norm(want)
+        if want_n:
+            hit = next((c for c in safe_gl if norm(c.get("Name") or "") == want_n), None)
             if hit:
-                log(f"  group by-name-contains: {hit.get('Name')!r}")
                 return hit
-        return None
-    unk = [c for c in gl
-           if not any((c.get("Id") or "").startswith(p)
-                      for p in ("9007fbda", "de9abbba", "87c5aed8"))]
-    if len(unk) == 1:
-        log(f"  group by-elimination: {unk[0].get('Name')!r}")
-        return unk[0]
-    if any("being" in (c.get("Name") or "").lower() for c in unk):
-        g = next(c for c in unk if "being" in (c.get("Name") or "").lower())
-        log(f"  group by-name-contains: {g.get('Name')!r}")
-        return g
     return None
 
 
@@ -1302,6 +1451,8 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
     """分組封面補設（冪等）：缺封面或 default.png 時上傳 RSS 頻道插畫並更新分組。
     避免新節目建組後隔日 patrol 報 AMBER（分組封面缺失）。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(gid, managed_ids=None, protected_ids=None, action="ensure_group_cover")
         if grp is None:
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
@@ -1350,6 +1501,8 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
             log("  group cover: 上傳失敗（下輪再試）")
             return False
         return _try_update(fid)
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group cover err（非致命）: {str(ex)[:80]}")
         return False
@@ -1362,13 +1515,18 @@ def ensure_ob_group(cid):
     11-28：分組以錨定 gid 為準（帳號出現雙 OB 組時啟發式會挑錯）；綁定驗證＝
     TotalMediaCount 增量（分組物件無成員清單，只有計數）。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="ensure_ob_group")
         gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                   data="", timeout=40).json()
               .get("channelList", {}).get("UploadedChannels", []))
         anchor = (rj(OB_GANCHOR, {}) or {}).get("gid") or ""
-        grp = next((c for c in gl if c.get("Id") == anchor), None) if anchor else None
-        if not grp:
-            grp = _find_ob_group(gl)
+        grp = _find_managed_group(
+            gl,
+            expected_name=OB_GROUP,
+            anchor_gid=anchor,
+            candidate_names=[CH_NAME] + list(CH_NAME_CANDS),
+        )
         created_fid = ""
         if not grp:
             try:
@@ -1408,11 +1566,18 @@ def ensure_ob_group(cid):
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
                   .get("channelList", {}).get("UploadedChannels", []))
-            grp = next((c for c in gl if c.get("Name") == g_name), None) or _find_ob_group(gl)
+            grp = _find_managed_group(
+                gl,
+                expected_name=g_name,
+                candidate_names=[OB_GROUP, CH_NAME] + list(CH_NAME_CANDS),
+            )
             if not grp:
                 log("  group create failed — skip (retry next run)")
                 return
+            _register_managed_id(grp.get("Id"), kind="group", name=grp.get("Name") or g_name)
         gid = grp["Id"]
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(gid, managed_ids=None, protected_ids=None, action="ensure_ob_group:gid")
         ensure_group_cover(gid, grp=grp, pre_fid=created_fid)
         # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
         # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=ob_binds.json）。
@@ -1471,6 +1636,8 @@ def ensure_ob_group(cid):
                 log(f"  group bind: 批次重綁成功（web-shape）members={len(members)} n={n2}")
             else:
                 log(f"  group bind: 批次重綁未過（n {n0}→{n2}）——不記帳，下輪重試")
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group err（非致命）: {str(ex)[:80]}")
 
@@ -1596,6 +1763,8 @@ def ensure_channel_cover(cid, name):
     僅當 GetPrivateChannel 回傳非空 Thumb/ThumbUrl 才 O(1) 短路；否則查 run 級快取 GetPrivateChannels。
     缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel，並以 GetPrivateChannels 驗證寫入。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="ensure_channel_cover")
         ch = get_private_channel(cid)
         cur = (ch.get("Thumb") or ch.get("ThumbUrl") or "") if isinstance(ch, dict) else ""
         if cur and "default.png" not in cur:
@@ -1643,6 +1812,8 @@ def ensure_channel_cover(cid, name):
                 ok = True
                 break
         return ok
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"channel cover err（非致命）: {str(ex)[:80]}")
 
@@ -1686,6 +1857,7 @@ def _create_channel_range(idx, reg):
         log(f"channel created but not listed: {nm}")
         return None, reg
     ncid = have[nm]
+    _register_managed_id(ncid, kind="channel", name=nm)
     log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
     if AL:
         AL.record(ncid, acct, source=_eff_family(), origin="assigned",

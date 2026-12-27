@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -50,10 +51,12 @@ ONBOARD_WF = "onboard.yml"
 
 
 def slugify(name: str) -> str:
-    """Word-boundary safe slugify (3-21 chars, never chops English words in half)."""
+    """Word-boundary safe ASCII slugify with NFKD diacritic folding (3-21 chars, never chops words)."""
     # Strip subtitle after colon/dash/pipe first
     base = re.split(r"\s*(?:[:：|—–]| - )\s*", (name or "").strip())[0].strip() or (name or "")
-    words = [w for w in re.split(r"[^a-z0-9]+", base.lower()) if w]
+    nfkd = unicodedata.normalize("NFKD", base)
+    folded = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    words = [w for w in re.split(r"[^a-z0-9]+", folded.lower()) if w]
     if not words:
         return ""
     if not words[0][0].isalpha():
@@ -75,7 +78,8 @@ def slugify(name: str) -> str:
 
 
 def _norm_name(s: str) -> str:
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", (s or "").lower()).strip()
+    nfc = unicodedata.normalize("NFC", s or "").lower()
+    return re.sub(r"[\W_]+", " ", nfc, flags=re.UNICODE).strip()
 
 
 def mark_consumed(path: str, wo: dict, extra: dict) -> None:

@@ -13,6 +13,7 @@
   · shadow_actions（7 天乾跑觀察，零寫入）：episode_cover_repost、VIP 限定 ai_subtitle_requeue
   · 全程受 PATROL_WRITE=1 雙閘與 max_heals_per_run=10 硬上限保護，落盤 state/patrol-heal-log.json
 """
+import argparse
 import calendar
 import glob
 import hashlib
@@ -37,6 +38,7 @@ import ntfy as _NTFY  # noqa: E402
 BASE = MC.BASE
 POL_PATH = os.path.join(_REPO, "policies", "policies.json")
 ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
+MANAGED_CHANNELS_PATH = os.path.join(_REPO, "state", "managed_channels.json")
 STATE_PATH = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
 HEAL_LOG_PATH = os.environ.get("PATROL_HEAL_LOG", os.path.join(_REPO, "state", "patrol-heal-log.json"))
 BUCKET_FP_PATH = os.environ.get("BUCKET_FP_PATH", os.path.join(_REPO, "state", "bucket_fingerprints.json"))
@@ -950,6 +952,8 @@ def _scan_account(
     fingerprints=None,
     day_of_year=None,
     today_iso=None,
+    lang="en",
+    managed_ids=None,
 ):
     """Scan matching channels and groups for one account using an isolated MediaClient.
 
@@ -967,7 +971,7 @@ def _scan_account(
     u, p, ck = _creds_for_acct(acct)
     if not (u or ck):
         return None, None, None
-    cli = MC.MediaClient(user=u, password=p, cookie=ck, log_fn=log)
+    cli = MC.MediaClient(user=u, password=p, cookie=ck, lang=lang, managed_ids=managed_ids, log_fn=log)
     cli.login(user=u, password=p, cookie=ck)
     ships, groups = ships_and_groups(cli, scope)
     scanned = {}
@@ -1490,9 +1494,78 @@ def prefix_accounts(pol=None, accts_state=None, grp_accts=None):
     return out
 
 
-def main():
+def run_es_shadow_patrol(
+    *,
+    pol=None,
+    audit_path=None,
+    state_path=None,
+    repo_root=_REPO,
+):
+    """Stage 0 ES shadow patrol: 100% read-only summary from ting_audit --unit b; ZERO ES writes, ZERO private leakage."""
+    pol_all = pol if isinstance(pol, dict) else _load_policies()
+    es_autonomy = str(((pol_all.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+    aud = load_ting_audit(audit_path)
+    out_p = state_path or os.path.join(repo_root, "state", "patrol_es.json")
+
+    accounts_summary = {}
+    for acct, info in ((aud.get("accounts") or {}).items() if isinstance(aud, dict) else []):
+        if not isinstance(info, dict):
+            continue
+        accounts_summary[acct] = {
+            "ok": bool(info.get("ok")),
+            "skipped": bool(info.get("skipped")),
+            "reason": info.get("reason"),
+            "uploads_total": int(info.get("uploads_total") or 0),
+            "protected_filtered": int(info.get("protected_filtered") or 0),
+            "fleet_channels": int(info.get("fleet_channels") or 0),
+        }
+
+    st = _rj(out_p, {}) or {}
+    runs = st.get("runs") or []
+    rep = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "lang": "es",
+        "unit": "b",
+        "autonomy": es_autonomy,
+        "shadow_only": True,
+        "patrol_write": False,
+        "verdict": "GREEN",
+        "accounts": accounts_summary,
+        "fleet_channels_count": len((aud.get("by_cid") or {}) if isinstance(aud, dict) else {}),
+        "drifts": [],
+    }
+    runs.insert(0, rep)
+    st["lang"] = "es"
+    st["autonomy"] = es_autonomy
+    st["runs"] = runs[:30]
+    os.makedirs(os.path.dirname(out_p) or ".", exist_ok=True)
+    with open(out_p, "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(json.dumps(rep, ensure_ascii=False, indent=1))
+    log(f"patrol[es]: shadow_only=True patrol_write=False fleet_channels={rep['fleet_channels_count']}")
+    return rep
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Multi-account patrol & P4.1 guarded self-healing.")
+    ap.add_argument("--lang", choices=["en", "es"], default="en")
+    ap.add_argument("--shadow", action="store_true", help="Force read-only shadow mode (0 remote writes)")
+    ap.add_argument("--audit-path", default="", help="Override TING_AUDIT_PATH")
+    ap.add_argument("--state-path", default="", help="Override patrol state JSON output path")
+    args, _unknown = ap.parse_known_args([] if argv is None and "unittest" in sys.modules else argv)
+
     pol = _load_policies()
+    if args.lang == "es":
+        run_es_shadow_patrol(
+            pol=pol,
+            audit_path=(args.audit_path or None),
+            state_path=(args.state_path or None),
+            repo_root=_REPO,
+        )
+        return
     accts_state = _load_accounts()
+    managed_ids = MC.load_managed_channel_ids(MANAGED_CHANNELS_PATH) if os.path.isfile(MANAGED_CHANNELS_PATH) else None
     scope = active_scope(pol)
     grp_accts = group_accounts(pol, accts_state)
     pref_accts = prefix_accounts(pol, accts_state, grp_accts)
@@ -1533,7 +1606,8 @@ def main():
         for acct in needed_accts:
             try:
                 sc, gr, cli = _scan_account(
-                    acct, scope, api_audit=api_audit, prev_ch=prev_ch, fingerprints=fp_buckets
+                    acct, scope, api_audit=api_audit, prev_ch=prev_ch, fingerprints=fp_buckets,
+                    lang="en", managed_ids=managed_ids,
                 )
                 if sc is None:
                     unscanned_accts.add(acct)
@@ -1721,7 +1795,11 @@ def main():
         # P4.1 Guarded Self-Healing (dual-gated: PATROL_WRITE=1 + policies.patrol.p41)
         hlog = _rj(HEAL_LOG_PATH, {"v": 1, "runs": []}) or {"v": 1, "runs": []}
         sub_attempts = dict(hlog.get("subtitle_requeue_attempts") or {})
-        patrol_write = (os.environ.get("PATROL_WRITE") == "1") and bool((pol.get("patrol") or {}).get("write", True))
+        patrol_write = (
+            (not args.shadow)
+            and (os.environ.get("PATROL_WRITE") == "1")
+            and bool((pol.get("patrol") or {}).get("write", True))
+        )
         heal_res = plan_and_apply_p41(
             pol=pol,
             accts_state=accts_state,

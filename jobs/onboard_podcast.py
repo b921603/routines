@@ -221,8 +221,8 @@ def transform_engine(src: str, T: dict) -> str:
     src = sub(src, "On Being with Krista Tippett", T["name"])
     src = sub(src, "On Being", T["short"])
 
-    # 3) group 三層查找加固：
-    #    層2 elimination 標死（≥2 新節目後會誤綁他組——錨定+層1+層3 已足）
+    # 3) group 查找加固：ob_update.py 已刪除危險的 _find_ob_group() 消去法改用 _find_managed_group()；
+    #    對舊模板保留防呆降級（required=False），確保任何生成物均無 len(unk)==1 消去法。
     src = sub(
         src,
         '    if len(unk) == 1:\n'
@@ -230,11 +230,10 @@ def transform_engine(src: str, T: dict) -> str:
         '        return unk[0]\n',
         '    if False:  # scaffolder: elimination 層多新節目後會誤綁他組——錨定+層1+層3 已足\n'
         '        return unk[0]\n',
+        required=False,
     )
-    #    排除表加 ob 真 gid（防新節目層3 誤命中 ob 組）
-    src = sub(src, '"87c5aed8"))', '"87c5aed8", "03e9492a"))')
-    #    層3 "being" → 本節目全名（lower）匹配
-    src = sub(src, '"being"', 'OB_GROUP.lower()')
+    src = sub(src, '"87c5aed8"))', '"87c5aed8", "03e9492a"))', required=False)
+    src = sub(src, '"being"', 'OB_GROUP.lower()', required=False)
 
     # 4) 專屬 token（長前綴在前）
     pairs = [

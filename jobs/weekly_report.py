@@ -59,6 +59,7 @@ TRACK_META = {
 GRAY_ZONE_LABELS = {
     "longform_policy_investigative": "灰區：長篇政策／調查",
     "english_flow_exam": "灰區：全英心流／檢定",
+    "spanish_flow_exam": "灰區：全西心流／DELE 檢定",
     "nonfiction_humanities_analysis": "灰區：非虛構人文拆解",
 }
 
@@ -67,14 +68,21 @@ ROBOTS_META = (
     '<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">'
 )
 
-# Sanitize any accidental upstream brand terms from external snippets before rendering HTML
-# (constructed via Unicode escapes so the public source file itself carries zero brand literals)
+# Sanitize ALL EN & ES upstream brand terms (Chinese + English) from external snippets before rendering HTML.
+# Constructed strictly via Unicode escapes and string concatenation so public source holds 0 brand literals.
 _BRAND_SCRUB_RE = re.compile(
     "(?:"
     + "|".join([
         "\u6b50\u8def", "\u6b27\u8def", "\u6b50\u9678", "\u6b27\u9646",
-        "\u5029\u8a00", "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+        "\u5029\u8a00",
+        "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+        "\u6bcf\u65e5\u897f\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u8bed\u542c\u529b",
+        "\u897f\u8a9e\u52a9\u624b", "\u897f\u8bed\u52a9\u624b",
+        "\u897f\u73ed\u7259\u8a9e\u52a9\u624b", "\u897f\u73ed\u7259\u8bed\u52a9\u624b",
+        "\u6cd5\u8a9e\u52a9\u624b", "\u6cd5\u8bed\u52a9\u624b",
+        "\u5fb7\u8a9e\u52a9\u624b", "\u5fb7\u8bed\u52a9\u624b",
         "eu" + "dic", "fr" + "dic", "eu" + "soft",
+        "es" + "dict", "es" + "helper", "go" + "dic",
     ])
     + ")",
     re.I,
@@ -540,11 +548,20 @@ def build_report_html(
     taste_profile: dict | None = None,
     *,
     repo_root: str | None = None,
+    lang: str = "en",
 ) -> tuple[str, dict]:
+    lk = (lang or "en").strip().lower()
+    is_es = (lk == "es")
     items = (db.get("items") if isinstance(db, dict) else {}) or {}
     ctx_items = (ctx_db.get("items") if isinstance(ctx_db, dict) else {}) or {}
-    tp = taste_profile if isinstance(taste_profile, dict) else CE.load_taste_profile(TASTE_PATH)
-    owned_idx = CE.build_owned_fleet_index(pol, gstate, repo_root=repo_root)
+    tp = taste_profile if isinstance(taste_profile, dict) else CE.load_taste_profile(
+        CE.lang_paths(lk)["taste_profile_path"]
+    )
+    owned_idx = (
+        {"ids": set(), "feeds": set(), "names": [], "norm_names": set(), "slugs": set()}
+        if is_es
+        else CE.build_owned_fleet_index(pol, gstate, repo_root=repo_root)
+    )
 
     actionable, rejected, complete_cnt, unknown_cnt, vetoed_cnt = [], [], 0, 0, 0
     for k, v in items.items():
@@ -887,35 +904,54 @@ def build_index_html(reports_dir: str = REPORTS_DIR) -> str:
 def generate_weekly_report(
     *,
     week: str | None = None,
-    cand_path: str = CAND_PATH,
-    ctx_path: str = CTX_PATH,
+    lang: str = "en",
+    cand_path: str | None = None,
+    ctx_path: str | None = None,
     pol_path: str = POL_PATH,
-    taste_profile_path: str = TASTE_PATH,
-    gstate_path: str = GSTATE_PATH,
-    pstate_path: str = PSTATE_PATH,
+    taste_profile_path: str | None = None,
+    gstate_path: str | None = None,
+    pstate_path: str | None = None,
     accts_path: str = ACCTS_PATH,
     docs_dir: str = DOCS_DIR,
     notify: bool = False,
     report_base_url: str = "",
 ) -> dict:
+    lk = (lang or "en").strip().lower()
+    is_es = (lk == "es")
+    lp = CE.lang_paths(lk)
+    eff_cand = cand_path or lp["cand_path"]
+    eff_ctx = ctx_path or lp["ctx_path"]
+    eff_tp = taste_profile_path or lp["taste_profile_path"]
+    eff_gs = gstate_path or lp["gate_state_path"]
+    eff_ps = pstate_path or lp["patrol_state_path"]
+
     week = week or iso_week_now()
     ensure_stealth_guards(docs_dir)
-    reports_dir = os.path.join(docs_dir, "reports")
+    reports_dir = os.path.join(docs_dir, "reports", "es") if is_es else os.path.join(docs_dir, "reports")
     os.makedirs(reports_dir, exist_ok=True)
 
-    db = _rj(cand_path, {"items": {}}) or {"items": {}}
-    ctx_db = _rj(ctx_path, {"items": {}}) or {"items": {}}
+    db = _rj(eff_cand, {"items": {}}) or {"items": {}}
+    ctx_db = _rj(eff_ctx, {"items": {}}) or {"items": {}}
     pol = _rj(pol_path, {}) or {}
-    gstate = _rj(gstate_path, {}) or {}
-    pstate = _rj(pstate_path, {}) or {}
+    gstate = _rj(eff_gs, {}) or {}
+    pstate = _rj(eff_ps, {}) or {}
     accts_state = _rj(accts_path, {}) or {}
-    tp = CE.load_taste_profile(taste_profile_path)
+    tp = CE.load_taste_profile(eff_tp)
 
     page_html, stats = build_report_html(
         week, db, ctx_db, pol, gstate, pstate, accts_state,
         taste_profile=tp,
-        repo_root=(_REPO if os.path.abspath(cand_path) == os.path.abspath(CAND_PATH) else None),
+        repo_root=(_REPO if os.path.abspath(eff_cand) == os.path.abspath(CAND_PATH) else None),
+        lang=lk,
     )
+    if is_es:
+        page_html = page_html.replace(
+            "<h1>每週策展海選週報",
+            "<h1>每週西語策展海選週報（ES Shadow 唯讀）",
+        ).replace(
+            "（Q1 四紅線＋英語門檻＋機械帶讀）",
+            "（Q1 四紅線＋西語門檻＋機械帶讀）",
+        )
     wk_file = os.path.join(reports_dir, f"weekly-report-{week}.html")
     latest_file = os.path.join(reports_dir, "latest.html")
     index_file = os.path.join(reports_dir, "index.html")
@@ -929,7 +965,7 @@ def generate_weekly_report(
 
     tc = stats.get("track_counts") or {}
     print(
-        f"[weekly_report] wrote {wk_file} + latest.html + index.html "
+        f"[weekly_report:{lk}] wrote {wk_file} + latest.html + index.html "
         f"(actionable={stats['actionable']}, pool={stats.get('pool_size', 0)} "
         f"[t1={tc.get('overall',0)}/t2={tc.get('gap_longtail',0)}/t3={tc.get('s_tier_upgrade',0)}/t4={tc.get('chaos_wildcard',0)}], "
         f"rejected={stats['rejected']}, unknown={stats['unknown']})"
@@ -937,8 +973,10 @@ def generate_weekly_report(
 
     if notify:
         base = (report_base_url or os.environ.get("REPORT_BASE_URL") or "").strip().rstrip("/")
-        click_url = f"{base}/reports/latest.html" if base else (os.environ.get("NTFY_CLICK") or "").strip()
+        rel_latest = "reports/es/latest.html" if is_es else "reports/latest.html"
+        click_url = f"{base}/{rel_latest}" if base else (os.environ.get("NTFY_CLICK") or "").strip()
         top_line = " · ".join(stats["top_names"][:4]) or "無"
+        title_prefix = "每週西語策展週報（Shadow）" if is_es else "每週策展週報"
         body = (
             f"本週可選 {stats['actionable']} 檔（空缺 {stats['absent']}／殘缺 {stats['incomplete_or_stale']}）｜"
             f"四軌決賽池 {stats.get('pool_size', 0)} 檔（高分 {tc.get('overall',0)}／長尾 {tc.get('gap_longtail',0)}／"
@@ -948,19 +986,22 @@ def generate_weekly_report(
         )
         if click_url:
             body += f"\n點擊開啟行動版週報：{click_url}"
-        NTFY.send(f"每週策展週報 {week}", body, prio=3, tags=["newspaper", "podcast"], click=click_url or None)
+        NTFY.send(f"{title_prefix} {week}", body, prio=3, tags=["newspaper", "podcast"], click=click_url or None)
 
+    stats["lang"] = lk
     return stats
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Generate weekly HTML curation report.")
+    ap.add_argument("--lang", choices=["en", "es"], default="en")
     ap.add_argument("--week", default="", help="Override ISO week label (e.g. 2026-W50)")
     ap.add_argument("--notify", action="store_true", help="Send ntfy notification with report link")
     ap.add_argument("--base-url", default="", help="GitHub Pages base URL for click link")
     args = ap.parse_args()
     generate_weekly_report(
         week=args.week or None,
+        lang=args.lang,
         notify=args.notify,
         report_base_url=args.base_url,
     )
