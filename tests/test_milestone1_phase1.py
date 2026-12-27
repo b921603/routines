@@ -102,6 +102,20 @@ class TestPatrolMilestone1(unittest.TestCase):
         # Same mid 20m later -> still PENDING_TRANSCODE; 50m later -> promoted to permanent orphan (False)
         self.assertTrue(PT._is_within_transcode_grace({"mid": "m-act"}, snap_ts + 1200, first_seen_map=fs, channel_active_upload=True))
         self.assertFalse(PT._is_within_transcode_grace({"mid": "m-act"}, snap_ts + 3000, first_seen_map=fs, channel_active_upload=True))
+        # Real-world Eudic +7h server-local-as-UTC skew calibration (04:55:57 UTC returned as 11:55:56Z!)
+        skew_iso_recent = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_ts - 773 + 7 * 3600))
+        skew_iso_old = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_ts - 3600 + 7 * 3600))
+        cal_audit = {"by_cid": {"cid-m": {"no_audio_mids": [{"mid": "m5", "title": "2018-07-01 Welcome", "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_ts - 600 + 7 * 3600))}]}}}
+        inferred = PT._infer_api_tz_offset_sec(cal_audit, recent_ups)
+        self.assertEqual(inferred, 7 * 3600.0)
+        self.assertTrue(PT._is_within_transcode_grace(
+            {"mid": "m-uncommitted", "title": "Just Uploaded", "created_at": skew_iso_recent},
+            snap_ts, cid="cid-m", recent_uploads=recent_ups, api_tz_offset_sec=inferred,
+        ))
+        self.assertFalse(PT._is_within_transcode_grace(
+            {"mid": "m-old-skew", "title": "Old Skewed Ep", "created_at": skew_iso_old},
+            snap_ts, cid="cid-m", recent_uploads=recent_ups, api_tz_offset_sec=inferred,
+        ))
 
         with tempfile.TemporaryDirectory() as td:
             audit_path = os.path.join(td, "ting_audit.json")

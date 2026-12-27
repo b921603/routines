@@ -222,6 +222,33 @@ def _load_recent_part_uploads(repo_root: str | None = None) -> dict[tuple[str, s
     return out
 
 
+def _infer_api_tz_offset_sec(api_audit: dict | None, recent_uploads: dict | None) -> float:
+    """Calibrate Eudic App API server-timezone skew (e.g. +7h/+8h stamped as 'Z') by comparing
+    ting_audit no_audio/article timestamps against true-UTC trail/*_parts.jsonl entries."""
+    if not isinstance(api_audit, dict) or not isinstance(recent_uploads, dict) or not recent_uploads:
+        return 0.0
+    by_cid = api_audit.get("by_cid") or {}
+    diffs: list[float] = []
+    for cid, aud in by_cid.items():
+        if not isinstance(aud, dict):
+            continue
+        for x in (aud.get("no_audio_mids") or []):
+            if not isinstance(x, dict):
+                continue
+            c_ts = _parse_iso_ts(x.get("created_at") or x.get("create_time"))
+            t_key = str(x.get("title") or "").strip()[:48].lower()
+            u_ts = recent_uploads.get((cid, t_key)) if (c_ts is not None and t_key) else None
+            if u_ts is not None:
+                diff = c_ts - u_ts
+                rounded_h = round(diff / 3600.0)
+                if -12 <= rounded_h <= 14 and abs(diff - rounded_h * 3600.0) <= 300.0:
+                    diffs.append(float(rounded_h * 3600))
+    if not diffs:
+        return 0.0
+    diffs.sort()
+    return diffs[len(diffs) // 2]
+
+
 def _is_within_transcode_grace(
     ep_entry,
     snapshot_ts: float | None,
@@ -233,25 +260,24 @@ def _is_within_transcode_grace(
     recent_uploads: dict | None = None,
     first_seen_map: dict | None = None,
     channel_active_upload: bool = False,
+    api_tz_offset_sec: float = 0.0,
 ) -> bool:
     """Return True if a no_audio episode is within TRANSCODE_GRACE_SEC (45m) of upload/first-seen.
 
     Precedence (strictly evaluated against snapshot_ts):
-    1. Explicit per-article created_at from ting_audit.cjs App JSON (authoritative when present).
-    2. Local trail/*_parts.jsonl exact UTC upload timestamp matching (cid, title prefix).
-    3. Persistent no_audio_first_seen[mid] grace (45m from first sighting) ONLY when the episode
-       has no explicit timestamp AND the channel/account shows active upload evidence (new/growing
-       channel, recent channel media_latest_time, or active slot/lease on the owning account).
+    1. Local trail/*_parts.jsonl exact true-UTC upload timestamp matching (cid, title prefix)
+       (immune to Eudic App API server-local-time-as-UTC +7h/+8h timestamp skew).
+    2. Explicit per-article created_at from ting_audit.cjs App JSON (adjusted by calibrated
+       api_tz_offset_sec when known).
+    3. Persistent no_audio_first_seen[mid] grace (45m from first sighting) ONLY when no true-UTC
+       timestamp is available (missing or uncalibrated future API timestamp) AND the channel/account
+       shows active upload evidence (new/growing channel, recent media_latest_time, or active slot/lease).
     """
     if grace_sec <= 0:
         return False
     ref_ts = snapshot_ts if snapshot_ts is not None else (time.time() if now_ts is None else now_ts)
-    created_ts = _extract_entry_created_ts(ep_entry, article_times=article_times)
-    if created_ts is not None:
-        age_s = ref_ts - created_ts
-        return -300.0 <= age_s <= float(grace_sec)
 
-    # Fallback 2: exact local upload timestamp from trail/*_parts.jsonl
+    # Source 1: exact local true-UTC upload timestamp from trail/*_parts.jsonl
     if cid and isinstance(recent_uploads, dict) and isinstance(ep_entry, dict):
         t_key = str(ep_entry.get("title") or "").strip()[:48].lower()
         up_ts = recent_uploads.get((cid, t_key)) if t_key else None
@@ -259,7 +285,19 @@ def _is_within_transcode_grace(
             age_s = ref_ts - up_ts
             return -300.0 <= age_s <= float(grace_sec)
 
-    # Fallback 3: first-seen 45m grace when App API omits per-article timestamps during active upload
+    # Source 2: App JSON per-article created_at (adjusted by calibrated server-tz skew if any)
+    created_ts = _extract_entry_created_ts(ep_entry, article_times=article_times)
+    if created_ts is not None:
+        adj_ts = created_ts - float(api_tz_offset_sec or 0.0)
+        age_s = ref_ts - adj_ts
+        if -300.0 <= age_s <= float(grace_sec):
+            return True
+        if age_s > float(grace_sec):
+            return False
+        # age_s < -300.0 indicates an uncalibrated future server-timezone timestamp (e.g. Eudic +7h/+8h);
+        # fall through to Source 3 bounded first-seen grace if channel is actively uploading.
+
+    # Source 3: bounded 45m first-seen grace during active upload when true-UTC timestamp unavailable
     mid = (ep_entry.get("mid") if isinstance(ep_entry, dict) else ep_entry) or ""
     if mid and isinstance(first_seen_map, dict):
         seen_ts = _parse_iso_ts(first_seen_map.get(mid))
@@ -1304,6 +1342,7 @@ def main():
         now_eval = time.time()
         ref_eval_ts = snapshot_ts if snapshot_ts is not None else now_eval
         recent_uploads = _load_recent_part_uploads(_REPO)
+        api_tz_offset_sec = _infer_api_tz_offset_sec(api_audit, recent_uploads)
         no_audio_first_seen = dict(st.get("no_audio_first_seen") or {})
         all_current_no_aud_mids: set[str] = set()
         red, amber = [], []
@@ -1359,6 +1398,7 @@ def main():
                         recent_uploads=recent_uploads,
                         first_seen_map=no_audio_first_seen,
                         channel_active_upload=channel_active_upload,
+                        api_tz_offset_sec=api_tz_offset_sec,
                     ):
                         pending_transcode.append(x)
                         continue
