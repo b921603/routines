@@ -284,26 +284,37 @@ def _parse_dur_min(raw: str) -> float | None:
 
 _CHARSET_HDR_RE = re.compile(r"charset\s*=\s*['\"]?([A-Za-z0-9._-]+)", re.I)
 _XML_ENCODING_RE = re.compile(br"""<\?xml[^>]+encoding\s*=\s*['"]([A-Za-z0-9._-]+)['"]""", re.I)
+_MOJIBAKE_RE = re.compile(r"\ufffd|Ã[±©¡³º­¼]|Â\s")
 
 
 def decode_http_body(raw_bytes: bytes, content_type: str = "") -> str:
     """Decode HTTP/RSS bytes without RFC-2616 ISO-8859-1 mojibake on UTF-8 XML feeds."""
     if not raw_bytes:
         return ""
+    enc = ""
     m_hdr = _CHARSET_HDR_RE.search(content_type or "")
     if m_hdr:
         enc = m_hdr.group(1).strip()
-        try:
-            return raw_bytes.decode(enc)
-        except Exception:
+    if not enc:
+        m_xml = _XML_ENCODING_RE.search(raw_bytes[:256])
+        if m_xml:
+            enc = m_xml.group(1).decode("ascii", errors="ignore").strip()
+    if enc:
+        enc_l = enc.lower().replace("_", "-")
+        if enc_l in ("iso-8859-1", "latin1", "latin-1", "windows-1252", "cp1252"):
             try:
-                return raw_bytes.decode(enc, errors="replace")
+                cand_l1 = raw_bytes.decode(enc)
+                if _MOJIBAKE_RE.search(cand_l1):
+                    try:
+                        cand_u8 = raw_bytes.decode("utf-8")
+                        if not _MOJIBAKE_RE.search(cand_u8):
+                            return cand_u8
+                    except UnicodeDecodeError:
+                        pass
+                return cand_l1
             except Exception:
                 pass
-    m_xml = _XML_ENCODING_RE.search(raw_bytes[:256])
-    if m_xml:
-        enc = m_xml.group(1).decode("ascii", errors="ignore").strip()
-        if enc:
+        else:
             try:
                 return raw_bytes.decode(enc)
             except Exception:
@@ -1734,6 +1745,15 @@ def enrich_top_candidates(
     taste_profile = profile.get("taste_profile") or {}
     cache = load_context_cache(eff_ctx)
     cache["lang"] = lk
+    # Auto-evict legacy mojibake/U+FFFD cached dossiers so they re-enrich cleanly under UTF-8 decoding
+    cached_items = cache.get("items")
+    if isinstance(cached_items, dict):
+        for ck in list(cached_items.keys()):
+            try:
+                if _MOJIBAKE_RE.search(json.dumps(cached_items[ck], ensure_ascii=False)):
+                    cached_items.pop(ck, None)
+            except Exception:
+                pass
     cache["fleet_profile"] = {
         "active_shows": [] if lk == "es" else profile["active_shows"],
         "top_user_topics": profile["top_user_topics"],

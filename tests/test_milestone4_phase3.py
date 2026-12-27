@@ -271,6 +271,10 @@ class TestMandatoryChannelWriteGuard(unittest.TestCase):
         decoded_l1 = CE.decode_http_body(latin1_xml, "application/xml")
         self.assertIn("En guàrdia! Español", decoded_l1)
         self.assertNotIn("\ufffd", decoded_l1)
+        # Misdeclared charset=ISO-8859-1 on actual UTF-8 bytes auto-recovers to clean UTF-8
+        misdeclared = CE.decode_http_body(utf8_xml, "text/xml; charset=ISO-8859-1")
+        self.assertIn("Pequeños pasajes de la Historia de México", misdeclared)
+        self.assertNotIn("Ã±", misdeclared)
         # is_owned_candidate matches accented ES show via norm_names and NFKD slug
         owned_idx = {
             "ids": set(),
