@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-20T17:57:23Z",
+ "updated_at": "2026-12-27T05:01:49Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -6883,6 +6883,155 @@
    "coverage_stale_days": 5,
    "coverage_gap_summary": "平台覆蓋率 20% < 70% (250/1258)",
    "est_backfill_days": 2.1
+  },
+  "1299915173": {
+   "itunes_id": 1299915173,
+   "name": "This Podcast Will Kill You",
+   "artist": "Exactly Right and iHeartPodcasts",
+   "enriched_at": 1798347708,
+   "enriched_iso": "2026-12-27T05:01:48Z",
+   "feed_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/e0709a39-232b-4483-8e4f-b24c0111ae2c/64b4c224-562e-4b2f-9f31-b24c0111ae53/podcast.rss",
+   "genres": [
+    "Science",
+    "Health & Fitness"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/31/fc/17/31fc17a4-78dc-a4ec-ed10-909b8aa0a67b/mza_1082798024989117655.jpg/600x600bb.jpg",
+   "apple_track_count": 317,
+   "rss_items": 317,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "This podcast might not actually kill you, but Erin Welsh and Erin Allmann Updyke cover so many things that can. In each episode, they tackle a different topic, teaching listeners about the biology, history, and epidemiology of a different disease or medical mystery. They do the scientific research, so you don’t have to. Since 2017, Erin and Erin have explored chronic and infectious diseases, medications, poisons, viruses, bacteria and scientific discoveries. They’ve researched public health subjects including plague, Zika, COVID-19, lupus, asbestos, endometriosis and more. Each episode is accompanied by a creative quarantini cocktail recipe and a non-alcoholic placeborita. Erin Welsh, Ph.D. is a co-host of the This Podcast Will Kill You. She is a disease ecologist and epidemiologist and works full-time as a science communicator through her work on the podcast. Erin Allmann Updyke, MD, Ph.D. is a co-host of This Podcast Will Kill You. She’s an epidemiologist and disease ecologist currently in the final stretch of her family medicine residency program. This Podcast Will Kill You is part of the Exactly Right podcast network that provides a platform for bold, creative voices to bring to life provocative, entertaining and relatable stories for audiences everywhere. The Exactly Right roster of podcasts covers a variety of topics including science, true crime, comedic interviews, news, pop culture and more. Podcasts on the network include My Favorite Murder with Karen Kilgariff and ",
+   "author": "Exactly Right and iHeartPodcasts",
+   "itunes_type": "episodic",
+   "oldest_pub": "2017-10-23",
+   "newest_pub": "2026-12-22",
+   "span_years": 9,
+   "sampled_episodes": [
+    {
+     "title": "From the Vault - Prions: Apocalypse Cow (Ep 20)",
+     "pub": "2026-12-22",
+     "min": 86.9,
+     "desc": "This episode originally aired on February 19th, 2019. This week's episode is nothing like any of our past episodes, and there will never be another quite like it. How can we be so sure, you ask? Because this week, we're covering prions, the terrifying, genetic"
+    },
+    {
+     "title": "Ep 230 Health Myths: The Sleepover Edition",
+     "pub": "2026-12-15",
+     "min": 59.8,
+     "desc": "The teenage years are a time of change, of growth, of excitement, and, often, of ridiculous urban legends about health and sex running rampant. In this second installment of our health myths series, we’re taking a trip down memory lane to revisit some of the q"
+    },
+    {
+     "title": "Special Episode Dr. Jeffrey Marlow & The Dark Frontier",
+     "pub": "2026-12-08",
+     "min": 51.2,
+     "desc": "Every so often, there’s a viral clip going around featuring a bizarre, alien-looking creature that washed up on shore or was found in fishing nets pulled from the deep. And it makes you wonder: what other secrets does the deep sea hold? Scientists have made su"
+    },
+    {
+     "title": "Ep 229 Sugar Part 2: Sweet talk",
+     "pub": "2026-12-01",
+     "min": 51.5,
+     "desc": "Last week, we followed the rise of sugar over the centuries from rare luxury to dietary staple, leaving one big question unanswered: what is our sugar consumption doing to our health? That’s what we aim to address in this week’s episode. First, we break down t"
+    },
+    {
+     "title": "Ep 120 Acetaminophen/Paracetamol: Pain. Killer.",
+     "pub": "2023-07-11",
+     "min": 89.5,
+     "desc": "It’s safe to assume that the vast majority of you have a bottle or blister pack of acetaminophen/paracetamol/Tylenol/Panadol in your home medicine cabinet, and an even vaster majority of you have taken the medicine at some point in your life. After all, acetam"
+    },
+    {
+     "title": "Special Episode: Dr. Andrew Wehrman & The Contagion of Liberty",
+     "pub": "2023-07-04",
+     "min": 58.0,
+     "desc": "Riots over inoculations. Large-scale quarantines and lockdowns. Criticisms of government action (or inaction) during disease outbreaks. The spread of mis- and disinformation about the safety of immunizations. You may be thinking, “this is a COVID episode, isn’"
+    },
+    {
+     "title": "Ep 1 Influenza Will Kill You",
+     "pub": "2017-10-31",
+     "min": 56.5,
+     "desc": "In Episode 1 we're talking all things flu, just in time for the start of flu season! We'll dive into the 1918 influenza pandemic that killed literally millions of people, then talk about the state of influenza in the world today, and tell you everything you ne"
+    },
+    {
+     "title": "Episode 0 - TPWKY Season 1 Trailer",
+     "pub": "2017-10-23",
+     "min": 1.4,
+     "desc": "Welcome to This Podcast Will Kill You, your new favorite way to learn about disease biology, history, and stuff to gross out your dinner party guests. Join us October 31st for Episode 1 of Season 1- \"The Plagues You Know\"!"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great podcast",
+     "summary": "Just discovered this recently. It’s a perfect blend of science and history"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "The most amazing podcast",
+     "summary": "It is so informative and yet easy to understand. Also, for all the people saying that the lights are fake: ad hominem attack. Actually review the podcast."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Thank you for the history and the knowledge!",
+     "summary": "I look forward to listening to your podcast, I always learn something new. I actually have learned many things and hope you ladies continue to wow and educate us!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "ew ads for ai",
+     "summary": "i love this show but i would like to formally pass word to the hosts that i would rather go back into stage 3 estrogen receptor positive chemotherapy and radiation treatment every day for the rest of my life than so much as trust chatgpt to spellcheck for me. itd be less harmful "
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Excellent",
+     "summary": "I always feel like your episodes should qualify as continuing education. You (the Erins) should consider it!"
+    }
+   ],
+   "wikipedia": {
+    "title": "This Podcast Will Kill You",
+    "description": "Podcast about disease biology, history, and epidemiology",
+    "extract": "This Podcast Will Kill You is an American podcast hosted by disease ecologists and epidemiologists Erin Welsh and Erin Allmann Updyke. Its first full-length episode was released on October 31, 2017. New episodes were released weekly until the second season, when they were released every two weeks. Each week a different disease is covered, the majority of which are infectious diseases with some exceptions, such as scurvy in episode 19.",
+    "url": "https://en.wikipedia.org/wiki/This_Podcast_Will_Kill_You"
+   },
+   "topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "nature_ecology"
+   ],
+   "inferred_subcat": "5-3",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "生命科學、自然生態與環境永續",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [
+    "science_hard",
+    "history",
+    "neuro_nutrition",
+    "nature_ecology"
+   ],
+   "overlap_topics": [
+    "history",
+    "science_hard"
+   ],
+   "complementary_topics": [
+    "neuro_nutrition",
+    "nature_ecology"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-3 生命科學、自然生態與環境永續；補齊艦隊空白題材：neuro_nutrition, nature_ecology；與現役艦隊重疊：history, science_hard；契合用戶歷史偏好：science_hard, history, neuro_nutrition, nature_ecology",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.285,
+   "coverage_stale_days": 4,
+   "coverage_gap_summary": "平台覆蓋率 28% < 70% (90/316)",
+   "est_backfill_days": 1.1
   }
  },
  "fleet_profile": {
