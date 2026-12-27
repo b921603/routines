@@ -417,15 +417,18 @@ test('ting_audit.cjs: parses channel meta, filters active fleet prefixes, detect
   assert.equal(filtered[0].uuid, 'cid-1');
 
   const res = audit.auditArticles([
-    { uuid: 'ep-ok', title: 'Healthy', has_audio: true, duration: 120000, file_size: 500000, word_count: 3200, image_url_thumbnail: 'https://img/a.jpg' },
+    { uuid: 'ep-ok', title: 'Healthy', has_audio: true, duration: 120000, file_size: 500000, word_count: 3200, image_url_thumbnail: 'https://img/a.jpg', create_time: 1798340000 },
     { uuid: 'ep-nodur', title: 'Zero-Dur But Has Audio', has_audio: true, duration: 0, file_size: 59816271, word_count: 11527, image_url_thumbnail: 'https://img/b.jpg' },
     { uuid: 'ep-nosz', title: 'Omitted FileSize But Has Audio', has_audio: true, duration: 3599990, word_count: 2000, image_url_thumbnail: 'https://img/c.jpg' },
-    { uuid: 'ep-orphan', title: 'Zoloth Orphan', has_audio: false, duration: 0, file_size: 0, word_count: 0, image_url_thumbnail: '' },
+    { uuid: 'ep-orphan', title: 'Zoloth Orphan', has_audio: false, duration: 0, file_size: 0, word_count: 0, image_url_thumbnail: '', create_time: '2026-12-27 01:00:00' },
     { uuid: 'ep-nolrc', title: 'No LRC', has_audio: true, duration: 90000, file_size: 400000, image_url_thumbnail: 'https://img/default.png' },
   ]);
   assert.equal(res.audited_articles, 5);
   assert.equal(res.no_audio_mids.length, 1);
   assert.equal(res.no_audio_mids[0].mid, 'ep-orphan');
+  assert.equal(res.no_audio_mids[0].created_at, '2026-12-27T01:00:00.000Z');
+  assert.equal(res.article_times['ep-ok'], new Date(1798340000 * 1000).toISOString());
+  assert.equal(res.missing_thumb_mids.length, 2);
   // Audio-less orphan MUST be excluded from missing_lrc_mids (cannot run AI subtitle on missing audio)
   assert.deepEqual(res.missing_lrc_mids, ['ep-nolrc']);
   assert.equal(res.missing_thumb_count, 2);
@@ -462,11 +465,12 @@ test('ting_audit.cjs: parses channel meta, filters active fleet prefixes, detect
   assert.equal(detErr.items.length, 100);
   assert.equal(detErr.error, 'http_500');
 
-  // buildAuditReport must not let secondary account ghost channel overwrite main's by_title
+  // buildAuditReport must include snapshot_started_at and not let secondary account ghost channel overwrite main's by_title
   const rep = audit.buildAuditReport({
     main: { ok: true, channels: [{ cid: 'cid-main', title: 'On Being 001-100', acct: 'main' }] },
     fleet6591: { ok: true, channels: [{ cid: 'cid-ghost', title: 'On Being 001-100', acct: 'fleet6591' }] },
-  });
+  }, '2026-12-27T01:00:00.000Z');
+  assert.equal(rep.snapshot_started_at, '2026-12-27T01:00:00.000Z');
   assert.equal(rep.by_title['On Being 001-100'], 'cid-main');
   assert.ok(rep.by_cid['cid-main'] && rep.by_cid['cid-ghost']);
 });

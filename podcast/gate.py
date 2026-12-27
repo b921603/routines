@@ -704,9 +704,28 @@ def eligible_top(n=8, pol=None, gs=None, allow_on_demand=False, stratified=False
 
 # —— 動態模型選擇（統一委託 lib/gemini_selector.py：「免費層可用，可用的當中最強的那個」）——
 BASE = GS.BASE
-LLM_BUDGET_MONTHLY = 120         # 生產月額度上限（demo 探針獨立記帳，不再污染生產額度）
+LLM_BUDGET_MONTHLY = 250         # 預設生產月額度上限（優先讀 policies.json#pipeline.llm_budget_monthly）
 LLM_MODEL_TTL_DAYS = 7
 _ALCACHE: dict = {}
+
+
+def _llm_budget_monthly(pol=None):
+    """Read monthly LLM budget from policies#pipeline.llm_budget_monthly (fallback LLM_BUDGET_MONTHLY=250)."""
+    if isinstance(pol, dict):
+        pipe = pol.get("pipeline") if isinstance(pol.get("pipeline"), dict) else pol
+        if isinstance(pipe, dict) and pipe.get("llm_budget_monthly") is not None:
+            try:
+                return max(1, int(pipe["llm_budget_monthly"]))
+            except Exception:
+                pass
+    try:
+        disk_pol = _rj(POL, {}) or {}
+        val = (disk_pol.get("pipeline") or {}).get("llm_budget_monthly")
+        if val is not None:
+            return max(1, int(val))
+    except Exception:
+        pass
+    return int(LLM_BUDGET_MONTHLY)
 
 
 def _allowlist():
@@ -963,14 +982,15 @@ def _llm_model(key, gs, *, skip=None, force_live=False):
         return None
 
 
-def _llm_budget_ok(gs, demo=False):
+def _llm_budget_ok(gs, demo=False, pol=None):
     ym = time.strftime("%Y-%m")
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
+    budget_lim = int(gs.get("_llm_budget_monthly") or _llm_budget_monthly(pol))
     b = gs.get(bucket_key) or {}
     if b.get("ym") != ym:
         b = {"ym": ym, "n": 0}
-    if not demo and b["n"] >= LLM_BUDGET_MONTHLY:
-        log("llm budget exhausted this month")
+    if not demo and b["n"] >= budget_lim:
+        log(f"llm budget exhausted this month ({b['n']}/{budget_lim})")
         return False, b
     return True, b
 
@@ -1204,7 +1224,7 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     if not key or not cands:
         return None
     gs = gs if gs is not None else {}
-    ok_b, calls = _llm_budget_ok(gs, demo=demo)
+    ok_b, calls = _llm_budget_ok(gs, demo=demo, pol=pol)
     if not ok_b:
         return None
     model = os.environ.get("GEMINI_MODEL") or _llm_model(key, gs)
@@ -1224,17 +1244,20 @@ def llm_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         '"short_name": "...", "slug": "...", "ch_desc": "..."}'
     )
     bucket_key = "demo_llm_calls" if demo else "llm_calls"
-    calls["n"] += 1
-    gs[bucket_key] = calls
     txt = None
     transient = 0
     failed_models = set()
     for attempt in range(6):
         ok, res = _llm_call(key, model, prompt, node="decision")
         if ok:
+            calls["n"] = int(calls.get("n") or 0) + 1
+            gs[bucket_key] = calls
             txt = res
             break
         log(f"llm call attempt{attempt} [{model}]: {res[:90]}")
+        if res.startswith(("http429", "http503")) or _is_transient_err(res):
+            calls["retries"] = int(calls.get("retries") or 0) + 1
+            gs[bucket_key] = calls
         if res.startswith("http404") or res.startswith("http400:models/"):
             failed_models.add(model)
             gs.pop("llm_model", None)
@@ -1343,20 +1366,24 @@ def _net_call(key, model, prompt, node, gs, *, demo=False):
             if attempt > 0:
                 time.sleep(5)
             ym = time.strftime("%Y-%m")
+            budget_lim = int(gs.get("_llm_budget_monthly") or _llm_budget_monthly())
             b = gs.get(bucket_key) or {}
             if b.get("ym") != ym:
                 b = {"ym": ym, "n": 0}
-            if not demo and b["n"] >= LLM_BUDGET_MONTHLY:
-                log(f"net {node}: monthly llm budget exhausted ({b['n']}/{LLM_BUDGET_MONTHLY})")
-                gs["_net_exhausted_reason"] = f"monthly_llm_budget_exhausted:{b['n']}/{LLM_BUDGET_MONTHLY}"
+            if not demo and b["n"] >= budget_lim:
+                log(f"net {node}: monthly llm budget exhausted ({b['n']}/{budget_lim})")
+                gs["_net_exhausted_reason"] = f"monthly_llm_budget_exhausted:{b['n']}/{budget_lim}"
                 return None
-            b["n"] += 1
-            gs[bucket_key] = b
             ok, txt = _llm_call(key, cur_model, prompt, node=node, schema=schema)
             if ok:
+                b["n"] = int(b.get("n") or 0) + 1
+                gs[bucket_key] = b
                 used_model = cur_model
                 break
             err_s = str(txt or "")
+            if err_s.startswith(("http429", "http503")) or _is_transient_err(err_s):
+                b["retries"] = int(b.get("retries") or 0) + 1
+                gs[bucket_key] = b
             if "API key not valid" in err_s:
                 gs["llm_key_dead"] = time.time()
                 return None
@@ -1674,6 +1701,7 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
     gs.pop("_net_errors", None)
     gs.pop("_net_failed_models", None)
     gs.pop("_net_exhausted_reason", None)
+    gs["_llm_budget_monthly"] = _llm_budget_monthly(pol)
 
     pipe = pol.get("pipeline") if isinstance(pol, dict) and isinstance(pol.get("pipeline"), dict) else (pol if isinstance(pol, dict) else {})
     fv3 = ((pipe.get("curation") or {}).get("funnel_v3") or {})
@@ -1978,6 +2006,89 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
         return False
 
 
+def _parse_ts_any(val):
+    """Parse UNIX timestamp or ISO/YYYY-MM-DD HH:MM:SS string to epoch seconds."""
+    if val is None or val == "":
+        return None
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        v = float(val)
+        return (v / 1000.0) if v > 1e12 else v
+    s = str(val).strip()
+    if not s:
+        return None
+    from datetime import datetime, timezone as _tz
+    try:
+        iso = s[:-1] + "+00:00" if s.endswith("Z") else s
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=_tz.utc)
+        return dt.timestamp()
+    except Exception:
+        return None
+
+
+def _pit_account(fam, full_pol, repo_root):
+    """Resolve owning account for a pit family (for per-account backfill WIP gating)."""
+    if fam in ("tff", "htf", "ob"):
+        return "main"
+    alloc = (full_pol.get("allocation") or {}) if isinstance(full_pol, dict) else {}
+    sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
+    if isinstance(sc, dict) and sc.get("assigned_acct"):
+        return str(sc["assigned_acct"])
+    series_name = (sc.get("name") or "").strip() if isinstance(sc, dict) else ""
+    if not series_name:
+        for p in ((full_pol.get("pipeline") or {}).get("pits") or []):
+            if isinstance(p, dict) and p.get("family") == fam:
+                series_name = (p.get("search") or p.get("prefix") or "").strip()
+                break
+    st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
+    if series_name:
+        for amap in (alloc.get("series_anchor") or {}, st.get("series_anchor") or {}):
+            if isinstance(amap, dict):
+                hit = amap.get(series_name)
+                if isinstance(hit, str) and hit and not hit.startswith("_"):
+                    return hit
+    chs = st.get("channels") or {}
+    if isinstance(chs, dict):
+        for info in chs.values():
+            if isinstance(info, dict) and (info.get("source") or "").lower() == str(fam).lower() and info.get("acct"):
+                return str(info["acct"])
+    default_new = alloc.get("default_new")
+    return str(default_new) if isinstance(default_new, str) and default_new else "main"
+
+
+def _last_onboard_ts(gs, wo_path):
+    """Return latest UNIX timestamp among non-refunded approvals and work order."""
+    latest = 0.0
+    refunded_slugs = set()
+    for a in (gs.get("approvals") or []):
+        if not isinstance(a, dict):
+            continue
+        if a.get("refunded"):
+            if a.get("slug"):
+                refunded_slugs.add(str(a["slug"]))
+            continue
+        for k in ("at", "onboarded_at"):
+            ts = _parse_ts_any(a.get(k))
+            if ts and ts > latest:
+                latest = ts
+    if wo_path and os.path.exists(wo_path):
+        wo = _rj(wo_path, {}) or {}
+        if isinstance(wo, dict) and not wo.get("refunded"):
+            wslug = str(wo.get("slug") or "")
+            if not (wslug and wslug in refunded_slugs):
+                for k in ("at", "created_at", "consumed_at", "dispatched_at"):
+                    ts = _parse_ts_any(wo.get(k))
+                    if ts and ts > latest:
+                        latest = ts
+                disp = wo.get("dispatched")
+                if isinstance(disp, dict):
+                    ts = _parse_ts_any(disp.get("at"))
+                    if ts and ts > latest:
+                        latest = ts
+    return latest if latest > 0 else None
+
+
 def main():
     full_pol = _rj(POL, {}) or {}
     pol = full_pol.get("pipeline", {})
@@ -1997,9 +2108,11 @@ def main():
     crit = pol.get("steady_criteria", {})
     need_streak = int(crit.get("audit_green_days", 7))
     backlog_wip_limit = int(pol.get("backlog_wip_limit", 0))
+    account_wip_limit = max(1, int(pol.get("account_wip_limit", 1)))
+    cooldown_hours = float(pol.get("onboard_cooldown_hours", 24))
     pits = list(latest.get("pits") or [])
 
-    # Ensure any active sidecar ship that hasn't written a pit report yet blocks opening
+    # Ensure any active sidecar ship that hasn't written a pit report yet counts as active backfill WIP
     _pol_dir = os.path.dirname(os.path.abspath(POL))
     _active_repo = os.path.dirname(_pol_dir) if os.path.basename(_pol_dir) == "policies" else _pol_dir
     reported_fams = {p.get("family") for p in pits if isinstance(p, dict)}
@@ -2011,12 +2124,15 @@ def main():
         pits.append({"family": slug_sc, "mode": "backlog", "source": "day0-pending", "true_missing": None})
 
     steady = []
-    backlog_active_count = 0
+    active_backfills: dict[str, int] = {}
+    total_active_backfills = 0
     for p in pits:
+        fam = p["family"]
         if p.get("mode") == "paused" or p.get("status") == "paused":
-            steady.append({"family": p["family"], "steady": True,
+            steady.append({"family": fam, "steady": True, "backfilling": False,
                            "detail": "paused——不計入補完條件"})
             continue
+        pit_acct = _pit_account(fam, full_pol, _active_repo)
         if p.get("mode") == "backlog":
             if p.get("source") == "engine":
                 tm = p.get("true_missing")
@@ -2024,21 +2140,43 @@ def main():
                 lag_ok = (lag is None or lag <= 7)
                 # 嚴格檢查 true_missing == 0（不可只憑 status=complete 放行）
                 zero_missing = (tm == 0) if tm is not None else False
-                ok = (p.get("status") == "complete") and zero_missing and lag_ok
-                if not zero_missing:
-                    backlog_active_count += 1
+                is_complete = (p.get("status") == "complete") and zero_missing
+                if not is_complete:
+                    active_backfills[pit_acct] = active_backfills.get(pit_acct, 0) + 1
+                    total_active_backfills += 1
+                    detail = (f"backfilling@{pit_acct} completion {p.get('completion')} "
+                              f"（缺 {tm}｜lag {'—' if lag is None else f'{lag}d'}）")
+                    steady.append({"family": fam, "steady": False, "backfilling": True,
+                                   "acct": pit_acct,
+                                   "detail": f"{detail}｜streak {streak}/{need_streak}"})
+                    continue
+                ok = lag_ok
                 detail = (f"engine completion {p.get('completion')} "
                           f"（缺 {tm}｜lag {'—' if lag is None else f'{lag}d'}）")
+            elif p.get("source") in ("day0-pending", "report-pending"):
+                active_backfills[pit_acct] = active_backfills.get(pit_acct, 0) + 1
+                total_active_backfills += 1
+                detail = f"backfilling@{pit_acct}（尚無引擎完整回報 {p.get('source')}）"
+                steady.append({"family": fam, "steady": False, "backfilling": True,
+                               "acct": pit_acct,
+                               "detail": f"{detail}｜streak {streak}/{need_streak}"})
+                continue
             else:
-                backlog_active_count += 1
+                # Unexpected report-unreachable / protocol-mismatch: fail closed on steady health
                 ok = False
-                detail = f"completion {p.get('completion')}（尚無引擎完整回報 {p.get('source')}）"
+                detail = f"completion {p.get('completion')}（異常回報 {p.get('source')}）"
         else:
             miss = len((latest.get("bulwark_rss") or {}).get("missing") or [])
             ok = miss <= int(crit.get("fresh_sla_missing_max", 0))
             detail = f"RSS 4天缺 {miss}"
-        steady.append({"family": p["family"], "steady": bool(ok and streak >= need_streak),
+        steady.append({"family": fam, "steady": bool(ok and streak >= need_streak),
+                       "backfilling": False, "acct": pit_acct,
                        "detail": f"{detail}｜streak {streak}/{need_streak}"})
+
+    backlog_active_count = total_active_backfills
+    steady_only = [s for s in steady if not s.get("backfilling")]
+    all_steady_healthy = bool(steady) and (streak >= need_streak) and all(s["steady"] for s in steady_only)
+    global_wip_ok = (total_active_backfills == 0) if backlog_wip_limit <= 0 else (total_active_backfills < backlog_wip_limit)
 
     active = len([p for p in pits if p.get("mode") != "paused" and p.get("status") != "paused"])
     max_shows = int(pol.get("fleet_max_active_shows") or pol.get("wip_limit") or 12)
@@ -2054,22 +2192,49 @@ def main():
     wo_path = "state/pit-work-order.json" if os.path.exists("state/pit-work-order.json") else WORK_ORDER
     pending_wo = _pending_work_order(wo_path, gs=gs, repo_root=_active_repo)
 
-    # 檢查雙帳是否仍有可用名額（僅在 policy 含 allocation 區塊時啟用）
+    # 上艦冷卻窗（onboard_cooldown_hours，預設 24h）
+    last_ob_ts = _last_onboard_ts(gs, wo_path)
+    cooldown_rem_s = (
+        max(0.0, cooldown_hours * 3600.0 - (now - last_ob_ts))
+        if (last_ob_ts is not None and cooldown_hours > 0)
+        else 0.0
+    )
+    cooldown_ok = cooldown_rem_s <= 0.0
+
+    # 檢查受管帳號是否仍有可用名額且滿足分帳回填 WIP 上限（active_backfills[acct] < account_wip_limit）
     acct_avail = True
+    eff_pol_for_alloc = full_pol
     check_env = _check_acct_env_enabled()
     if AL is not None and isinstance(full_pol.get("allocation"), dict):
-        probe_acct, _ = AL.assign_new_dynamic(
-            "__capacity_probe__", {}, policies=full_pol, persist=False, check_env=check_env
-        )
-        acct_avail = bool(probe_acct)
+        alloc_blk = full_pol.get("allocation") or {}
+        managed_accts = list(alloc_blk.get("managed_accounts") or ["main", "fleet6591"])
+        wip_eligible_accts = [
+            a for a in managed_accts
+            if (active_backfills.get(a, 0) == 0 if backlog_wip_limit <= 0 else active_backfills.get(a, 0) < account_wip_limit)
+        ]
+        if not wip_eligible_accts:
+            acct_avail = False
+        else:
+            eff_pol_for_alloc = dict(full_pol)
+            eff_alloc = dict(alloc_blk)
+            eff_alloc["managed_accounts"] = wip_eligible_accts
+            eff_pol_for_alloc["allocation"] = eff_alloc
+            probe_acct, _ = AL.assign_new_dynamic(
+                "__capacity_probe__", {}, policies=eff_pol_for_alloc, persist=False, check_env=check_env
+            )
+            acct_avail = bool(probe_acct)
+    elif backlog_wip_limit > 0 and active_backfills:
+        # Fallback when policies omits allocation block (unit tests): verify at least one account under WIP cap
+        known_accts = set(active_backfills.keys()) | {"main"}
+        acct_avail = any(active_backfills.get(a, 0) < account_wip_limit for a in known_accts)
 
     open_gate = (
-        bool(steady)
-        and all(s["steady"] for s in steady)
-        and backlog_active_count <= backlog_wip_limit
+        all_steady_healthy
+        and global_wip_ok
         and active < max_shows
         and len(appr) < budget
         and pending_wo is None
+        and cooldown_ok
         and acct_avail
     )
 
@@ -2092,8 +2257,12 @@ def main():
             lines = [f"開坑許可 HOLD（活躍 {active}/{max_shows}｜月預算 {len(appr)}/{budget}）"]
             if pending_wo:
                 lines.append(f"• 尚有未消費工單：{pending_wo.get('name')}")
+            if not cooldown_ok:
+                lines.append(f"• 上艦冷卻中（剩餘 {cooldown_rem_s / 3600.0:.1f}h / {cooldown_hours:.0f}h）")
+            if not global_wip_ok:
+                lines.append(f"• 全艦回填 WIP 已滿：{total_active_backfills}/{backlog_wip_limit}（{active_backfills}）")
             if not acct_avail:
-                lines.append("• 全部受管帳號已達上限（請擴編新帳）")
+                lines.append(f"• 無可用受管帳號（名額滿或分帳回填 WIP 達上限 {account_wip_limit}：{active_backfills}）")
             lines += [f"• {s['family']}: {s['detail']}" for s in steady if not s["steady"]]
         ntfy(f"gate: {'OPEN' if open_gate else 'HOLD'}", "\n".join(lines), 3)
 
@@ -2117,12 +2286,12 @@ def main():
             c = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
             wo_emitted = False
             if autonomy == "full":
-                wo_emitted = _emit_work_order(gs, dec, c, full_pol=full_pol, wo_path="state/pit-work-order.json")
+                wo_emitted = _emit_work_order(gs, dec, c, full_pol=eff_pol_for_alloc, wo_path="state/pit-work-order.json")
             else:
                 # Propose mode: preview dynamic account assignment without mutating state
-                if AL is not None and isinstance(full_pol.get("allocation"), dict):
+                if AL is not None and isinstance(eff_pol_for_alloc.get("allocation"), dict):
                     preview_acct, _ = AL.assign_new_dynamic(
-                        c["name"], cand_meta=c, policies=full_pol, persist=False, check_env=check_env
+                        c["name"], cand_meta=c, policies=eff_pol_for_alloc, persist=False, check_env=check_env
                     )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:
@@ -2240,6 +2409,7 @@ def main():
     gs.pop("_net_errors", None)
     gs.pop("_net_failed_models", None)
     gs.pop("_net_exhausted_reason", None)
+    gs.pop("_llm_budget_monthly", None)
     os.makedirs(os.path.dirname(GSTATE) or ".", exist_ok=True)
     with open(GSTATE, "w", encoding="utf-8") as f:
         json.dump(gs, f, ensure_ascii=False, indent=1)
@@ -2340,8 +2510,9 @@ def main():
         log(f"decision md err: {str(ex)[:60]}")
 
     log(f"gate: {'OPEN' if open_gate else 'HOLD'} streak={streak}/{need_streak} "
-        f"active={active}/{max_shows} backlog={backlog_active_count} appr={len(appr)}/{budget} "
-        f"top={len(top)} llm={bool(dec)} trace={len(TRACE)}")
+        f"active={active}/{max_shows} backlog={backlog_active_count}/{backlog_wip_limit} "
+        f"acct_wip={active_backfills} cooldown_rem={cooldown_rem_s / 3600.0:.1f}h "
+        f"appr={len(appr)}/{budget} top={len(top)} llm={bool(dec)} trace={len(TRACE)}")
 
 
 if __name__ == "__main__":

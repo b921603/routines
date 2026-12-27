@@ -209,12 +209,15 @@
   "note": "P4.1 分階段守衛自癒：元資料類立即上線；高風險媒體類先跑 7 天 shadow dry-run 觀察"
  },
  "pipeline": {
-  "backlog_wip_limit": 0,
+  "backlog_wip_limit": 2,
+  "account_wip_limit": 1,
+  "onboard_cooldown_hours": 24,
+  "llm_budget_monthly": 250,
   "fleet_max_active_shows": 12,
-  "monthly_pit_budget": 2,
+  "monthly_pit_budget": 8,
   "steady_criteria": {
    "completion_target": 1.0,
-   "audit_green_days": 7,
+   "audit_green_days": 2,
    "fresh_sla_missing_max": 0
   },
   "curation": {

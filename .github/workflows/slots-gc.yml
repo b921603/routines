@@ -1,0 +1,120 @@
+name: slots-gc
+
+on:
+  schedule:
+    - cron: "15 20 * * 0"   # Weekly Sunday 04:15 TPE (quiet window)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slots-gc
+  cancel-in-progress: false
+
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: compact orphan slots-state branch when all accounts idle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SLOTS_BRANCH: slots-state
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, time, requests
+
+          token = os.environ.get("GH_TOKEN") or ""
+          repo = os.environ.get("GITHUB_REPOSITORY") or ""
+          branch = os.environ.get("SLOTS_BRANCH") or "slots-state"
+          if not (token and repo):
+              print("slots-gc: missing GH_TOKEN or GITHUB_REPOSITORY — skip")
+              raise SystemExit(0)
+
+          api = f"https://api.github.com/repos/{repo}"
+          h = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          ref_r = requests.get(f"{api}/git/ref/heads/{branch}", headers=h, timeout=20)
+          if ref_r.status_code == 404:
+              print(f"slots-gc: branch {branch} does not exist — skip")
+              raise SystemExit(0)
+          ref_r.raise_for_status()
+          orig_sha = ref_r.json()["object"]["sha"]
+
+          commit_r = requests.get(f"{api}/git/commits/{orig_sha}", headers=h, timeout=20)
+          commit_r.raise_for_status()
+          parents = commit_r.json().get("parents") or []
+          if not parents:
+              print(f"slots-gc: {branch} already compacted to 1 orphan commit ({orig_sha[:12]})")
+              raise SystemExit(0)
+
+          dir_r = requests.get(f"{api}/contents/slots?ref={orig_sha}", headers=h, timeout=20)
+          if dir_r.status_code == 404:
+              print("slots-gc: no slots/ directory — skip")
+              raise SystemExit(0)
+          dir_r.raise_for_status()
+          entries = [e for e in dir_r.json() if isinstance(e, dict) and e.get("name", "").endswith(".json")]
+
+          now = time.time()
+          active_total = 0
+          acct_files = []
+          for e in entries:
+              fr = requests.get(f"{api}/contents/{e['path']}?ref={orig_sha}", headers=h, timeout=20)
+              fr.raise_for_status()
+              data = json.loads(base64.b64decode(fr.json().get("content") or "").decode() or "{}")
+              acct = data.get("acct") or e["name"][:-5]
+              live_s = [s for s in (data.get("slots") or []) if s.get("exp", 0) > now]
+              live_l = [l for l in (data.get("leases") or []) if l.get("exp", 0) > now]
+              if live_s or live_l:
+                  print(f"slots-gc: {acct} busy ({len(live_s)} slots, {len(live_l)} leases)")
+                  active_total += len(live_s) + len(live_l)
+              acct_files.append((e["path"], acct))
+
+          if active_total > 0:
+              print(f"slots-gc: skip compaction ({active_total} active slots/leases across accounts)")
+              raise SystemExit(0)
+
+          # Preserve README.md if present
+          tree_items = []
+          rd_r = requests.get(f"{api}/contents/README.md?ref={orig_sha}", headers=h, timeout=20)
+          if rd_r.status_code == 200:
+              tree_items.append({"path": "README.md", "mode": "100644", "type": "blob", "sha": rd_r.json()["sha"]})
+
+          now_i = int(time.time())
+          for rel_path, acct in sorted(acct_files):
+              body = json.dumps({"v": 2, "acct": acct, "slots": [], "leases": [], "updated": now_i}, ensure_ascii=False) + "\n"
+              br = requests.post(f"{api}/git/blobs", headers=h, json={"content": body, "encoding": "utf-8"}, timeout=20)
+              br.raise_for_status()
+              tree_items.append({"path": rel_path, "mode": "100644", "type": "blob", "sha": br.json()["sha"]})
+
+          tr = requests.post(f"{api}/git/trees", headers=h, json={"tree": tree_items}, timeout=20)
+          tr.raise_for_status()
+          cr = requests.post(f"{api}/git/commits", headers=h, json={
+              "message": "slots-gc: weekly compact to 1 commit [skip ci]",
+              "tree": tr.json()["sha"],
+              "parents": [],
+          }, timeout=20)
+          cr.raise_for_status()
+          new_sha = cr.json()["sha"]
+
+          # Optimistic CAS check: ensure no slot/lease write landed while we were compacting
+          chk_r = requests.get(f"{api}/git/ref/heads/{branch}", headers=h, timeout=20)
+          chk_r.raise_for_status()
+          if chk_r.json()["object"]["sha"] != orig_sha:
+              print("slots-gc: branch advanced during inspection — aborting compaction safely")
+              raise SystemExit(0)
+
+          upd = requests.patch(f"{api}/git/refs/heads/{branch}", headers=h, json={"sha": new_sha, "force": True}, timeout=20)
+          upd.raise_for_status()
+          print(f"slots-gc: compacted {branch} {orig_sha[:12]} -> {new_sha[:12]} (1 orphan commit, {len(acct_files)} accounts)")
+          PY

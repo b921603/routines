@@ -67,20 +67,59 @@ function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false) 
   return out;
 }
 
+function extractArticleCreatedAt(ep) {
+  if (!ep || typeof ep !== 'object') return null;
+  const raw = ep.create_time ?? ep.created_at ?? ep.add_time ?? ep.publish_time ?? ep.sort_time ?? ep.update_time ?? ep.last_update ?? null;
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    const ms = raw > 1e12 ? raw : raw * 1000;
+    const d = new Date(ms);
+    if (!Number.isNaN(d.getTime()) && d.getUTCFullYear() >= 2000 && d.getUTCFullYear() <= 2100) {
+      return d.toISOString();
+    }
+    return null;
+  }
+  const s = String(raw).trim();
+  if (!s) return null;
+  if (/^\d{10,13}$/.test(s)) {
+    const num = Number(s);
+    const ms = num > 1e12 ? num : num * 1000;
+    const d = new Date(ms);
+    if (!Number.isNaN(d.getTime()) && d.getUTCFullYear() >= 2000 && d.getUTCFullYear() <= 2100) {
+      return d.toISOString();
+    }
+  }
+  const isoCand = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? s.replace(' ', 'T') + 'Z' : s;
+  const parsed = Date.parse(isoCand);
+  if (!Number.isNaN(parsed)) {
+    const d = new Date(parsed);
+    if (d.getUTCFullYear() >= 2000 && d.getUTCFullYear() <= 2100) {
+      return d.toISOString();
+    }
+  }
+  return s.slice(0, 32);
+}
+
 function auditArticles(articles) {
   const list = Array.isArray(articles) ? articles : [];
   const noAudioMids = [];
   const missingLrcMids = [];
+  const missingThumbMids = [];
+  const articleTimes = {};
   let missingThumbCount = 0;
   for (const ep of list) {
     if (!ep || typeof ep !== 'object') continue;
     const mid = String(ep.uuid || ep.id || '').trim();
     if (!mid) continue;
     const title = String(ep.title || '').trim().slice(0, 60);
+    const createdAt = extractArticleCreatedAt(ep);
+    if (createdAt) articleTimes[mid] = createdAt;
     const missingAudio = ep.has_audio === false
       || (!ep.has_audio && !Number(ep.duration || 0) && !Number(ep.file_size || 0));
     if (missingAudio) {
-      noAudioMids.push({ mid, title });
+      const rec = { mid, title };
+      if (createdAt) rec.created_at = createdAt;
+      noAudioMids.push(rec);
     } else if (!Number(ep.word_count || 0)) {
       // Only episodes with valid audio are eligible for AI subtitle generation
       missingLrcMids.push(mid);
@@ -88,14 +127,20 @@ function auditArticles(articles) {
     const thumb = String(ep.image_url_thumbnail || '').trim();
     if (!thumb || thumb.includes('default.png')) {
       missingThumbCount++;
+      if (missingThumbMids.length < 20) missingThumbMids.push({ mid, title });
     }
   }
-  return {
+  const out = {
     audited_articles: list.length,
     no_audio_mids: noAudioMids,
     missing_lrc_mids: missingLrcMids,
     missing_thumb_count: missingThumbCount,
+    missing_thumb_mids: missingThumbMids,
   };
+  if (Object.keys(articleTimes).length > 0) {
+    out.article_times = articleTimes;
+  }
+  return out;
 }
 
 function credsForAccount(acct, env = process.env) {
@@ -238,7 +283,7 @@ async function auditAccount(acct, creds, scope, opts = {}) {
   };
 }
 
-function buildAuditReport(accountResults) {
+function buildAuditReport(accountResults, snapshotStartedAt = null) {
   const accounts = {};
   const byCid = {};
   const byTitle = {};
@@ -256,9 +301,11 @@ function buildAuditReport(accountResults) {
       if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = ch.cid;
     }
   }
+  const nowIso = new Date().toISOString();
   return {
     v: 1,
-    at: new Date().toISOString(),
+    snapshot_started_at: snapshotStartedAt || nowIso,
+    at: nowIso,
     accounts,
     by_cid: byCid,
     by_title: byTitle,
@@ -266,6 +313,7 @@ function buildAuditReport(accountResults) {
 }
 
 async function main() {
+  const snapshotStartedAt = new Date().toISOString();
   const pol = X.readPolicies();
   const managed = (pol.allocation && Array.isArray(pol.allocation.managed_accounts))
     ? pol.allocation.managed_accounts
@@ -287,7 +335,7 @@ async function main() {
     }
   }
 
-  const report = buildAuditReport(results);
+  const report = buildAuditReport(results, snapshotStartedAt);
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(OUT_PATH, JSON.stringify(report, null, 1));
   const chCount = Object.keys(report.by_cid).length;
@@ -307,6 +355,7 @@ module.exports = {
   parseChannelMeta,
   activePrefixesFromPolicy,
   filterFleetChannels,
+  extractArticleCreatedAt,
   auditArticles,
   credsForAccount,
   fetchChannelArticlesDetailed,

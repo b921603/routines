@@ -66,35 +66,90 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           git config user.name "b921603"
           git config user.email "b921603@users.noreply.github.com"
-          # 只提交 sweep 產物——upload_slots.json 是運行時協調檔（槽位統御），絕不整包掃（11-25 衝突污染教訓）
-          git add state/candidates.json state/discovery-*.json state/candidate_context.json docs/robots.txt docs/.nojekyll docs/index.html docs/reports/ logs 2>/dev/null || true
-          if ! git diff --cached --quiet; then
+          # Snapshot ONLY modified/new files owned by sweep to eliminate add/add rebase conflicts
+          # on docs/reports/ and state/ under concurrent workflow pushes.
+          SNAP_DIR="/tmp/discover_keep_snap"
+          LIST_FILE="/tmp/discover_keep_files.txt"
+          rm -rf "$SNAP_DIR" "$LIST_FILE"
+          mkdir -p "$SNAP_DIR"
+          python3 - <<'PY'
+          import glob, os, shutil, subprocess
+          owned = [
+              "state/candidates.json",
+              "state/candidate_context.json",
+              "docs/robots.txt",
+              "docs/.nojekyll",
+              "docs/index.html",
+              "docs/reports",
+              "logs",
+          ] + sorted(glob.glob("state/discovery-*.json"))
+          existing = [p for p in owned if os.path.exists(p)]
+          if not existing:
+              open("/tmp/discover_keep_files.txt", "w", encoding="utf-8").close()
+              raise SystemExit(0)
+          out = subprocess.check_output(
+              ["git", "status", "--porcelain", "-uall", "--"] + existing,
+              text=True,
+          )
+          changed = []
+          for line in out.splitlines():
+              if len(line) < 4:
+                  continue
+              rel = line[3:].strip()
+              if " -> " in rel:
+                  rel = rel.split(" -> ", 1)[1].strip()
+              rel = rel.strip('"')
+              if rel and os.path.isfile(rel):
+                  dst = os.path.join("/tmp/discover_keep_snap", rel)
+                  os.makedirs(os.path.dirname(dst), exist_ok=True)
+                  shutil.copy2(rel, dst)
+                  changed.append(rel)
+          with open("/tmp/discover_keep_files.txt", "w", encoding="utf-8") as f:
+              for rel in sorted(set(changed)):
+                  f.write(rel + "\n")
+          PY
+          if [ ! -s "$LIST_FILE" ]; then
+            rm -rf "$SNAP_DIR" "$LIST_FILE"
+            exit 0
+          fi
+          docs_changed=0
+          pushed=0
+          for i in 1 2 3 4; do
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd -- docs/reports/ 2>/dev/null || true
+            cp -a "$SNAP_DIR/." .
+            while IFS= read -r rel; do
+              [ -n "$rel" ] && [ -f "$rel" ] && git add -- "$rel"
+            done < "$LIST_FILE"
+            if git diff --cached --quiet; then
+              pushed=1
+              break
+            fi
             docs_changed=0
             if ! git diff --cached --quiet -- docs/; then
               docs_changed=1
             fi
             git commit -m "state sync [skip ci]"
-            pushed=0
-            for i in 1 2 3; do
-              if git pull --rebase --autostash origin main && git push origin main; then
-                pushed=1
-                break
-              fi
-              git rebase --abort 2>/dev/null || true
-              sleep 5
-            done
-            if [ "$pushed" -ne 1 ]; then
-              echo "rebase/push failed after 3 attempts — skip push this round (retry next sweep)"
-            elif [ "$docs_changed" -eq 1 ]; then
-              if ! curl -fsSL -X POST \
-                -H "Accept: application/vnd.github+json" \
-                -H "Authorization: Bearer ${GH_TOKEN}" \
-                -H "X-GitHub-Api-Version: 2022-11-28" \
-                "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/dispatches" \
-                -d '{"ref":"main"}'; then
-                echo "::warning::failed to dispatch pages.yml after docs/ push"
-              fi
+            if git push origin main; then
+              pushed=1
+              break
+            fi
+            sleep 5
+          done
+          rm -rf "$SNAP_DIR" "$LIST_FILE"
+          if [ "$pushed" -ne 1 ]; then
+            echo "keep push failed after 4 attempts — skip push this round (retry next sweep)"
+          elif [ "$docs_changed" -eq 1 ]; then
+            if ! curl -fsSL -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/dispatches" \
+              -d '{"ref":"main"}'; then
+              echo "::warning::failed to dispatch pages.yml after docs/ push"
             fi
           fi

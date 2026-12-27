@@ -18,7 +18,7 @@ import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
-GENERATED_FROM = "engine-template@1f97a6730ecb"
+GENERATED_FROM = "engine-template@928f4096e08a"
 FEED = "https://rss.libsyn.com/shows/220640/destinations/1608563.xml"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
@@ -1048,6 +1048,93 @@ try:
 except Exception:
     eudic_slots = None
 
+_ACTIVE_LEASES = {}                # acct -> {"lease_id": str, "slots": int, "last_renew": float}
+LEASE_TTL_S = 1200                 # 20 分鐘租約
+LEASE_RENEW_S = 600.0              # 每 10 分鐘續約一次
+
+
+def _effective_slots_mode():
+    raw = (os.environ.get("SLOTS_MODE") or "").strip().lower()
+    if raw in ("lease", "slot"):
+        return raw
+    return "lease" if BACKFILL else "slot"
+
+
+def _ensure_shift_lease(acct):
+    """回填開班取得單次 20m 粗粒度租約（main 硬鎖 4/5 保留快車道；fleet6591 可租 5/5）。"""
+    acct = acct or "main"
+    if _effective_slots_mode() != "lease":
+        return None
+    if not (eudic_slots and hasattr(eudic_slots, "acquire_lease")):
+        return None
+    gh_tok = os.environ.get("GH_TOKEN") or ""
+    if not gh_tok:
+        return None
+    with _LOCK:
+        cur = _ACTIVE_LEASES.get(acct)
+        if cur:
+            return cur
+    try:
+        lease = eudic_slots.acquire_lease("hardcore_lit", gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+    except Exception as ex:
+        log(f"  slot lease acquire err@{acct}: {str(ex)[:70]}")
+        lease = None
+    if lease:
+        rec = {
+            "lease_id": lease["lease_id"],
+            "slots": int(lease.get("slots") or eudic_slots.lease_cap_for(acct)),
+            "last_renew": time.time(),
+        }
+        with _LOCK:
+            _ACTIVE_LEASES[acct] = rec
+        return rec
+    return None
+
+
+def _maybe_renew_shift_lease(acct):
+    """熱迴圈中每 10 分鐘續約 1 次（零 per-segment commit）。"""
+    acct = acct or "main"
+    if _effective_slots_mode() != "lease":
+        return
+    if not (eudic_slots and hasattr(eudic_slots, "renew_lease")):
+        return
+    gh_tok = os.environ.get("GH_TOKEN") or ""
+    if not gh_tok:
+        return
+    now = time.time()
+    with _LOCK:
+        rec = _ACTIVE_LEASES.get(acct)
+        if not rec or (now - rec.get("last_renew", 0.0)) < LEASE_RENEW_S:
+            return
+        lease_id = rec["lease_id"]
+        rec["last_renew"] = now
+    try:
+        ok = eudic_slots.renew_lease("hardcore_lit", lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+        if not ok:
+            # 租約已過期或被回收→重新取租約
+            with _LOCK:
+                _ACTIVE_LEASES.pop(acct, None)
+            _ensure_shift_lease(acct)
+    except Exception as ex:
+        log(f"  slot lease renew err@{acct}: {str(ex)[:70]}")
+
+
+def _release_all_shift_leases():
+    """班次收尾釋放所有已持有租約（正常收工／風暴／逾時／異常皆執行）。"""
+    if not (eudic_slots and hasattr(eudic_slots, "release_lease")):
+        return
+    gh_tok = os.environ.get("GH_TOKEN") or ""
+    with _LOCK:
+        items = list(_ACTIVE_LEASES.items())
+        _ACTIVE_LEASES.clear()
+    if not gh_tok:
+        return
+    for acct, rec in items:
+        try:
+            eudic_slots.release_lease("hardcore_lit", rec["lease_id"], gh_tok, acct=acct, log=log)
+        except Exception as ex:
+            log(f"  slot lease release err@{acct}: {str(ex)[:70]}")
+
 
 def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
     if acct_is_vip is None:
@@ -1606,13 +1693,20 @@ def _get_slot_ctrl(acct):
     if SC is None:
         return None
     acct = acct or "main"
+    lease_mode = (_effective_slots_mode() == "lease")
+    cap = 5
+    if lease_mode and eudic_slots and hasattr(eudic_slots, "lease_cap_for"):
+        cap = int(eudic_slots.lease_cap_for(acct))
     with _LOCK:
+        rec = _ACTIVE_LEASES.get(acct)
+        if lease_mode and rec and rec.get("slots"):
+            cap = min(cap, int(rec["slots"]))
         ctrl = _SLOT_CTRLS.get(acct)
         if ctrl is None:
             ctrl = SC.SlotController(
                 owner="hardcore_lit",
                 acct=acct,
-                max_slots=5,
+                max_slots=cap,
                 poll_interval_s=12.0,
                 fetch_medias_fn=lambda c: req(
                     "GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={c}",
@@ -1775,16 +1869,19 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                     ctrl.cancel_permit(permit)
                 raise RuntimeError("media upload failed (UploadTingFile exhausted)")
 
-            # Stage 2B：實際槽位閘門 → 分散式 claim → 新鮮 thumb（POST 前現拿防 80s GC）→ POST
+            # Stage 2B：實際槽位閘門 → 分散式 claim（slot 模式）或 10m 續約（lease 模式）→ 新鮮 thumb → POST
             okp = False
             busy_exhausted = False
             gh_tok = os.environ.get("GH_TOKEN") or ""
+            use_slot_claim = (_effective_slots_mode() != "lease")
+            if not use_slot_claim:
+                _maybe_renew_shift_lease(acct)
             for slot_try in range(4):
                 sid = None
                 try:
                     if ctrl and permit is not None:
                         ctrl.await_post_slot(permit, cid)
-                    if eudic_slots and gh_tok:
+                    if use_slot_claim and eudic_slots and gh_tok:
                         try:
                             sid = eudic_slots.claim("hardcore_lit", media_fid, gh_tok,
                                                     wait_min=8, ttl=ttl_s, log=log,
@@ -2068,56 +2165,60 @@ def main():
     for e in todo:
         groups.setdefault((e["num"] - 1) // CH_CAP, []).append(e)
     num_by_guid = {x["guid"]: x["num"] for x in catalog if x.get("guid")}
-    for idx in sorted(groups):
-        if stop:
-            break
-        g = groups[idx]
-        target = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
-        if not target:                            # 12-08 修：建頻失敗 → 跳過本區段（不錯放進他頻）
-            log(f"⏭ 區段 {idx*CH_CAP+1:03d}-{(idx+1)*CH_CAP:03d} 頻道未就緒，本輪跳過（下輪續建）")
-            continue
-        cid = target
-        acct = routed_acct(cid)                   # P2：換頻先對齊帳號 session
-        state["_ctrl"] = _get_slot_ctrl(acct)
-        cover = channel_cover_bytes(cid)          # 換頻重抓（O(1) GetPrivateChannel）
-        lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
-        inr = sum(1 for gu in ledger
-                  if gu in num_by_guid and (num_by_guid[gu] - 1) // CH_CAP == idx)
-        room = max(CH_CAP - inr, 0)               # 區間容量（編號制下 ≤100 恆真）
-        if len(g) > room:
-            log(f"⏱ {lo:03d}-{hi:03d} 僅剩 room {room}——{len(g) - room} 集溢出下輪續傳")
-            g = g[:room]
-        if not g:
-            continue
-        log(f"chunk: {len(g)} eps → cid {cid[:8]}（{lo:03d}-{hi:03d}）")
-        with ThreadPoolExecutor(max_workers=PAR_WORKERS) as ex:
-            futs = []
-            for e in g:
-                if not _time_left_ok():
-                    log("⏱ 時間預算用盡——未派發集下輪續傳（免 timeout 殺 run）")
-                    stop = True
-                    break
-                with _LOCK:
-                    if state["consec_fail"] >= 3:   # 風暴窗 breaker（11-27）
-                        log(f"⛈ 風暴窗：連續 {state['consec_fail']} 集上傳失敗——提早收工")
+    try:
+        for idx in sorted(groups):
+            if stop:
+                break
+            g = groups[idx]
+            target = channel_for_num(g[0]["num"], cid)   # 確保目標區間頻存在（缺即建）
+            if not target:                            # 12-08 修：建頻失敗 → 跳過本區段（不錯放進他頻）
+                log(f"⏭ 區段 {idx*CH_CAP+1:03d}-{(idx+1)*CH_CAP:03d} 頻道未就緒，本輪跳過（下輪續建）")
+                continue
+            cid = target
+            acct = routed_acct(cid)                   # P2：換頻先對齊帳號 session
+            _ensure_shift_lease(acct)                 # upload_slots v2：回填開班取 1 次 20m 租約
+            state["_ctrl"] = _get_slot_ctrl(acct)
+            cover = channel_cover_bytes(cid)          # 換頻重抓（O(1) GetPrivateChannel）
+            lo, hi = idx * CH_CAP + 1, (idx + 1) * CH_CAP
+            inr = sum(1 for gu in ledger
+                      if gu in num_by_guid and (num_by_guid[gu] - 1) // CH_CAP == idx)
+            room = max(CH_CAP - inr, 0)               # 區間容量（編號制下 ≤100 恆真）
+            if len(g) > room:
+                log(f"⏱ {lo:03d}-{hi:03d} 僅剩 room {room}——{len(g) - room} 集溢出下輪續傳")
+                g = g[:room]
+            if not g:
+                continue
+            log(f"chunk: {len(g)} eps → cid {cid[:8]}（{lo:03d}-{hi:03d}）")
+            with ThreadPoolExecutor(max_workers=PAR_WORKERS) as ex:
+                futs = []
+                for e in g:
+                    if not _time_left_ok():
+                        log("⏱ 時間預算用盡——未派發集下輪續傳（免 timeout 殺 run）")
                         stop = True
                         break
-                futs.append(ex.submit(_process_episode, e, cid, cover,
-                                      have, marked, ledger, state))
-            for f in as_completed(futs):
-                try:
-                    f.result()
-                except Exception as ex:
-                    log(f"worker 未預期錯誤: {str(ex)[:80]}")
-    # 收尾釋放已完成感測器槽位＋印出遙測
-    for _ac, _ct in list(_SLOT_CTRLS.items()):
-        try:
-            if _ac != _SESS_ACCT[0]:
-                ensure_acct(_ac)
-            _ct.poll_sensors(cid, force=True, check_index=False)
-        except Exception:
-            pass
-        log(f"slot telemetry ({_ac}): {_ct.stats()}")
+                    with _LOCK:
+                        if state["consec_fail"] >= 3:   # 風暴窗 breaker（11-27）
+                            log(f"⛈ 風暴窗：連續 {state['consec_fail']} 集上傳失敗——提早收工")
+                            stop = True
+                            break
+                    futs.append(ex.submit(_process_episode, e, cid, cover,
+                                          have, marked, ledger, state))
+                for f in as_completed(futs):
+                    try:
+                        f.result()
+                    except Exception as ex:
+                        log(f"worker 未預期錯誤: {str(ex)[:80]}")
+        # 收尾釋放已完成感測器槽位＋印出遙測
+        for _ac, _ct in list(_SLOT_CTRLS.items()):
+            try:
+                if _ac != _SESS_ACCT[0]:
+                    ensure_acct(_ac)
+                _ct.poll_sensors(cid, force=True, check_index=False)
+            except Exception:
+                pass
+            log(f"slot telemetry ({_ac}): {_ct.stats()}")
+    finally:
+        _release_all_shift_leases()
     if _UP_GATE is not None:
         log(f"upload gate telemetry: {_UP_GATE.snapshot()}")
 

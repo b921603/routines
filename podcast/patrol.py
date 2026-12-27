@@ -17,6 +17,7 @@ import calendar
 import html
 import json
 import os
+import re
 import sys
 import time
 import requests
@@ -42,6 +43,9 @@ BUL_CID = os.environ.get("PODCAST_CID", "")
 MAX_PAGES = int(os.environ.get("PATROL_MAX_PAGES", "50"))
 BANNED = MC.BANNED_DESC_RE
 DAY0_GRACE_HOURS = 48.0
+TRANSCODE_GRACE_SEC = int(os.environ.get("PATROL_TRANSCODE_GRACE_SEC", "2700"))
+SUBTITLE_REQUEUE_MAX_ATTEMPTS = 3
+SUBTITLE_REQUEUE_BACKOFF_SECS = (24 * 3600, 72 * 3600)
 
 GH = "https://api.github.com"
 
@@ -135,6 +139,76 @@ def _live_web_mids(items, count: int) -> set[str] | None:
         return None
     mids = {it.get("mid") for it in items if isinstance(it, dict) and it.get("mid")}
     return mids if len(mids) >= count else None
+
+
+def _parse_iso_ts(val) -> float | None:
+    """Parse ISO-8601 UTC string, YYYY-MM-DD HH:MM:SS, or numeric epoch to UNIX seconds."""
+    if val is None or val == "":
+        return None
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        v = float(val)
+        return (v / 1000.0) if v > 1e12 else v
+    s = str(val).strip()
+    if not s:
+        return None
+    if re.fullmatch(r"\d{10,13}", s):
+        v = float(s)
+        return (v / 1000.0) if v > 1e12 else v
+    from datetime import datetime, timezone as _tz
+    try:
+        iso = s[:-1] + "+00:00" if s.endswith("Z") else s
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=_tz.utc)
+        return dt.timestamp()
+    except Exception:
+        pass
+    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return float(calendar.timegm(time.strptime(s[:19], fmt)))
+        except Exception:
+            continue
+    return None
+
+
+def _is_within_transcode_grace(
+    ep_entry,
+    snapshot_ts: float | None,
+    now_ts: float | None = None,
+    *,
+    grace_sec: int = TRANSCODE_GRACE_SEC,
+    article_times: dict | None = None,
+) -> bool:
+    """Return True if a no_audio episode was created within TRANSCODE_GRACE_SEC of snapshot."""
+    if grace_sec <= 0:
+        return False
+    ref_ts = snapshot_ts if snapshot_ts is not None else (time.time() if now_ts is None else now_ts)
+    created_raw = None
+    mid = ""
+    if isinstance(ep_entry, dict):
+        created_raw = ep_entry.get("created_at") or ep_entry.get("create_time")
+        mid = str(ep_entry.get("mid") or "")
+    elif isinstance(ep_entry, str):
+        mid = ep_entry
+    if not created_raw and mid and isinstance(article_times, dict):
+        created_raw = article_times.get(mid)
+    created_ts = _parse_iso_ts(created_raw)
+    if created_ts is None:
+        return False
+    age_s = ref_ts - created_ts
+    return -300.0 <= age_s <= float(grace_sec)
+
+
+def _parse_next_link(link_header: str) -> str:
+    """Extract rel=\"next\" URL from an HTTP Link header (RFC 5988)."""
+    if not link_header or not isinstance(link_header, str):
+        return ""
+    for part in link_header.split(","):
+        if 'rel="next"' in part or "rel='next'" in part:
+            m = re.search(r"<([^>]+)>", part)
+            if m:
+                return m.group(1).strip()
+    return ""
 
 
 def group_accounts(pol=None, accts_state=None):
@@ -264,6 +338,24 @@ def _ago_h(iso):
     return (time.time() - dt.timestamp()) / 3600
 
 
+def _list_repo_workflows(repo: str, gh_h: dict) -> list[dict]:
+    """Fetch all workflows for a GitHub repo with per_page=100 and Link rel=\"next\" pagination."""
+    url = f"{GH}/repos/b921603/{repo}/actions/workflows?per_page=100"
+    out: list[dict] = []
+    seen_urls: set[str] = set()
+    for _ in range(20):
+        if not url or url in seen_urls:
+            break
+        seen_urls.add(url)
+        r = requests.get(url, headers=gh_h, timeout=30)
+        data = r.json() if hasattr(r, "json") else {}
+        out.extend(data.get("workflows", []) if isinstance(data, dict) else [])
+        hdrs = getattr(r, "headers", None)
+        link_val = hdrs.get("Link", "") if hasattr(hdrs, "get") else ""
+        url = _parse_next_link(link_val) if isinstance(link_val, str) else ""
+    return out
+
+
 def fleet_heartbeat(fleet=None):
     fleet = fleet or active_scope()["fleet"]
     gh_h = _gh_headers()
@@ -271,9 +363,8 @@ def fleet_heartbeat(fleet=None):
     for repo, wfs in fleet.items():
         parts = []
         try:
-            wfl = requests.get(f"{GH}/repos/b921603/{repo}/actions/workflows",
-                               headers=gh_h, timeout=30).json().get("workflows", [])
-            ids = {w["name"]: w["id"] for w in wfl}
+            wfl = _list_repo_workflows(repo, gh_h)
+            ids = {w["name"]: w["id"] for w in wfl if isinstance(w, dict) and w.get("name")}
         except Exception:
             segs.append(f"{repo}: ?")
             continue
@@ -317,9 +408,10 @@ def fleet_heartbeat(fleet=None):
     return "｜".join(segs), amber
 
 
-def channel_scan(client: MC.MediaClient, cid: str):
+def channel_scan(client: MC.MediaClient, cid: str, max_pages: int | None = None):
     """→ (count, nocover[(mid, title, processing)], titles_norm_set, items_meta)。"""
-    items = client.list_channel_media(cid, sortbys=(0,), max_pages=MAX_PAGES)
+    pages = MAX_PAGES if max_pages is None else max(1, int(max_pages))
+    items = client.list_channel_media(cid, sortbys=(0,), max_pages=pages)
     nocover = []
     titles = set()
     for it in items:
@@ -360,9 +452,11 @@ def ships_and_groups(client: MC.MediaClient, scope=None):
     return ships, groups
 
 
-def pits_report(rep, pol=None):
-    """坑位完成度：優先讀引擎 pit-status/1 回報；無回報→本地估算＋備註。"""
+def pits_report(rep, pol=None, repo_root=None):
+    """坑位完成度：本倉 routines 節目直接讀本地 trail/{slug}-pit.json（零 HTTP／零 CDN 延遲），
+    跨倉外部節目（tff/htf）維持 raw.githubusercontent.com 讀取。"""
     pol = (pol if pol is not None else _load_policies()).get("pipeline", {})
+    root = repo_root or _REPO
     out = []
     for p in pol.get("pits", []):
         fam = p["family"]
@@ -374,12 +468,11 @@ def pits_report(rep, pol=None):
             pit["pause_note"] = p.get("pause_note", "")
             out.append(pit)
             continue
-        src = PIT_REPORTS.get(fam) or f"https://raw.githubusercontent.com/b921603/routines/main/trail/{fam}-pit.json"
-        try:
-            r = requests.get(src, timeout=30)
-            if r.status_code == 200:
-                rr = r.json()
-                if rr.get("protocol") == "pit-status/1":
+        if fam not in _PEER_REPOS:
+            local_p = os.path.join(root, "trail", f"{fam}-pit.json")
+            if os.path.exists(local_p):
+                rr = _rj(local_p)
+                if isinstance(rr, dict) and rr.get("protocol") == "pit-status/1":
                     pit.update({"source": "engine",
                                 "completion": rr.get("completion"),
                                 "status": rr.get("status"),
@@ -393,8 +486,28 @@ def pits_report(rep, pol=None):
                     pit["source"] = "protocol-mismatch"
             else:
                 pit["source"] = "report-pending"
-        except Exception:
-            pit["source"] = "report-unreachable"
+        else:
+            src = PIT_REPORTS.get(fam) or f"https://raw.githubusercontent.com/{_PEER_REPOS[fam]}/main/trail/pit-status.json"
+            try:
+                r = requests.get(src, timeout=30)
+                if r.status_code == 200:
+                    rr = r.json()
+                    if rr.get("protocol") == "pit-status/1":
+                        pit.update({"source": "engine",
+                                    "completion": rr.get("completion"),
+                                    "status": rr.get("status"),
+                                    "official_total": rr.get("official_total"),
+                                    "official_available": rr.get("official_available"),
+                                    "completed_eps": rr.get("completed_eps"),
+                                    "true_missing": rr.get("true_missing"),
+                                    "reported_at": rr.get("updated_at"),
+                                    "follow_lag_days": rr.get("follow_lag_days")})
+                    else:
+                        pit["source"] = "protocol-mismatch"
+                else:
+                    pit["source"] = "report-pending"
+            except Exception:
+                pit["source"] = "report-unreachable"
         if "completion" not in pit and p["mode"] == "backlog":
             pit["completion_est"] = None
         out.append(pit)
@@ -461,41 +574,87 @@ def shared_modules_drift(pol=None, fetcher=None):
     return results
 
 
-def slots_summary(state_dir, pol=None):
-    """v2 per-account slot pool summary (reads upload_slots.json + channel_accounts.json)."""
+def slots_summary(state_dir, pol=None, token=None):
+    """v2 per-account slot/lease pool summary.
+    Reads live slots-state branch (slots/{acct}.json) when token is present and local
+    upload_slots.json is absent/tombstoned; falls back to local upload_slots.json for offline tests."""
     pol = pol if pol is not None else _load_policies()
-    default_cap = int((pol.get("allocation") or {}).get("slots_per_account") or 5)
+    alloc = pol.get("allocation") or {}
+    default_cap = int(alloc.get("slots_per_account") or 5)
     sp = os.path.join(state_dir or ".", "upload_slots.json")
-    sv = _rj(sp, {"slots": []}) or {"slots": []}
+    sv = _rj(sp, None)
     accts_meta = ((_rj(ACCTS_PATH, {}) or {}).get("accounts") or {})
+    tok = token if token is not None else (os.environ.get("GH_TOKEN") or os.environ.get("GH_PAT") or "")
+
+    use_local = (
+        isinstance(sv, dict)
+        and not sv.get("migrated_to")
+        and not sv.get("deprecated")
+        and (bool(sv.get("slots")) or not tok)
+    )
 
     now = time.time()
-    raw_slots = sv.get("slots", [])
-    live = [x for x in raw_slots if x.get("exp", 0) > now]
-    stale = len(raw_slots) - len(live)
-
     by_acct = {}
     for a, info in accts_meta.items():
         cap_a = int((info or {}).get("slots") or default_cap)
-        by_acct[a] = {"live": 0, "cap": cap_a, "owners": []}
-    for x in live:
-        a = x.get("acct") or "main"
-        entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": []})
-        entry["live"] += 1
-        ow = x.get("owner")
-        if ow and ow not in entry["owners"]:
-            entry["owners"].append(ow)
+        by_acct[a] = {"live": 0, "cap": cap_a, "owners": [], "leases": 0}
+
+    live = []
+    stale = 0
+    total_leases = 0
+    source = "local"
+
+    if use_local:
+        raw_slots = sv.get("slots", [])
+        live = [x for x in raw_slots if x.get("exp", 0) > now]
+        stale = len(raw_slots) - len(live)
+        for x in live:
+            a = x.get("acct") or "main"
+            entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": [], "leases": 0})
+            entry["live"] += 1
+            ow = x.get("owner")
+            if ow and ow not in entry["owners"]:
+                entry["owners"].append(ow)
+    elif tok:
+        try:
+            import eudic_slots as _ES
+            managed = list(alloc.get("managed_accounts") or ["main", "fleet6591"])
+            accts_to_check = sorted(set(["main"] + managed + list(by_acct.keys())))
+            source = "slots-state"
+            for a in accts_to_check:
+                entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": [], "leases": 0})
+                st_a, _ = _ES._get_state(tok, a)
+                if not isinstance(st_a, dict):
+                    continue
+                raw_s = st_a.get("slots") or []
+                raw_l = st_a.get("leases") or []
+                live_s = [x for x in raw_s if x.get("exp", 0) > now]
+                live_l = [x for x in raw_l if x.get("exp", 0) > now]
+                stale += (len(raw_s) - len(live_s)) + (len(raw_l) - len(live_l))
+                live.extend(live_s)
+                entry["live"] += len(live_s)
+                entry["leases"] += len(live_l)
+                total_leases += len(live_l)
+                for x in live_s + live_l:
+                    ow = x.get("owner")
+                    if ow and ow not in entry["owners"]:
+                        entry["owners"].append(ow)
+        except Exception:
+            source = "slots-state-err"
+
     for entry in by_acct.values():
         entry["owners"].sort()
     if not by_acct:
-        by_acct["main"] = {"live": len(live), "cap": default_cap,
+        by_acct["main"] = {"live": len(live), "cap": default_cap, "leases": total_leases,
                            "owners": sorted({x.get("owner") for x in live if x.get("owner")})}
 
     return {
+        "source": source,
         "live": len(live),
+        "leases": total_leases,
         "stale_swept": stale,
         "cap": sum(v["cap"] for v in by_acct.values()),
-        "owners": sorted({x.get("owner") for x in live if x.get("owner")}),
+        "owners": sorted({ow for v in by_acct.values() for ow in v["owners"]}),
         "by_acct": by_acct,
     }
 
@@ -513,8 +672,14 @@ def _creds_for_acct(acct: str) -> tuple[str, str, str]:
     return u, p, ""
 
 
-def _scan_account(acct, scope):
-    """Scan matching channels and groups for one account using an isolated MediaClient."""
+def _scan_account(acct, scope, api_audit=None, prev_ch=None):
+    """Scan matching channels and groups for one account using an isolated MediaClient.
+
+    App-JSON-first optimization: when ting_audit.cjs provides a complete (fetch_ok & !partial)
+    channel snapshot with no apparent count shrink and no no_audio_mids, skip multi-page Web
+    HTML scraping and run only a lightweight 1-page Web HTML spot-check for latest covers and
+    processing badges; fall back to full Web HTML scan on any anomaly or missing audit.
+    """
     u, p, ck = _creds_for_acct(acct)
     if not (u or ck):
         return None, None, None
@@ -522,8 +687,28 @@ def _scan_account(acct, scope):
     cli.login(user=u, password=p, cookie=ck)
     ships, groups = ships_and_groups(cli, scope)
     scanned = {}
+    prev_map = prev_ch if isinstance(prev_ch, dict) else {}
     for n, c in sorted(ships.items()):
-        count, nocover, titles, items = channel_scan(cli, c["Id"])
+        cid = c["Id"]
+        aud = _lookup_audit(api_audit, cid, n)
+        aud_complete = (
+            aud is not None
+            and aud.get("fetch_ok", True) is not False
+            and not aud.get("partial", False)
+            and aud.get("audited_articles") is not None
+        )
+        prev_cnt = int((prev_map.get(n) or {}).get("count") or 0)
+        aud_cnt = int(aud.get("audited_articles") or 0) if aud_complete else -1
+        has_no_aud = bool(aud.get("no_audio_mids")) if aud_complete else False
+        count_dropped = aud_complete and (aud_cnt < prev_cnt or (aud_cnt == 0 and prev_cnt > 0))
+        if aud_complete and not has_no_aud and not count_dropped:
+            # Fast path: App JSON provides exact 100%-coverage count & LRC audit;
+            # run lightweight 1-page Web HTML spot check for newest covers & processing badges.
+            _p0_cnt, nocover, titles, items = channel_scan(cli, cid, max_pages=1)
+            count = aud_cnt
+        else:
+            # Full Web HTML cross-check (missing/partial audit, no_audio anomaly, or count shrink)
+            count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
         scanned[n] = (c, count, nocover, titles, acct, items)
     return scanned, groups, cli
 
@@ -576,15 +761,18 @@ def plan_and_apply_p41(
     prev_gr: dict,
     patrol_write: bool = False,
     api_audit: dict | None = None,
+    subtitle_attempts: dict | None = None,
+    now_ts: float | None = None,
 ) -> dict:
     """P4.1 分階段守衛自癒引擎（純資料可單測＋實戰雙閘保護）。
 
     live_actions（立即執行寫入，需 patrol_write=True）:
       - channel_desc_rewrite: 修正缺簡介／含禁語頻道與分組（送出更新並即時複驗）
       - group_member_rebind: 重綁脫落之同帳同系列頻道成員（依 pit prefix 精準配對＋複驗）
-    shadow_actions（7 天觀察期只記錄計畫，絕不送寫入）:
+      - ai_subtitle_requeue: 僅限 VIP 帳號（main）且非 正在处理 且缺 LRC；
+        受 subtitle_requeue_attempts[mid] 保護（max_attempts=3，退避 24h -> 72h -> dead_letter）
+    shadow_actions（觀察期只記錄計畫，絕不送寫入）:
       - episode_cover_repost: 記錄缺封面單集（跳過 正在处理）
-      - ai_subtitle_requeue: 僅限 VIP 帳號（main）且非 正在处理 且抽檢確認缺 LRC，絕不觸碰非 VIP（fleet6591）
     """
     p41_cfg = ((pol.get("patrol") or {}).get("p41") or {})
     live_set = set(p41_cfg.get("live_actions") or ["channel_desc_rewrite", "group_member_rebind"])
@@ -592,7 +780,10 @@ def plan_and_apply_p41(
     max_heals = int(p41_cfg.get("max_heals_per_run") or 10)
     max_sub_sample = int(p41_cfg.get("ai_subtitle_sample_per_channel") or 2)
     shadow_until = p41_cfg.get("shadow_until") or ""
+    sub_max_attempts = int(p41_cfg.get("ai_subtitle_max_attempts") or SUBTITLE_REQUEUE_MAX_ATTEMPTS)
     grp_pref_map = _group_prefix_map(pol)
+    now = time.time() if now_ts is None else float(now_ts)
+    sub_tracker = subtitle_attempts if isinstance(subtitle_attempts, dict) else {}
 
     heals_done = 0
     executed = []
@@ -717,7 +908,45 @@ def plan_and_apply_p41(
                     missing_mids = [it.get("mid") for it in non_proc if it.get("mid")]
                     sampled = len(non_proc)
 
-                if missing_mids:
+                # If complete API audit confirmed previously-tracked mids in this channel now have LRC, clear them.
+                if aud_complete and cid:
+                    still_missing = set(missing_mids)
+                    for tracked_mid in list(sub_tracker.keys()):
+                        rec_t = sub_tracker.get(tracked_mid)
+                        if isinstance(rec_t, dict) and rec_t.get("cid") == cid and tracked_mid not in still_missing:
+                            sub_tracker.pop(tracked_mid, None)
+
+                # Apply per-mid backoff (24h -> 72h -> dead_letter after max_attempts=3)
+                eligible_mids = []
+                for m in missing_mids:
+                    st_m = sub_tracker.get(m)
+                    if isinstance(st_m, dict):
+                        att = int(st_m.get("attempts") or 0)
+                        if st_m.get("status") == "dead_letter" or att >= sub_max_attempts:
+                            skipped.append({
+                                "action": "ai_subtitle_requeue",
+                                "acct": acct,
+                                "channel": cname,
+                                "mid": m,
+                                "attempts": att,
+                                "reason": "subtitle_dead_letter",
+                            })
+                            continue
+                        nxt = st_m.get("next_retry_ts")
+                        if nxt is not None and now < float(nxt):
+                            skipped.append({
+                                "action": "ai_subtitle_requeue",
+                                "acct": acct,
+                                "channel": cname,
+                                "mid": m,
+                                "attempts": att,
+                                "next_retry_ts": float(nxt),
+                                "reason": "subtitle_backoff",
+                            })
+                            continue
+                    eligible_mids.append(m)
+
+                if eligible_mids:
                     if (
                         patrol_write
                         and "ai_subtitle_requeue" in live_set
@@ -726,8 +955,29 @@ def plan_and_apply_p41(
                         and hasattr(cli, "batch_ai_subtitle")
                         and cid
                     ):
-                        batch = missing_mids[:2]
+                        batch = eligible_mids[:2]
                         ok_sub = cli.batch_ai_subtitle(cid, batch)
+                        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+                        for m in batch:
+                            prev_rec = sub_tracker.get(m) if isinstance(sub_tracker.get(m), dict) else {}
+                            new_att = int(prev_rec.get("attempts") or 0) + 1
+                            if new_att >= sub_max_attempts:
+                                status_m = "dead_letter"
+                                next_ts = None
+                            else:
+                                status_m = "pending"
+                                idx = min(new_att - 1, len(SUBTITLE_REQUEUE_BACKOFF_SECS) - 1)
+                                next_ts = now + float(SUBTITLE_REQUEUE_BACKOFF_SECS[idx])
+                            sub_tracker[m] = {
+                                "attempts": new_att,
+                                "last_at": now_iso,
+                                "last_ts": now,
+                                "next_retry_ts": next_ts,
+                                "status": status_m,
+                                "last_ok": bool(ok_sub),
+                                "channel": cname,
+                                "cid": cid,
+                            }
                         executed.append({
                             "action": "ai_subtitle_requeue",
                             "mode": "live",
@@ -749,8 +999,8 @@ def plan_and_apply_p41(
                             "vip": True,
                             "channel": cname,
                             "sampled": sampled,
-                            "eligible_count": len(missing_mids),
-                            "missing_mids": missing_mids[:5],
+                            "eligible_count": len(eligible_mids),
+                            "missing_mids": eligible_mids[:5],
                             "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)",
                         })
 
@@ -917,13 +1167,26 @@ def main():
         if a and a not in needed_accts:
             needed_accts.append(a)
 
+    st = _rj(STATE_PATH, {}) or {}
+    runs = st.get("runs") or []
+    prev = runs[0] if runs else {}
+    prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
+    prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
+    api_audit = load_ting_audit()
+    snapshot_ts = _parse_iso_ts(
+        (api_audit.get("snapshot_started_at") or api_audit.get("at"))
+        if isinstance(api_audit, dict) else None
+    )
+
     rep = {"at": time.strftime("%F %T"), "channels": {}, "groups": {},
            "drifts": [], "verdict": "GREEN"}
+    if api_audit and api_audit.get("by_cid"):
+        rep["api_audit_at"] = api_audit.get("snapshot_started_at") or api_audit.get("at")
     scanned_all, groups, clients, unscanned_accts = {}, {}, {}, set()
     try:
         for acct in needed_accts:
             try:
-                sc, gr, cli = _scan_account(acct, scope)
+                sc, gr, cli = _scan_account(acct, scope, api_audit=api_audit, prev_ch=prev_ch)
                 if sc is None:
                     unscanned_accts.add(acct)
                     rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
@@ -945,15 +1208,7 @@ def main():
                 unscanned_accts.add(acct)
                 rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
 
-        st = _rj(STATE_PATH, {}) or {}
-        runs = st.get("runs") or []
-        prev = runs[0] if runs else {}
-        prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
-        prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
-        api_audit = load_ting_audit()
-        if api_audit and api_audit.get("by_cid"):
-            rep["api_audit_at"] = api_audit.get("at")
-
+        now_eval = time.time()
         red, amber = [], []
         for n, (c, count, nocover, _titles, acct, _items) in sorted(scanned_all.items()):
             desc = html.unescape(c.get("Description") or "")
@@ -971,9 +1226,12 @@ def main():
             aud = _lookup_audit(api_audit, c.get("Id") or "", n)
             if aud is not None:
                 raw_no_aud = aud.get("no_audio_mids") or []
-                # Ignore episodes still actively transcoding ("正在处理") and deleted API-cache ghosts
-                # already evicted from authoritative Web listing to prevent transient false AMBER.
+                article_times = aud.get("article_times") if isinstance(aud.get("article_times"), dict) else None
+                # Ignore episodes still actively transcoding ("正在处理"), newly uploaded within
+                # TRANSCODE_GRACE_SEC (PENDING_TRANSCODE -> GREEN), and deleted API-cache ghosts
+                # already evicted from authoritative Web listing.
                 no_aud = []
+                pending_transcode = []
                 evicted_ghosts = 0
                 for x in raw_no_aud:
                     x_mid = x.get("mid") if isinstance(x, dict) else x
@@ -981,6 +1239,9 @@ def main():
                         continue
                     if live_mids is not None and x_mid and x_mid not in live_mids:
                         evicted_ghosts += 1
+                        continue
+                    if _is_within_transcode_grace(x, snapshot_ts, now_eval, article_times=article_times):
+                        pending_transcode.append(x)
                         continue
                     no_aud.append(x)
                 no_aud_mids = {
@@ -1003,6 +1264,11 @@ def main():
                     "no_audio_count": len(no_aud),
                     "missing_lrc_count": len(no_lrc),
                 }
+                if pending_transcode:
+                    entry["api_audit"]["pending_transcode_count"] = len(pending_transcode)
+                    rep.setdefault("notes", []).append(
+                        f"API稽核: {n} {len(pending_transcode)} 篇 PENDING_TRANSCODE（<={TRANSCODE_GRACE_SEC}s 轉碼寬限，不判異常）"
+                    )
                 if evicted_ghosts:
                     rep.setdefault("notes", []).append(f"API稽核: {n} 略過 {evicted_ghosts} 篇已刪除快取殘留")
                 if not aud_complete:
@@ -1060,6 +1326,8 @@ def main():
             rep["groups"][n] = entry
 
         # P4.1 Guarded Self-Healing (dual-gated: PATROL_WRITE=1 + policies.patrol.p41)
+        hlog = _rj(HEAL_LOG_PATH, {"v": 1, "runs": []}) or {"v": 1, "runs": []}
+        sub_attempts = dict(hlog.get("subtitle_requeue_attempts") or {})
         patrol_write = (os.environ.get("PATROL_WRITE") == "1") and bool((pol.get("patrol") or {}).get("write", True))
         heal_res = plan_and_apply_p41(
             pol=pol,
@@ -1071,6 +1339,7 @@ def main():
             prev_gr=prev_gr,
             patrol_write=patrol_write,
             api_audit=api_audit,
+            subtitle_attempts=sub_attempts,
         )
         rep["p41_heal"] = {
             "patrol_write": heal_res["patrol_write"],
@@ -1078,9 +1347,9 @@ def main():
             "shadow_count": heal_res["shadow_count"],
         }
         try:
-            hlog = _rj(HEAL_LOG_PATH, {"v": 1, "runs": []}) or {"v": 1, "runs": []}
             hlog.setdefault("runs", []).insert(0, heal_res)
             hlog["runs"] = hlog["runs"][:30]
+            hlog["subtitle_requeue_attempts"] = sub_attempts
             os.makedirs(os.path.dirname(HEAL_LOG_PATH) or ".", exist_ok=True)
             with open(HEAL_LOG_PATH, "w", encoding="utf-8") as f:
                 json.dump(hlog, f, ensure_ascii=False, indent=1)

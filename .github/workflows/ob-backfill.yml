@@ -1,9 +1,7 @@
 name: ob-backfill
 
 on:
-  schedule:
-    # 11-26 用戶裁定「敢死隊式補齊」：drain 每 3h 一班（8 班/日×12 集=96/日 → 986 集 ~10 天補完）
-    - cron: "30 1,4,7,10,13,16,19,22 * * *"
+  # 已完坑（true_missing=0）：移除每 3h 排程空轉，僅保留手動／接力派發
   workflow_dispatch:
 
 permissions:
@@ -89,6 +87,7 @@ jobs:
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           OB_BACKFILL: "1"
+          SLOTS_MODE: "lease"
           OB_BACKFILL_MAX: "180"
           OB_PAR_WORKERS: "3"
           OB_TIME_BUDGET_MIN: "240"
