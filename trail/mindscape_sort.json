@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27 13:11:53",
+ "at": "2026-12-27 17:23:28",
  "slug": "mindscape",
  "desc": true,
  "channels": [
@@ -7,16 +7,16 @@
    "cid": "838fcf33-3f04-41db-8113-554bb60fb974",
    "acct": "fleet6591",
    "name": "Mindscape 101-200",
-   "n": 5,
+   "n": 83,
    "ok": true,
-   "first": "2020-06-01 99 | Scott Aaronson on Complexity, Computation, and Quantum Gravity（1/2）",
+   "first": "2021-02-08 133 | Ziya Tong on Realities We Don't See（1/2）",
    "last": "2020-05-18 97 | John Danaher on Our Coming Automated Utopia（2/2）"
   },
   {
    "cid": "9440665d-96b2-448a-8fa9-17bcb2303c37",
    "acct": "fleet6591",
    "name": "Mindscape",
-   "n": 192,
+   "n": 196,
    "ok": true,
    "first": "2020-05-11 96 | Lina Necib on What and Where the Dark Matter Is（1/2）",
    "last": "2018-07-01 Welcome to the Mindscape Podcast!"
