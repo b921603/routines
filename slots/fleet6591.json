@@ -1,1 +1,1 @@
-{"v": 2, "acct": "fleet6591", "slots": [], "leases": [], "updated": 1798392179}
+{"v": 2, "acct": "fleet6591", "slots": [], "leases": [{"lease_id": "L-mindscape-1798392318-2382", "owner": "mindscape", "acct": "fleet6591", "slots_reserved": 5, "at": 1798392318, "renewed_at": 1798392318, "exp": 1798393518}], "updated": 1798392318}
