@@ -791,10 +791,18 @@
    "at": "2026-12-27 04:42:42",
    "name": "Mindscape",
    "series": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas"
+  },
+  "838fcf33-3f04-41db-8113-554bb60fb974": {
+   "acct": "fleet6591",
+   "source": "mindscape",
+   "origin": "assigned",
+   "at": "2026-12-27 09:03:55",
+   "name": "Mindscape 101-200",
+   "series": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798346562,
+ "updated": 1798362235,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
