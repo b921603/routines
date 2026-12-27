@@ -69,7 +69,14 @@ function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false) 
 
 function extractArticleCreatedAt(ep) {
   if (!ep || typeof ep !== 'object') return null;
-  const raw = ep.create_time ?? ep.created_at ?? ep.add_time ?? ep.publish_time ?? ep.sort_time ?? ep.update_time ?? ep.last_update ?? null;
+  let raw = ep.create_time ?? ep.created_at ?? ep.add_time ?? ep.publish_time
+    ?? ep.sort_time ?? ep.update_time ?? ep.last_update ?? ep.media_time
+    ?? ep.upload_time ?? ep.createtime ?? ep.addtime ?? ep.date ?? ep.time ?? null;
+  if (raw === null || raw === undefined || raw === '') {
+    const u = String(ep.image_url_thumbnail || ep.image_url_origin || '');
+    const m = u.match(/[?&]stamp=(\d{10,13})/);
+    if (m) raw = Number(m[1]);
+  }
   if (raw === null || raw === undefined || raw === '') return null;
   if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
     const ms = raw > 1e12 ? raw : raw * 1000;
@@ -119,6 +126,7 @@ function auditArticles(articles) {
     if (missingAudio) {
       const rec = { mid, title };
       if (createdAt) rec.created_at = createdAt;
+      if (noAudioMids.length === 0) rec.sample_keys = Object.keys(ep).slice(0, 25);
       noAudioMids.push(rec);
     } else if (!Number(ep.word_count || 0)) {
       // Only episodes with valid audio are eligible for AI subtitle generation
@@ -247,12 +255,16 @@ async function auditAccount(acct, creds, scope, opts = {}) {
     const cid = String(ch.uuid || ch.id || '').trim();
     const title = String(ch.title || ch.name || '').trim();
     const meta = parseChannelMeta(ch.meta);
+    const chTimes = {};
+    const chLatest = extractArticleCreatedAt({ create_time: ch.media_latest_time || ch.update_time || ch.create_time });
+    if (chLatest) chTimes.media_latest_time = chLatest;
     try {
       const fetched = await fetchChannelArticlesDetailed(sess.u, sess.cred, shape, portalUsed, cid, opts);
       const artAudit = auditArticles(fetched.items);
       channels.push(Object.assign(
         { cid, title, acct, fetch_ok: fetched.fetch_ok, partial: fetched.partial },
         fetched.error ? { fetch_error: fetched.error } : {},
+        chTimes,
         meta,
         artAudit
       ));
@@ -339,9 +351,15 @@ async function main() {
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(OUT_PATH, JSON.stringify(report, null, 1));
   const chCount = Object.keys(report.by_cid).length;
-  const noAud = Object.values(report.by_cid).reduce((a, c) => a + (c.no_audio_mids || []).length, 0);
+  const allNoAud = Object.values(report.by_cid).flatMap((c) => c.no_audio_mids || []);
+  const noAud = allNoAud.length;
   const noLrc = Object.values(report.by_cid).reduce((a, c) => a + (c.missing_lrc_mids || []).length, 0);
   console.log(`[ting-audit] wrote ${OUT_PATH}: ${chCount} channels, no_audio=${noAud}, missing_lrc=${noLrc}`);
+  if (noAud > 0) {
+    const withTs = allNoAud.filter((x) => x && x.created_at).length;
+    const sample = allNoAud[0] || {};
+    console.log(`[ting-audit] no_audio diag: with_created_at=${withTs}/${noAud} sample_ts=${sample.created_at || 'none'} keys=${(sample.sample_keys || []).join(',')}`);
+  }
 }
 
 if (require.main === module) {

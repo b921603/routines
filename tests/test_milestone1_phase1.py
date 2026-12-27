@@ -84,6 +84,24 @@ class TestPatrolMilestone1(unittest.TestCase):
         self.assertFalse(PT._is_within_transcode_grace({"mid": "m2", "created_at": old_iso}, snap_ts))
         self.assertFalse(PT._is_within_transcode_grace({"mid": "m3"}, snap_ts))
         self.assertTrue(PT._is_within_transcode_grace("m4", snap_ts, article_times={"m4": recent_iso}))
+        # Fallback 2: local trail/*_parts.jsonl exact upload timestamp when App API omits created_at
+        recent_ups = {("cid-m", "2018-07-01 welcome"): snap_ts - 600}
+        self.assertTrue(PT._is_within_transcode_grace(
+            {"mid": "m5", "title": "2018-07-01 Welcome"}, snap_ts, cid="cid-m", recent_uploads=recent_ups,
+        ))
+        old_ups = {("cid-m", "2018-07-01 old ep"): snap_ts - 4000}
+        self.assertFalse(PT._is_within_transcode_grace(
+            {"mid": "m6", "title": "2018-07-01 Old Ep"}, snap_ts, cid="cid-m", recent_uploads=old_ups,
+        ))
+        # Fallback 3: first_seen 45m grace ONLY when channel/account is actively uploading (idle -> immediate AMBER)
+        fs = {}
+        self.assertFalse(PT._is_within_transcode_grace({"mid": "m-idle"}, snap_ts, first_seen_map=fs, channel_active_upload=False))
+        self.assertNotIn("m-idle", fs)
+        self.assertTrue(PT._is_within_transcode_grace({"mid": "m-act"}, snap_ts, first_seen_map=fs, channel_active_upload=True))
+        self.assertEqual(fs["m-act"], snap_ts)
+        # Same mid 20m later -> still PENDING_TRANSCODE; 50m later -> promoted to permanent orphan (False)
+        self.assertTrue(PT._is_within_transcode_grace({"mid": "m-act"}, snap_ts + 1200, first_seen_map=fs, channel_active_upload=True))
+        self.assertFalse(PT._is_within_transcode_grace({"mid": "m-act"}, snap_ts + 3000, first_seen_map=fs, channel_active_upload=True))
 
         with tempfile.TemporaryDirectory() as td:
             audit_path = os.path.join(td, "ting_audit.json")

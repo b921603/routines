@@ -171,18 +171,7 @@ def _parse_iso_ts(val) -> float | None:
     return None
 
 
-def _is_within_transcode_grace(
-    ep_entry,
-    snapshot_ts: float | None,
-    now_ts: float | None = None,
-    *,
-    grace_sec: int = TRANSCODE_GRACE_SEC,
-    article_times: dict | None = None,
-) -> bool:
-    """Return True if a no_audio episode was created within TRANSCODE_GRACE_SEC of snapshot."""
-    if grace_sec <= 0:
-        return False
-    ref_ts = snapshot_ts if snapshot_ts is not None else (time.time() if now_ts is None else now_ts)
+def _extract_entry_created_ts(ep_entry, article_times: dict | None = None) -> float | None:
     created_raw = None
     mid = ""
     if isinstance(ep_entry, dict):
@@ -192,11 +181,95 @@ def _is_within_transcode_grace(
         mid = ep_entry
     if not created_raw and mid and isinstance(article_times, dict):
         created_raw = article_times.get(mid)
-    created_ts = _parse_iso_ts(created_raw)
-    if created_ts is None:
+    return _parse_iso_ts(created_raw)
+
+
+def _load_recent_part_uploads(repo_root: str | None = None) -> dict[tuple[str, str], float]:
+    """Read local trail/*_parts.jsonl to map (cid, title[:48].lower()) -> latest UTC upload epoch."""
+    root = repo_root or _REPO
+    trail_dir = os.path.join(root, "trail")
+    out: dict[tuple[str, str], float] = {}
+    if not os.path.isdir(trail_dir):
+        return out
+    try:
+        for fn in sorted(os.listdir(trail_dir)):
+            if not fn.endswith("_parts.jsonl"):
+                continue
+            fp = os.path.join(trail_dir, fn)
+            try:
+                with open(fp, encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            rec = json.loads(line)
+                        except Exception:
+                            continue
+                        if not isinstance(rec, dict):
+                            continue
+                        ts = _parse_iso_ts(rec.get("ts"))
+                        cid = str(rec.get("cid") or "").strip()
+                        title = str(rec.get("title") or "").strip()[:48].lower()
+                        if ts and cid and title:
+                            key = (cid, title)
+                            if ts > out.get(key, 0.0):
+                                out[key] = ts
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return out
+
+
+def _is_within_transcode_grace(
+    ep_entry,
+    snapshot_ts: float | None,
+    now_ts: float | None = None,
+    *,
+    grace_sec: int = TRANSCODE_GRACE_SEC,
+    article_times: dict | None = None,
+    cid: str = "",
+    recent_uploads: dict | None = None,
+    first_seen_map: dict | None = None,
+    channel_active_upload: bool = False,
+) -> bool:
+    """Return True if a no_audio episode is within TRANSCODE_GRACE_SEC (45m) of upload/first-seen.
+
+    Precedence (strictly evaluated against snapshot_ts):
+    1. Explicit per-article created_at from ting_audit.cjs App JSON (authoritative when present).
+    2. Local trail/*_parts.jsonl exact UTC upload timestamp matching (cid, title prefix).
+    3. Persistent no_audio_first_seen[mid] grace (45m from first sighting) ONLY when the episode
+       has no explicit timestamp AND the channel/account shows active upload evidence (new/growing
+       channel, recent channel media_latest_time, or active slot/lease on the owning account).
+    """
+    if grace_sec <= 0:
         return False
-    age_s = ref_ts - created_ts
-    return -300.0 <= age_s <= float(grace_sec)
+    ref_ts = snapshot_ts if snapshot_ts is not None else (time.time() if now_ts is None else now_ts)
+    created_ts = _extract_entry_created_ts(ep_entry, article_times=article_times)
+    if created_ts is not None:
+        age_s = ref_ts - created_ts
+        return -300.0 <= age_s <= float(grace_sec)
+
+    # Fallback 2: exact local upload timestamp from trail/*_parts.jsonl
+    if cid and isinstance(recent_uploads, dict) and isinstance(ep_entry, dict):
+        t_key = str(ep_entry.get("title") or "").strip()[:48].lower()
+        up_ts = recent_uploads.get((cid, t_key)) if t_key else None
+        if up_ts is not None:
+            age_s = ref_ts - up_ts
+            return -300.0 <= age_s <= float(grace_sec)
+
+    # Fallback 3: first-seen 45m grace when App API omits per-article timestamps during active upload
+    mid = (ep_entry.get("mid") if isinstance(ep_entry, dict) else ep_entry) or ""
+    if mid and isinstance(first_seen_map, dict):
+        seen_ts = _parse_iso_ts(first_seen_map.get(mid))
+        if seen_ts is not None:
+            age_s = ref_ts - seen_ts
+            return -300.0 <= age_s <= float(grace_sec)
+        if channel_active_upload:
+            first_seen_map[mid] = ref_ts
+            return True
+    return False
 
 
 def _parse_next_link(link_header: str) -> str:
@@ -1213,7 +1286,26 @@ def main():
                 unscanned_accts.add(acct)
                 rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
 
+        # v2 per-account upload slots view (queried before channel eval so active leases inform PENDING_TRANSCODE)
+        active_upload_accts = set()
+        try:
+            sl = slots_summary(os.path.dirname(STATE_PATH) or ".", pol)
+            rep["slots"] = sl
+            for acct_s, info in (sl.get("by_acct") or {}).items():
+                if (info.get("live") or 0) > 0 or (info.get("leases") or 0) > 0:
+                    active_upload_accts.add(acct_s)
+                if info["live"] >= info["cap"]:
+                    rep.setdefault("notes", []).append(
+                        f"upload slots [{acct_s}] {info['live']}/{info['cap']} full"
+                    )
+        except Exception:
+            rep["slots"] = {"live": None, "err": "read fail"}
+
         now_eval = time.time()
+        ref_eval_ts = snapshot_ts if snapshot_ts is not None else now_eval
+        recent_uploads = _load_recent_part_uploads(_REPO)
+        no_audio_first_seen = dict(st.get("no_audio_first_seen") or {})
+        all_current_no_aud_mids: set[str] = set()
         red, amber = [], []
         for n, (c, count, nocover, _titles, acct, _items) in sorted(scanned_all.items()):
             desc = html.unescape(c.get("Description") or "")
@@ -1228,10 +1320,23 @@ def main():
                 entry["acct"] = acct
             proc_mids = {it.get("mid") for it in (_items or []) if it.get("processing") and it.get("mid")}
             live_mids = _live_web_mids(_items, count)
-            aud = _lookup_audit(api_audit, c.get("Id") or "", n)
+            cid_cur = c.get("Id") or ""
+            p = prev_ch.get(n) or {}
+            aud = _lookup_audit(api_audit, cid_cur, n)
             if aud is not None:
                 raw_no_aud = aud.get("no_audio_mids") or []
                 article_times = aud.get("article_times") if isinstance(aud.get("article_times"), dict) else None
+                ch_latest_ts = _parse_iso_ts(aud.get("media_latest_time"))
+                ch_latest_recent = (
+                    ch_latest_ts is not None
+                    and -300.0 <= (ref_eval_ts - ch_latest_ts) <= float(TRANSCODE_GRACE_SEC)
+                )
+                channel_active_upload = (
+                    (n not in prev_ch and count > 0)
+                    or (count > int(p.get("count") or 0))
+                    or ch_latest_recent
+                    or (acct in active_upload_accts)
+                )
                 # Ignore episodes still actively transcoding ("正在处理"), newly uploaded within
                 # TRANSCODE_GRACE_SEC (PENDING_TRANSCODE -> GREEN), and deleted API-cache ghosts
                 # already evicted from authoritative Web listing.
@@ -1240,12 +1345,21 @@ def main():
                 evicted_ghosts = 0
                 for x in raw_no_aud:
                     x_mid = x.get("mid") if isinstance(x, dict) else x
+                    if x_mid:
+                        all_current_no_aud_mids.add(x_mid)
                     if x_mid in proc_mids:
                         continue
                     if live_mids is not None and x_mid and x_mid not in live_mids:
                         evicted_ghosts += 1
                         continue
-                    if _is_within_transcode_grace(x, snapshot_ts, now_eval, article_times=article_times):
+                    if _is_within_transcode_grace(
+                        x, snapshot_ts, now_eval,
+                        article_times=article_times,
+                        cid=cid_cur,
+                        recent_uploads=recent_uploads,
+                        first_seen_map=no_audio_first_seen,
+                        channel_active_upload=channel_active_upload,
+                    ):
                         pending_transcode.append(x)
                         continue
                     no_aud.append(x)
@@ -1377,17 +1491,12 @@ def main():
         except Exception as e:
             rep["slot_copies"] = {"status": "error", "message": str(e)[:160]}
 
-        # v2 per-account upload slots view
-        try:
-            sl = slots_summary(os.path.dirname(STATE_PATH) or ".", pol)
-            rep["slots"] = sl
-            for acct, info in (sl.get("by_acct") or {}).items():
-                if info["live"] >= info["cap"]:
-                    rep.setdefault("notes", []).append(
-                        f"upload slots [{acct}] {info['live']}/{info['cap']} full"
-                    )
-        except Exception:
-            rep["slots"] = {"live": None, "err": "read fail"}
+        # Clean up no_audio_first_seen entries for episodes that finished transcoding
+        if api_audit and api_audit.get("by_cid"):
+            no_audio_first_seen = {
+                m: ts for m, ts in no_audio_first_seen.items()
+                if m in all_current_no_aud_mids
+            }
 
         rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
         rep["accounts_scanned"] = sorted(clients.keys())
@@ -1395,6 +1504,10 @@ def main():
         runs.insert(0, {k: rep[k] for k in ("at", "verdict", "channels", "groups",
                                             "drifts", "fleet", "pits", "slots")})
         st["runs"] = runs[:30]
+        if no_audio_first_seen:
+            st["no_audio_first_seen"] = no_audio_first_seen
+        else:
+            st.pop("no_audio_first_seen", None)
         os.makedirs(os.path.dirname(STATE_PATH) or ".", exist_ok=True)
         with open(STATE_PATH, "w", encoding="utf-8") as f:
             json.dump(st, f, ensure_ascii=False, indent=1)
