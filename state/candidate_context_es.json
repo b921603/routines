@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T11:58:51Z",
+ "updated_at": "2026-12-27T14:56:52Z",
  "items": {
   "304214854": {
    "itunes_id": 304214854,
@@ -96,140 +96,20 @@
    "matched_archetype": "Hablando con Científicos - Cienciaes.com",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 7.2,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "science_hard",
+    "nature_ecology",
     "society_behavioral"
    ],
-   "complementary_topics": [
-    "nature_ecology"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：nature_ecology；與現役艦隊重疊：science_hard, society_behavioral",
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：science_hard, nature_ecology, society_behavioral",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.153,
    "coverage_stale_days": 4,
    "coverage_gap_summary": "平台覆蓋率 15% < 70% (89/581)",
    "est_backfill_days": 1
-  },
-  "1597957237": {
-   "itunes_id": 1597957237,
-   "name": "Átomos y Bits",
-   "artist": "Agencia EFE",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://www.spreaker.com/show/5229387/episodes/feed",
-   "genres": [
-    "Astronomy",
-    "Science",
-    "News",
-    "Tech News",
-    "Astronomía",
-    "Ciencias",
-    "Noticias",
-    "Noticias tecnológicas"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/4c/68/a8/4c68a8fd-372c-83af-775d-1a8b6e84b3eb/mza_11581655821073099466.jpg/600x600bb.jpg",
-   "apple_track_count": 553,
-   "rss_items": 553,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "Desde la galaxia mÃ¡s lejana hasta el chip de tu mÃ³vil. Todo cabe en este podcast de ciencia con JosÃ© Manuel Nieves y Pedro Pablo May.",
-   "author": "Agencia EFE",
-   "itunes_type": "episodic",
-   "oldest_pub": "2013-04-11",
-   "newest_pub": "2026-08-28",
-   "span_years": 13,
-   "sampled_episodes": [
-    {
-     "title": "Ãtomos y Bits | Las muestras de roca de Marte",
-     "pub": "2026-08-28",
-     "min": 38.3,
-     "desc": "Ãtomos & Bits describe el \"infierno\" que modelÃ³ la Tierra hace 4.000 millones de aÃ±os, explica por quÃ© serÃ¡ China y no EEUU ni Europa quien traiga las primeras muestras de roca de Marte y analiza el nuevo Oppo Reno 16 Pro."
-    },
-    {
-     "title": "Ãtomos y Bits | De exoplanetas y terremotos",
-     "pub": "2026-08-21",
-     "min": 36.1,
-     "desc": "Ãtomos & Bits explica el secreto del color del exoplaneta rosa, certifica cÃ³mo se desplazÃ³ JapÃ³n fÃ­sicamente durante el terremoto de 2011 y advierte de que la inteligencia artificial estÃ¡ consumiendo demasiada agua y cada vez va a consumir mÃ¡s."
-    },
-    {
-     "title": "Ãtomos y Bits | La aceleraciÃ³n del Universo continÃºa",
-     "pub": "2026-08-14",
-     "min": 30.3,
-     "desc": "Ãtomos & Bits confirma que la expansiÃ³n del Universo continÃºa acelerÃ¡ndose a pesar de los informes que lo cuestionaron meses atrÃ¡s, traza el primer mapa de la mayor infraestructura viva de la tierra compuesta por hongos y prueba un curioso aire acondicion"
-    },
-    {
-     "title": "Ãtomos y Bits | Un trozo de planeta en pleno Sahara.",
-     "pub": "2026-08-07",
-     "min": 32.6,
-     "desc": "Ãtomos & Bits encuentra restos de un antiguo planeta del Sistema Solar en el desierto del Sahara, detecta un objeto misterioso bautizado como 'Phoebe' y analiza la pareja formada por el mÃ³vil Nothing Phone 4A Pro y los auriculares Headphone."
-    },
-    {
-     "title": "Atomos y Bits NÂº 286 (Velocidad sonido)",
-     "pub": "2020-10-18",
-     "min": 29.4,
-     "desc": "Esta semana, de la mano de JosÃ© Manuel Nieves, conocemos la velocidad mÃ¡xima que puede alcanzar el sonido, adelantamos cuÃ¡ndo podrÃ­a estar funcionando el primer reactor de fusiÃ³n nuclear y conocemos los auriculares LG Tone Free FN6 que matan bacterias ade"
-    },
-    {
-     "title": "Atomos y Bits NÂº 285 (Oro Universo)",
-     "pub": "2020-10-12",
-     "min": 29.4,
-     "desc": "Hoy junto a JosÃ© Manuel NIeves nos preguntamos por quÃ© hay mÃ¡s oro del que se supone que deberÃ­a haber en el Universo y descubrimos a un agujero negro que estÃ¡ siendo alimentado por seis galaxias; ademÃ¡s, conocemos la nueva \"familia\" de mÃ³viles Oppo, qu"
-    },
-    {
-     "title": "Atomos y Bits NÂº 08",
-     "pub": "2013-04-18",
-     "min": 30.3,
-     "desc": "Programa de divulgaciÃ³n cientÃ­fica y tecnolÃ³gica presentado por Pedro Pablo May y dirigido por JosÃ© Manuel Nieves"
-    },
-    {
-     "title": "Atomos y Bits 07",
-     "pub": "2013-04-11",
-     "min": 30.5,
-     "desc": "En este programa de divulgaciÃ³n cientÃ­fica, JosÃ© Manuel Nieves nos habla de una de las noticias de la semana: la intenciÃ³n de la NASA de \"pescar\"asteroides. TambiÃ©n conoceremos \"El internet de las cosas\". Presenta Pedro Pablo May."
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {
-    "title": "Agencia EFE",
-    "description": "agencia de noticias española",
-    "extract": "La Agencia EFE, o simplemente EFE, es una agencia de noticias española con sede en Madrid. Se trata de la principal agencia de noticias multimedia en español y la cuarta más grande del mundo después de Associated Press, Reuters y Agence France-Presse.",
-    "url": "https://es.wikipedia.org/wiki/Agencia_EFE"
-   },
-   "topics": [
-    "language_flow_exam",
-    "science_hard",
-    "design_arts_books",
-    "psychology_learning"
-   ],
-   "inferred_subcat": "4-3",
-   "inferred_domain_id": 4,
-   "inferred_subcat_name": "數理天文、物理與硬核科普",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": true,
-   "matched_archetype": "Átomos y Bits",
-   "subcat_confidence": "archetype",
-   "gray_zone": "",
-   "fleet_diversity_score": 6.8,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "science_hard",
-    "design_arts_books",
-    "psychology_learning"
-   ],
-   "complementary_topics": [
-    "language_flow_exam"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：language_flow_exam；與現役艦隊重疊：science_hard, design_arts_books, psychology_learning",
-   "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.17,
-   "coverage_stale_days": 121,
-   "coverage_gap_summary": "平台覆蓋率 17% < 70% (94/553)；平台鏡像停更落後 121 天 > 60 天（平台最近更新 2026-08-28）",
-   "est_backfill_days": 0.9
   },
   "1660262970": {
    "itunes_id": 1660262970,
@@ -322,124 +202,19 @@
    "matched_archetype": "NUDE PROJECT PODCAST",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 3.2,
+   "fleet_diversity_score": 9.4,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "economics_finance",
     "psychology_learning"
    ],
-   "complementary_topics": [],
-   "diversity_note": "與現役艦隊重疊：economics_finance, psychology_learning",
+   "diversity_note": "補齊艦隊空白題材：economics_finance, psychology_learning",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.214,
-   "coverage_stale_days": 335,
-   "coverage_gap_summary": "平台覆蓋率 21% < 70% (25/117)；平台鏡像停更落後 335 天 > 60 天（平台最近更新 2026-01-26）",
+   "coverage_stale_days": 336,
+   "coverage_gap_summary": "平台覆蓋率 21% < 70% (25/117)；平台鏡像停更落後 336 天 > 60 天（平台最近更新 2026-01-26）",
    "est_backfill_days": 0.2
-  },
-  "1564270035": {
-   "itunes_id": 1564270035,
-   "name": "Desenterrando el pasado",
-   "artist": "National Geographic España",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://feeds.ivoox.com/feed_fg_f11247299_filtro_1.xml",
-   "genres": [
-    "History",
-    "Historia"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/e4/e9/c8/e4e9c819-adab-00de-c1a6-cb66d4624feb/mza_1168142858761837557.jpg/600x600bb.jpg",
-   "apple_track_count": 80,
-   "rss_items": 80,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "Conocer el pasado es conocernos mejor en el presente. En este podcast de National Geographic España y Fundación Palarq sobre arqueología y paleontología viajamos por todo el mundo para conocer las últimas investigaciones y excavaciones arqueológicas más importantes que se están realizando en la actualidad. Hablamos con los investigadores, los cuales nos cuentan qué han encontrado en los últimos años y qué han descubierto sobre las distintas civilizaciones que poblaron la tierra en el pasado.",
-   "author": "National Geographic EspaÃ±a",
-   "itunes_type": "episodic",
-   "oldest_pub": "2021-04-21",
-   "newest_pub": "2026-01-22",
-   "span_years": 5,
-   "sampled_episodes": [
-    {
-     "title": "Historia de la cocina: una ventana al pasado, al presente y al futuro",
-     "pub": "2026-01-22",
-     "min": 81.8,
-     "desc": "Â¿SabÃ­as que la gastronomÃ­a no trata solo de cocinar platos deliciosos o seguir recetas tradicionales? Es una ventana al pasado, al presente y al futuro de nuestras culturas. En este episodio, exploraremos cÃ³mo se percibÃ­a la alimentaciÃ³n en la Edad Media"
-    },
-    {
-     "title": "La maternidad, una experiencia colectiva que define a la humanidad",
-     "pub": "2025-10-31",
-     "min": 60.5,
-     "desc": "Hoy exploraremos cÃ³mo se representaba en el pasado, cÃ³mo se vive en el presente y hacia dÃ³nde podrÃ­a dirigirse en el futuro. Desde los Ã­dolos de fertilidad hasta los debates sobre lactancia en redes sociales, este episodio es un viaje por la historia de s"
-    },
-    {
-     "title": "El arte rupestre, una ventana a nuestro pasado: arte, humor y huella humana",
-     "pub": "2025-10-08",
-     "min": 59.5,
-     "desc": "El arte rupestre es mucho mÃ¡s que dibujos antiguos en las paredes: es una ventana al pensamiento, las creencias y las emociones de nuestros ancestros."
-    },
-    {
-     "title": "CrÃ­menes, una constante en la historia humana",
-     "pub": "2025-09-05",
-     "min": 53.5,
-     "desc": "Los crÃ­menes han sido una constante en la historia humana, reflejando las complejidades de nuestras sociedades. Desde los primeros asentamientos hasta las metrÃ³polis modernas, cada Ã©poca ha tenido sus propios delitos y formas de abordarlos."
-    },
-    {
-     "title": "Las 'sociedades igualitarias' de hace 2000 aÃ±os, arqueologÃ­a de la Cultura TafÃ­",
-     "pub": "2023-03-17",
-     "min": 20.6,
-     "desc": "Un equipo de arqueÃ³logos espaÃ±oles y argentinos trabaja entre los inmensos horizontes del Valle del TafÃ­ para rastrear los vestigios de una cultura de la que se sabe muy poco. Gracias a las excavaciones que llevan a cabo en el marco del proyecto Complex Equ"
-    },
-    {
-     "title": "La colonizaciÃ³n jesuita de los indÃ­genas Chamoru",
-     "pub": "2023-01-20",
-     "min": 22.0,
-     "desc": "Un equipo de arqueÃ³logos estÃ¡ llevando a cabo un proyecto en las Islas Marianas y Guam que intenta reconectar el pasado colonial espaÃ±ol con este archipiÃ©lago del ocÃ©ano PacÃ­fico. Â¿CÃ³mo eran los indÃ­genas chamoru antes de que llegaran los jesuitas? Â¿"
-    },
-    {
-     "title": "Cahuachi, la gran ciudad milenaria del sur de PerÃº",
-     "pub": "2021-05-17",
-     "min": 15.3,
-     "desc": "La puntilla es un yacimiento clave situado en el sur de PerÃº. El objetivo de los investigadores es entender cÃ³mo era la vida cotidiana de las poblaciones andinas que habitaban en la zona de Nazca ante el surgimiento de los primeros estados. El Estado, el pod"
-    },
-    {
-     "title": "Tartesos, los habitantes de penÃ­nsula IbÃ©rica hace miles de aÃ±os",
-     "pub": "2021-04-21",
-     "min": 18.6,
-     "desc": "Tarteso es una cultura que comienza a formarse en el suroeste de la penÃ­nsula ibÃ©rica hacia el Siglo IX antes de Cristo y termina en el Siglo V. Se ubica en el que hoy es el triÃ¡ngulo entre Huelva, CÃ¡diz y Sevilla. La cultura tartÃ©sica nace de la mezcla e"
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {},
-   "topics": [
-    "history",
-    "society_behavioral",
-    "design_arts_books"
-   ],
-   "inferred_subcat": "6-1",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": true,
-   "matched_archetype": "Desenterrando el pasado",
-   "subcat_confidence": "archetype",
-   "gray_zone": "",
-   "fleet_diversity_score": 4.6,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "history",
-    "society_behavioral",
-    "design_arts_books"
-   ],
-   "complementary_topics": [],
-   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；與現役艦隊重疊：history, society_behavioral, design_arts_books",
-   "coverage_status": "incomplete_or_stale",
-   "coverage_ratio": 0.263,
-   "coverage_stale_days": 339,
-   "coverage_gap_summary": "平台覆蓋率 26% < 70% (21/80)；平台鏡像停更落後 339 天 > 60 天（平台最近更新 2026-01-22）",
-   "est_backfill_days": 0.1
   },
   "1440323217": {
    "itunes_id": 1440323217,
@@ -532,17 +307,16 @@
    "matched_archetype": "DianaUribe.fm",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 5.8,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "history",
     "society_behavioral",
+    "documentary_narrative",
     "deep_interview"
    ],
-   "complementary_topics": [
-    "documentary_narrative"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：history, society_behavioral, deep_interview",
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, society_behavioral, documentary_narrative, deep_interview",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.367,
    "coverage_stale_days": 3,
@@ -675,9 +449,10 @@
    "matched_archetype": "BBVA Aprendemos juntos",
    "subcat_confidence": "archetype",
    "gray_zone": "",
-   "fleet_diversity_score": 1.5,
+   "fleet_diversity_score": 9.5,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "longevity_biomed",
     "philosophy_ethics",
     "society_behavioral",
@@ -685,114 +460,12 @@
     "deep_interview",
     "psychology_learning"
    ],
-   "complementary_topics": [],
-   "diversity_note": "與現役艦隊重疊：longevity_biomed, philosophy_ethics, society_behavioral, design_arts_books, deep_interview, psychology_learning",
+   "diversity_note": "補齊艦隊空白題材：longevity_biomed, philosophy_ethics, society_behavioral, design_arts_books, deep_interview, psychology_learning",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.381,
-   "coverage_stale_days": 352,
-   "coverage_gap_summary": "平台覆蓋率 38% < 70% (244/640)；平台鏡像停更落後 352 天 > 60 天（平台最近更新 2026-01-09）",
+   "coverage_stale_days": 353,
+   "coverage_gap_summary": "平台覆蓋率 38% < 70% (244/640)；平台鏡像停更落後 353 天 > 60 天（平台最近更新 2026-01-09）",
    "est_backfill_days": 2.1
-  },
-  "1466509108": {
-   "itunes_id": 1466509108,
-   "name": "La Verdadera Historia de México",
-   "artist": "URUZ RADIO",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://www.spreaker.com/show/621061/episodes/feed",
-   "genres": [
-    "History",
-    "Historia"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/e1/86/3c/e1863cbe-89e8-3e95-d70d-5327cebfcff9/mza_3117891200782375958.jpg/600x600bb.jpg",
-   "apple_track_count": 564,
-   "rss_items": 563,
-   "rss_vs_apple_ratio": 0.998,
-   "rss_truncated_suspect": false,
-   "full_description": "PequeÃ±os pasajes de la Historia de MÃ©xico, que nos harÃ¡n vibrar y reflexionar. El Profesor Francisco Mendoza nos lleva en un viaje a travÃ©s del tiempo a conocer, del pasado de nuestro querido MÃ©xico, hechos histÃ³ricos poco conocidos.Â EscÃºchanos todos los lunes a las 10:00 p.m. por nuestras pÃ¡ginas de Facebook y TikTok o en el recalentado en Spotify.Â",
-   "author": "URUZ RADIO",
-   "itunes_type": "episodic",
-   "oldest_pub": "2015-08-04",
-   "newest_pub": "2026-12-22",
-   "span_years": 11,
-   "sampled_episodes": [
-    {
-     "title": "La Santa InquisiciÃ³n en la Nueva EspaÃ±a XII",
-     "pub": "2026-12-22",
-     "min": 61.8,
-     "desc": "El fin de la Santa InquisiciÃ³n. Fray Sevando organiza una fiesta para anunciar su muerte y despedirse de sus amigos."
-    },
-    {
-     "title": "La Santa InquisiciÃ³n en la Nueva EspaÃ±a XI",
-     "pub": "2026-12-15",
-     "min": 65.4,
-     "desc": "DesapariciÃ³n y restauraciÃ³n del tribunal del Santo Oficio. El Juicio de JoseÂ´MarÃ­a Morelos,"
-    },
-    {
-     "title": "La Santa InquisicÃ³n en la Nueva EspaÃ±a X",
-     "pub": "2026-12-08",
-     "min": 65.1,
-     "desc": "El juicio de Miguel Hidalgo y su fusilamiento"
-    },
-    {
-     "title": "La Santa InquisiciÃ³n en la Nueva EspaÃ±a IX",
-     "pub": "2026-12-01",
-     "min": 61.6,
-     "desc": "Â¿La GÃ¼era Rodriguez y su retrato al desnudo?, Miguel Hidalgo y la InquisiciÃ³n y algunos personajes mÃ¡s."
-    },
-    {
-     "title": "Porfirio Diaz III",
-     "pub": "2022-04-19",
-     "min": 59.6,
-     "desc": ""
-    },
-    {
-     "title": "Porfirio DÃ­az. II",
-     "pub": "2022-04-12",
-     "min": 59.8,
-     "desc": ""
-    },
-    {
-     "title": "Historia viva, 2 de octubre 1968.",
-     "pub": "2015-08-18",
-     "min": 45.0,
-     "desc": ""
-    },
-    {
-     "title": "La guerra de los pasteles",
-     "pub": "2015-08-04",
-     "min": 44.7,
-     "desc": ""
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {},
-   "topics": [
-    "history"
-   ],
-   "inferred_subcat": "6-1",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre",
-   "gray_zone": "",
-   "fleet_diversity_score": 6.4,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "history"
-   ],
-   "complementary_topics": [],
-   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；與現役艦隊重疊：history",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 1.9
   },
   "1499411102": {
    "itunes_id": 1499411102,
@@ -919,127 +592,20 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 6.4,
+   "fleet_diversity_score": 9.5,
    "user_affinity_tags": [],
-   "overlap_topics": [
-    "history",
-    "science_hard"
-   ],
+   "overlap_topics": [],
    "complementary_topics": [
+    "history",
+    "science_hard",
     "nature_ecology"
    ],
-   "diversity_note": "補齊艦隊空白題材：nature_ecology；與現役艦隊重疊：history, science_hard",
+   "diversity_note": "補齊艦隊空白題材：history, science_hard, nature_ecology",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.34,
    "coverage_stale_days": 23,
    "coverage_gap_summary": "平台覆蓋率 34% < 70% (89/262)",
    "est_backfill_days": 0.4
-  },
-  "1680694660": {
-   "itunes_id": 1680694660,
-   "name": "Documentales TV -Historia y Ficción",
-   "artist": "JuAnRa",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://feeds.ivoox.com/feed_fg_f11883325_filtro_1.xml",
-   "genres": [
-    "History",
-    "Historia"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/f8/9b/c1/f89bc120-bd5f-b3b5-a76b-a293771afeda/mza_17034397532222245319.jpg/600x600bb.jpg",
-   "apple_track_count": 780,
-   "rss_items": 780,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "Podcast de documentales de historia donde exploramos misterios históricos, grandes batallas, civilizaciones antiguas y secretos ocultos del pasado. Desde los templarios y el Santo Grial hasta la Segunda Guerra Mundial, Egipto, Roma y los grandes enigmas de la humanidad. 📺 Documentales, Biografías, Mitología, política , Audiolibros, Egipto, Roma, la CIA etc. !! los mejores documentales de la TV. Somos imparciales y se publican sin importar que sean de Derechas o izquierdas , Religiosos o Ateos. En algunos estarás de acuerdo y en otros … te enfadarás 😉",
-   "author": "JuAnRa",
-   "itunes_type": "episodic",
-   "oldest_pub": "2023-03-27",
-   "newest_pub": "2026-12-26",
-   "span_years": 3,
-   "sampled_episodes": [
-    {
-     "title": "Dan Brown. En Busca Del Simbolo Perdido",
-     "pub": "2026-12-26",
-     "min": 87.0,
-     "desc": "Dan Brown. En Busca Del Simbolo Perdido"
-    },
-    {
-     "title": "templarios , Jesus y MÂª Magdalena",
-     "pub": "2026-12-25",
-     "min": 112.9,
-     "desc": "templarios , Jesus y MÂª Magdalena"
-    },
-    {
-     "title": "CÃ³digo da Vinci - Secretos templarios",
-     "pub": "2026-12-22",
-     "min": 122.4,
-     "desc": "CÃ³digo da Vinci - Secretos templarios"
-    },
-    {
-     "title": "El CorÃ¡n - secretos censurados",
-     "pub": "2026-12-21",
-     "min": 44.7,
-     "desc": "El CorÃ¡n - secretos censurados"
-    },
-    {
-     "title": "La MaldiciÃ³n Tutankamon",
-     "pub": "2024-09-28",
-     "min": 52.9,
-     "desc": "Tutankamon."
-    },
-    {
-     "title": "Historias extraÃ±as de presidentes",
-     "pub": "2024-09-26",
-     "min": 40.2,
-     "desc": "Hay relatos protagonizados por presidentes de EE UU que escapan a toda explicaciÃ³n posible y siguen rodeados de misterio. Â¿La verdad que se esconde tras estas historias podrÃ­a reescribir el pasado?"
-    },
-    {
-     "title": "002- Alejandro Magno. El Hombre y el Mito - Episodio exclusivo para mecenas",
-     "pub": "2023-04-01",
-     "min": 53.3,
-     "desc": "Agradece a este podcast tantas horas de entretenimiento y disfruta de episodios exclusivos como Ã©ste. Â¡ApÃ³yale en iVoox! Documental extraÃ­do de canal historia. Gracias por escucharnos Escucha este episodio completo y accede a todo el contenido exclusivo de"
-    },
-    {
-     "title": "001- 1Âª guerra mundial. El comienzo - Episodio exclusivo para mecenas",
-     "pub": "2023-03-27",
-     "min": 47.7,
-     "desc": "Agradece a este podcast tantas horas de entretenimiento y disfruta de episodios exclusivos como Ã©ste. Â¡ApÃ³yale en iVoox! Documental extraÃ­do de rtve. Donde analiza la 1Âª guerra mundial Escucha este episodio completo y accede a todo el contenido exclusivo "
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {},
-   "topics": [
-    "history",
-    "design_arts_books",
-    "documentary_narrative"
-   ],
-   "inferred_subcat": "6-1",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre",
-   "gray_zone": "",
-   "fleet_diversity_score": 8.2,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "history",
-    "design_arts_books"
-   ],
-   "complementary_topics": [
-    "documentary_narrative"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：documentary_narrative；與現役艦隊重疊：history, design_arts_books",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 1.3
   },
   "1445499379": {
    "itunes_id": 1445499379,
@@ -1132,14 +698,14 @@
    "matched_archetype": "",
    "subcat_confidence": "genre_fallback",
    "gray_zone": "",
-   "fleet_diversity_score": 5.0,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "society_behavioral",
     "design_arts_books"
    ],
-   "complementary_topics": [],
-   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；與現役艦隊重疊：society_behavioral, design_arts_books",
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；補齊艦隊空白題材：society_behavioral, design_arts_books",
    "coverage_status": "absent",
    "coverage_ratio": 0,
    "coverage_stale_days": null,
@@ -1266,14 +832,14 @@
    "matched_archetype": "",
    "subcat_confidence": "genre_fallback",
    "gray_zone": "",
-   "fleet_diversity_score": 3.2,
+   "fleet_diversity_score": 9.4,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "economics_finance",
     "psychology_learning"
    ],
-   "complementary_topics": [],
-   "diversity_note": "與現役艦隊重疊：economics_finance, psychology_learning",
+   "diversity_note": "補齊艦隊空白題材：economics_finance, psychology_learning",
    "coverage_status": "absent",
    "coverage_ratio": 0,
    "coverage_stale_days": null,
@@ -1415,120 +981,6 @@
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 1.1
-  },
-  "1880650035": {
-   "itunes_id": 1880650035,
-   "name": "Parque Explora",
-   "artist": "Parque Explora",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://feeds.ivoox.com/feed_fg_f1554796_filtro_1.xml",
-   "genres": [
-    "Science",
-    "Ciencias"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/00/07/3f/00073f74-ecc5-d770-ade6-9bc00c75e5e5/mza_1893888209032511177.jpg/600x600bb.jpg",
-   "apple_track_count": 270,
-   "rss_items": 270,
-   "rss_vs_apple_ratio": 1.0,
-   "rss_truncated_suspect": false,
-   "full_description": "¿Podrías entender el cerebro oyendo una orquesta sinfónica? ¿Has descubierto el mérito de un brillante pero anónimo científico o has conversado con un reconocido premio Nobel? ¿Conoces la neurobiología del amor? ¿Imaginas una expedición botánica repasando vallenatos clásicos cantados por Carlos Vives? Estos y otros temas hacen parte de los encuentros gratuitos de divulgación de las ciencias del Parque Explora y del Planetario. Más de 500 voces de la ciencia de Colombia y del mundo sobre diversos temas, estarán disponibles en nuestro canal digital: desde la Amazonía hasta el cosmos, desde Leonardo da Vinci hasta los cazadores de orquídeas... un atractivo inventario de conversaciones y no pocas veces de puestas en escena, para descubrir que la ciencia tiene la temperatura de la vida.",
-   "author": "Parque Explora",
-   "itunes_type": "episodic",
-   "oldest_pub": "2018-03-14",
-   "newest_pub": "2026-11-21",
-   "span_years": 8,
-   "sampled_episodes": [
-    {
-     "title": "Vecindad animal: museografÃ­a comunitaria",
-     "pub": "2026-11-21",
-     "min": 53.8,
-     "desc": "En este videopÃ³dcast, la artista y calÃ­grafa NATALIA CALAO y el fotÃ³grafo CAMILO PÃREZ, Â«RULOÂ», conversan con MarÃ­a Andrea Kronfly, del equipo de participaciÃ³n comunitaria del Parque Explora, sobre cÃ³mo crearon la exposiciÃ³n museogrÃ¡fica Vecindad an"
-    },
-    {
-     "title": "El planeta de los hongos: una historia cultural de la psicodelia",
-     "pub": "2026-11-20",
-     "min": 44.1,
-     "desc": "DespuÃ©s de escribir sobre cÃ­borgs, propaganda y tecnologÃ­as que transforman el cuerpo, NAIEF YEHYA descubriÃ³ una entrada al universo d ellos hongos: el MICELIO, la red de filamentos que forma el cuerpo de muchos hongos. Esa semejanza con las redes que llev"
-    },
-    {
-     "title": "Conquistadores e indios: la historia no contada con Carl Langebeak",
-     "pub": "2026-10-02",
-     "min": 49.2,
-     "desc": "La llamada Â«conquistaÂ» fue mucho mÃ¡s compleja de lo que nos han contado. Â¿Es cierto que algunos indÃ­genas participaron en las expediciones del lado de los europeos? Â¿CuÃ¡l fue el papel de las mujeres? Â¿Lo Ãºnico que buscaban los europeos era oro? La his"
-    },
-    {
-     "title": "MatemÃ¡ticas para entender el ciclo ovulatorio menstrual",
-     "pub": "2026-09-25",
-     "min": 95.8,
-     "desc": "Â¿QuÃ© pueden decir las matemÃ¡ticas sobre la menstruaciÃ³n mÃ¡s allÃ¡ de la reproducciÃ³n? Carolina RamÃ­rez Mazo, doctora en IngenierÃ­a de Sistemas EnergÃ©ticos, investiga el ciclo ovulatorio-menstrual desde una mirada sistÃ©mica: estudia mediante modelos m"
-    },
-    {
-     "title": "El sÃºper-cerebro que memorizÃ³ el canto de 700 pÃ¡jaros, historia de un ciego y una perra",
-     "pub": "2021-08-29",
-     "min": 44.7,
-     "desc": "Un oÃ­do absoluto pastoreado en el campo por una perra, Ronja, es la protagonista de este podcast de DOMINGO con Juan Pablo Culasso, ciego de nacimiento, nacido en 1986 en Montevideo, Uruguay, y elegido por la National Geographic como Supercerebro por su capac"
-    },
-    {
-     "title": "PlutÃ³n, Â¿se cayÃ³ un planeta?",
-     "pub": "2021-08-28",
-     "min": 58.3,
-     "desc": "Â¿Por quÃ© PlutÃ³n dejÃ³ de ser un planeta? Esta semana se cumpliÃ³ el aniversario nÃºmero 15 desde que se creÃ³ la categorÃ­a de los âplanetas enanosâ que, aÃºn hoy en dÃ­a, genera inquietud en el pÃºblico general. Â¿CÃ³mo y por quÃ© PlutÃ³n dejÃ³ de ser "
-    },
-    {
-     "title": "Â¿Se puede prevenir la pÃ©rdida de la memoria?",
-     "pub": "2018-07-05",
-     "min": 34.3,
-     "desc": "#DesdeLaSala Mente del Parque Explora, conversamos con el doctor Francisco Javier Lopera Restrepo, mÃ©dico, especialista en neurologÃ­a clÃ­nica de la U. de Antioquia. Especialista en neuropediatrÃ­a y neuropsicologÃ­a de U. Catholique De Louvain. Dirige el Gr"
-    },
-    {
-     "title": "La historia de la radio en Colombia con HernÃ¡n PelÃ¡ez y Pascual Gaviria",
-     "pub": "2018-03-14",
-     "min": 50.2,
-     "desc": "ConversaciÃ³n de HernÃ¡n PelÃ¡ez Restrepo, ingeniero quÃ­mico y periodista, protagonista de grandes episodios de la historia de los medios de comunicaciÃ³n en Colombia. Columnista, comentarista deportivo, fundador y director de exitosos programas radiales, ent"
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {},
-   "topics": [
-    "history",
-    "science_hard",
-    "neuro_nutrition",
-    "nature_ecology",
-    "society_behavioral",
-    "design_arts_books",
-    "deep_interview"
-   ],
-   "inferred_subcat": "4-3",
-   "inferred_domain_id": 4,
-   "inferred_subcat_name": "數理天文、物理與硬核科普",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre",
-   "gray_zone": "",
-   "fleet_diversity_score": 7.7,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "history",
-    "science_hard",
-    "society_behavioral",
-    "design_arts_books",
-    "deep_interview"
-   ],
-   "complementary_topics": [
-    "neuro_nutrition",
-    "nature_ecology"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：neuro_nutrition, nature_ecology；與現役艦隊重疊：history, science_hard, society_behavioral, design_arts_books, deep_interview",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 0.5
   },
   "1571381383": {
    "itunes_id": 1571381383,
@@ -1908,121 +1360,6 @@
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 1
   },
-  "1787700619": {
-   "itunes_id": 1787700619,
-   "name": "Estoico Hoy",
-   "artist": "Estoico",
-   "enriched_at": 1798372705,
-   "enriched_iso": "2026-12-27T11:58:25Z",
-   "feed_url": "https://www.spreaker.com/show/6462958/episodes/feed",
-   "genres": [
-    "Philosophy",
-    "Society & Culture",
-    "Religion & Spirituality",
-    "Spirituality",
-    "Filosofía",
-    "Sociedad y cultura",
-    "Religión y espiritualidad",
-    "Espiritualidad"
-   ],
-   "content_advisory": "Clean",
-   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/de/ba/d2/debad25d-8190-2d47-bd6b-592a7fa62d9b/mza_13799444911213514065.jpg/600x600bb.jpg",
-   "apple_track_count": 278,
-   "rss_items": 279,
-   "rss_vs_apple_ratio": 1.004,
-   "rss_truncated_suspect": false,
-   "full_description": "ð­ Â¿Listo para transformar tu vida? En nuestro canal de Estoicismo te traemos las claves para dominar tu mente y vivir con propÃ³sito ðï¸ â¡ Aprende de los grandes pensadores como ZenÃ³n, SÃ³crates y Marco Aurelio, y aplica su sabidurÃ­a a tu dÃ­a a dÃ­a ðâ¨ ð§Â SuscrÃ­bete ahora y empieza a vivir de forma mÃ¡s plena y tranquila. Tu camino hacia la calma comienza aquÃ­ ð¥ #filosofiaestoica #filosofia #estoicismo #estoico #estoicos #epicteto #filosofiadevida #sabedoria #marcoaurelio #seneca #filosofiamoderna #livros #filosofos #estoicismocotidiano #estoicismodiario #disciplina #cita #stoicism #estoicismopratico #ler ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support .",
-   "author": "Estoico",
-   "itunes_type": "episodic",
-   "oldest_pub": "2024-12-28",
-   "newest_pub": "2026-12-26",
-   "span_years": 2,
-   "sampled_episodes": [
-    {
-     "title": "El arte de vivir sin aprobacioÌn externa",
-     "pub": "2026-12-26",
-     "min": 23.0,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "CoÌmo Desarrollar la Paciencia Estoica",
-     "pub": "2026-12-23",
-     "min": 22.6,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "CoÌmo Cultivar el Autocontrol Profundo",
-     "pub": "2026-12-20",
-     "min": 20.8,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "CoÌmo Vivir sin Miedo al Futuro",
-     "pub": "2026-12-17",
-     "min": 24.4,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "Estoicismo Contra las Adicciones",
-     "pub": "2025-11-09",
-     "min": 18.2,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "El Arte de Decir No en el Estoicismo",
-     "pub": "2025-11-06",
-     "min": 18.7,
-     "desc": "ConviÃ©rtete en un supporter de este podcast: https://www.spreaker.com/podcast/estoico-hoy--6462958/support ."
-    },
-    {
-     "title": "02 Los estoicos: Epitecto, SeÌneca y Marco Aurelio",
-     "pub": "2024-12-28",
-     "min": 22.2,
-     "desc": "Exploramos el legado de los grandes filÃ³sofos estoicos: Epicteto, SÃ©neca y Marco Aurelio. Descubre cÃ³mo sus enseÃ±anzas sobre la virtud, la felicidad y la serenidad frente a las adversidades pueden transformar nuestra visiÃ³n de la vida. Desde las mÃ¡ximas "
-    },
-    {
-     "title": "01 Tratados Morales - SeÌneca",
-     "pub": "2024-12-28",
-     "min": 22.9,
-     "desc": "Hoy hablamos de los Tratados Morales de SÃ©neca, una colecciÃ³n de ensayos que exploran la filosofÃ­a estoica, enfatizando la virtud, la tranquilidad mental ante la adversidad, y el rechazo del hedonismo. SÃ©neca argumenta que la verdadera felicidad reside en "
-    }
-   ],
-   "apple_reviews": [],
-   "wikipedia": {},
-   "topics": [
-    "science_hard",
-    "philosophy_ethics",
-    "society_behavioral",
-    "design_arts_books",
-    "psychology_learning"
-   ],
-   "inferred_subcat": "6-2",
-   "inferred_domain_id": 6,
-   "inferred_subcat_name": "哲學、倫理學與宗教靈性思辨",
-   "routines_tier": "core",
-   "is_priority_gap": true,
-   "is_saturated": false,
-   "is_s_tier_archetype": false,
-   "matched_archetype": "",
-   "subcat_confidence": "keyword_genre",
-   "gray_zone": "",
-   "fleet_diversity_score": 3.3,
-   "user_affinity_tags": [],
-   "overlap_topics": [
-    "science_hard",
-    "philosophy_ethics",
-    "society_behavioral",
-    "design_arts_books",
-    "psychology_learning"
-   ],
-   "complementary_topics": [],
-   "diversity_note": "優先 0 檔缺口補位：6-2 哲學、倫理學與宗教靈性思辨；與現役艦隊重疊：science_hard, philosophy_ethics, society_behavioral, design_arts_books, psychology_learning",
-   "coverage_status": "absent",
-   "coverage_ratio": 0,
-   "coverage_stale_days": null,
-   "coverage_gap_summary": "目標平台尚無同名頻道",
-   "est_backfill_days": 0.5
-  },
   "6811378706": {
    "itunes_id": 6811378706,
    "name": "Fitness Wisdom Podcast",
@@ -2234,19 +1571,18 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "",
-   "fleet_diversity_score": 7.3,
+   "fleet_diversity_score": 9.5,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
     "history",
     "science_hard",
-    "society_behavioral"
-   ],
-   "complementary_topics": [
     "neuro_nutrition",
     "technology_ai",
+    "society_behavioral",
     "documentary_narrative"
    ],
-   "diversity_note": "補齊艦隊空白題材：neuro_nutrition, technology_ai, documentary_narrative；與現役艦隊重疊：history, science_hard, society_behavioral",
+   "diversity_note": "補齊艦隊空白題材：history, science_hard, neuro_nutrition, technology_ai, society_behavioral, documentary_narrative",
    "coverage_status": "absent",
    "coverage_ratio": 0,
    "coverage_stale_days": null,
@@ -2488,21 +1824,1621 @@
    "matched_archetype": "",
    "subcat_confidence": "genre_fallback",
    "gray_zone": "",
-   "fleet_diversity_score": 8.2,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [],
-   "overlap_topics": [
+   "overlap_topics": [],
+   "complementary_topics": [
+    "language_flow_exam",
     "science_hard",
     "design_arts_books"
    ],
-   "complementary_topics": [
-    "language_flow_exam"
-   ],
-   "diversity_note": "優先 0 檔缺口補位：1-1 西語思維、道地口語與發音；補齊艦隊空白題材：language_flow_exam；與現役艦隊重疊：science_hard, design_arts_books",
+   "diversity_note": "優先 0 檔缺口補位：1-1 西語思維、道地口語與發音；補齊艦隊空白題材：language_flow_exam, science_hard, design_arts_books",
    "coverage_status": "absent",
    "coverage_ratio": 0,
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 0.1
+  },
+  "1597957237": {
+   "itunes_id": 1597957237,
+   "name": "Átomos y Bits",
+   "artist": "Agencia EFE",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://www.spreaker.com/show/5229387/episodes/feed",
+   "genres": [
+    "Astronomy",
+    "Science",
+    "News",
+    "Tech News",
+    "Astronomía",
+    "Ciencias",
+    "Noticias",
+    "Noticias tecnológicas"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/4c/68/a8/4c68a8fd-372c-83af-775d-1a8b6e84b3eb/mza_11581655821073099466.jpg/600x600bb.jpg",
+   "apple_track_count": 553,
+   "rss_items": 553,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Desde la galaxia más lejana hasta el chip de tu móvil. Todo cabe en este podcast de ciencia con José Manuel Nieves y Pedro Pablo May.",
+   "author": "Agencia EFE",
+   "itunes_type": "episodic",
+   "oldest_pub": "2013-04-11",
+   "newest_pub": "2026-08-28",
+   "span_years": 13,
+   "sampled_episodes": [
+    {
+     "title": "Átomos y Bits | Las muestras de roca de Marte",
+     "pub": "2026-08-28",
+     "min": 38.3,
+     "desc": "Átomos & Bits describe el \"infierno\" que modeló la Tierra hace 4.000 millones de años, explica por qué será China y no EEUU ni Europa quien traiga las primeras muestras de roca de Marte y analiza el nuevo Oppo Reno 16 Pro."
+    },
+    {
+     "title": "Átomos y Bits | De exoplanetas y terremotos",
+     "pub": "2026-08-21",
+     "min": 36.1,
+     "desc": "Átomos & Bits explica el secreto del color del exoplaneta rosa, certifica cómo se desplazó Japón físicamente durante el terremoto de 2011 y advierte de que la inteligencia artificial está consumiendo demasiada agua y cada vez va a consumir más."
+    },
+    {
+     "title": "Átomos y Bits | La aceleración del Universo continúa",
+     "pub": "2026-08-14",
+     "min": 30.3,
+     "desc": "Átomos & Bits confirma que la expansión del Universo continúa acelerándose a pesar de los informes que lo cuestionaron meses atrás, traza el primer mapa de la mayor infraestructura viva de la tierra compuesta por hongos y prueba un curioso aire acondicionado p"
+    },
+    {
+     "title": "Átomos y Bits | Un trozo de planeta en pleno Sahara.",
+     "pub": "2026-08-07",
+     "min": 32.6,
+     "desc": "Átomos & Bits encuentra restos de un antiguo planeta del Sistema Solar en el desierto del Sahara, detecta un objeto misterioso bautizado como 'Phoebe' y analiza la pareja formada por el móvil Nothing Phone 4A Pro y los auriculares Headphone."
+    },
+    {
+     "title": "Atomos y Bits Nº 286 (Velocidad sonido)",
+     "pub": "2020-10-18",
+     "min": 29.4,
+     "desc": "Esta semana, de la mano de José Manuel Nieves, conocemos la velocidad máxima que puede alcanzar el sonido, adelantamos cuándo podría estar funcionando el primer reactor de fusión nuclear y conocemos los auriculares LG Tone Free FN6 que matan bacterias además d"
+    },
+    {
+     "title": "Atomos y Bits Nº 285 (Oro Universo)",
+     "pub": "2020-10-12",
+     "min": 29.4,
+     "desc": "Hoy junto a José Manuel NIeves nos preguntamos por qué hay más oro del que se supone que debería haber en el Universo y descubrimos a un agujero negro que está siendo alimentado por seis galaxias; además, conocemos la nueva \"familia\" de móviles Oppo, que llega"
+    },
+    {
+     "title": "Atomos y Bits Nº 08",
+     "pub": "2013-04-18",
+     "min": 30.3,
+     "desc": "Programa de divulgación científica y tecnológica presentado por Pedro Pablo May y dirigido por José Manuel Nieves"
+    },
+    {
+     "title": "Atomos y Bits 07",
+     "pub": "2013-04-11",
+     "min": 30.5,
+     "desc": "En este programa de divulgación científica, José Manuel Nieves nos habla de una de las noticias de la semana: la intención de la NASA de \"pescar\"asteroides. También conoceremos \"El internet de las cosas\". Presenta Pedro Pablo May."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Gran programa divulgativo",
+     "summary": "Enhorabuena. Considero que es un gran programa divulgativo, muy ameno y lo hacen fácil de comprender. Quisiera saber si se van a reanudar las emisiones."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Excelente trabajo",
+     "summary": "No puede haber mejor mezcla de contenidos, ¡bravo!"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Gracias por el programazo que nos regaláis",
+     "summary": "Gracias por el programazo que nos regaláis"
+    }
+   ],
+   "wikipedia": {
+    "title": "Agencia EFE",
+    "description": "agencia de noticias española",
+    "extract": "La Agencia EFE, o simplemente EFE, es una agencia de noticias española con sede en Madrid. Se trata de la principal agencia de noticias multimedia en español y la cuarta más grande del mundo después de Associated Press, Reuters y Agence France-Presse.",
+    "url": "https://es.wikipedia.org/wiki/Agencia_EFE"
+   },
+   "topics": [
+    "language_flow_exam",
+    "science_hard",
+    "design_arts_books",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Átomos y Bits",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "language_flow_exam",
+    "science_hard",
+    "design_arts_books",
+    "psychology_learning"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：language_flow_exam, science_hard, design_arts_books, psychology_learning",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.17,
+   "coverage_stale_days": 121,
+   "coverage_gap_summary": "平台覆蓋率 17% < 70% (94/553)；平台鏡像停更落後 121 天 > 60 天（平台最近更新 2026-08-28）",
+   "est_backfill_days": 0.9
+  },
+  "1564270035": {
+   "itunes_id": 1564270035,
+   "name": "Desenterrando el pasado",
+   "artist": "National Geographic España",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://feeds.ivoox.com/feed_fg_f11247299_filtro_1.xml",
+   "genres": [
+    "History",
+    "Historia"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/e4/e9/c8/e4e9c819-adab-00de-c1a6-cb66d4624feb/mza_1168142858761837557.jpg/600x600bb.jpg",
+   "apple_track_count": 80,
+   "rss_items": 80,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Conocer el pasado es conocernos mejor en el presente. En este podcast de National Geographic España y Fundación Palarq sobre arqueología y paleontología viajamos por todo el mundo para conocer las últimas investigaciones y excavaciones arqueológicas más importantes que se están realizando en la actualidad. Hablamos con los investigadores, los cuales nos cuentan qué han encontrado en los últimos años y qué han descubierto sobre las distintas civilizaciones que poblaron la tierra en el pasado.",
+   "author": "National Geographic España",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-04-21",
+   "newest_pub": "2026-01-22",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "Historia de la cocina: una ventana al pasado, al presente y al futuro",
+     "pub": "2026-01-22",
+     "min": 81.8,
+     "desc": "¿Sabías que la gastronomía no trata solo de cocinar platos deliciosos o seguir recetas tradicionales? Es una ventana al pasado, al presente y al futuro de nuestras culturas. En este episodio, exploraremos cómo se percibía la alimentación en la Edad Media, qué "
+    },
+    {
+     "title": "La maternidad, una experiencia colectiva que define a la humanidad",
+     "pub": "2025-10-31",
+     "min": 60.5,
+     "desc": "Hoy exploraremos cómo se representaba en el pasado, cómo se vive en el presente y hacia dónde podría dirigirse en el futuro. Desde los ídolos de fertilidad hasta los debates sobre lactancia en redes sociales, este episodio es un viaje por la historia de ser ma"
+    },
+    {
+     "title": "El arte rupestre, una ventana a nuestro pasado: arte, humor y huella humana",
+     "pub": "2025-10-08",
+     "min": 59.5,
+     "desc": "El arte rupestre es mucho más que dibujos antiguos en las paredes: es una ventana al pensamiento, las creencias y las emociones de nuestros ancestros."
+    },
+    {
+     "title": "Crímenes, una constante en la historia humana",
+     "pub": "2025-09-05",
+     "min": 53.5,
+     "desc": "Los crímenes han sido una constante en la historia humana, reflejando las complejidades de nuestras sociedades. Desde los primeros asentamientos hasta las metrópolis modernas, cada época ha tenido sus propios delitos y formas de abordarlos."
+    },
+    {
+     "title": "Las 'sociedades igualitarias' de hace 2000 años, arqueología de la Cultura Tafí",
+     "pub": "2023-03-17",
+     "min": 20.6,
+     "desc": "Un equipo de arqueólogos españoles y argentinos trabaja entre los inmensos horizontes del Valle del Tafí para rastrear los vestigios de una cultura de la que se sabe muy poco. Gracias a las excavaciones que llevan a cabo en el marco del proyecto Complex Equals"
+    },
+    {
+     "title": "La colonización jesuita de los indígenas Chamoru",
+     "pub": "2023-01-20",
+     "min": 22.0,
+     "desc": "Un equipo de arqueólogos está llevando a cabo un proyecto en las Islas Marianas y Guam que intenta reconectar el pasado colonial español con este archipiélago del océano Pacífico. ¿Cómo eran los indígenas chamoru antes de que llegaran los jesuitas? ¿Cómo fuero"
+    },
+    {
+     "title": "Cahuachi, la gran ciudad milenaria del sur de Perú",
+     "pub": "2021-05-17",
+     "min": 15.3,
+     "desc": "La puntilla es un yacimiento clave situado en el sur de Perú. El objetivo de los investigadores es entender cómo era la vida cotidiana de las poblaciones andinas que habitaban en la zona de Nazca ante el surgimiento de los primeros estados. El Estado, el poder"
+    },
+    {
+     "title": "Tartesos, los habitantes de península Ibérica hace miles de años",
+     "pub": "2021-04-21",
+     "min": 18.6,
+     "desc": "Tarteso es una cultura que comienza a formarse en el suroeste de la península ibérica hacia el Siglo IX antes de Cristo y termina en el Siglo V. Se ubica en el que hoy es el triángulo entre Huelva, Cádiz y Sevilla. La cultura tartésica nace de la mezcla entre "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "muuuuy entretenido",
+     "summary": "me encanta este podcast, sobretodo su naturalidad tan característica que te hace sentirte involucrado en el tema sin necesidad de ser un especialista. soy estudiante y la mayoría de episodios me parecen súper entretenidos por el cómo conectan el pasado con el presente. maravillos"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Genial y didáctico",
+     "summary": "Soy profesora de Historia en secundaria y estas píldoras informativas me parecen oro puro! Les pongo de vez en cuando algún podcast a mis alumnos y siempre generan debates interesantes. Grasias!"
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "No me gusta",
+     "summary": "Se pasan de graciosos y simpáticos. A la presentadora le gusta oírse a sí misma"
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "De vergüenza ajena",
+     "summary": "Carla Galeote y Eric Harley en un programa de historia: el chiste se cuenta solo. Pensaba que era una broma. Yo pensando que sería Podimo o La Base y me di cuenta luego que esto era National Geographic, lo cual me parece todavía peor."
+    },
+    {
+     "market": "es",
+     "rating": 2,
+     "title": "Desafortunado cambio de dirección",
+     "summary": "Parece que esta temporada habéis cambiado el contenido de los artículos. Estoy seguro que tiene cabida en otros podcasts de otra temática pero en uno dedicado a la Historia pues no le veo sentido este cambio. En general me parecen interesantes pero no los veo relacionados, al men"
+    }
+   ],
+   "wikipedia": {
+    "title": "National Geographic (España)",
+    "description": "Canal de televisión español de origen estadounidense",
+    "extract": "National Geographic es un canal de televisión por suscripción español de origen estadounidense, propiedad de National Geographic Society y de The Walt Disney Company, y es operado por Fox Networks Group Europe.",
+    "url": "https://es.wikipedia.org/wiki/National_Geographic_(Espa%C3%B1a)"
+   },
+   "topics": [
+    "language_flow_exam",
+    "history",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": true,
+   "matched_archetype": "Desenterrando el pasado",
+   "subcat_confidence": "archetype",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "language_flow_exam",
+    "history",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：language_flow_exam, history, society_behavioral, design_arts_books",
+   "coverage_status": "incomplete_or_stale",
+   "coverage_ratio": 0.263,
+   "coverage_stale_days": 339,
+   "coverage_gap_summary": "平台覆蓋率 26% < 70% (21/80)；平台鏡像停更落後 339 天 > 60 天（平台最近更新 2026-01-22）",
+   "est_backfill_days": 0.1
+  },
+  "1466509108": {
+   "itunes_id": 1466509108,
+   "name": "La Verdadera Historia de México",
+   "artist": "URUZ RADIO",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://www.spreaker.com/show/621061/episodes/feed",
+   "genres": [
+    "History",
+    "Historia"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/e1/86/3c/e1863cbe-89e8-3e95-d70d-5327cebfcff9/mza_3117891200782375958.jpg/600x600bb.jpg",
+   "apple_track_count": 564,
+   "rss_items": 563,
+   "rss_vs_apple_ratio": 0.998,
+   "rss_truncated_suspect": false,
+   "full_description": "Pequeños pasajes de la Historia de México, que nos harán vibrar y reflexionar. El Profesor Francisco Mendoza nos lleva en un viaje a través del tiempo a conocer, del pasado de nuestro querido México, hechos históricos poco conocidos. Escúchanos todos los lunes a las 10:00 p.m. por nuestras páginas de Facebook y TikTok o en el recalentado en Spotify.",
+   "author": "URUZ RADIO",
+   "itunes_type": "episodic",
+   "oldest_pub": "2015-08-04",
+   "newest_pub": "2026-12-22",
+   "span_years": 11,
+   "sampled_episodes": [
+    {
+     "title": "La Santa Inquisición en la Nueva España XII",
+     "pub": "2026-12-22",
+     "min": 61.8,
+     "desc": "El fin de la Santa Inquisición. Fray Sevando organiza una fiesta para anunciar su muerte y despedirse de sus amigos."
+    },
+    {
+     "title": "La Santa Inquisición en la Nueva España XI",
+     "pub": "2026-12-15",
+     "min": 65.4,
+     "desc": "Desaparición y restauración del tribunal del Santo Oficio. El Juicio de Jose´María Morelos,"
+    },
+    {
+     "title": "La Santa Inquisicón en la Nueva España X",
+     "pub": "2026-12-08",
+     "min": 65.1,
+     "desc": "El juicio de Miguel Hidalgo y su fusilamiento"
+    },
+    {
+     "title": "La Santa Inquisición en la Nueva España IX",
+     "pub": "2026-12-01",
+     "min": 61.6,
+     "desc": "¿La Güera Rodriguez y su retrato al desnudo?, Miguel Hidalgo y la Inquisición y algunos personajes más."
+    },
+    {
+     "title": "Porfirio Diaz III",
+     "pub": "2022-04-19",
+     "min": 59.6,
+     "desc": ""
+    },
+    {
+     "title": "Porfirio Díaz. II",
+     "pub": "2022-04-12",
+     "min": 59.8,
+     "desc": ""
+    },
+    {
+     "title": "Historia viva, 2 de octubre 1968.",
+     "pub": "2015-08-18",
+     "min": 45.0,
+     "desc": ""
+    },
+    {
+     "title": "La guerra de los pasteles",
+     "pub": "2015-08-04",
+     "min": 44.7,
+     "desc": ""
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "¡ La verdadera Historia de Hernán Cortes !",
+     "summary": "Lamentable el cuento que esta contando el señor Francisco Mendoza, por favor lean antes de contar tanta sandeces juntas. Saludos desde España apreciados hermanos. Javier de la Calle."
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "No recomendable",
+     "summary": "Horrible y manipulador programa, apto para analfabetos y manipulables."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.9
+  },
+  "1680694660": {
+   "itunes_id": 1680694660,
+   "name": "Documentales TV -Historia y Ficción",
+   "artist": "JuAnRa",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://feeds.ivoox.com/feed_fg_f11883325_filtro_1.xml",
+   "genres": [
+    "History",
+    "Historia"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/f8/9b/c1/f89bc120-bd5f-b3b5-a76b-a293771afeda/mza_17034397532222245319.jpg/600x600bb.jpg",
+   "apple_track_count": 780,
+   "rss_items": 781,
+   "rss_vs_apple_ratio": 1.001,
+   "rss_truncated_suspect": false,
+   "full_description": "Podcast de documentales de historia donde exploramos misterios históricos, grandes batallas, civilizaciones antiguas y secretos ocultos del pasado. Desde los templarios y el Santo Grial hasta la Segunda Guerra Mundial, Egipto, Roma y los grandes enigmas de la humanidad. 📺 Documentales, Biografías, Mitología, política , Audiolibros, Egipto, Roma, la CIA etc. !! los mejores documentales de la TV. Somos imparciales y se publican sin importar que sean de Derechas o izquierdas , Religiosos o Ateos. En algunos estarás de acuerdo y en otros … te enfadarás 😉",
+   "author": "JuAnRa",
+   "itunes_type": "episodic",
+   "oldest_pub": "2023-03-27",
+   "newest_pub": "2026-12-27",
+   "span_years": 3,
+   "sampled_episodes": [
+    {
+     "title": "La Biblia -Del Éxodo a las tablas de la ley",
+     "pub": "2026-12-27",
+     "min": 48.9,
+     "desc": "La Biblia -Del Éxodo a las tablas de la ley"
+    },
+    {
+     "title": "Dan Brown. En Busca Del Simbolo Perdido",
+     "pub": "2026-12-26",
+     "min": 87.0,
+     "desc": "Dan Brown. En Busca Del Simbolo Perdido"
+    },
+    {
+     "title": "templarios , Jesus y Mª Magdalena",
+     "pub": "2026-12-25",
+     "min": 112.9,
+     "desc": "templarios , Jesus y Mª Magdalena"
+    },
+    {
+     "title": "Código da Vinci - Secretos templarios",
+     "pub": "2026-12-22",
+     "min": 122.4,
+     "desc": "Código da Vinci - Secretos templarios"
+    },
+    {
+     "title": "Reinas que cambiaron el mundo",
+     "pub": "2024-09-30",
+     "min": 137.0,
+     "desc": "Desde Hatshepsut en el antiguo Egipto, hasta la Reina Virgen de Inglaterra, la producción se adentra en las motivaciones de estas mujeres y en cómo fueron capaces de imponer su poder en un mundo dominado por los hombres. A lo largo de los siglos, un grupo de r"
+    },
+    {
+     "title": "La Maldición Tutankamon",
+     "pub": "2024-09-28",
+     "min": 52.9,
+     "desc": "Tutankamon."
+    },
+    {
+     "title": "002- Alejandro Magno. El Hombre y el Mito - Episodio exclusivo para mecenas",
+     "pub": "2023-04-01",
+     "min": 53.3,
+     "desc": "Agradece a este podcast tantas horas de entretenimiento y disfruta de episodios exclusivos como éste. ¡Apóyale en iVoox! Documental extraído de canal historia. Gracias por escucharnos Escucha este episodio completo y accede a todo el contenido exclusivo de Doc"
+    },
+    {
+     "title": "001- 1ª guerra mundial. El comienzo - Episodio exclusivo para mecenas",
+     "pub": "2023-03-27",
+     "min": 47.7,
+     "desc": "Agradece a este podcast tantas horas de entretenimiento y disfruta de episodios exclusivos como éste. ¡Apóyale en iVoox! Documental extraído de rtve. Donde analiza la 1ª guerra mundial Escucha este episodio completo y accede a todo el contenido exclusivo de Do"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 4,
+     "title": "Existencia de Jesús",
+     "summary": "Me gustó mucho.."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Molt instructiu",
+     "summary": "Podcasts que expliquen detalladament la història, encara q a alguns espanyols els hi avergonyeixi el seu passat."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Ideal para dormir",
+     "summary": "Se agradece el contenido variado pero de calidad"
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "Tendencioso",
+     "summary": "Propaganda para generar odio a los españoles por la conquista de America. Los adjetivos atribuidos a Moctezuma y a Hernán Cortés son innecesarios y no reflejan la historia."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "design_arts_books",
+    "documentary_narrative"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "design_arts_books",
+    "documentary_narrative"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, design_arts_books, documentary_narrative",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1.3
+  },
+  "1661998041": {
+   "itunes_id": 1661998041,
+   "name": "Tus Amigas Las Hormonas",
+   "artist": "Isabel Viña Bas",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://www.spreaker.com/show/5751435/episodes/feed",
+   "genres": [
+    "Medicine",
+    "Health & Fitness",
+    "Nutrition",
+    "Medicina",
+    "Salud y forma física",
+    "Nutrición"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/9a/68/9a/9a689aaf-6c63-167c-b151-9a61cb817b2e/mza_7488447385546919706.jpg/600x600bb.jpg",
+   "apple_track_count": 146,
+   "rss_items": 146,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Soy Isabel Viña Bas, médico y directora médico-científica de IVB Wellness Lab. Asimismo, he realizado varios metaanálisis y artículos en revistas científicas de alto impacto, y recientemente he publicado mi libro Pon tus hormonas a funcionar , donde explico cómo trabajan las principales hormonas y cómo podemos optimizar su función para sentirnos mejor. En este podcast comparto de forma cercana y clara todo lo que necesitas saber sobre hormonas, metabolismo, nutrición y suplementación. Mi propósito es sencillo: ayudarte a entender cómo funciona tu cuerpo y darte herramientas basadas en ciencia para que puedas tomar mejores decisiones sobre tu salud. Aquí vas a encontrar explicaciones prácticas, lejos de tecnicismos, y la tranquilidad de aprender que tus hormonas pueden ser tus mejores aliadas si sabes entenderlas. Sígueme en mi instagram @isabelvina y mi Tiktok @isabelvinabas si quieres información diaria sobre como entender a nuestro cuerpo para poder cuidarnos no solo mas sino mejor.",
+   "author": "Isabel Viña Bas",
+   "itunes_type": "episodic",
+   "oldest_pub": "2022-12-29",
+   "newest_pub": "2026-12-26",
+   "span_years": 4,
+   "sampled_episodes": [
+    {
+     "title": "EP 145. Hábitos saludables: 5 pautas para empezar el año sin agobios.",
+     "pub": "2026-12-26",
+     "min": 46.4,
+     "desc": "¿Por qué tantos propósitos de año nuevo se quedan por el camino en febrero? ¿Y por dónde empezar si después de las fiestas quieres cuidarte sin agobiarte? Después de las Navidades solemos querer cambiarlo todo de golpe: apuntarnos al gimnasio, hacer dieta, dej"
+    },
+    {
+     "title": "EP 144. Grasas saludables: cuáles elegir, cuánto tomar y con qué aceite cocina.",
+     "pub": "2026-12-12",
+     "min": 60.9,
+     "desc": "Hola:) ¿Comer grasa hace que acumulemos más grasa? ¿El aceite de oliva se estropea si lo usamos para cocinar? ¿Los omega 6 inflaman y todos necesitamos tomar omega 3 en suplemento? Con las grasas hemos pasado de un extremo a otro. Durante años parecía que cuan"
+    },
+    {
+     "title": "EP 143. Vitamina D baja: cuánto tomar, cómo tomarla y cuándo preocuparse.",
+     "pub": "2026-11-28",
+     "min": 59.8,
+     "desc": "¿Cuál es el nivel de vitamina D que deberíamos tener en la analítica, 30, 50 o 60? ¿Y por qué hay personas que la toman durante meses y no consiguen que les suba?Os abrí una caja de preguntas sobre la vitamina D y me llegaron más de 300, así que he preparado u"
+    },
+    {
+     "title": "EP 142. Hígado graso: qué significa, cómo saber si es grave y cómo revertirlo.",
+     "pub": "2026-11-14",
+     "min": 53.5,
+     "desc": "¿Te han hecho alguna vez una ecografía por otra cosa y en el informe ponía \"hígado graso\" o \"esteatosis hepática\", y nadie te explicó muy bien qué significaba? ¿O te has preguntado cómo puedes tenerlo si casi no bebes y no tienes sobrepeso? El hígado graso es "
+    },
+    {
+     "title": "EP 73. Omega 3 y Salud Cardiovascular.",
+     "pub": "2024-10-05",
+     "min": 36.7,
+     "desc": "Hola! En el episodio de hoy os desgrano un estudio que a principios de 2024 causó mucho revuelo en medios de comunicacion: \" Chen G, Qian ZM, Zhang J, et al. Regular use of fish oil supplements and course of cardiovascular diseases: prospective cohort study. B"
+    },
+    {
+     "title": "EP 72. Tiroides y Alimentación.",
+     "pub": "2024-09-28",
+     "min": 44.4,
+     "desc": "!Hola! en el podcast de hoy os intento responder a las dudas mas frecuentes que me habeis hecho en mi instagram @isabelvina sobre la tiroides y la alimentación: -¿Hay que dejar el gluten si tienes hipotiroidismo? -¿Puedes comer brocoli, coliflor y otras verdur"
+    },
+    {
+     "title": "EP 1. Suplementos, vitamina D, menopausia y SOP: tus primeras dudas",
+     "pub": "2023-01-06",
+     "min": 43.0,
+     "desc": "En este primer episodio os respondo a 10 dudas generales sobre varios temas hormonales y metabólicos que me habeís hecho desde mi cuenta de IG @isabelvina. Os enumero las preguntas que he respondido en este episodio 1. Vitamina C y Eutirox. ¿Hace el mismo efec"
+    },
+    {
+     "title": "Intro Tus Amigas Las Hormonas",
+     "pub": "2022-12-29",
+     "min": 2.6,
+     "desc": "¿Te animas a ser el conductor de tus hormonas, metabolismo y salud? En este primer podcast de introducción te cuento por qué este programa se va a convertir en tu PODCAST de CABECERA sobre TODO lo relacionado con HORMONAS, METABOLISMO y las cientos de funcione"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Imprescindible e impresionante",
+     "summary": "Me encanta, no pongo más estrellas porque no hay. Muchas gracias por informar con tanto rigor, sensatez y amabilidad."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Gracias!",
+     "summary": "Mil gracias por dedicar tu tiempo a explicarnos la complejidad de nuestro cuerpo. Es un lujo poder contar con tu sabiduría y tu forma de hacerlo entendible para el público en general. Un abrazo enorme!"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Fantástica y sabiduría",
+     "summary": "Estupenda y maravillosa doctora explica muy bien todo, gracias porque aprendo mucho y hace unas entrevistas buenísimas con personas muy interesantes."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Muchísimas gracias",
+     "summary": "Gracias por explicar todo tan natural y tan bien, doy explicación a muchas cosas desde que te escucho mil gracias"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Gracias",
+     "summary": "Muchas gracias Isabel, por invertir tu tiempo en enseñar a los demás. Ojalá más médicos como tú ♥️"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "science_hard",
+    "longevity_biomed",
+    "neuro_nutrition",
+    "design_arts_books",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "5-1",
+   "inferred_domain_id": 5,
+   "inferred_subcat_name": "長壽科學、抗老預防與臨床醫學",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "science_hard",
+    "longevity_biomed",
+    "neuro_nutrition",
+    "design_arts_books",
+    "psychology_learning"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：5-1 長壽科學、抗老預防與臨床醫學；補齊艦隊空白題材：science_hard, longevity_biomed, neuro_nutrition, design_arts_books, psychology_learning",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.2
+  },
+  "1416325301": {
+   "itunes_id": 1416325301,
+   "name": "Shots de Ciencia",
+   "artist": "Shots de Ciencia",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://anchor.fm/s/1065216e0/podcast/rss",
+   "genres": [
+    "Science",
+    "Ciencias"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/5e/f8/68/5ef86826-f709-2756-18f2-d9df23fc8f1f/mza_7464091307370171209.jpg/600x600bb.jpg",
+   "apple_track_count": 118,
+   "rss_items": 118,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "¿Qué, un shot? Por qué no... Eso servimos acá. Conversaciones sabrosas y parchadas, con ciencia de la buena: rigurosa y crítica. En Shots de Ciencia nos encanta contar historias y qué mejor forma de hacerlo que a través de los sonidos y la ciencia.",
+   "author": "Shots de Ciencia",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-07-13",
+   "newest_pub": "2026-12-21",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "Colombia a oscuras: ¿Es posible un apagón en el país?",
+     "pub": "2026-12-21",
+     "min": 45.9,
+     "desc": "En 1992, un evento del fenómeno de El Niño hizo que Colombia adoptara una medida de racionamiento energético que muchos recuerdan como “el apagón”. Hoy, nos enfrentamos a un Niño que podría ser uno de los más fuertes jamás registrados, y el tema de poder supli"
+    },
+    {
+     "title": "Salud en piloto automático",
+     "pub": "2026-12-09",
+     "min": 33.5,
+     "desc": "El manejo de las emociones tiene mucho que ver con cómo las personas conviven con dos de las enfermedades crónicas más comunes en el mundo: la diabetes y la hipertensión. En este episodio, hablamos con expertos de la Universidad del Rosario, en Bogotá, sobre u"
+    },
+    {
+     "title": "Los desastres naturales NO existen",
+     "pub": "2026-11-25",
+     "min": 39.3,
+     "desc": "Ahora que vivimos un Fenómeno de El Niño, ¿Cómo sabemos si estamos en riesgo de ser afectados por él? ¿De dónde viene ese conocimiento? ¿Y cómo podemos utilizarlo para estar preparados? En este episodio, hablamos con dos voces expertas en la Unidad Nacional pa"
+    },
+    {
+     "title": "Oro Amazónico I Ep. 2: Heridas en la selva",
+     "pub": "2026-11-13",
+     "min": 41.2,
+     "desc": "Hablar de oro es una conversación difícil. Detrás del elemento número 79 de la tabla periódica hay un entramado socio histórico complejo de despojo, abuso y poder en la Amazonía. El apetito desbocado por este metal “precioso” está poniendo en jaque a la selva "
+    },
+    {
+     "title": "E23 - Lo que necesitas saber sobre la Monkeypox",
+     "pub": "2022-08-22",
+     "min": 14.8,
+     "desc": "El 23 de julio de 2022 la Organización Mundial de la Salud declaró a la viruela símica o monkeypox como una Emergencia de Salud Pública de Importancia Internacional. La última enfermedad que se le asignó esta condición fue al COVID, pero diferencia de este, la"
+    },
+    {
+     "title": "Shot Estelar T2.E10: La carta astral de Gustavo Petro (¿QUÉ?)",
+     "pub": "2022-07-13",
+     "min": 43.3,
+     "desc": "En la televisión se vieron varios análisis sobre las elecciones en Colombia. Algunos desde la política, y otros desde la economía, pero hubo algunos que se fueron hacia el firmamento. Sí, los que predecían cómo sería el gobierno del presidente electo, Gustavo "
+    },
+    {
+     "title": "E2 - Matemáticas y Decisiones",
+     "pub": "2018-07-14",
+     "min": 10.4,
+     "desc": "¿Alguna vez le ha tocado ir a hacer las ‘vueltas’ de la casa y ha pensado a dónde ir primero, cómo es más rápido o en qué medio de transporte? Como este tipo de decisiones, hay un montón en nuestras vidas. Lo cierto es que detrás de ellas hay variables, ecuaci"
+    },
+    {
+     "title": "E1 - Lysi La Superbacteria",
+     "pub": "2018-07-13",
+     "min": 9.2,
+     "desc": "Esta es la historia de Lysinibacilus sphaericus, de cariño es Lysi, una “superbacteria” que ha sido usada como control biológico de los mosquitos que trasmiten enfermedades tropicales como la fiebre amarilla, el zika o el dengue. Y, por si fuera poco, es capaz"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "co",
+     "rating": 5,
+     "title": "gran podcast",
+     "summary": "jóvenes estrellas de la ciencia, se lo recomiendo hasta a mi abuela (qepd)."
+    },
+    {
+     "market": "co",
+     "rating": 5,
+     "title": "El descubrimiento del 2022",
+     "summary": "Le agradezco a estos muchachos por este podcast tan maravilloso me gusta mucho y lo recomiendo bastante."
+    },
+    {
+     "market": "co",
+     "rating": 5,
+     "title": "Usted son muy buenos",
+     "summary": "Me gusta"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "longevity_biomed",
+    "deep_interview"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "longevity_biomed",
+    "deep_interview"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：history, science_hard, longevity_biomed, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.2
+  },
+  "1880650035": {
+   "itunes_id": 1880650035,
+   "name": "Parque Explora",
+   "artist": "Parque Explora",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://feeds.ivoox.com/feed_fg_f1554796_filtro_1.xml",
+   "genres": [
+    "Science",
+    "Ciencias"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/00/07/3f/00073f74-ecc5-d770-ade6-9bc00c75e5e5/mza_1893888209032511177.jpg/600x600bb.jpg",
+   "apple_track_count": 270,
+   "rss_items": 270,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "¿Podrías entender el cerebro oyendo una orquesta sinfónica? ¿Has descubierto el mérito de un brillante pero anónimo científico o has conversado con un reconocido premio Nobel? ¿Conoces la neurobiología del amor? ¿Imaginas una expedición botánica repasando vallenatos clásicos cantados por Carlos Vives? Estos y otros temas hacen parte de los encuentros gratuitos de divulgación de las ciencias del Parque Explora y del Planetario. Más de 500 voces de la ciencia de Colombia y del mundo sobre diversos temas, estarán disponibles en nuestro canal digital: desde la Amazonía hasta el cosmos, desde Leonardo da Vinci hasta los cazadores de orquídeas... un atractivo inventario de conversaciones y no pocas veces de puestas en escena, para descubrir que la ciencia tiene la temperatura de la vida.",
+   "author": "Parque Explora",
+   "itunes_type": "episodic",
+   "oldest_pub": "2018-03-14",
+   "newest_pub": "2026-11-21",
+   "span_years": 8,
+   "sampled_episodes": [
+    {
+     "title": "Vecindad animal: museografía comunitaria",
+     "pub": "2026-11-21",
+     "min": 53.8,
+     "desc": "En este videopódcast, la artista y calígrafa NATALIA CALAO y el fotógrafo CAMILO PÉREZ, «RULO», conversan con María Andrea Kronfly, del equipo de participación comunitaria del Parque Explora, sobre cómo crearon la exposición museográfica Vecindad animal con do"
+    },
+    {
+     "title": "El planeta de los hongos: una historia cultural de la psicodelia",
+     "pub": "2026-11-20",
+     "min": 44.1,
+     "desc": "Después de escribir sobre cíborgs, propaganda y tecnologías que transforman el cuerpo, NAIEF YEHYA descubrió una entrada al universo d ellos hongos: el MICELIO, la red de filamentos que forma el cuerpo de muchos hongos. Esa semejanza con las redes que llevaba "
+    },
+    {
+     "title": "Conquistadores e indios: la historia no contada con Carl Langebeak",
+     "pub": "2026-10-02",
+     "min": 49.2,
+     "desc": "La llamada «conquista» fue mucho más compleja de lo que nos han contado. ¿Es cierto que algunos indígenas participaron en las expediciones del lado de los europeos? ¿Cuál fue el papel de las mujeres? ¿Lo único que buscaban los europeos era oro? La historia mer"
+    },
+    {
+     "title": "Matemáticas para entender el ciclo ovulatorio menstrual",
+     "pub": "2026-09-25",
+     "min": 95.8,
+     "desc": "¿Qué pueden decir las matemáticas sobre la menstruación más allá de la reproducción? Carolina Ramírez Mazo, doctora en Ingeniería de Sistemas Energéticos, investiga el ciclo ovulatorio-menstrual desde una mirada sistémica: estudia mediante modelos matemáticos "
+    },
+    {
+     "title": "El súper-cerebro que memorizó el canto de 700 pájaros, historia de un ciego y una perra",
+     "pub": "2021-08-29",
+     "min": 44.7,
+     "desc": "Un oído absoluto pastoreado en el campo por una perra, Ronja, es la protagonista de este podcast de DOMINGO con Juan Pablo Culasso, ciego de nacimiento, nacido en 1986 en Montevideo, Uruguay, y elegido por la National Geographic como Supercerebro por su capaci"
+    },
+    {
+     "title": "Plutón, ¿se cayó un planeta?",
+     "pub": "2021-08-28",
+     "min": 58.3,
+     "desc": "¿Por qué Plutón dejó de ser un planeta? Esta semana se cumplió el aniversario número 15 desde que se creó la categoría de los “planetas enanos” que, aún hoy en día, genera inquietud en el público general. ¿Cómo y por qué Plutón dejó de ser el más pequeño de lo"
+    },
+    {
+     "title": "¿Se puede prevenir la pérdida de la memoria?",
+     "pub": "2018-07-05",
+     "min": 34.3,
+     "desc": "#DesdeLaSala Mente del Parque Explora, conversamos con el doctor Francisco Javier Lopera Restrepo, médico, especialista en neurología clínica de la U. de Antioquia. Especialista en neuropediatría y neuropsicología de U. Catholique De Louvain. Dirige el Grupo d"
+    },
+    {
+     "title": "La historia de la radio en Colombia con Hernán Peláez y Pascual Gaviria",
+     "pub": "2018-03-14",
+     "min": 50.2,
+     "desc": "Conversación de Hernán Peláez Restrepo, ingeniero químico y periodista, protagonista de grandes episodios de la historia de los medios de comunicación en Colombia. Columnista, comentarista deportivo, fundador y director de exitosos programas radiales, entre el"
+    }
+   ],
+   "apple_reviews": [],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "nature_ecology",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "4-3",
+   "inferred_domain_id": 4,
+   "inferred_subcat_name": "數理天文、物理與硬核科普",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "nature_ecology",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：4-3 數理天文、物理與硬核科普；補齊艦隊空白題材：history, science_hard, neuro_nutrition, nature_ecology, society_behavioral, design_arts_books, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.5
+  },
+  "1389213177": {
+   "itunes_id": 1389213177,
+   "name": "Value School | Ahorro, finanzas personales, economía, inversión y value investing",
+   "artist": "Value School",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://rss.libsyn.com/shows/122024/destinations/716040.xml",
+   "genres": [
+    "Investing",
+    "Business",
+    "Education",
+    "Inversión",
+    "Economía y empresa",
+    "Educación"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts122/v4/16/65/6b/16656b9f-1e5e-52d0-6600-fbf22ba05f78/mza_13078015853078489108.png/600x600bb.jpg",
+   "apple_track_count": 300,
+   "rss_items": 300,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Bienvenido al podcast de Value School, un proyecto educativo y de divulgación con el que aprenderás a ahorrar y a invertir de forma reflexiva e informada. Visita www.valueschool.es para acceder a todos nuestros recursos gratuitos e informarte sobre nuestros cursos y conferencias sobre finanzas personales y value investing. Descubre los principios de las finanzas personales responsables y conviértete en un inversor consciente.",
+   "author": "Value School",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-01-04",
+   "newest_pub": "2026-12-18",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "La gran historia de la Navidad",
+     "pub": "2026-12-18",
+     "min": 79.5,
+     "desc": "La Navidad es la fiesta más querida y universal del planeta. Creyentes, escépticos y devotos de otras religiones comparten, año tras año, un legado bimilenario de ritos, arte y espiritualidad que define quiénes somos. Este libro de historia recorre los hitos y"
+    },
+    {
+     "title": "Las finanzas de tu vecino (y lo que puedes aprender de ellas)",
+     "pub": "2026-12-17",
+     "min": 77.6,
+     "desc": "La mayoría de los libros de finanzas te enseñan cómo debería funcionar el dinero en un mundo perfecto. Las finanzas de tu vecino te enseña cómo funciona en la vida real. En la teoría y en las hojas de cálculo el interés compuesto es una línea recta perfecta y "
+    },
+    {
+     "title": "La vía de la acción",
+     "pub": "2026-12-10",
+     "min": 72.3,
+     "desc": "La vía de la acción es una obra fundamental en la que Antonio Medrano aborda el hacer justo y correcto frente al desorden activista. El libro destila las claves de la tradición sapiencial —desde los estoicos hasta el Tao Te Ching y el Bhagavad Gîtâ— para logra"
+    },
+    {
+     "title": "La quinta causa: por qué es tan difícil batir al índice",
+     "pub": "2026-12-04",
+     "min": 82.0,
+     "desc": "¿Por qué, después de casi un siglo de datos, la inmensa mayoría de los gestores activos sigue sin conseguir batir de forma sostenida a los índices? En esta conferencia, Marcos Pérez (@inversobrio) analizará las causas clásicas que explican esa dificultad —cost"
+    },
+    {
+     "title": "Ábaco Capital. Oportunidades de inversión en un entorno de incertidumbre​",
+     "pub": "2023-10-10",
+     "min": 61.2,
+     "desc": "Á baco Capital comenzó con sus dos estrategias de inversión en 2008 : Abaco Renta Fija Mixta Global y Abaco Global Value Opportunities . La gestora se especializa en gestionar sus carteras tanto de renta variable, como de renta fija, desde una filosofía de inv"
+    },
+    {
+     "title": "Cómo complementar tu pensión con tu vivienda en propiedad​",
+     "pub": "2023-10-03",
+     "min": 75.3,
+     "desc": "En España, más del 80 % de los jubilados poseen en propiedad su vivienda principal. Paradójicamente, muchos pensionistas no usan su vivienda para satisfacer plenamente sus necesidades de consumo. El resultado es conocido: propietarios de viviendas que sobreviv"
+    },
+    {
+     "title": "Cómo vivir de las rentas",
+     "pub": "2021-01-11",
+     "min": 35.0,
+     "desc": "Un buen día, en la España de seis millones de parados, Josan Jarque solicitó su despido de un cómodo y tedioso empleo en banca. Vivir de las rentas explica con humor el método seguido por Josan para alcanzar la independencia financiera. En un lenguaje asequibl"
+    },
+    {
+     "title": "La escuela no es un parque de atracciones. Un encuentro con Gregorio Luri",
+     "pub": "2021-01-04",
+     "min": 79.3,
+     "desc": "Si la escuela, como dicen, está en crisis, no es porque sea una institución vetusta, sino por haber olvidado su noble función: reducir, en el mínimo tiempo posible y en el mayor número de alumnos, la distancia entre la ignorancia y el conocimiento poderoso. Es"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "🔥 Top podcast sobre Finanzas e Inversión",
+     "summary": "¿Quieres aprender sobre finanzas e inversión? Value School es absolutamente una de las mejores opciones en España que no puedes dejar de escuchar ⭐️ ¡Seguid así! Charlie - Magnates del Ladrillo 🎙️🧱"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Genial",
+     "summary": "A día de hoy el mejor podcast para aprender sobre ahorro e inversión."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Alto valor formativo",
+     "summary": "Muy buen podcast para educarse en ahorro e inversión. Libérate del asesoramiento sesgado de los bancos para conocer cómo invertir de forma sensata."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Fabuloso!!!",
+     "summary": "La mejor forma de aprender de economía, inversión y finanzas personales. Todo con sentido común, con la mente abierta y muy entretenido. Gracias a todo el equipo que lo realiza y por su puesto a la fundación de Panames que lo hace posible."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Muy nutritivo",
+     "summary": "Además del sistema digestivo, alimentar el cerebro es súper importante, estos podcast nos dan como dicen los ingleses alimento para el cerebro Gracias a Cobas por su generosidad"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "economics_finance",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "economics_finance",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；補齊艦隊空白題材：history, economics_finance, design_arts_books, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1
+  },
+  "998521277": {
+   "itunes_id": 998521277,
+   "name": "La Historia del Mundo",
+   "artist": "Caracol Pódcast",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://www.spreaker.com/show/5744240/episodes/feed",
+   "genres": [
+    "History",
+    "Historia"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/88/35/60/88356084-66fd-73d6-24e5-23cd8d438662/mza_14973324338517727163.jpg/600x600bb.jpg",
+   "apple_track_count": 598,
+   "rss_items": 598,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "La filósofa e historiadora Diana Uribe demuestra que la historia va más allá del relato de los hechos. Entre el tejido político, económico, social y cultural, Diana Uribe interpreta lo que define a una época como tal.",
+   "author": "Caracol Pódcast",
+   "itunes_type": "serial",
+   "oldest_pub": "2006-05-14",
+   "newest_pub": "2018-10-14",
+   "span_years": 12,
+   "sampled_episodes": [
+    {
+     "title": "La Historia del Mundo / Especial Dalai Lama (parte 2)",
+     "pub": "2006-05-14",
+     "min": 52.2,
+     "desc": "La Historia del Mundo / Especial Dalai Lama (parte 2)"
+    },
+    {
+     "title": "La historia del Mundo / La guerra fria llega al Africa",
+     "pub": "2006-05-21",
+     "min": 50.9,
+     "desc": "La historia del Mundo / La guerra fria llega al Africa"
+    },
+    {
+     "title": "La historia del Mundo / La Historia de Alemania",
+     "pub": "2006-07-02",
+     "min": 52.0,
+     "desc": "La historia del Mundo / La Historia de Alemania"
+    },
+    {
+     "title": "La historia del Mundo / Especial : La historia de Italia y de Francia paralela al mundial",
+     "pub": "2006-07-09",
+     "min": 55.0,
+     "desc": "La historia del Mundo / Especial : La historia de Italia y de Francia paralela al mundial"
+    },
+    {
+     "title": "Historias del Mundo Diana Uribe. 7 de enero 2013. Especial regreso a la vida por carretera",
+     "pub": "2013-01-07",
+     "min": 48.1,
+     "desc": "Historias del Mundo Diana Uribe. 7 de enero 2013. Especial regreso a la vida por carretera."
+    },
+    {
+     "title": "Historias del Mundo Diana Uribe. 14 de enero 2013. Polonia, Hungría y la República Checa",
+     "pub": "2013-01-14",
+     "min": 49.1,
+     "desc": "Historias del Mundo Diana Uribe. 14 de enero 2013. Los pueblos de Europa del este: Polonia, Hungría y la República Checa"
+    },
+    {
+     "title": "La revolución de terciopelo: La caída del muro de Berlín",
+     "pub": "2018-10-07",
+     "min": 47.1,
+     "desc": "Diana Uribe habla de este importante episodio en la historia, que también inspiró a una constelación de artistas como Pink Floyd."
+    },
+    {
+     "title": "La disolución de la Unión Soviética",
+     "pub": "2018-10-14",
+     "min": 47.7,
+     "desc": "Los pasos que llevarán a la desaparición serán irreversibles."
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Muy didáctico",
+     "summary": "Facilita con un lenguaje cercano la comprensión de las complejidades de la historia"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Muy bueno!",
+     "summary": "Estoy escuchando los podcast de la historia de la Unión Soviética y son muy buenos!! Hay más series de podcast?? Sería genial! Saludos desde España"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Donde esta el resto de capitulo?!",
+     "summary": "Hola, Solo puedo ver los podcasts de la Historia de Rusa. Me gustaría poder tener acceso al resto de podcast, como la historia de las 2 guerras mundiales o la historia de otros países. Gracias por indicarme como! Enhorabuena por los podcast!"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Impresionante",
+     "summary": "Enhorabuena por los contenido y sobre por su forma de contarlos. Todos los días escucho sus grabaciones hasta que se me acaba la batería del iPad. Muchísimas gracias."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Gran programa.",
+     "summary": "Sus programas son magníficos. Gracias por ayudar a conocer. Hace usted una gran labor y la pasión que transmite aún cautiva más."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "neuro_nutrition",
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "neuro_nutrition",
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, neuro_nutrition, philosophy_ethics, society_behavioral, design_arts_books",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 1
+  },
+  "1820703126": {
+   "itunes_id": 1820703126,
+   "name": "Boring History for Sleep",
+   "artist": "Velvet",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://anchor.fm/s/104e3eb08/podcast/rss",
+   "genres": [
+    "Social Sciences",
+    "Science",
+    "Ciencias sociales",
+    "Ciencias"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/62/a6/37/62a63720-ae50-b8c6-6282-b62a41e54588/mza_4071962011418281551.jpg/600x600bb.jpg",
+   "apple_track_count": 605,
+   "rss_items": 605,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Welcome to Boring History to Sleep — the only show where falling asleep in the middle is not only allowed… it’s encouraged. Each episode takes you on a slow, uneventful stroll through the most yawn-worthy corners of the past: treaties nobody remembers, kings who ruled for three weeks, and revolutions that never really got started. Delivered in the softest, most sleep-inducing voice we could find, this show is like warm milk with a side of ancient trivia. Perfect for insomniacs, history nerds, and anyone who thinks a Roman tax policy discussion sounds like a lullaby. Lay back, close your eyes",
+   "author": "Velvet",
+   "itunes_type": "episodic",
+   "oldest_pub": "2025-05-02",
+   "newest_pub": "2026-12-27",
+   "span_years": 1,
+   "sampled_episodes": [
+    {
+     "title": "Witch Hunts: The Dark History of Witchcraft Panics 🧙‍♀️🔥 | From Medieval Superstitions to the Salem Trials and Beyond | Boring History for S",
+     "pub": "2026-12-27",
+     "min": 198.2,
+     "desc": "For centuries, across Europe and colonial America, fear of witchcraft inspired accusations, investigations, and waves of persecution. Neighbors turned against neighbors, old superstitions became accepted as evidence, and thousands of people found themselves ca"
+    },
+    {
+     "title": "Francis Drake 🏴‍☠️🌊 | Pirate, Explorer, and the Man Who Challenged the Spanish Empire | Boring History for Sleep",
+     "pub": "2026-12-26",
+     "min": 233.1,
+     "desc": "Sir Francis Drake remains one of the most controversial figures of the Elizabethan Age. Celebrated in England as a daring sailor and naval hero, he was feared by Spain as a ruthless privateer whose raids threatened its wealth, trade, and imperial ambitions. Hi"
+    },
+    {
+     "title": "The Vikings: The Complete History of the Norse World 🛡️⚔️ | Raiders, Explorers, Gods, and the Rise of the Viking Age | Boring History for Sl",
+     "pub": "2026-12-25",
+     "min": 189.7,
+     "desc": "For centuries, the Vikings sailed across northern seas, leaving their mark on Europe and reaching distant lands far beyond their Scandinavian homelands. Remembered as fierce warriors and raiders, they were also skilled traders, shipbuilders, explorers, craftsp"
+    },
+    {
+     "title": "Christmas Through the Centuries 🎄🇺🇸 | American Christmas Traditions from 1621 to 1960 | Boring History for Sleep",
+     "pub": "2026-12-24",
+     "min": 254.1,
+     "desc": "Christmas in America has changed dramatically over the centuries, shaped by European traditions, religious beliefs, immigration, and popular culture. From early colonial celebrations to the familiar holiday customs of the twentieth century, discover how Americ"
+    },
+    {
+     "title": "10 Big Myths of World War One: Quieter Than the Trenches 🪖 | Boring History for Sleep",
+     "pub": "2026-03-03",
+     "min": 357.6,
+     "desc": "Forget the clear heroes, simple causes, and neat endings. World War One was wrapped in myths that made sense of chaos, softened suffering, and hid uncomfortable truths. Behind the trenches were misunderstandings, propaganda, half-truths, and beliefs everyone l"
+    },
+    {
+     "title": "A History of the Great Wall of China: Longer Than Legends 🧱 | Boring History for Sleep",
+     "pub": "2026-03-02",
+     "min": 273.8,
+     "desc": "Forget the idea of one single wall built in one moment of glory. The Great Wall of China was shaped over centuries by fear of invasion, forced labor, harsh landscapes, and quiet endurance. Stone by stone, dynasty by dynasty, it reflects the lives of soldiers, "
+    },
+    {
+     "title": "Boring History for Sleep. The Prehistoric Era",
+     "pub": "2025-05-14",
+     "min": 285.1,
+     "desc": "Travel back to the prehistoric era , a time before written records, when early humans roamed the earth, painted on cave walls, and discovered fire. In this slow-paced journey through primitive history , we explore the dawn of human civilization — from the Ston"
+    },
+    {
+     "title": "Why Medieval Winters Were Worse Than You Think | Boring History for Sleep",
+     "pub": "2025-05-02",
+     "min": 130.8,
+     "desc": "#art #history Ever wondered what winter was like without heating, food delivery, or personal space? In this calm and detailed bedtime story, we walk through one quiet, miserable, and strangely comforting day in the life of a medieval peasant. Sleep-friendly pa"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Love listening from Madrid",
+     "summary": "Enjoying the New Testament Episode. Will there be an Old Testament companion??"
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "AI slop",
+     "summary": "This is weird AI slop, there are far better versions out there."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Recomendado 100%",
+     "summary": "Me encanta este podcast, ed super interesante. No solo para dormir porque al principio intento no quedarme dormida, si no también para dar paseos y poder enterarme bien. 💯"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "El mejor podcast para dormir",
+     "summary": "El mejor podcast para dormir. Un gran acierto."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "design_arts_books"
+   ],
+   "inferred_subcat": "6-1",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "世界歷史、戰爭史與文明傳記",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "design_arts_books"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-1 世界歷史、戰爭史與文明傳記；補齊艦隊空白題材：history, science_hard, neuro_nutrition, design_arts_books",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 4
+  },
+  "1715193755": {
+   "itunes_id": 1715193755,
+   "name": "La Biblioteca de los Sueños: Documentales para Dormir",
+   "artist": "Olimpia Pérez",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://feeds.megaphone.fm/GSGP3453500890",
+   "genres": [
+    "Documentary",
+    "Society & Culture",
+    "History",
+    "Documentales",
+    "Sociedad y cultura",
+    "Historia"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/32/e0/c8/32e0c86d-1d69-89b8-c875-9ae244c567da/mza_3958312293254206198.jpg/600x600bb.jpg",
+   "apple_track_count": 62,
+   "rss_items": 62,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "La Biblioteca de los Sueños te ayuda a conciliar el sueño con historias relajantes sobre una amplia gama de temas: ciencia, historia, mitología, astronomía, misterio, arte y mucho más. Te ayudaremos a calmar y enriquecer tu mente mientras te sumerges en el país de los sueños. Te pedimos nos sigas para apoyar nuestro trabajo.",
+   "author": "Olimpia Pérez",
+   "itunes_type": "episodic",
+   "oldest_pub": "2023-11-05",
+   "newest_pub": "2026-12-20",
+   "span_years": 3,
+   "sampled_episodes": [
+    {
+     "title": "Olas Relajantes y Viaje a los Océanos Prehistóricos | Historia para Dormir",
+     "pub": "2026-12-20",
+     "min": 138.9,
+     "desc": "Este cuento para dormir te ayudará a relajarte o conciliar el sueño llevándote en un viaje a través del tiempo. Exploramos la apariencia y evolución de la vida en los océanos de la Tierra, desde los primeros microorganismos hasta la diversificación de las form"
+    },
+    {
+     "title": "Historia Antigua y Sonidos de Ronroneo: Misterio de la Gran Pirámide de Giza para Dormir",
+     "pub": "2026-12-13",
+     "min": 122.1,
+     "desc": "En el episodio de esta noche, exploraremos la construcción de la Gran Pirámide de Giza, comisionada por el faraón Keops, también conocido como Khufu, de la IV Dinastía. ¿Cómo se completó una obra tan masiva con herramientas relativamente arcaicas? ¿Cuál era su"
+    },
+    {
+     "title": "Misterios del Pacifico | Historia para Dormir",
+     "pub": "2026-12-06",
+     "min": 78.2,
+     "desc": "Este nuevo lote de historias de misterio histórico nos lleva a la Isla de Pascua y sus enigmáticas alineaciones de estatuas (los moais). También descubriremos cómo apareció la leyenda de un continente perdido llamado Mu en el siglo XIX, exploraremos el Monumen"
+    },
+    {
+     "title": "Junto al Fuego con la Historia del Antiguo Egipto | Narración Suave para Dormir",
+     "pub": "2026-11-29",
+     "min": 122.9,
+     "desc": "En este relato para dormir, te llevo a través de más de 3.000 años de historia egipcia, desde la primera unificación de Egipto hasta la muerte de Cleopatra. Hablo de la historia, de los dioses de Egipto, de la arquitectura, del arte, de la vida a lo largo del "
+    },
+    {
+     "title": "Los Gigantes de Hielo: Urano y Neptuno",
+     "pub": "2024-08-04",
+     "min": 74.9,
+     "desc": "En este nuevo cuento de ciencia/astronomía para dormir, viajamos a los planetas 7 y 8 desde el Sol: Urano y Neptuno. Te hablo de sus características, de cómo pudieron formarse junto con el resto del Sistema Solar y de qué se cree que están hecho su interior. T"
+    },
+    {
+     "title": "Historia de la Ruta de la Seda | Historia para Dormir",
+     "pub": "2024-07-21",
+     "min": 75.8,
+     "desc": "Esta noche, te llevo en un viaje a lo largo de la Ruta de la Seda. Exploramos cómo y por qué esta ruta o red de China al Mediterráneo se abrió en la época de la dinastía Han y la Antigua Roma.Dadas las distancias y los costos, el comercio a larga distancia se "
+    },
+    {
+     "title": "Nueva Orleans, el Vudú y Marie Laveau",
+     "pub": "2023-11-13",
+     "min": 76.7,
+     "desc": "En esta historia para dormir les relato la historia sobre Nueva Orleans, el vudú y la famosa \"Reina del Vudú\" Marie Laveau, que dominó el vudú de Luisiana en el siglo XIX. Descubriremos cómo se formaron las diferentes religiones sincréticas en América del Sur "
+    },
+    {
+     "title": "Bienvenidos a La Biblioteca de los Sueños",
+     "pub": "2023-11-05",
+     "min": 2.6,
+     "desc": "Bienvenidos a La Biblioteca de los Sueños, donde te ayudamos a conciliar el sueño con relatos reconfortantes sobre una amplia variedad de temas: ciencia, historia, mitología, astronomía, misterio, arte y mucho más. Hacemos posible tanto tranquilizar como enriq"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "mx",
+     "rating": 5,
+     "title": "No solo para dormir",
+     "summary": "Es muy interesante todo lo presentado que a veces lo escucho mientras hago otras labores. Gracias por publicar temas tan interesantes y bien investigados."
+    },
+    {
+     "market": "mx",
+     "rating": 5,
+     "title": "Voz relajante",
+     "summary": "Esa voz relajante , esa información precisa y preciosa que te lleva a conocer infinidad de historias y situaciones que te dejan sorprendido."
+    },
+    {
+     "market": "mx",
+     "rating": 5,
+     "title": "Impresionante",
+     "summary": "Sus relatos son concisos y fantásticamente narrados, dicción hermosa y calidad precisa. Mil gracias por su trabajo."
+    },
+    {
+     "market": "mx",
+     "rating": 5,
+     "title": "¡Fantástico!",
+     "summary": "Las mejores historias y documentales para ir a dormir. Los temas son interesantísimos y al mismo tiempo al voz de Olimpia te ayuda a relajarte y a conciliar un sueño profundo. ¡De mis favoritos instantáneos!"
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "society_behavioral",
+    "design_arts_books",
+    "documentary_narrative",
+    "psychology_learning"
+   ],
+   "inferred_subcat": "9-1",
+   "inferred_domain_id": 9,
+   "inferred_subcat_name": "非虛構敘事、口述故事與深度紀錄",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "history",
+    "science_hard",
+    "neuro_nutrition",
+    "society_behavioral",
+    "design_arts_books",
+    "documentary_narrative",
+    "psychology_learning"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：history, science_hard, neuro_nutrition, society_behavioral, design_arts_books, documentary_narrative, psychology_learning",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.2
+  },
+  "1507786716": {
+   "itunes_id": 1507786716,
+   "name": "Urbi et Orbi",
+   "artist": "Producido por Bielo Media.",
+   "enriched_at": 1798383392,
+   "enriched_iso": "2026-12-27T14:56:32Z",
+   "feed_url": "https://feeds.megaphone.fm/BLO3758788020",
+   "genres": [
+    "Arts",
+    "Society & Culture",
+    "Philosophy",
+    "Arte",
+    "Sociedad y cultura",
+    "Filosofía"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/53/db/c7/53dbc740-7f9a-91ed-3b07-25860130de19/mza_6660022353525389560.jpg/600x600bb.jpg",
+   "apple_track_count": 121,
+   "rss_items": 120,
+   "rss_vs_apple_ratio": 0.992,
+   "rss_truncated_suspect": false,
+   "full_description": "En Urbi et Orbi se discuten temas varios de filosofía, para la ciudad y el mundo. Producido por Bielo Media.",
+   "author": "Producido por Bielo Media.",
+   "itunes_type": "episodic",
+   "oldest_pub": "2020-04-11",
+   "newest_pub": "2026-12-05",
+   "span_years": 6,
+   "sampled_episodes": [
+    {
+     "title": "120. Preguntas de Octavio a David (final de temporada)",
+     "pub": "2026-12-05",
+     "min": 69.0,
+     "desc": "Cerramos nuestra novena temporada repitiendo un experimento, en el que Octavio le hace preguntas a David que él no conoce de antemano. Una conversación alrededor de temas como el mérito, el propósito, un poco sobre el nihilismo, e incluso sobre si existe algo "
+    },
+    {
+     "title": "119. La humanidad magnífica de León XIV",
+     "pub": "2026-11-14",
+     "min": 69.8,
+     "desc": "Magnifica Humanitas es la primera carta encíclica del pontificado de León XIV, dedicada a la custodia de la persona humana en el tiempo de la inteligencia artificial. El Papa León XIV se propone extender la tradición de la doctrina social de la iglesia al pode"
+    },
+    {
+     "title": "118. La libertad de John Stuart Mill",
+     "pub": "2026-10-31",
+     "min": 65.1,
+     "desc": "En Sobre la libertad, John Stuart Mill examina hasta dónde puede intervenir la sociedad en la vida del individuo. Sostiene que cada quien es soberano sobre sí mismo mientras su conducta no dañe a terceros. El Estado puede aconsejar y persuadir, pero nunca impo"
+    },
+    {
+     "title": "117. La aspiración de Agnes Callard",
+     "pub": "2026-10-17",
+     "min": 69.3,
+     "desc": "¿Cómo llega uno a que le importe algo que todavía no le importa? Agnes Callard, filósofa húngara y profesora de la Universidad de Chicago, llama aspiración al trabajo de adquirir valores que todavía no se tienen. Mientras Laurie Ann Paul (episodio anterior) ar"
+    },
+    {
+     "title": "61. «Funes el memorioso»",
+     "pub": "2023-06-10",
+     "min": 61.5,
+     "desc": "Si la memoria es necesaria para que existan el lenguaje y el pensamiento, el olvido no lo es menos. O eso parece sugerir Borges con la figura fantástica y, cómo no decirlo, memorable de Irineo Funes, quien padecía el infortunio de recordarlo absolutamente todo"
+    },
+    {
+     "title": "60. La «Crítica de la razón pura» de Kant - Parte III",
+     "pub": "2023-05-27",
+     "min": 71.9,
+     "desc": "Sobre cómo Kant quiso abrir espacio para las ideas centrales de la moral y la religión menoscabando las teorías tradicionales de la metafísica. Learn more about your ad choices. Visit megaphone.fm/adchoices"
+    },
+    {
+     "title": "2. Diálogo y filosofía en Sócrates",
+     "pub": "2020-04-12",
+     "min": 54.2,
+     "desc": "Siempre hemos querido grabar una de nuestras conversaciones sobre filosofía. En este episodio intentamos hablar del imperativo categórico, pero terminamos hablando de Socrates. Es nuestro primer intento en este mundo del podcast. Learn more about your ad choic"
+    },
+    {
+     "title": "1. Presentando Urbi et Orbi (toma dos)",
+     "pub": "2020-04-11",
+     "min": 18.1,
+     "desc": "Nos presentamos por segunda vez para dejar en claro quiénes somos y qué es Urbi et Orbi. Learn more about your ad choices. Visit megaphone.fm/adchoices"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Un placer",
+     "summary": "Les escucho siempre con atención. Hacen un trabajo admirable. Muchísimas gracias y felicidades."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Magnífico",
+     "summary": "Excelente podcast, temas muy interesantes y muy bien explicados. Enhorabuena."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Excelente",
+     "summary": "Gracias por este podcast, lo escucho a menudo y siempre disfruto de él, un abrazo desde Londres"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Maravilloso",
+     "summary": "Intersantísimo y divertido podcast sobre filosofía. Por favor hagan un cruce entre el Dios de Spinoza y el de Ratzinger. Un saludo desde la Barcelona del Viejo Continente."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "inferred_subcat": "6-4",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "設計、建築、藝術與深度書評",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "genre_fallback",
+   "gray_zone": "",
+   "fleet_diversity_score": 10.0,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "philosophy_ethics",
+    "society_behavioral",
+    "design_arts_books",
+    "deep_interview"
+   ],
+   "diversity_note": "優先 0 檔缺口補位：6-4 設計、建築、藝術與深度書評；補齊艦隊空白題材：philosophy_ethics, society_behavioral, design_arts_books, deep_interview",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 0.4
   }
  },
  "lang": "es",

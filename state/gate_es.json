@@ -19,6 +19,21 @@
     "No Son Horas",
     "Con Peras y Finanzas"
    ]
+  },
+  {
+   "at": "2026-12-27T14:56:55Z",
+   "lang": "es",
+   "autonomy": "shadow",
+   "open": false,
+   "shadow_only": true,
+   "pool_size": 15,
+   "top_names": [
+    "La Verdadera Historia de México",
+    "La Ciencia Pop",
+    "Documentales TV -Historia y Ficción",
+    "No Son Horas",
+    "Con Peras y Finanzas"
+   ]
   }
  ]
 }
