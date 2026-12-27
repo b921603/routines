@@ -125,5 +125,13 @@
   "short_name": "Mindscape",
   "slug": "mindscape"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "dispatched": {
+  "at": "2026-12-27 04:41:44",
+  "ts": 1798346504.027055,
+  "slug": "mindscape",
+  "first_run": true,
+  "assigned_acct": "fleet6591",
+  "dispatch": 204
+ }
 }
