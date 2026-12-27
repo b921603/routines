@@ -567,16 +567,16 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
         vault_p = ROOT.parent.parent / "vault" / "protected_es_channel_ids.json"
         if vault_p.is_file():
             prot_ids = [x.lower() for x in json.loads(vault_p.read_text(encoding="utf-8")).get("channel_ids") or []]
-            for rel in (
-                "trail/ting_export.json",
-                "state/managed_channels.json",
-                "policies/taste_profile_es.json",
-            ):
-                fp = ROOT / rel
-                if fp.is_file():
-                    low = fp.read_text(encoding="utf-8", errors="ignore").lower()
+            for dirpath, dirnames, filenames in os.walk(ROOT):
+                dirnames[:] = [d for d in dirnames if d not in (".git", "node_modules", "__pycache__")]
+                for fn in filenames:
+                    fp = Path(dirpath) / fn
+                    try:
+                        low = fp.read_text(encoding="utf-8", errors="ignore").lower()
+                    except Exception:
+                        continue
                     for pid in prot_ids:
-                        self.assertNotIn(pid, low, f"Protected ID leaked into {rel}")
+                        self.assertNotIn(pid, low, f"Protected ID leaked into {fp.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

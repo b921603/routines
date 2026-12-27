@@ -105,7 +105,7 @@ test('Milestone 4 http_fetch decodeBody handles ISO-8859-1 XML & UTF-8 without U
   assert.equal(HF.decodeBody(utf8Xml, 'text/xml'), '<rss><title>Pequeños pasajes de México</title></rss>');
 
   // ting_ops opExport must filter out PROTECTED_CHANNEL_IDS from subscribes_flat & subscription_tree
-  const protId = '00be003f-335a-4ac6-9beb-0b5ac1c6fa51';
+  const protId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
   const pubId = '11111111-2222-3333-4444-555555555555';
   const exported = await TOPS.opExport(
     { u: { id: 'b', tag: 'es', api: { g: () => 'sig' } }, cred: { user: 'u', token: 't' } },
