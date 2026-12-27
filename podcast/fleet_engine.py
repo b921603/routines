@@ -33,10 +33,19 @@ for _p in (_PODCAST, os.path.join(_REPO, "lib"), os.path.join(_REPO, "jobs")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import media_core as MC  # noqa: E402
+try:
+    import media_core as MC  # noqa: E402
+    ChannelWriteGuardError = MC.ChannelWriteGuardError
+    assert_writable_channel = MC.assert_writable_channel
+except ImportError:  # zero-pip plan / commit-state jobs (no requests installed)
+    MC = None
 
-ChannelWriteGuardError = MC.ChannelWriteGuardError
-assert_writable_channel = MC.assert_writable_channel
+    class ChannelWriteGuardError(RuntimeError):
+        pass
+
+    def assert_writable_channel(*args, **kwargs):
+        import media_core as _mc
+        return _mc.assert_writable_channel(*args, **kwargs)
 
 
 def slugify_ascii(name: str) -> str:

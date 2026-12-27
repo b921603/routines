@@ -949,6 +949,19 @@ class TestPhase2ReviewRegressions(unittest.TestCase):
             self.assertTrue(FE._merge_trail_file(str(src), str(dst)))
             self.assertEqual(json.loads(dst.read_text(encoding="utf-8"))["cids"], [])
 
+    def test_plan_and_merge_work_without_requests_installed(self):
+        import subprocess as _sp
+        for flag in ("--plan-daily", "--plan-backfill"):
+            code = (
+                f"import sys, runpy; sys.modules['requests'] = None; "
+                f"sys.argv = ['podcast/fleet_engine.py', '{flag}']; "
+                f"runpy.run_path('podcast/fleet_engine.py', run_name='__main__')"
+            )
+            r = _sp.run([sys.executable, "-X", "utf8", "-B", "-c", code], cwd=str(ROOT), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, msg=f"{flag} failed without requests: {r.stderr}")
+            out = json.loads(r.stdout.strip())
+            self.assertIn("has_work", out)
+
 
 if __name__ == "__main__":
     unittest.main()
