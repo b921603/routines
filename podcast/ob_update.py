@@ -61,6 +61,23 @@ DISABLE_GIT_PROGRESS = os.environ.get("OB_DISABLE_GIT_PROGRESS", "") == "1"
 SHOW_FAMILY_OVERRIDE = ""
 CID_ENV_KEY = "OB_CID"
 SHOW_LANG = "en"
+
+
+def _eff_family():
+    return SHOW_FAMILY_OVERRIDE or "ob"
+
+
+def _eff_label():
+    return CH_NAME if SHOW_FAMILY_OVERRIDE else "On Being"
+
+
+def _acct_is_vip(acct):
+    if AL and hasattr(AL, "is_vip"):
+        try:
+            return bool(AL.is_vip(acct, lang=SHOW_LANG))
+        except TypeError:
+            return bool(AL.is_vip(acct))
+    return acct == "main"
 # 12-02 並行化（用戶核准）：3 worker 併行 + Stage #2 三段式動態背壓（5 槽位滿載）；
 # 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
 # 塊內同 cid 無輪轉競態。
@@ -518,6 +535,14 @@ def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None
 
 def login(force_password=False):
     raw = "" if force_password else os.environ.get("PODCAST_COOKIE", "")
+    svc_u = os.environ.get("SVC_USER", "")
+    svc_p = os.environ.get("SVC_PASS", "")
+    if (not raw and not svc_u) and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+        mu, mp, mck = _MC.resolve_account_creds("main")
+        svc_u = svc_u or mu
+        svc_p = svc_p or mp
+        if not force_password:
+            raw = raw or mck
     if raw:
         SES.headers["Cookie"] = raw
         _SES_GEN[0] += 1
@@ -534,7 +559,7 @@ def login(force_password=False):
           params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
     s.post("https://dict.eudic.net/Account/Login",
            params={"returnUrl": "http://my.eudic.net/Account/Login"},
-           data={"UserName": os.environ["SVC_USER"], "Password": os.environ["SVC_PASS"],
+           data={"UserName": svc_u or os.environ["SVC_USER"], "Password": svc_p or os.environ["SVC_PASS"],
                  "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
            timeout=45, allow_redirects=True)
     ck = {c.name: c.value for c in s.cookies
@@ -571,9 +596,14 @@ def ensure_acct(acct):
     if not AL or not acct or acct == _SESS_ACCT[0]:
         return _SESS_ACCT[0]
     if _MAIN_CREDS[0] is None:
-        _MAIN_CREDS[0] = os.environ.get("SVC_USER", "")
-        _MAIN_CREDS[1] = os.environ.get("SVC_PASS", "")
-        _MAIN_CREDS[2] = os.environ.get("PODCAST_COOKIE", "")
+        mu = os.environ.get("SVC_USER", "")
+        mp = os.environ.get("SVC_PASS", "")
+        mck = os.environ.get("PODCAST_COOKIE", "")
+        if not (mu or mck) and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+            mu, mp, mck = _MC.resolve_account_creds("main")
+        _MAIN_CREDS[0] = mu
+        _MAIN_CREDS[1] = mp
+        _MAIN_CREDS[2] = mck
     if acct == "main":
         if not (_MAIN_CREDS[0] or _MAIN_CREDS[2]):
             log("  ⚠ main 憑證快照空——fail-open 留當前帳")
@@ -621,17 +651,18 @@ def ensure_acct(acct):
         return _SESS_ACCT[0]
 
 
-def routed_acct(cid, source="ob"):
+def routed_acct(cid, source=None):
     """解析 cid 歸屬帳並對齊 session（含未映射就地 grandfather；錨定系列絕不誤歸 main）。→ acct"""
     if not AL or not cid:
         return _SESS_ACCT[0]
+    eff_src = source or _eff_family()
     try:
         anchor = AL.series_anchor_of(SERIES_NAME) if hasattr(AL, "series_anchor_of") else None
     except Exception:
         anchor = None
     fallback_acct = anchor or _SESS_ACCT[0]
     try:
-        a = AL.resolve(cid, current=fallback_acct, source=source)
+        a = AL.resolve(cid, current=fallback_acct, source=eff_src)
         return ensure_acct(a or fallback_acct)
     except Exception as ex:
         log(f"  resolve err: {str(ex)[:70]}")
@@ -747,7 +778,7 @@ def _banned_check(name):
 def channel_id(force=False):
     """CID 解析：secret OB_CID → trail/ob_channel.json → ensure（冪等自建）。
     頻道名多候選（iter-3：全名被 IsBannedWords 拒→依序試至過審）。"""
-    cid = os.environ.get(CID_ENV_KEY, "") or os.environ.get("OB_CID", "")
+    cid = os.environ.get(CID_ENV_KEY, "")
     if cid and not force:
         return cid
     saved = rj(CHFILE, {}) or {}
@@ -775,7 +806,7 @@ def channel_id(force=False):
             log(f"channel found: {nm} → {have[nm]}")
             if AL and _pre_anch and _pre_anch != "main" and have[nm]:
                 try:
-                    AL.record(have[nm], _SESS_ACCT[0], source="ob", origin="assigned",
+                    AL.record(have[nm], _SESS_ACCT[0], source=_eff_family(), origin="assigned",
                               name=nm, series=SERIES_NAME)
                 except Exception:
                     pass
@@ -786,7 +817,7 @@ def channel_id(force=False):
             log(f"  banned skip: {nm}")
             continue
         # P2：新頻先經機制分配（使用規範 SERIES_NAME，避免短名／4位數區段名失配 series_anchor）
-        _acct = AL.assign_new("ob", series=SERIES_NAME) if AL else "main"
+        _acct = AL.assign_new(_eff_family(), series=SERIES_NAME) if AL else "main"
         if _acct is None:                       # 錨定系列無法定位帳號 → 不建頻（不 fail-open）
             log(f"  錨定系列建頻中止：{nm}")
             continue
@@ -794,7 +825,7 @@ def channel_id(force=False):
         ensure_acct(_acct)
         if AL and _SESS_ACCT[0] != _acct:       # 會話未對齊錨定帳號 → 絕不在錯帳建頻
             log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}——中止建頻（防錯帳）")
-            ntfy("On Being 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
+            ntfy(f"{_eff_label()} 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
             continue
         if _SESS_ACCT[0] != prev_acct:
             # 切換至目標帳號後重查既有頻道，避免 CHFILE 缺失時在艦帳重複建頻
@@ -805,7 +836,7 @@ def channel_id(force=False):
                 if existing in have:
                     log(f"channel found ({_acct}): {existing} → {have[existing]}")
                     if AL and have[existing]:
-                        AL.record(have[existing], _acct, source="ob", origin="assigned",
+                        AL.record(have[existing], _acct, source=_eff_family(), origin="assigned",
                                   name=existing, series=SERIES_NAME)
                     wj(CHFILE, {"cid": have[existing], "name": existing, "at": time.strftime("%F %T")})
                     return have[existing]
@@ -819,7 +850,7 @@ def channel_id(force=False):
                               .json().get("channelList", {}).get("UploadedChannels") or [])}
             if nm in have:
                 if AL and have[nm]:
-                    AL.record(have[nm], _acct, source="ob", origin="assigned",
+                    AL.record(have[nm], _acct, source=_eff_family(), origin="assigned",
                               name=nm, series=SERIES_NAME)
                 wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
                 return have[nm]
@@ -1089,7 +1120,7 @@ def _ensure_shift_lease(acct):
         if cur:
             return cur
     try:
-        lease = eudic_slots.acquire_lease("ob", gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+        lease = eudic_slots.acquire_lease(_eff_family(), gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
     except Exception as ex:
         log(f"  slot lease acquire err@{acct}: {str(ex)[:70]}")
         lease = None
@@ -1135,7 +1166,7 @@ def _maybe_renew_shift_lease(acct):
         _ensure_shift_lease(acct)
         return
     try:
-        ok = eudic_slots.renew_lease("ob", lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+        ok = eudic_slots.renew_lease(_eff_family(), lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
         if ok:
             with _LOCK:
                 cur = _ACTIVE_LEASES.get(acct)
@@ -1164,16 +1195,14 @@ def _release_all_shift_leases():
         return
     for acct, rec in items:
         try:
-            eudic_slots.release_lease("ob", rec["lease_id"], gh_tok, acct=acct, log=log)
+            eudic_slots.release_lease(_eff_family(), rec["lease_id"], gh_tok, acct=acct, log=log)
         except Exception as ex:
             log(f"  slot lease release err@{acct}: {str(ex)[:70]}")
 
 
 def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
     if acct_is_vip is None:
-        acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
-                       if (AL and hasattr(AL, "is_vip"))
-                       else (_SESS_ACCT[0] == "main"))
+        acct_is_vip = _acct_is_vip(_SESS_ACCT[0])
     if _MC is not None:
         data = _MC.build_upload_media_payload(
             cid, title, thumb_fid, media_fid, desc,
@@ -1633,14 +1662,14 @@ def _create_channel_range(idx, reg):
     nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
     if _banned_check(nm):
         nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
-    acct = AL.assign_new("ob", series=SERIES_NAME) if AL else "main"
+    acct = AL.assign_new(_eff_family(), series=SERIES_NAME) if AL else "main"
     if acct is None:                                             # 錨定系列無法定位 → 不建頻
         log(f"  錨定系列建頻中止：{nm}")
         return None, reg
     ensure_acct(acct)                                            # 建在機制裁決（錨定）的帳上
     if AL and _SESS_ACCT[0] != acct:                             # 防錯帳：會話未對齊即中止
         log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}——中止建頻")
-        ntfy("On Being 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}。未建立任何頻道。", 4)
+        ntfy(f"{_eff_label()} 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}。未建立任何頻道。", 4)
         return None, reg
     r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
             data={"name": nm, "thumb": "", "channelType": "",
@@ -1659,7 +1688,7 @@ def _create_channel_range(idx, reg):
     ncid = have[nm]
     log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
     if AL:
-        AL.record(ncid, acct, source="ob", origin="assigned",
+        AL.record(ncid, acct, source=_eff_family(), origin="assigned",
                   name=nm, series=SERIES_NAME)     # P2：建頻即入分配簿（含 series 供去重計額）
     ensure_channel_cover(ncid, nm)
     ensure_ob_group(ncid)
@@ -1671,7 +1700,7 @@ def _create_channel_range(idx, reg):
         order_ob_group()                       # 新頻即入序（含較新集在上）
     except Exception:
         pass
-    ntfy("On Being 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
+    ntfy(f"{_eff_label()} 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
     return ncid, reg
 
 
@@ -1881,9 +1910,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
         ep_posted_titles = []
         ctrl = state.get("_ctrl")
         acct = _SESS_ACCT[0]
-        acct_is_vip = (AL.is_vip(acct)
-                       if (AL and hasattr(AL, "is_vip"))
-                       else (acct == "main"))
+        acct_is_vip = _acct_is_vip(acct)
         for pf, i, n in parts:
             ptitle = full if n == 1 else f"{full}（{i}/{n}）"
             with _LOCK:
@@ -1930,7 +1957,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         ctrl.await_post_slot(permit, cid)
                     if use_slot_claim and eudic_slots and gh_tok:
                         try:
-                            sid = eudic_slots.claim("ob", media_fid, gh_tok,
+                            sid = eudic_slots.claim(_eff_family(), media_fid, gh_tok,
                                                     wait_min=8, ttl=ttl_s, log=log,
                                                     acct=acct, poll_s=15)
                         except Exception:
@@ -1949,7 +1976,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         permit = None
                     elif sid and eudic_slots and gh_tok:
                         try:
-                            eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                            eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                         except Exception:
                             pass
                     raise
@@ -1961,7 +1988,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                     else:
                         if sid and eudic_slots and gh_tok:
                             try:
-                                eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                                eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                             except Exception:
                                 pass
                         time.sleep(20)
@@ -1983,7 +2010,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         ctrl.mark_posted(permit, ttl_s=ttl_s)
                     elif sid and eudic_slots and gh_tok and hasattr(eudic_slots, "update_exp"):
                         try:
-                            eudic_slots.update_exp("ob", sid, ttl_s, gh_tok, acct=acct, log=log)
+                            eudic_slots.update_exp(_eff_family(), sid, ttl_s, gh_tok, acct=acct, log=log)
                         except Exception:
                             pass
                     break
@@ -1993,7 +2020,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         permit = None
                     elif sid and eudic_slots and gh_tok:
                         try:
-                            eudic_slots.release("ob", sid, gh_tok, log=log, acct=acct)
+                            eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                         except Exception:
                             pass
                     break
@@ -2069,7 +2096,7 @@ def main():
     dead = 0
     ledger = None
     if not BACKFILL:
-        saved_cid = os.environ.get(CID_ENV_KEY, "") or os.environ.get("OB_CID", "") or (rj(CHFILE, {}) or {}).get("cid") or ""
+        saved_cid = os.environ.get(CID_ENV_KEY, "") or (rj(CHFILE, {}) or {}).get("cid") or ""
         if saved_cid:
             items = rss_items()
             catalog = [e for e in items if e["url"]]
@@ -2083,7 +2110,7 @@ def main():
             if not daily_pool and not bad_local:
                 log("daily fast-skip: RSS 無新集且本地 0 錯位——跳過登入與全頻掃描")
                 pit = emit_pit(ledger, catalog, dead)
-                ntfy("On Being sync: up to date",
+                ntfy(f"{_eff_label()} sync: up to date",
                      f"RSS 無新集（fast-skip；全集進度 {pit['completed_eps']}/{pit['official_available']}，"
                      f"剩 {pit['true_missing']}）。", 1)
                 return
@@ -2297,7 +2324,7 @@ def main():
     wj(DIRTY_FILE, {"cids": sorted(dirty_set), "at": time.strftime("%F %T")})
 
     if state["consec_fail"] >= 3:
-        ntfy("On Being drain：風暴窗提早收工",
+        ntfy(f"{_eff_label()} drain：風暴窗提早收工",
              f"連續 {state['consec_fail']} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
              f"下輪排程自動續傳。", 3)
     pit = emit_pit(ledger, catalog, dead)
@@ -2335,11 +2362,11 @@ def main():
     if state.get("deferred"):
         body += f"\n延後 {state['deferred']} 集（預算/風暴窗——下輪續傳）"
     if synced == 0 and todo_all:
-        ntfy(f"On Being sync: TOTAL FAIL 0/{len(todo_all)}",
+        ntfy(f"{_eff_label()} sync: TOTAL FAIL 0/{len(todo_all)}",
              body + "\n全數失敗——疑似平台端故障（保存異常類）。GA 標記 failure；下輪排程自動續傳。", 4)
         log("done (exit 1: zero-sync total failure)")
         sys.exit(1)                       # 全敗＝GA failure——success conclusion 不得掩蓋零產出（11-25 教訓）
-    ntfy(f"On Being sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
+    ntfy(f"{_eff_label()} sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
     log("done")
 
 

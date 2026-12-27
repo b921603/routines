@@ -38,6 +38,17 @@ def template_sha() -> str:
     return (sha or "unknown")[:12]
 
 
+def show_engine_for(slug: str, repo_root: str = REPO) -> str:
+    for p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", slug, "config.json"))):
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+            if isinstance(d, dict) and d.get("engine"):
+                return str(d["engine"]).strip().lower()
+        except Exception:
+            pass
+    return ""
+
+
 def paused_families(repo_root: str = REPO) -> set[str]:
     p = os.path.join(repo_root, "policies", "policies.json")
     out = set()
@@ -105,6 +116,11 @@ def main() -> int:
         # 防復活閘：paused 船隻（sidecar 或 policies.json）嚴禁重生／覆寫 workflow
         if sc.get("paused") or slug in paused_pol:
             ship_reports.append("%s: skipped (paused — anti-resurrection guard)" % slug)
+            continue
+        # Phase 2B 零複製閘：fleet_v2 節目由 podcast/fleet_engine.py 集中執行，嚴禁生成 legacy 程式碼／workflow
+        eng_mode = show_engine_for(slug, REPO) or str(sc.get("engine") or "legacy").strip().lower()
+        if eng_mode == "fleet_v2":
+            ship_reports.append("%s: skipped (fleet_v2 — declarative zero-copy engine)" % slug)
             continue
         T = {"slug": slug, "slugu": slug.upper(),
              "name": sc.get("name") or slug, "short": sc.get("short") or slug,

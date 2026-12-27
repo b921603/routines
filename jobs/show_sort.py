@@ -156,6 +156,11 @@ def active_routines_slugs(repo_root: str = _REPO) -> list[str]:
         sl = sc.get("slug") or os.path.basename(sc_p)[:-len("_onboard.json")]
         if sl and not sc.get("paused") and sl not in slugs:
             slugs.append(sl)
+    for cfg_p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", "*", "config.json"))):
+        cfg = _rj(cfg_p, {}) or {}
+        sl = str(cfg.get("slug") or "").strip().lower()
+        if sl and not cfg.get("paused") and sl not in slugs:
+            slugs.append(sl)
     return slugs or ["ob"]
 
 
@@ -213,8 +218,13 @@ def sort_show(
         log(f"{slug}: 無頻道可排——跳過")
         return True, []
 
-    # Resolve default account for this show (sidecar > policies/state series_anchor > default)
+    # Resolve default account for this show (shows config / sidecar > policies/state series_anchor > default)
     sc = _rj(os.path.join(repo_root, "podcast", f"{slug}_onboard.json"), {}) or {}
+    if not sc:
+        for cfg_p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", slug, "config.json"))):
+            sc = _rj(cfg_p, {}) or {}
+            if sc:
+                break
     pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
     accts_st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
     series_nm = (sc.get("name") or "").strip()

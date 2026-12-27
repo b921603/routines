@@ -118,7 +118,14 @@ jobs:
           FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           SHOW_SORT_QUIET: "1"
-        run: python3 jobs/show_sort.py --slug "${{ matrix.job.slug }}"
+        run: |
+          python3 jobs/show_sort.py --slug "${{ matrix.job.slug }}"
+          mkdir -p /tmp/fleet_out/trail
+          for fn in "${{ matrix.job.slug }}_dirty.json" "${{ matrix.job.slug }}_sort.json"; do
+            if [ -f "trail/$fn" ]; then
+              cp -f "trail/$fn" "/tmp/fleet_out/trail/$fn"
+            fi
+          done
       - name: upload backfill artifact (never push from worker)
         if: always()
         uses: actions/upload-artifact@v4

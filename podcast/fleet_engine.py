@@ -72,6 +72,8 @@ def show_trail_filenames(slug: str) -> list[str]:
         f"{slug}_binds.json",
         f"{slug}_group.json",
         f"{slug}_dirty.json",
+        f"{slug}_repair.json",
+        f"{slug}_sort.json",
     ]
 
 
@@ -184,6 +186,7 @@ def configure_ob_engine(
     ob_mod.BINDS = os.path.join(trail_dir, f"{slug}_binds.json")
     ob_mod.OB_GANCHOR = os.path.join(trail_dir, f"{slug}_group.json")
     ob_mod.DIRTY_FILE = os.path.join(trail_dir, f"{slug}_dirty.json")
+    ob_mod._REPAIR = os.path.join(trail_dir, f"{slug}_repair.json")
     ob_mod.RUN_STATUS_FILE = os.path.join(
         os.environ.get("TMPDIR", "/tmp"), f"{slug}_run_status.json"
     )
@@ -198,14 +201,24 @@ def configure_ob_engine(
     ob_mod.DELTA_ONLY = (bool(delta_only) and not is_backfill)
     ob_mod.DISABLE_GIT_PROGRESS = True
 
-    # Reset per-show mutable caches so consecutive shows inside one shard never leak state
+    # Reset per-show mutable caches so consecutive shows inside one shard never leak state/sessions
     ob_mod._T0 = time.time()
     ob_mod._THUMB["fid"] = ""
     ob_mod._THUMB["ts"] = 0.0
     ob_mod._EPART.clear()
     ob_mod._PART_DURS.clear()
     ob_mod._RELOGIN[0] = 0
-    ob_mod._SESS_ACCT[0] = "main"
+    ob_mod._SESS_ACCT[0] = ""
+    if hasattr(ob_mod, "_MAIN_CREDS"):
+        ob_mod._MAIN_CREDS[0] = None
+        ob_mod._MAIN_CREDS[1] = None
+        ob_mod._MAIN_CREDS[2] = None
+    if hasattr(ob_mod, "_ACCT_NTFY"):
+        ob_mod._ACCT_NTFY[0] = False
+    if hasattr(ob_mod, "SES") and hasattr(ob_mod.SES, "headers"):
+        ob_mod.SES.headers.pop("Cookie", None)
+    if hasattr(ob_mod, "_SES_GEN"):
+        ob_mod._SES_GEN[0] += 1
     ob_mod._GIT_STATE["pending"] = 0
     ob_mod._GIT_STATE["last_ts"] = time.time()
     if hasattr(ob_mod, "_SLOT_CTRLS"):
@@ -303,6 +316,8 @@ def run_single_show(
 ) -> dict:
     """Execute one show inside try/except isolation; never raises on per-show failure."""
     t0 = time.time()
+    _env_keys = ("SVC_USER", "SVC_PASS", "PODCAST_COOKIE", "SLOTS_MODE")
+    _saved_env = {k: os.environ.get(k) for k in _env_keys}
     try:
         import ob_update as OB
         cfg = load_show_config(lang, slug, repo_root=repo_root)
@@ -313,6 +328,11 @@ def run_single_show(
             trail_dir = os.path.join(repo_root, "trail")
             tracked = show_trail_filenames(slug)
             before = {fn: _file_sha256(os.path.join(trail_dir, fn)) for fn in tracked}
+            try:
+                if os.path.isfile(OB.RUN_STATUS_FILE):
+                    os.remove(OB.RUN_STATUS_FILE)
+            except Exception:
+                pass
             err_msg = ""
             status = "ok"
             try:
@@ -366,6 +386,12 @@ def run_single_show(
             "changed_files": [],
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
+    finally:
+        for k, v in _saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
     summary["elapsed_s"] = round(time.time() - t0, 2)
     if out_dir:
         _wj(os.path.join(out_dir, f"summary_{lang}_{slug}.json"), summary)
@@ -555,8 +581,15 @@ def _merge_trail_file(src_path: str, dst_path: str) -> bool:
         cur = _rj(dst_path, {}) or {}
         inc = _rj(src_path, {}) or {}
         if isinstance(cur, dict) and isinstance(inc, dict):
-            merged_cids = sorted(set(cur.get("cids") or []) | set(inc.get("cids") or []))
-            merged = {"cids": merged_cids, "at": inc.get("at") or cur.get("at") or ""}
+            if inc.get("sorted_at"):
+                # Post-sort snapshot from show_sort.py authoritatively clears sorted CIDs
+                merged = {
+                    "cids": sorted(set(inc.get("cids") or [])),
+                    "sorted_at": inc["sorted_at"],
+                }
+            else:
+                merged_cids = sorted(set(cur.get("cids") or []) | set(inc.get("cids") or []))
+                merged = {"cids": merged_cids, "at": inc.get("at") or cur.get("at") or ""}
             if merged == cur:
                 return False
             _wj(dst_path, merged)

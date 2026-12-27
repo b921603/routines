@@ -315,10 +315,14 @@ def _infer_api_tz_offset_sec(
                     continue
                 u_ts = rm.get(str(mid).strip())
                 if u_ts is None:
-                    t_raw = art_titles.get(mid) or ""
-                    t_key = str(t_raw).strip()[:48].lower()
+                    t_raw = str(art_titles.get(mid) or "").strip()
+                    t_key = t_raw[:48].lower()
                     if t_key:
                         u_ts = ru.get((cid, t_key))
+                    if u_ts is None and t_raw:
+                        t_base = re.sub(r"\s*[（(]\s*\d+\s*/\s*\d+\s*[）)]\s*$", "", t_raw).strip()[:48].lower()
+                        if t_base and t_base != t_key:
+                            u_ts = ru.get((cid, t_base))
                 _record_diff(c_ts, u_ts)
 
     if not diffs:
@@ -831,7 +835,7 @@ def slots_summary(state_dir, pol=None, token=None):
         isinstance(sv, dict)
         and not sv.get("migrated_to")
         and not sv.get("deprecated")
-        and (bool(sv.get("slots")) or not tok)
+        and (bool(sv.get("slots")) or bool(sv.get("leases")) or not tok)
     )
 
     now = time.time()
@@ -848,8 +852,10 @@ def slots_summary(state_dir, pol=None, token=None):
 
     if use_local:
         raw_slots = sv.get("slots", [])
+        raw_leases = sv.get("leases", [])
         live = [x for x in raw_slots if x.get("exp", 0) > now]
-        stale = len(raw_slots) - len(live)
+        live_leases = [x for x in raw_leases if x.get("exp", 0) > now]
+        stale = (len(raw_slots) - len(live)) + (len(raw_leases) - len(live_leases))
         for x in live:
             a = x.get("acct") or "main"
             entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": [], "leases": 0})
@@ -857,6 +863,17 @@ def slots_summary(state_dir, pol=None, token=None):
             ow = x.get("owner")
             if ow and ow not in entry["owners"]:
                 entry["owners"].append(ow)
+        for lx in live_leases:
+            a = lx.get("acct") or "main"
+            entry = by_acct.setdefault(a, {"live": 0, "cap": default_cap, "owners": [], "leases": 0})
+            entry["leases"] += 1
+            total_leases += 1
+            ow = lx.get("owner")
+            if ow and ow not in entry["owners"]:
+                entry["owners"].append(ow)
+            started = lx.get("at") or lx.get("started_at") or lx.get("ts")
+            if started is not None and (now - float(started)) > 6 * 3600:
+                stuck_leases += 1
     elif tok:
         try:
             import eudic_slots as _ES
@@ -874,7 +891,7 @@ def slots_summary(state_dir, pol=None, token=None):
                 live_l = [x for x in raw_l if x.get("exp", 0) > now]
                 stale += (len(raw_s) - len(live_s)) + (len(raw_l) - len(live_l))
                 for lx in live_l:
-                    started = lx.get("started_at") or lx.get("ts")
+                    started = lx.get("at") or lx.get("started_at") or lx.get("ts")
                     if started is not None and (now - float(started)) > 6 * 3600:
                         stuck_leases += 1
                 live.extend(live_s)
@@ -1502,9 +1519,16 @@ def main():
            "drifts": [], "verdict": "GREEN"}
     if api_audit and api_audit.get("by_cid"):
         rep["api_audit_at"] = api_audit.get("snapshot_started_at") or api_audit.get("at")
-    fp_data = load_bucket_fingerprints()
+    fp_eff_path = BUCKET_FP_PATH
+    if (
+        os.path.abspath(BUCKET_FP_PATH) == os.path.abspath(os.path.join(_REPO, "state", "bucket_fingerprints.json"))
+        and os.path.dirname(os.path.abspath(STATE_PATH)) != os.path.abspath(os.path.join(_REPO, "state"))
+    ):
+        fp_eff_path = os.path.join(os.path.dirname(os.path.abspath(STATE_PATH)), "bucket_fingerprints.json")
+    fp_data = load_bucket_fingerprints(fp_eff_path)
     fp_buckets = fp_data.setdefault("buckets", {})
     scanned_all, groups, clients, unscanned_accts = {}, {}, {}, set()
+    auth_failed_accts: list[str] = []
     try:
         for acct in needed_accts:
             try:
@@ -1529,6 +1553,7 @@ def main():
             except Exception as ex:
                 if acct == "main":
                     raise
+                auth_failed_accts.append(acct)
                 unscanned_accts.add(acct)
                 rep.setdefault("notes", []).append(f"acct [{acct}] scan err: {str(ex)[:80]}")
 
@@ -1749,16 +1774,21 @@ def main():
 
         rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
         rep["accounts_scanned"] = sorted(clients.keys())
-        rep["auth_failed"] = False
+        rep["auth_failed"] = bool(auth_failed_accts) or (len(clients) == 0)
+        if auth_failed_accts:
+            rep["auth_failed_accounts"] = sorted(set(auth_failed_accts))
         rep["timed_out"] = False
         try:
-            save_bucket_fingerprints(fp_data)
+            save_bucket_fingerprints(fp_data, fp_eff_path)
         except Exception as ex:
             log(f"bucket fingerprints write err: {str(ex)[:60]}")
 
-        runs.insert(0, {k: rep[k] for k in ("at", "verdict", "channels", "groups",
-                                            "drifts", "fleet", "pits", "slots",
-                                            "accounts_scanned", "auth_failed", "timed_out")})
+        run_entry = {k: rep[k] for k in ("at", "verdict", "channels", "groups",
+                                         "drifts", "fleet", "pits", "slots",
+                                         "accounts_scanned", "auth_failed", "timed_out")}
+        if auth_failed_accts:
+            run_entry["auth_failed_accounts"] = rep["auth_failed_accounts"]
+        runs.insert(0, run_entry)
         st["runs"] = runs[:30]
         if no_audio_first_seen:
             st["no_audio_first_seen"] = no_audio_first_seen

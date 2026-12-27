@@ -2291,12 +2291,29 @@ def evaluate_tier1_slo(
                 if v == "green":
                     green_days += 1
 
-    # Fallback/supplement for steady shows without fleet_health history: derive from patrol-state runs[:win_days]
+    # Fallback/supplement for steady shows without fleet_health history:
+    # collapse patrol-state runs to at most 1 latest verdict per UTC day (prevents same-day manual retries from skewing 7d SLO)
     legacy_non_q = [f for f in non_q_steady if f not in shows_with_fh_hist]
     if legacy_non_q and runs:
-        for r in runs[:win_days]:
+        seen_days: set[str] = set()
+        selected_runs: list[dict] = []
+        for r in runs:
             if not isinstance(r, dict):
                 continue
+            at_raw = str(r.get("at") or "").strip()
+            day_key = (
+                at_raw[:10]
+                if (len(at_raw) >= 10 and at_raw[4:5] == "-" and at_raw[7:8] == "-")
+                else ""
+            )
+            if day_key:
+                if day_key in seen_days:
+                    continue
+                seen_days.add(day_key)
+            selected_runs.append(r)
+            if len(selected_runs) >= win_days:
+                break
+        for r in selected_runs:
             r_green = (r.get("verdict") == "GREEN")
             for _fam in legacy_non_q:
                 total_days += 1
@@ -2461,15 +2478,24 @@ def main():
         slug_sc = sc.get("slug") or os.path.basename(sc_p)[:-len("_onboard.json")]
         if sc.get("paused") or slug_sc in reported_fams:
             continue
+        reported_fams.add(slug_sc)
+        pits.append({"family": slug_sc, "mode": "backlog", "source": "day0-pending", "true_missing": None})
+    for cfg_p in sorted(glob.glob(os.path.join(_active_repo, "shows", "*", "*", "config.json"))):
+        cfg_sc = _rj(cfg_p, {}) or {}
+        slug_sc = str(cfg_sc.get("slug") or "").strip().lower()
+        if not slug_sc or cfg_sc.get("paused") or slug_sc in reported_fams:
+            continue
+        reported_fams.add(slug_sc)
         pits.append({"family": slug_sc, "mode": "backlog", "source": "day0-pending", "true_missing": None})
 
+    has_health_tiers = isinstance(pol.get("health_tiers"), dict)
     steady = []
     active_backfills: dict[str, int] = {}
     total_active_backfills = 0
     for p in pits:
         fam = p["family"]
         if p.get("mode") == "paused" or p.get("status") == "paused":
-            steady.append({"family": fam, "steady": True, "backfilling": False,
+            steady.append({"family": fam, "steady": True, "ok": True, "backfilling": False,
                            "detail": "paused——不計入補完條件"})
             continue
         pit_acct = _pit_account(fam, full_pol, _active_repo)
@@ -2486,7 +2512,7 @@ def main():
                     total_active_backfills += 1
                     detail = (f"backfilling@{pit_acct} completion {p.get('completion')} "
                               f"（缺 {tm}｜lag {'—' if lag is None else f'{lag}d'}）")
-                    steady.append({"family": fam, "steady": False, "backfilling": True,
+                    steady.append({"family": fam, "steady": False, "ok": False, "backfilling": True,
                                    "acct": pit_acct,
                                    "detail": f"{detail}｜streak {streak}/{need_streak}"})
                     continue
@@ -2497,7 +2523,7 @@ def main():
                 active_backfills[pit_acct] = active_backfills.get(pit_acct, 0) + 1
                 total_active_backfills += 1
                 detail = f"backfilling@{pit_acct}（尚無引擎完整回報 {p.get('source')}）"
-                steady.append({"family": fam, "steady": False, "backfilling": True,
+                steady.append({"family": fam, "steady": False, "ok": False, "backfilling": True,
                                "acct": pit_acct,
                                "detail": f"{detail}｜streak {streak}/{need_streak}"})
                 continue
@@ -2509,7 +2535,9 @@ def main():
             miss = len((latest.get("bulwark_rss") or {}).get("missing") or [])
             ok = miss <= int(crit.get("fresh_sla_missing_max", 0))
             detail = f"RSS 4天缺 {miss}"
-        steady.append({"family": fam, "steady": bool(ok and streak >= need_streak),
+        steady.append({"family": fam,
+                       "steady": bool(ok) if has_health_tiers else bool(ok and streak >= need_streak),
+                       "ok": bool(ok),
                        "backfilling": False, "acct": pit_acct,
                        "detail": f"{detail}｜streak {streak}/{need_streak}"})
 
@@ -2527,14 +2555,13 @@ def main():
     quarantined_set = set(tier1.get("quarantined") or ())
 
     steady_only = [s for s in steady if not s.get("backfilling") and s.get("family") not in quarantined_set]
-    has_health_tiers = isinstance(pol.get("health_tiers"), dict)
     if has_health_tiers:
-        # Anti-starvation Tier 0 + Tier 1 gate (quarantined steady shows do not starve onboarding)
+        # Anti-starvation Tier 0 + Tier 1 gate (quarantined steady shows & single-AMBER streak drops do not starve onboarding)
         all_steady_healthy = (
             bool(steady)
             and tier0["ok"]
             and tier1["ok"]
-            and all(s["steady"] for s in steady_only)
+            and all(s.get("ok", s["steady"]) for s in steady_only)
         )
     else:
         # Legacy test fixtures omitting health_tiers: still respect Tier 0/1 hard signals + audit_green_days
@@ -2920,7 +2947,9 @@ def main():
                 md.append(f"- {vt.get('title') or vt.get('slug')} ({(vt.get('at') or '')[:10]}): {vt.get('reason')}")
         else:
             md.append("- （尚無否決紀錄）")
-        with open("state/gate-decision.md", "w", encoding="utf-8") as f:
+        dec_md_path = os.path.join(os.path.dirname(os.path.abspath(GSTATE)), "gate-decision.md")
+        os.makedirs(os.path.dirname(dec_md_path) or ".", exist_ok=True)
+        with open(dec_md_path, "w", encoding="utf-8") as f:
             f.write("\n".join(md) + "\n")
     except Exception as ex:
         log(f"decision md err: {str(ex)[:60]}")

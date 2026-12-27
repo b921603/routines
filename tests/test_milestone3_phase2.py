@@ -630,5 +630,325 @@ class TestPhase2DMultiAccountAndTieredRouting(unittest.TestCase):
         self.assertIn("VIP", t4["routing_rationale"])
 
 
+class TestPhase2ReviewRegressions(unittest.TestCase):
+    """Regression tests for critical multi-show, Tier 0/1, and fleet_upgrade bugs."""
+
+    def test_non_ob_show_never_inherits_OB_CID_and_uses_show_family_and_lang(self):
+        import fleet_engine as FE
+        import ob_update as OB
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "trail").mkdir()
+            (p / "trail/demo_es_channel.json").write_text(
+                json.dumps({"cid": "demo-es-real-cid", "name": "Demo ES"}), encoding="utf-8"
+            )
+            cfg = {
+                "slug": "demo_es",
+                "lang": "es",
+                "name": "Demo Spanish Show",
+                "short": "Demo ES",
+                "rss": "https://example.invalid/es.xml",
+                "engine": "fleet_v2",
+            }
+            orig_attrs = {
+                k: getattr(OB, k)
+                for k in (
+                    "SHOW_FAMILY_OVERRIDE", "SHOW_LANG", "CID_ENV_KEY", "CHFILE",
+                    "CH_NAME", "SERIES_NAME", "_REPAIR",
+                )
+            }
+            try:
+                FE.configure_ob_engine(OB, cfg, mode="daily", delta_only=True, repo_root=td)
+                self.assertEqual(OB._eff_family(), "demo_es")
+                self.assertEqual(OB._eff_label(), "Demo ES")
+                self.assertTrue(OB._REPAIR.endswith("demo_es_repair.json"))
+                # OB_CID present in env MUST NOT hijack non-ob show's channel_id()
+                with mock.patch.dict(os.environ, {"OB_CID": "on-being-main-cid"}, clear=False):
+                    os.environ.pop("DEMO_ES_CID", None)
+                    self.assertEqual(OB.channel_id(), "demo-es-real-cid")
+                # _acct_is_vip must forward SHOW_LANG="es" to AL.is_vip
+                seen_lang = []
+                def fake_is_vip(acct, st=None, lang="en", repo_root=None):
+                    seen_lang.append((acct, lang))
+                    return lang == "es" and acct == "main"
+                with mock.patch.object(OB.AL, "is_vip", side_effect=fake_is_vip):
+                    self.assertTrue(OB._acct_is_vip("main"))
+                self.assertEqual(seen_lang, [("main", "es")])
+            finally:
+                for k, v in orig_attrs.items():
+                    setattr(OB, k, v)
+
+    def test_multi_show_shard_restores_env_and_clears_session_between_shows(self):
+        import fleet_engine as FE
+        import ob_update as OB
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "shows/en/ship_a").mkdir(parents=True)
+            (p / "shows/en/ship_b").mkdir(parents=True)
+            (p / "trail").mkdir()
+            (p / "shows/en/ship_a/config.json").write_text(json.dumps({
+                "slug": "ship_a", "lang": "en", "name": "Ship A", "short": "Ship A",
+                "rss": "https://example.invalid/a.xml", "engine": "fleet_v2",
+            }), encoding="utf-8")
+            (p / "shows/en/ship_b/config.json").write_text(json.dumps({
+                "slug": "ship_b", "lang": "en", "name": "Ship B", "short": "Ship B",
+                "rss": "https://example.invalid/b.xml", "engine": "fleet_v2",
+            }), encoding="utf-8")
+
+            observed = {}
+            def fake_main():
+                slug = OB.SHOW_FAMILY_OVERRIDE
+                observed[slug] = {
+                    "SVC_USER": os.environ.get("SVC_USER"),
+                    "PODCAST_COOKIE": os.environ.get("PODCAST_COOKIE"),
+                    "sess_acct": OB._SESS_ACCT[0],
+                    "cookie_hdr": OB.SES.headers.get("Cookie"),
+                }
+                if slug == "ship_a":
+                    # Simulate ensure_acct("fleet6591") mutating process env and session cookie
+                    os.environ["SVC_USER"] = "fleet6591_user"
+                    os.environ["SVC_PASS"] = "fleet6591_pass"
+                    os.environ.pop("PODCAST_COOKIE", None)
+                    OB.SES.headers["Cookie"] = "EudicWebSession=fleet6591_cookie"
+                    OB._SESS_ACCT[0] = "fleet6591"
+
+            base_env = {
+                "SVC_USER": "main_user",
+                "SVC_PASS": "main_pass",
+                "PODCAST_COOKIE": "EudicWebSession=main_cookie",
+            }
+            with mock.patch.dict(os.environ, base_env, clear=False), \
+                 mock.patch.object(OB, "main", side_effect=fake_main):
+                res = FE.run_shard(
+                    [{"lang": "en", "slug": "ship_a"}, {"lang": "en", "slug": "ship_b"}],
+                    mode="daily", delta_only=True, dry_run=False, repo_root=td,
+                )
+            self.assertEqual([r["status"] for r in res], ["ok", "ok"])
+            self.assertEqual(observed["ship_b"]["SVC_USER"], "main_user")
+            self.assertEqual(observed["ship_b"]["PODCAST_COOKIE"], "EudicWebSession=main_cookie")
+            self.assertEqual(observed["ship_b"]["sess_acct"], "")
+            self.assertIsNone(observed["ship_b"]["cookie_hdr"])
+
+    def test_fleet_upgrade_skips_fleet_v2_shows(self):
+        import fleet_upgrade as FU
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "podcast").mkdir()
+            (p / "shows/en/new_v2").mkdir(parents=True)
+            (p / "policies").mkdir()
+            (p / "policies/policies.json").write_text(json.dumps({"pipeline": {"pits": []}}), encoding="utf-8")
+            (p / "podcast/new_v2_onboard.json").write_text(json.dumps({
+                "v": 2, "slug": "new_v2", "name": "New V2", "short": "New V2",
+                "rss": "https://example.invalid/v2.xml", "engine": "fleet_v2", "paused": False,
+            }), encoding="utf-8")
+            (p / "shows/en/new_v2/config.json").write_text(json.dumps({
+                "v": 1, "slug": "new_v2", "lang": "en", "engine": "fleet_v2",
+            }), encoding="utf-8")
+            with mock.patch.object(FU, "REPO", td), \
+                 mock.patch.object(FU, "render", side_effect=AssertionError("must not render fleet_v2")), \
+                 mock.patch.object(sys, "argv", ["fleet_upgrade.py", "--apply"]):
+                rc = FU.main()
+            self.assertEqual(rc, 0)
+            self.assertFalse((p / "podcast/new_v2_update.py").exists())
+
+    def test_patrol_stuck_leases_uses_at_field_and_tracks_secondary_auth_failure(self):
+        import patrol as PT
+
+        now = time.time()
+        # 1) Local & slots-state lease with eudic_slots.py's actual "at" field (>6h ago)
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "upload_slots.json").write_text(json.dumps({
+                "slots": [],
+                "leases": [{
+                    "lease_id": "L-mindscape-1", "owner": "mindscape", "acct": "fleet6591",
+                    "at": int(now - 7 * 3600), "exp": int(now + 1200),
+                }],
+            }), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"GH_TOKEN": ""}, clear=False):
+                sl = PT.slots_summary(td, pol={"allocation": {"managed_accounts": ["main", "fleet6591"]}})
+            self.assertEqual(sl["leases"], 1)
+            self.assertEqual(sl["stuck_leases"], 1)
+
+        # 2) slots-state remote branch with eudic_slots.py "at" field
+        import eudic_slots as ES
+        def fake_get_state(tok, acct):
+            if acct == "fleet6591":
+                return ({
+                    "slots": [],
+                    "leases": [{"lease_id": "L-1", "owner": "mindscape", "at": int(now - 8 * 3600), "exp": int(now + 900)}],
+                }, "sha1")
+            return ({"slots": [], "leases": []}, "sha0")
+        with mock.patch.object(ES, "_get_state", side_effect=fake_get_state):
+            sl2 = PT.slots_summary(
+                tempfile.gettempdir(),
+                pol={"allocation": {"managed_accounts": ["main", "fleet6591"]}},
+                token="fake-tok",
+            )
+        self.assertEqual(sl2["stuck_leases"], 1)
+
+        # 3) patrol.main() sets auth_failed=True when secondary account fails login/scan
+        with tempfile.TemporaryDirectory() as td:
+            st_p = os.path.join(td, "patrol-state.json")
+            hl_p = os.path.join(td, "patrol-heal-log.json")
+            fp_p = os.path.join(td, "bucket_fingerprints.json")
+            ac_p = os.path.join(td, "channel_accounts.json")
+            Path(ac_p).write_text(json.dumps({
+                "accounts": {"main": {"vip": True}, "fleet6591": {"vip": False}},
+                "channels": {},
+                "series_anchor": {"Mindscape": "fleet6591"},
+            }), encoding="utf-8")
+            pol = {
+                "allocation": {"managed_accounts": ["main", "fleet6591"], "series_anchor": {}},
+                "pipeline": {"pits": [
+                    {"family": "ob", "prefix": "On Being", "mode": "backlog", "search": "On Being with Krista Tippett"},
+                    {"family": "mindscape", "prefix": "Mindscape", "mode": "backlog", "search": "Mindscape"},
+                ]},
+                "patrol": {"write": False},
+            }
+            fake_cli = mock.MagicMock()
+            def fake_scan(acct, scope, **kw):
+                if acct == "fleet6591":
+                    raise RuntimeError("login failed: 401 unauthorized")
+                return ({"On Being": ({"Id": "c1", "Description": "ok", "Thumb": "http://x/c.jpg"}, 10, [], set(), "main", [])},
+                        {"On Being with Krista Tippett": {"Id": "g1", "TotalMediaCount": 10, "Description": "ok", "Thumb": "http://x/g.jpg"}},
+                        fake_cli)
+            with mock.patch.object(PT, "STATE_PATH", st_p), \
+                 mock.patch.object(PT, "HEAL_LOG_PATH", hl_p), \
+                 mock.patch.object(PT, "BUCKET_FP_PATH", fp_p), \
+                 mock.patch.object(PT, "ACCTS_PATH", ac_p), \
+                 mock.patch.object(PT, "_load_policies", return_value=pol), \
+                 mock.patch.object(PT, "load_ting_audit", return_value={}), \
+                 mock.patch.object(PT, "_scan_account", side_effect=fake_scan), \
+                 mock.patch.object(PT, "slots_summary", return_value={"live": 0, "leases": 0, "stuck_leases": 0, "cap": 10, "by_acct": {}}), \
+                 mock.patch.object(PT, "fleet_heartbeat", return_value=({}, [])), \
+                 mock.patch.object(PT, "pits_report", side_effect=lambda r, _p: r.setdefault("pits", [])), \
+                 mock.patch.object(PT, "shared_modules_drift", return_value={}), \
+                 mock.patch.object(PT, "ntfy", return_value=None):
+                PT.main()
+            saved = json.loads(Path(st_p).read_text(encoding="utf-8"))
+            self.assertTrue(saved["runs"][0]["auth_failed"])
+            self.assertEqual(saved["runs"][0]["auth_failed_accounts"], ["fleet6591"])
+
+    def test_gate_tier1_deduplicates_same_day_patrol_runs_and_prevents_streak_starvation(self):
+        import gate as GATE
+
+        # 1) Same-day manual retries collapse to 1 latest verdict per UTC day
+        runs_same_day = [
+            {"at": "2026-12-27 10:50:00", "verdict": "GREEN"},
+            {"at": "2026-12-27 08:00:00", "verdict": "AMBER"},  # earlier same day -> collapsed
+            {"at": "2026-12-27 05:30:00", "verdict": "AMBER"},  # earlier same day -> collapsed
+            {"at": "2026-12-26 05:30:00", "verdict": "GREEN"},
+            {"at": "2026-12-25 05:30:00", "verdict": "GREEN"},
+            {"at": "2026-12-24 05:30:00", "verdict": "GREEN"},
+            {"at": "2026-12-23 05:30:00", "verdict": "GREEN"},
+            {"at": "2026-12-22 05:30:00", "verdict": "GREEN"},
+            {"at": "2026-12-21 05:30:00", "verdict": "GREEN"},
+        ]
+        steady = [{"family": "ob", "steady": True, "backfilling": False, "detail": "ok"}]
+        t1 = GATE.evaluate_tier1_slo(runs_same_day, steady, {}, fleet_health={}, send_ntfy=False)
+        self.assertTrue(t1["ok"])
+        self.assertEqual(t1["green_show_days"], 7)
+        self.assertEqual(t1["total_show_days"], 7)
+        self.assertEqual(t1["slo_7d"], 1.0)
+
+        # 2) Anti-starvation: under health_tiers, streak=1 (< audit_green_days=2) does NOT block
+        #    when Tier 0 is GREEN and Tier 1 SLO_7d >= 0.97 across 10 steady shows
+        now = time.time()
+        days7 = [time.strftime("%Y-%m-%d", time.gmtime(now - d * 86400)) for d in range(7)]
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            for sub in ("policies", "state", "config", "trail"):
+                (p / sub).mkdir()
+            (p / "config/accounts.json").write_text((ROOT / "config/accounts.json").read_text(encoding="utf-8"), encoding="utf-8")
+            pits_cfg = [
+                {"family": f"sh{i}", "prefix": f"Show {i}", "mode": "backlog", "search": f"Show {i}"}
+                for i in range(10)
+            ]
+            pol = {
+                "allocation": {
+                    "managed_accounts": ["main", "fleet6591"],
+                    "account_series_caps": {"main": None, "fleet6591": None},
+                    "account_max_buckets": 80,
+                    "main_admits_new": True,
+                },
+                "pipeline": {
+                    "backlog_wip_limit": 2,
+                    "account_wip_limit": 1,
+                    "onboard_cooldown_hours": 24,
+                    "fleet_max_active_shows": None,
+                    "monthly_pit_budget": 8,
+                    "steady_criteria": {"completion_target": 1.0, "audit_green_days": 2, "fresh_sla_missing_max": 0},
+                    "health_tiers": {
+                        "patrol_max_age_hours": 24, "slo_window_days": 7, "slo_min_ratio": 0.97,
+                        "quarantine_consec_failures": 3, "quarantine_max_ratio": 0.05,
+                        "onboards_max_per_7d_per_account": 2,
+                    },
+                    "gate": {"mode": "llm_auto"},
+                    "pits": pits_cfg,
+                },
+            }
+            (p / "policies/policies.json").write_text(json.dumps(pol), encoding="utf-8")
+            (p / "state/channel_accounts.json").write_text(json.dumps({"accounts": {"main": {"vip": True}, "fleet6591": {"vip": False}}, "channels": {}}), encoding="utf-8")
+            # Today GREEN, yesterday AMBER -> streak == 1 < need_streak == 2
+            p_pits = [
+                {"family": f"sh{i}", "mode": "backlog", "source": "engine", "status": "complete",
+                 "true_missing": 0, "completion": 1.0, "follow_lag_days": 0}
+                for i in range(10)
+            ]
+            (p / "state/patrol-state.json").write_text(json.dumps({
+                "runs": [
+                    {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now - 60)), "verdict": "GREEN",
+                     "pits": p_pits, "accounts_scanned": ["main", "fleet6591"], "auth_failed": False,
+                     "timed_out": False, "slots": {"stuck_leases": 0}},
+                    {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now - 86400)), "verdict": "AMBER",
+                     "pits": p_pits},
+                ]
+            }), encoding="utf-8")
+            # 69/70 green show-days -> SLO_7d = 98.57% >= 97%
+            fh_shows = {}
+            for i in range(10):
+                hist = {d: "green" for d in days7}
+                if i == 0:
+                    hist[days7[1]] = "fail"
+                fh_shows[f"sh{i}"] = {"consec_daily_failures": 0, "daily_history": hist}
+            (p / "state/fleet-health.json").write_text(json.dumps({"v": 1, "commit_state_ok": True, "shows": fh_shows}), encoding="utf-8")
+            (p / "state/gate-state.json").write_text(json.dumps({"last_open": False, "approvals": []}), encoding="utf-8")
+            (p / "state/candidates.json").write_text(json.dumps({"items": {}}), encoding="utf-8")
+
+            with mock.patch.object(GATE, "POL", str(p / "policies/policies.json")), \
+                 mock.patch.object(GATE, "PSTATE", str(p / "state/patrol-state.json")), \
+                 mock.patch.object(GATE, "GSTATE", str(p / "state/gate-state.json")), \
+                 mock.patch.object(GATE, "CAND", str(p / "state/candidates.json")), \
+                 mock.patch.object(GATE, "CTX", str(p / "state/candidate_context.json")), \
+                 mock.patch.object(GATE, "WORK_ORDER", str(p / "state/pit-work-order.json")), \
+                 mock.patch.object(GATE, "FLEET_HEALTH", str(p / "state/fleet-health.json")), \
+                 mock.patch.object(GATE, "ntfy", return_value=None):
+                GATE.main()
+            gs_after = json.loads((p / "state/gate-state.json").read_text(encoding="utf-8"))
+            self.assertTrue(gs_after["last_open"], f"Expected OPEN under Tier 1 SLO>=97% despite streak=1: {gs_after}")
+
+    def test_merge_dirty_json_respects_post_sort_clear(self):
+        import fleet_engine as FE
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "trail").mkdir()
+            (p / "art/trail").mkdir(parents=True)
+            dst = p / "trail/demo_dirty.json"
+            src = p / "art/trail/demo_dirty.json"
+            dst.write_text(json.dumps({"cids": ["cid-1", "cid-2"], "at": "2026-12-27 10:00:00"}), encoding="utf-8")
+            # 1) Normal pre-sort merge unions new CID
+            src.write_text(json.dumps({"cids": ["cid-3"], "at": "2026-12-27 10:05:00"}), encoding="utf-8")
+            self.assertTrue(FE._merge_trail_file(str(src), str(dst)))
+            self.assertEqual(json.loads(dst.read_text(encoding="utf-8"))["cids"], ["cid-1", "cid-2", "cid-3"])
+            # 2) Post-sort merge (with sorted_at) authoritatively clears sorted CIDs
+            src.write_text(json.dumps({"cids": [], "sorted_at": "2026-12-27 10:06:00"}), encoding="utf-8")
+            self.assertTrue(FE._merge_trail_file(str(src), str(dst)))
+            self.assertEqual(json.loads(dst.read_text(encoding="utf-8"))["cids"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
