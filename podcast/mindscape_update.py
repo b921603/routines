@@ -18,7 +18,7 @@ import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
-GENERATED_FROM = "engine-template@bf57f56d24bc"
+GENERATED_FROM = "engine-template@5f5ad2d1a51a"
 FEED = "https://rss.libsyn.com/shows/604590/destinations/5264190.xml"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
@@ -1049,8 +1049,10 @@ except Exception:
     eudic_slots = None
 
 _ACTIVE_LEASES = {}                # acct -> {"lease_id": str, "slots": int, "last_renew": float}
+_LEASE_RETRY_AFTER = {}            # acct -> monotonic/epoch ts for short retry after transient acquire/renew err
 LEASE_TTL_S = 1200                 # 20 分鐘租約
 LEASE_RENEW_S = 600.0              # 每 10 分鐘續約一次
+LEASE_RETRY_BACKOFF_S = 60.0       # 續約/重取失敗 60s 後重試（避免丟失租約整個班次）
 
 
 def _effective_slots_mode():
@@ -1092,7 +1094,7 @@ def _ensure_shift_lease(acct):
 
 
 def _maybe_renew_shift_lease(acct):
-    """熱迴圈中每 10 分鐘續約 1 次（零 per-segment commit）。"""
+    """熱迴圈中每 10 分鐘續約 1 次（零 per-segment commit）；短暫故障 60s 後自動重試／重取。"""
     acct = acct or "main"
     if _effective_slots_mode() != "lease":
         return
@@ -1104,16 +1106,35 @@ def _maybe_renew_shift_lease(acct):
     now = time.time()
     with _LOCK:
         rec = _ACTIVE_LEASES.get(acct)
-        if not rec or (now - rec.get("last_renew", 0.0)) < LEASE_RENEW_S:
-            return
-        lease_id = rec["lease_id"]
-        rec["last_renew"] = now
+        if not rec:
+            if now < _LEASE_RETRY_AFTER.get(acct, 0.0):
+                return
+            _LEASE_RETRY_AFTER[acct] = now + LEASE_RETRY_BACKOFF_S
+            need_reacquire = True
+            lease_id = None
+        else:
+            if (now - rec.get("last_renew", 0.0)) < LEASE_RENEW_S:
+                return
+            need_reacquire = False
+            lease_id = rec["lease_id"]
+            # 先推進至 60s 後重試窗口（防並發執行緒風暴，且失敗時 60s 內自動重試而非苦等 10m 過期）
+            rec["last_renew"] = now - LEASE_RENEW_S + LEASE_RETRY_BACKOFF_S
+    if need_reacquire:
+        _ensure_shift_lease(acct)
+        return
     try:
         ok = eudic_slots.renew_lease("mindscape", lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
-        if not ok:
-            # 租約已過期或被回收→重新取租約
+        if ok:
+            with _LOCK:
+                cur = _ACTIVE_LEASES.get(acct)
+                if cur and cur.get("lease_id") == lease_id:
+                    cur["last_renew"] = time.time()
+                _LEASE_RETRY_AFTER.pop(acct, None)
+        else:
+            # 租約已過期或被回收→清除並重試取租約（失敗亦於 60s 後再試）
             with _LOCK:
                 _ACTIVE_LEASES.pop(acct, None)
+                _LEASE_RETRY_AFTER[acct] = time.time() + LEASE_RETRY_BACKOFF_S
             _ensure_shift_lease(acct)
     except Exception as ex:
         log(f"  slot lease renew err@{acct}: {str(ex)[:70]}")

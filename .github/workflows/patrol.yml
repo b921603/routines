@@ -97,18 +97,6 @@ jobs:
           git config user.email "b921603@users.noreply.github.com"
           # Snapshot ONLY modified/new files owned by patrol to avoid add/add or content rebase conflicts
           # on docs/reports/ and state/ when concurrent workflows push to main.
-          OWNED_PATHS=(
-            state/patrol-state.json
-            state/patrol-heal-log.json
-            state/gate-state.json
-            state/gate-decision.md
-            state/gate-llm-trace.json
-            state/pit-work-order.json
-            state/account-alloc.json
-            state/channel_accounts.json
-            state/candidate_context.json
-            docs/reports
-          )
           SNAP_DIR="/tmp/patrol_keep_snap"
           LIST_FILE="/tmp/patrol_keep_files.txt"
           rm -rf "$SNAP_DIR" "$LIST_FILE"
@@ -132,7 +120,7 @@ jobs:
               open("/tmp/patrol_keep_files.txt", "w", encoding="utf-8").close()
               raise SystemExit(0)
           out = subprocess.check_output(
-              ["git", "status", "--porcelain", "-uall", "--"] + existing,
+              ["git", "-c", "core.quotePath=false", "status", "--porcelain", "-uall", "--"] + existing,
               text=True,
           )
           changed = []

@@ -504,6 +504,7 @@ def assign_new_dynamic(
     persist=False,
     check_env=False,
     repo_root=None,
+    allowed_accounts=None,
 ):
     """Dynamic dual-account allocator (Stage #3 Q4).
 
@@ -522,8 +523,19 @@ def assign_new_dynamic(
     st = state if isinstance(state, dict) else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
     cand_meta = cand_meta or {}
 
+    allow_set = {str(a) for a in allowed_accounts if a} if allowed_accounts is not None else None
+
     anchor = series_anchor_of(series_name, alloc, st)
     if anchor:
+        if allow_set is not None and anchor not in allow_set:
+            detail = {
+                "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "series": series_name,
+                "chosen": None,
+                "reason": f"series_anchor_not_allowed({anchor})",
+                "rejected": {anchor: "not_in_allowed_accounts"},
+            }
+            return None, detail
         detail = {
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "series": series_name,
@@ -543,6 +555,9 @@ def assign_new_dynamic(
     eligible = []
     rejected = {}
     for acct, info in load_map.items():
+        if allow_set is not None and acct not in allow_set:
+            rejected[acct] = "not_in_allowed_accounts"
+            continue
         if acct == "main" and not allow_main:
             rejected[acct] = "main_admits_new=false"
             continue
@@ -570,7 +585,7 @@ def assign_new_dynamic(
         eligible.append((rank_key, acct, info))
 
     if not eligible:
-        if alloc.get("fail_open_to_main", False):
+        if alloc.get("fail_open_to_main", False) and (allow_set is None or "main" in allow_set):
             chosen = "main"
             reason = f"fail_open_to_main (rejected={rejected})"
         else:

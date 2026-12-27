@@ -348,10 +348,13 @@ def _list_repo_workflows(repo: str, gh_h: dict) -> list[dict]:
             break
         seen_urls.add(url)
         r = requests.get(url, headers=gh_h, timeout=30)
+        sc = getattr(r, "status_code", 200)
+        if isinstance(sc, int) and sc >= 400:
+            raise RuntimeError(f"workflows http {sc}")
         data = r.json() if hasattr(r, "json") else {}
         out.extend(data.get("workflows", []) if isinstance(data, dict) else [])
         hdrs = getattr(r, "headers", None)
-        link_val = hdrs.get("Link", "") if hasattr(hdrs, "get") else ""
+        link_val = (hdrs.get("Link") or hdrs.get("link") or "") if hasattr(hdrs, "get") else ""
         url = _parse_next_link(link_val) if isinstance(link_val, str) else ""
     return out
 
@@ -700,14 +703,15 @@ def _scan_account(acct, scope, api_audit=None, prev_ch=None):
         prev_cnt = int((prev_map.get(n) or {}).get("count") or 0)
         aud_cnt = int(aud.get("audited_articles") or 0) if aud_complete else -1
         has_no_aud = bool(aud.get("no_audio_mids")) if aud_complete else False
+        has_missing_thumb = bool(int(aud.get("missing_thumb_count") or 0) > 0) if aud_complete else False
         count_dropped = aud_complete and (aud_cnt < prev_cnt or (aud_cnt == 0 and prev_cnt > 0))
-        if aud_complete and not has_no_aud and not count_dropped:
-            # Fast path: App JSON provides exact 100%-coverage count & LRC audit;
+        if aud_complete and not has_no_aud and not has_missing_thumb and not count_dropped:
+            # Fast path: App JSON provides exact 100%-coverage count, thumb & LRC audit;
             # run lightweight 1-page Web HTML spot check for newest covers & processing badges.
             _p0_cnt, nocover, titles, items = channel_scan(cli, cid, max_pages=1)
             count = aud_cnt
         else:
-            # Full Web HTML cross-check (missing/partial audit, no_audio anomaly, or count shrink)
+            # Full Web HTML cross-check (missing/partial audit, no_audio/missing_thumb anomaly, or count shrink)
             count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
         scanned[n] = (c, count, nocover, titles, acct, items)
     return scanned, groups, cli
@@ -909,11 +913,12 @@ def plan_and_apply_p41(
                     sampled = len(non_proc)
 
                 # If complete API audit confirmed previously-tracked mids in this channel now have LRC, clear them.
+                # Compare against raw aud["missing_lrc_mids"] so temporarily-processing mids keep their attempt count.
                 if aud_complete and cid:
-                    still_missing = set(missing_mids)
+                    still_missing_raw = set(aud.get("missing_lrc_mids") or [])
                     for tracked_mid in list(sub_tracker.keys()):
                         rec_t = sub_tracker.get(tracked_mid)
-                        if isinstance(rec_t, dict) and rec_t.get("cid") == cid and tracked_mid not in still_missing:
+                        if isinstance(rec_t, dict) and rec_t.get("cid") == cid and tracked_mid not in still_missing_raw:
                             sub_tracker.pop(tracked_mid, None)
 
                 # Apply per-mid backoff (24h -> 72h -> dead_letter after max_attempts=3)

@@ -1949,7 +1949,7 @@ def _check_acct_env_enabled():
     )
 
 
-def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
+def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None, *, allowed_accounts=None, repo_root=None):
     """autonomy=full：動態預配帳號 → 產出結構化 work order（含 short_name/slug/ch_desc/assigned_acct）。"""
     try:
         db = _rj(CAND, {}) or {}
@@ -1957,9 +1957,13 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None):
         assigned_acct = ""
         alloc_detail = {}
         if AL is not None:
+            kw = {"policies": full_pol, "persist": True, "check_env": _check_acct_env_enabled()}
+            if allowed_accounts is not None:
+                kw["allowed_accounts"] = allowed_accounts
+            if repo_root is not None:
+                kw["repo_root"] = repo_root
             assigned_acct, alloc_detail = AL.assign_new_dynamic(
-                c["name"], cand_meta=c, policies=full_pol, persist=True,
-                check_env=_check_acct_env_enabled(),
+                c["name"], cand_meta=c, **kw,
             )
             if not assigned_acct:
                 log(f"work order aborted: no eligible account ({alloc_detail.get('reason')})")
@@ -2036,6 +2040,9 @@ def _pit_account(fam, full_pol, repo_root):
     sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
     if isinstance(sc, dict) and sc.get("assigned_acct"):
         return str(sc["assigned_acct"])
+    ship_sc = _rj(os.path.join(repo_root, "state", "ships", f"{fam}.json"), {}) or {}
+    if isinstance(ship_sc, dict) and ship_sc.get("assigned_acct"):
+        return str(ship_sc["assigned_acct"])
     series_name = (sc.get("name") or "").strip() if isinstance(sc, dict) else ""
     if not series_name:
         for p in ((full_pol.get("pipeline") or {}).get("pits") or []):
@@ -2085,6 +2092,11 @@ def _last_onboard_ts(gs, wo_path):
                 disp = wo.get("dispatched")
                 if isinstance(disp, dict):
                     ts = _parse_ts_any(disp.get("at"))
+                    if ts and ts > latest:
+                        latest = ts
+                cons = wo.get("consumed")
+                if isinstance(cons, dict):
+                    ts = _parse_ts_any(cons.get("at"))
                     if ts and ts > latest:
                         latest = ts
     return latest if latest > 0 else None
@@ -2212,6 +2224,7 @@ def main():
     # 檢查受管帳號是否仍有可用名額且滿足分帳回填 WIP 上限（active_backfills[acct] < account_wip_limit）
     acct_avail = True
     eff_pol_for_alloc = full_pol
+    wip_eligible_accts = None
     check_env = _check_acct_env_enabled()
     if AL is not None and isinstance(full_pol.get("allocation"), dict):
         alloc_blk = full_pol.get("allocation") or {}
@@ -2228,7 +2241,8 @@ def main():
             eff_alloc["managed_accounts"] = wip_eligible_accts
             eff_pol_for_alloc["allocation"] = eff_alloc
             probe_acct, _ = AL.assign_new_dynamic(
-                "__capacity_probe__", {}, policies=eff_pol_for_alloc, persist=False, check_env=check_env
+                "__capacity_probe__", {}, policies=eff_pol_for_alloc, persist=False,
+                check_env=check_env, repo_root=_active_repo, allowed_accounts=wip_eligible_accts,
             )
             acct_avail = bool(probe_acct)
     elif backlog_wip_limit > 0 and active_backfills:
@@ -2294,12 +2308,16 @@ def main():
             c = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
             wo_emitted = False
             if autonomy == "full":
-                wo_emitted = _emit_work_order(gs, dec, c, full_pol=eff_pol_for_alloc, wo_path="state/pit-work-order.json")
+                wo_emitted = _emit_work_order(
+                    gs, dec, c, full_pol=eff_pol_for_alloc, wo_path=wo_path,
+                    allowed_accounts=wip_eligible_accts, repo_root=_active_repo,
+                )
             else:
                 # Propose mode: preview dynamic account assignment without mutating state
                 if AL is not None and isinstance(eff_pol_for_alloc.get("allocation"), dict):
                     preview_acct, _ = AL.assign_new_dynamic(
-                        c["name"], cand_meta=c, policies=eff_pol_for_alloc, persist=False, check_env=check_env
+                        c["name"], cand_meta=c, policies=eff_pol_for_alloc, persist=False,
+                        check_env=check_env, repo_root=_active_repo, allowed_accounts=wip_eligible_accts,
                     )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:

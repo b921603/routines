@@ -1,7 +1,7 @@
 # Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas（`mindscape`）上線手冊
 
 > scaffolder 生成；形制比照既有模板（daily + backfill + show_sort 收尾排序）。
-> 模板溯源：`engine-template@bf57f56d24bc`（生成器改動請跑 `jobs/scaffolder_selftest.py` 金絲雀）。
+> 模板溯源：`engine-template@5f5ad2d1a51a`（生成器改動請跑 `jobs/scaffolder_selftest.py` 金絲雀）。
 > 預配帳號：`fleet6591`
 
 ## Secrets（repo Actions secrets）

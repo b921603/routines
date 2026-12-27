@@ -91,7 +91,7 @@ jobs:
               open("/tmp/discover_keep_files.txt", "w", encoding="utf-8").close()
               raise SystemExit(0)
           out = subprocess.check_output(
-              ["git", "status", "--porcelain", "-uall", "--"] + existing,
+              ["git", "-c", "core.quotePath=false", "status", "--porcelain", "-uall", "--"] + existing,
               text=True,
           )
           changed = []

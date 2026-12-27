@@ -171,6 +171,7 @@ class TestPatrolMilestone1(unittest.TestCase):
             "On Being 001-100": {"Id": "cid-ok", "Name": "On Being 001-100"},
             "On Being 101-200": {"Id": "cid-anom", "Name": "On Being 101-200"},
             "On Being 201-300": {"Id": "cid-drop", "Name": "On Being 201-300"},
+            "On Being 301-400": {"Id": "cid-thumb", "Name": "On Being 301-400"},
         }
         scan_calls = []
 
@@ -180,12 +181,13 @@ class TestPatrolMilestone1(unittest.TestCase):
 
         api_audit = {
             "by_cid": {
-                "cid-ok": {"cid": "cid-ok", "fetch_ok": True, "partial": False, "audited_articles": 140, "no_audio_mids": []},
+                "cid-ok": {"cid": "cid-ok", "fetch_ok": True, "partial": False, "audited_articles": 140, "no_audio_mids": [], "missing_thumb_count": 0},
                 "cid-anom": {"cid": "cid-anom", "fetch_ok": True, "partial": False, "audited_articles": 120, "no_audio_mids": [{"mid": "m1"}]},
                 "cid-drop": {"cid": "cid-drop", "fetch_ok": True, "partial": False, "audited_articles": 110, "no_audio_mids": []},
+                "cid-thumb": {"cid": "cid-thumb", "fetch_ok": True, "partial": False, "audited_articles": 120, "no_audio_mids": [], "missing_thumb_count": 1},
             }
         }
-        prev_ch = {"On Being 001-100": {"count": 140}, "On Being 201-300": {"count": 120}}
+        prev_ch = {"On Being 001-100": {"count": 140}, "On Being 201-300": {"count": 120}, "On Being 301-400": {"count": 120}}
         with mock.patch.object(PT, "_creds_for_acct", return_value=("u", "p", "")), \
              mock.patch.object(PT.MC, "MediaClient", return_value=fake_cli), \
              mock.patch.object(PT, "ships_and_groups", return_value=(fake_ships, {})), \
@@ -197,6 +199,7 @@ class TestPatrolMilestone1(unittest.TestCase):
         self.assertEqual(sc["On Being 001-100"][1], 140)           # Count from App JSON
         self.assertEqual(call_map["cid-anom"], PT.MAX_PAGES)       # Escalated due to no_audio_mids
         self.assertEqual(call_map["cid-drop"], PT.MAX_PAGES)       # Escalated due to count shrink
+        self.assertEqual(call_map["cid-thumb"], PT.MAX_PAGES)      # Escalated due to missing_thumb_count > 0
 
     def test_pits_report_reads_routines_locally_without_http(self):
         with tempfile.TemporaryDirectory() as td:
@@ -293,6 +296,22 @@ class TestPatrolMilestone1(unittest.TestCase):
             subtitle_attempts=tracker, now_ts=t2 + 48 * 3600,
         )
         self.assertEqual(r_skip2["executed_count"], 0)
+
+        # Temporarily processing=True while still missing LRC in API audit MUST preserve attempt count (not wipe it!)
+        scanned_proc = {
+            "On Being 101-200": (
+                {"Id": "cid-101", "Name": "On Being 101-200", "Description": "Clean."},
+                10, [], set(), "main",
+                [{"mid": "m-stubborn", "title": "Stubborn", "processing": True, "has_lrc": False}],
+            )
+        }
+        r_proc = PT.plan_and_apply_p41(
+            pol=pol, accts_state=accts, scanned_all=scanned_proc, groups={}, group_accts_map={},
+            clients={"main": cli}, prev_gr={}, patrol_write=True, api_audit=audit_missing,
+            subtitle_attempts=tracker, now_ts=t2 + 50 * 3600,
+        )
+        self.assertEqual(r_proc["executed_count"], 0)
+        self.assertEqual(tracker["m-stubborn"]["attempts"], 2)
 
         # +73h after attempt 2 -> Attempt 3 -> dead_letter
         t3 = t2 + 73 * 3600
@@ -461,10 +480,83 @@ class TestGateMilestone1(unittest.TestCase):
         gs_ok, _ = self._run_gate_case(pol, ps, {"approvals": [{"at": now - 25 * 3600, "name": "Older"}]})
         self.assertTrue(gs_ok["last_open"])
 
-        # Consumed work order 6h ago (even if approvals empty) -> HOLD
+        # Consumed work order 6h ago (flat consumed_at) -> HOLD
         wo_recent = {"slug": "newshow", "name": "New Show", "consumed": True, "consumed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 6 * 3600))}
         gs_wo, _ = self._run_gate_case(pol, ps, {"approvals": []}, wo_dict=wo_recent)
         self.assertFalse(gs_wo["last_open"])
+
+        # Consumed work order 6h ago (nested dict schema written by onboard.yml) -> HOLD
+        wo_recent_nested = {"slug": "newshow", "name": "New Show", "consumed": {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 6 * 3600)), "onboarded": True}}
+        gs_wo2, _ = self._run_gate_case(pol, ps, {"approvals": []}, wo_dict=wo_recent_nested)
+        self.assertFalse(gs_wo2["last_open"])
+
+    def test_real_account_alloc_enforces_wip_allowed_accounts(self):
+        """Regression: real AL.assign_new_dynamic MUST NOT re-admit WIP-busy accounts from state/caps."""
+        with tempfile.TemporaryDirectory() as td:
+            old_cwd = os.getcwd()
+            os.chdir(td)
+            try:
+                os.makedirs("policies", exist_ok=True)
+                os.makedirs("state", exist_ok=True)
+                os.makedirs("podcast", exist_ok=True)
+                # fleet6591 is day0-backfilling mindscape (no pit file yet), main is at cap 1/1 -> MUST HOLD!
+                pol_full_main = {
+                    "allocation": {
+                        "managed_accounts": ["main", "fleet6591"],
+                        "default_new": "fleet6591",
+                        "account_series_caps": {"main": 1, "fleet6591": 6},
+                        "account_max_buckets": 45,
+                        "series_anchor": {"On Being with Krista Tippett": "main", "Mindscape": "fleet6591"},
+                    },
+                    "pipeline": {
+                        "backlog_wip_limit": 2, "account_wip_limit": 1, "onboard_cooldown_hours": 24,
+                        "fleet_max_active_shows": 12, "monthly_pit_budget": 8, "gate_autonomy": "propose",
+                        "steady_criteria": {"audit_green_days": 2},
+                        "pits": [
+                            {"family": "ob", "prefix": "On Being", "search": "On Being with Krista Tippett", "mode": "backlog"},
+                            {"family": "mindscape", "prefix": "Mindscape", "search": "Mindscape", "mode": "backlog"},
+                        ],
+                    },
+                }
+                ps = {"runs": [
+                    {"verdict": "GREEN", "pits": [
+                        {"family": "ob", "mode": "backlog", "source": "engine", "status": "complete", "true_missing": 0},
+                        {"family": "mindscape", "mode": "backlog", "source": "day0-pending", "true_missing": None},
+                    ]},
+                    {"verdict": "GREEN", "pits": []},
+                ]}
+                st_accts = {
+                    "accounts": {"main": {"vip": True}, "fleet6591": {"vip": False}},
+                    "channels": {},
+                    "series_anchor": {"On Being with Krista Tippett": "main", "Mindscape": "fleet6591"},
+                }
+                Path("policies/policies.json").write_text(json.dumps(pol_full_main), encoding="utf-8")
+                Path("state/patrol-state.json").write_text(json.dumps(ps), encoding="utf-8")
+                Path("state/gate-state.json").write_text(json.dumps({"approvals": []}), encoding="utf-8")
+                Path("state/channel_accounts.json").write_text(json.dumps(st_accts), encoding="utf-8")
+
+                # Case A: main at cap (1/1) while fleet6591 backfilling -> MUST HOLD (not bypass to fleet6591!)
+                with mock.patch.object(GATE, "POL", "policies/policies.json"), \
+                     mock.patch.object(GATE, "PSTATE", "state/patrol-state.json"), \
+                     mock.patch.object(GATE, "GSTATE", "state/gate-state.json"), \
+                     mock.patch.object(GATE, "WORK_ORDER", "state/pit-work-order.json"), \
+                     mock.patch.object(GATE, "eligible_top", return_value=[]), \
+                     mock.patch.object(GATE, "ntfy"), \
+                     mock.patch.dict(os.environ, {"GATE_NET_DEMO": "", "GEMINI_API_KEY": ""}):
+                    GATE.main()
+                gs_a = json.loads(Path("state/gate-state.json").read_text(encoding="utf-8"))
+                self.assertFalse(gs_a["last_open"])
+
+                # Case B: main has room (cap=6) while fleet6591 backfilling -> assign_new_dynamic MUST choose main!
+                pol_room_main = json.loads(json.dumps(pol_full_main))
+                pol_room_main["allocation"]["account_series_caps"]["main"] = 6
+                chosen, _detail = GATE.AL.assign_new_dynamic(
+                    "Brand New Show", {}, policies=pol_room_main, state=st_accts,
+                    persist=False, check_env=False, repo_root=td, allowed_accounts=["main"],
+                )
+                self.assertEqual(chosen, "main")
+            finally:
+                os.chdir(old_cwd)
 
     def test_llm_budget_externalized_and_retries_not_charged_to_n(self):
         self.assertEqual(GATE._llm_budget_monthly({"pipeline": {"llm_budget_monthly": 250}}), 250)
@@ -581,13 +673,26 @@ class TestUploadSlotsV2AndWorkflows(unittest.TestCase):
                 OB._maybe_renew_shift_lease("main")
                 m_ren.assert_called_once()
 
+                # Simulate transient renew failure + transient reacquire failure -> must recover 60s later!
+                OB._ACTIVE_LEASES["main"]["last_renew"] = time.time() - 700
+                m_ren.return_value = False
+                m_acq.return_value = None
+                OB._maybe_renew_shift_lease("main")
+                self.assertNotIn("main", OB._ACTIVE_LEASES)
+                # After 60s backoff expires, next episode triggers re-acquire instead of running unleased forever
+                OB._LEASE_RETRY_AFTER["main"] = time.time() - 1
+                m_acq.return_value = {"lease_id": "L-ob-2", "slots": 4, "cap": 4}
+                OB._maybe_renew_shift_lease("main")
+                self.assertEqual(OB._ACTIVE_LEASES["main"]["lease_id"], "L-ob-2")
+
                 OB._release_all_shift_leases()
-                m_rel.assert_called_once_with("ob", "L-ob-1", "tok", acct="main", log=OB.log)
+                m_rel.assert_called_once_with("ob", "L-ob-2", "tok", acct="main", log=OB.log)
                 self.assertEqual(OB._ACTIVE_LEASES, {})
         finally:
             OB.BACKFILL = old_bf
             OB._ACTIVE_LEASES.clear()
             OB._ACTIVE_LEASES.update(old_leases)
+            OB._LEASE_RETRY_AFTER.clear()
             OB._SLOT_CTRLS.clear()
             OB._SLOT_CTRLS.update(old_ctrls)
 
