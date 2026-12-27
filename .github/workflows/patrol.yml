@@ -48,6 +48,7 @@ jobs:
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           PODCAST_CID: ${{ secrets.PODCAST_CID }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
           TING_AUDIT_OUT: /tmp/ting_audit.json
       - name: patrol (multi-account + P4.1 guarded heal)
         run: python podcast/patrol.py

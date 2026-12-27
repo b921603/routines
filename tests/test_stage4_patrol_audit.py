@@ -466,6 +466,7 @@ class TestStage4PatrolAuditSidecar(unittest.TestCase):
         audit_step = next(s for s in steps if s.get("name") == "ting private-channel JSON audit (read-only sidecar)")
         self.assertTrue(audit_step.get("continue-on-error"))
         self.assertEqual(audit_step["env"]["TING_AUDIT_OUT"], "/tmp/ting_audit.json")
+        self.assertEqual(audit_step["env"]["PROTECTED_CHANNEL_IDS"], "${{ secrets.PROTECTED_CHANNEL_IDS }}")
         keep_step = next(s for s in steps if s.get("name") == "keep")
         self.assertNotIn("ting_audit.json", keep_step["run"])
 

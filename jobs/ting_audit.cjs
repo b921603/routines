@@ -11,6 +11,89 @@ const X = require('../lib/eudic.cjs');
 const OUT_PATH = process.env.TING_AUDIT_OUT || '/tmp/ting_audit.json';
 const MAX_PAGES_PER_CH = Math.max(1, Number(process.env.TING_AUDIT_MAX_PAGES || 10));
 const PAGE_SIZE = 100;
+const VALID_UNITS = new Set(['a', 'b']);
+
+/* Parse PROTECTED_CHANNEL_IDS / MANAGED_CHANNEL_IDS from comma/whitespace/semicolon-separated
+ * strings, JSON arrays, JSON objects ({channel_ids|ids}), arrays, or Sets.
+ * Always normalizes IDs to trimmed lowercase strings so case differences cannot bypass filtering. */
+function parseIdList(raw) {
+  const out = new Set();
+  if (!raw) return out;
+  const addVal = (v) => {
+    if (v === null || v === undefined) return;
+    const s = String(v).trim().replace(/^['"]+|['"]+$/g, '').trim().toLowerCase();
+    if (s) out.add(s);
+  };
+  if (raw instanceof Set || Array.isArray(raw)) {
+    for (const item of raw) addVal(item);
+    return out;
+  }
+  const text = String(raw).trim();
+  if (!text) return out;
+  if (text.startsWith('[') || text.startsWith('{')) {
+    const parsed = X.jparse(text);
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) addVal(item);
+      return out;
+    }
+    if (parsed && typeof parsed === 'object') {
+      const arr = Array.isArray(parsed.channel_ids)
+        ? parsed.channel_ids
+        : (Array.isArray(parsed.ids) ? parsed.ids : null);
+      if (arr) {
+        for (const item of arr) addVal(item);
+        return out;
+      }
+    }
+  }
+  for (const part of text.split(/[\s,;]+/)) {
+    addVal(part);
+  }
+  return out;
+}
+
+function channelIdsOf(ch) {
+  if (!ch || typeof ch !== 'object') return [];
+  const ids = [];
+  for (const k of ['cid', 'uuid', 'id', 'channel_id']) {
+    const v = ch[k];
+    if (v !== undefined && v !== null) {
+      const s = String(v).trim().toLowerCase();
+      if (s && !ids.includes(s)) ids.push(s);
+    }
+  }
+  return ids;
+}
+
+function isProtectedChannel(ch, protectedSet) {
+  if (!protectedSet || protectedSet.size === 0) return false;
+  for (const id of channelIdsOf(ch)) {
+    if (protectedSet.has(id)) return true;
+  }
+  return false;
+}
+
+function parseCliArgs(argv = process.argv.slice(2), env = process.env) {
+  let unit = String((env && env.TING_AUDIT_UNIT) || 'a').trim().toLowerCase();
+  let outPath = (env && env.TING_AUDIT_OUT) || OUT_PATH;
+  const args = Array.isArray(argv) ? argv : [];
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i] || '');
+    if (a === '--unit' || a === '-u') {
+      unit = String(args[++i] || '').trim().toLowerCase();
+    } else if (a.startsWith('--unit=')) {
+      unit = a.slice('--unit='.length).trim().toLowerCase();
+    } else if (a === '--out' || a === '-o') {
+      outPath = String(args[++i] || '').trim() || outPath;
+    } else if (a.startsWith('--out=')) {
+      outPath = a.slice('--out='.length).trim() || outPath;
+    }
+  }
+  if (!VALID_UNITS.has(unit)) {
+    throw new Error(`unsupported --unit "${unit}" (expected: a or b)`);
+  }
+  return { unit, outPath };
+}
 
 function parseChannelMeta(metaRaw) {
   const obj = typeof metaRaw === 'string' ? X.jparse(metaRaw) : metaRaw;
@@ -48,17 +131,29 @@ function activePrefixesFromPolicy(pol) {
   return { prefixes, bulActive };
 }
 
-function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false) {
+function filterFleetChannels(uploads, prefixes, bulCid = '', bulActive = false, opts = {}) {
   const list = Array.isArray(uploads) ? uploads : [];
   const prefs = Array.isArray(prefixes) ? prefixes.filter(Boolean) : [];
+  const protectedSet = parseIdList(opts && opts.protectedIds);
+  const managedSet = parseIdList(opts && opts.managedIds);
+  const hasManagedWhitelist = managedSet.size > 0;
   const out = [];
   for (const ch of list) {
     if (!ch || typeof ch !== 'object') continue;
+    // Hard privacy lock: protected channels/groups are ALWAYS dropped in memory first,
+    // regardless of prefix match, bulCid, or managed whitelist.
+    if (isProtectedChannel(ch, protectedSet)) continue;
     // item_type === 1 = regular channel (item_type === 7 = group)
     if (ch.item_type !== undefined && Number(ch.item_type) !== 1) continue;
     const cid = String(ch.uuid || ch.id || '').trim();
     const title = String(ch.title || ch.name || '').trim();
     if (!cid || !title) continue;
+    if (hasManagedWhitelist) {
+      const inManaged = channelIdsOf(ch).some((id) => managedSet.has(id));
+      if (!inManaged) continue;
+      out.push(ch);
+      continue;
+    }
     const matched = (prefs.length === 0)
       || prefs.some((p) => title.startsWith(p))
       || (bulActive && bulCid && cid === bulCid);
@@ -229,27 +324,59 @@ async function auditAccount(acct, creds, scope, opts = {}) {
   if (!creds.user || !creds.pass) {
     return { ok: false, skipped: true, reason: 'no_creds', channels: [] };
   }
+  const unitId = String(opts.unit || (scope && scope.unit) || 'a').trim().toLowerCase();
+  const protectedSet = parseIdList(
+    opts.protectedIds !== undefined
+      ? opts.protectedIds
+      : ((scope && scope.protectedIds !== undefined) ? scope.protectedIds : process.env.PROTECTED_CHANNEL_IDS)
+  );
+  const managedSet = parseIdList(
+    opts.managedIds !== undefined
+      ? opts.managedIds
+      : ((scope && scope.managedIds !== undefined) ? scope.managedIds : process.env.MANAGED_CHANNEL_IDS)
+  );
+  const loginFn = opts.loginFn || ((u, p, id, tries, portal) => X.login(u, p, id, tries, portal));
+  const lockShapeFn = opts.lockShapeFn || ((u, cred, portal) => X.lockShape(u, cred, portal));
+  const callFn = opts.callFn || ((m, rel, b, h, t, portal) => X.call(m, rel, b, h, t, portal));
+
   let sess = null;
   let portalUsed = null;
   for (const portal of (opts.portals || X.PORTALS)) {
-    sess = await X.login(creds.user, creds.pass, 'a', 3, portal);
+    sess = await loginFn(creds.user, creds.pass, unitId, 3, portal);
     if (sess) { portalUsed = portal; break; }
   }
   if (!sess) {
     return { ok: false, skipped: false, reason: 'login_failed', channels: [] };
   }
-  const shape = await X.lockShape(sess.u, sess.cred, portalUsed);
+  const shape = await lockShapeFn(sess.u, sess.cred, portalUsed);
   if (!shape) {
     return { ok: false, skipped: false, reason: 'shape_failed', channels: [] };
   }
   const upRel = '/api/v4/ting/channel/uploads/0?page_size=9999';
-  const ur = await X.call('GET', upRel, null, X.hdrs(sess.u, upRel, sess.cred, shape), 30000, portalUsed);
+  const ur = await callFn('GET', upRel, null, X.hdrs(sess.u, upRel, sess.cred, shape), 30000, portalUsed);
   if (ur.code !== 200) {
     return { ok: false, skipped: false, reason: `uploads_http_${ur.code}`, channels: [] };
   }
   const uploads = X.jparse(ur.text);
   const arr = Array.isArray(uploads) ? uploads : ((uploads && uploads.items) || []);
-  const fleetChs = filterFleetChannels(arr, scope.prefixes, scope.bulCid, scope.bulActive);
+  // Strip all protected private channels/groups in memory BEFORE any further processing or article fetch
+  let protectedFiltered = 0;
+  const visibleUploads = [];
+  for (const ch of arr) {
+    if (!ch || typeof ch !== 'object') continue;
+    if (isProtectedChannel(ch, protectedSet)) {
+      protectedFiltered++;
+      continue;
+    }
+    visibleUploads.push(ch);
+  }
+  const fleetChs = filterFleetChannels(
+    visibleUploads,
+    scope && scope.prefixes,
+    (scope && scope.bulCid) || '',
+    Boolean(scope && scope.bulActive),
+    { protectedIds: protectedSet, managedIds: managedSet }
+  );
   const channels = [];
   for (const ch of fleetChs) {
     const cid = String(ch.uuid || ch.id || '').trim();
@@ -289,32 +416,51 @@ async function auditAccount(acct, creds, scope, opts = {}) {
   }
   return {
     ok: true,
-    uploads_total: arr.length,
+    uploads_total: visibleUploads.length,
+    protected_filtered: protectedFiltered,
     fleet_channels: channels.length,
     channels,
   };
 }
 
-function buildAuditReport(accountResults, snapshotStartedAt = null) {
+function buildAuditReport(accountResults, snapshotStartedAt = null, opts = {}) {
+  const protectedSet = parseIdList(
+    opts && opts.protectedIds !== undefined ? opts.protectedIds : process.env.PROTECTED_CHANNEL_IDS
+  );
+  const managedSet = parseIdList(
+    opts && opts.managedIds !== undefined ? opts.managedIds : process.env.MANAGED_CHANNEL_IDS
+  );
+  const hasManagedWhitelist = managedSet.size > 0;
   const accounts = {};
   const byCid = {};
   const byTitle = {};
   for (const [acct, res] of Object.entries(accountResults || {})) {
+    let emitted = 0;
+    let extraProtectedFiltered = 0;
+    for (const ch of ((res && res.channels) || [])) {
+      if (!ch || !ch.cid) continue;
+      if (isProtectedChannel(ch, protectedSet)) {
+        extraProtectedFiltered++;
+        continue;
+      }
+      if (hasManagedWhitelist && !channelIdsOf(ch).some((id) => managedSet.has(id))) {
+        continue;
+      }
+      byCid[ch.cid] = ch;
+      if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = ch.cid;
+      emitted++;
+    }
     accounts[acct] = {
       ok: Boolean(res && res.ok),
       skipped: Boolean(res && res.skipped),
       reason: (res && res.reason) || null,
       uploads_total: (res && res.uploads_total) || 0,
-      fleet_channels: (res && res.fleet_channels) || 0,
+      protected_filtered: ((res && res.protected_filtered) || 0) + extraProtectedFiltered,
+      fleet_channels: emitted,
     };
-    for (const ch of ((res && res.channels) || [])) {
-      if (!ch || !ch.cid) continue;
-      byCid[ch.cid] = ch;
-      if (ch.title && !byTitle[ch.title]) byTitle[ch.title] = ch.cid;
-    }
   }
   const nowIso = new Date().toISOString();
-  return {
+  const report = {
     v: 1,
     snapshot_started_at: snapshotStartedAt || nowIso,
     at: nowIso,
@@ -322,39 +468,56 @@ function buildAuditReport(accountResults, snapshotStartedAt = null) {
     by_cid: byCid,
     by_title: byTitle,
   };
+  if (opts && opts.unit) report.unit = opts.unit;
+  return report;
 }
 
 async function main() {
   const snapshotStartedAt = new Date().toISOString();
+  const { unit: unitId, outPath } = parseCliArgs(process.argv.slice(2), process.env);
+  const protectedSet = parseIdList(process.env.PROTECTED_CHANNEL_IDS);
+  const managedSet = parseIdList(process.env.MANAGED_CHANNEL_IDS);
   const pol = X.readPolicies();
   const managed = (pol.allocation && Array.isArray(pol.allocation.managed_accounts))
     ? pol.allocation.managed_accounts
     : ['main', 'fleet6591'];
   const accts = Array.from(new Set(['main', ...managed]));
   const { prefixes, bulActive } = activePrefixesFromPolicy(pol);
-  const scope = { prefixes, bulActive, bulCid: process.env.PODCAST_CID || '' };
+  const scope = {
+    unit: unitId,
+    prefixes,
+    bulActive,
+    bulCid: process.env.PODCAST_CID || '',
+    protectedIds: protectedSet,
+    managedIds: managedSet,
+  };
 
+  console.log(`[ting-audit] unit=${unitId} protected_ids=${protectedSet.size} managed_ids=${managedSet.size}`);
   const results = {};
   for (const acct of accts) {
     try {
       const creds = credsForAccount(acct);
-      results[acct] = await auditAccount(acct, creds, scope);
+      results[acct] = await auditAccount(acct, creds, scope, { unit: unitId });
       const r = results[acct];
-      console.log(`[ting-audit] ${acct}: ok=${r.ok} uploads=${r.uploads_total || 0} fleet=${r.fleet_channels || 0}${r.reason ? ' (' + r.reason + ')' : ''}`);
+      console.log(`[ting-audit] ${acct}: ok=${r.ok} uploads=${r.uploads_total || 0} protected_filtered=${r.protected_filtered || 0} fleet=${r.fleet_channels || 0}${r.reason ? ' (' + r.reason + ')' : ''}`);
     } catch (e) {
       results[acct] = { ok: false, reason: String(e.message || e).slice(0, 100), channels: [] };
       console.log(`[ting-audit] ${acct} error: ${results[acct].reason}`);
     }
   }
 
-  const report = buildAuditReport(results, snapshotStartedAt);
-  fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
-  fs.writeFileSync(OUT_PATH, JSON.stringify(report, null, 1));
+  const report = buildAuditReport(results, snapshotStartedAt, {
+    unit: unitId,
+    protectedIds: protectedSet,
+    managedIds: managedSet,
+  });
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(report, null, 1));
   const chCount = Object.keys(report.by_cid).length;
   const allNoAud = Object.values(report.by_cid).flatMap((c) => c.no_audio_mids || []);
   const noAud = allNoAud.length;
   const noLrc = Object.values(report.by_cid).reduce((a, c) => a + (c.missing_lrc_mids || []).length, 0);
-  console.log(`[ting-audit] wrote ${OUT_PATH}: ${chCount} channels, no_audio=${noAud}, missing_lrc=${noLrc}`);
+  console.log(`[ting-audit] wrote ${outPath}: ${chCount} channels, no_audio=${noAud}, missing_lrc=${noLrc}`);
   if (noAud > 0) {
     const withTs = allNoAud.filter((x) => x && x.created_at).length;
     const sample = allNoAud[0] || {};
@@ -370,6 +533,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+  parseIdList,
+  isProtectedChannel,
+  parseCliArgs,
   parseChannelMeta,
   activePrefixesFromPolicy,
   filterFleetChannels,
@@ -378,5 +544,6 @@ module.exports = {
   credsForAccount,
   fetchChannelArticlesDetailed,
   fetchChannelArticles,
+  auditAccount,
   buildAuditReport,
 };

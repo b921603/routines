@@ -475,6 +475,105 @@ test('ting_audit.cjs: parses channel meta, filters active fleet prefixes, detect
   assert.ok(rep.by_cid['cid-main'] && rep.by_cid['cid-ghost']);
 });
 
+test('ting_audit.cjs: PROTECTED_CHANNEL_IDS & MANAGED_CHANNEL_IDS hard-filter private channels in memory with zero title/ID leakage', async () => {
+  // 1) parseIdList accepts CSV, whitespace/newline, JSON array, JSON object, case-insensitive
+  assert.deepEqual([...audit.parseIdList('AAA-1, bbb-2;\nccc-3')], ['aaa-1', 'bbb-2', 'ccc-3']);
+  assert.deepEqual([...audit.parseIdList('["UUID-A", "uuid-b"]')], ['uuid-a', 'uuid-b']);
+  assert.deepEqual([...audit.parseIdList('{"channel_ids":["OBJ-1","obj-2"]}')], ['obj-1', 'obj-2']);
+  assert.equal(audit.parseIdList('').size, 0);
+
+  // 2) parseCliArgs handles --unit b / --unit=b / env fallback / rejects invalid
+  assert.equal(audit.parseCliArgs(['--unit', 'b'], {}).unit, 'b');
+  assert.equal(audit.parseCliArgs(['--unit=B'], {}).unit, 'b');
+  assert.equal(audit.parseCliArgs([], { TING_AUDIT_UNIT: 'b' }).unit, 'b');
+  assert.equal(audit.parseCliArgs([], {}).unit, 'a');
+  assert.throws(() => audit.parseCliArgs(['--unit', 'z'], {}), /unsupported --unit/);
+
+  // 3) filterFleetChannels: protected IDs dropped unconditionally even if matching prefix, bulCid, or managed whitelist
+  const secretTitle1 = 'PRIVATE_ES_PERSONAL_DIARY_99';
+  const secretTitle2 = 'On Being Secret Protected Override';
+  const uploads = [
+    { uuid: 'PROT-ES-001', title: secretTitle1, item_type: 1 },
+    { uuid: 'prot-es-002', title: secretTitle2, item_type: 1 },
+    { uuid: 'prot-grp-003', title: 'PRIVATE_ES_GROUP', item_type: 7 },
+    { uuid: 'fleet-ok-001', title: 'On Being 001-100', item_type: 1 },
+    { uuid: 'unmanaged-002', title: 'Random Unmanaged Channel', item_type: 1 },
+  ];
+  const protectedCsv = 'prot-es-001, PROT-ES-002, prot-grp-003';
+
+  // Even with prefixes=[] (match-all) and bulCid='prot-es-001', protected channels MUST NOT pass
+  const f1 = audit.filterFleetChannels(uploads, [], 'prot-es-001', true, { protectedIds: protectedCsv });
+  assert.deepEqual(f1.map((c) => c.uuid), ['fleet-ok-001', 'unmanaged-002']);
+
+  // Deny wins over MANAGED_CHANNEL_IDS allow
+  const f2 = audit.filterFleetChannels(uploads, [], '', false, {
+    protectedIds: '["prot-es-001","prot-es-002"]',
+    managedIds: '["prot-es-001","fleet-ok-001"]',
+  });
+  assert.deepEqual(f2.map((c) => c.uuid), ['fleet-ok-001']);
+
+  // 4) End-to-end auditAccount + buildAuditReport: 0 article fetches for protected channels,
+  //    0 protected titles or IDs anywhere in report JSON
+  const fetchedCids = [];
+  const res = await audit.auditAccount(
+    'main',
+    { user: 'u', pass: 'p' },
+    { unit: 'b', prefixes: [], bulCid: '', bulActive: false, protectedIds: protectedCsv, managedIds: 'fleet-ok-001,prot-es-001' },
+    {
+      unit: 'b',
+      sleepMs: 0,
+      loginFn: async (_u, _p, unitId) => {
+        assert.equal(unitId, 'b');
+        return { u: X.unit('b'), cred: { user: 'U1', token: 'T1' } };
+      },
+      lockShapeFn: async () => ({ vip: true, first: 0, launch: 1, camp: '' }),
+      callFn: async (_m, rel) => {
+        if (rel.includes('/channel/uploads/')) {
+          return { code: 200, text: JSON.stringify(uploads) };
+        }
+        if (rel.includes('/articles/')) {
+          fetchedCids.push(rel);
+          return { code: 200, text: JSON.stringify([{ uuid: 'art-1', title: 'Ep 1', has_audio: true, word_count: 100, image_url_thumbnail: 'https://img/ok.jpg' }]) };
+        }
+        return { code: 404, text: '{}' };
+      },
+    }
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.protected_filtered, 3);
+  assert.equal(res.uploads_total, 2, 'uploads_total must exclude protected private channels');
+  assert.equal(res.fleet_channels, 1);
+  assert.equal(fetchedCids.length, 1);
+  assert.ok(fetchedCids[0].includes('fleet-ok-001'), 'must NEVER fetch articles for protected channels');
+
+  // Defense-in-depth: buildAuditReport also strips protected channels if injected directly
+  const rep = audit.buildAuditReport(
+    {
+      main: {
+        ok: true,
+        uploads_total: res.uploads_total,
+        protected_filtered: res.protected_filtered,
+        channels: [
+          ...res.channels,
+          { cid: 'PROT-ES-001', title: secretTitle1, acct: 'main' },
+        ],
+      },
+    },
+    '2026-12-27T05:30:00.000Z',
+    { unit: 'b', protectedIds: protectedCsv }
+  );
+  const serialized = JSON.stringify(rep);
+  assert.equal(rep.unit, 'b');
+  assert.equal(Object.keys(rep.by_cid).length, 1);
+  assert.ok(rep.by_cid['fleet-ok-001']);
+  assert.ok(!serialized.includes(secretTitle1), 'protected title 1 must NEVER appear in output JSON');
+  assert.ok(!serialized.includes(secretTitle2), 'protected title 2 must NEVER appear in output JSON');
+  assert.ok(!serialized.includes('PRIVATE_ES_GROUP'), 'protected group title must NEVER appear in output JSON');
+  assert.ok(!serialized.toLowerCase().includes('prot-es-001'), 'protected cid 1 must NEVER appear in output JSON');
+  assert.ok(!serialized.toLowerCase().includes('prot-es-002'), 'protected cid 2 must NEVER appear in output JSON');
+  assert.ok(!serialized.toLowerCase().includes('prot-grp-003'), 'protected group cid must NEVER appear in output JSON');
+});
+
 test('eudic.cjs: parseShareBonusStatus enforces 03:00 TPE day boundary and rejects stale/WAF 403', () => {
   const day = '2026-12-14';
   // 1) First claim of logical day: HTTP 200 with matching share_date
