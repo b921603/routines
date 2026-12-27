@@ -3,6 +3,35 @@
  "autonomy": "shadow",
  "runs": [
   {
+   "at": "2026-12-27T18:55:31Z",
+   "lang": "es",
+   "unit": "b",
+   "autonomy": "shadow",
+   "shadow_only": true,
+   "patrol_write": false,
+   "verdict": "GREEN",
+   "accounts": {
+    "main": {
+     "ok": true,
+     "skipped": false,
+     "reason": null,
+     "uploads_total": 0,
+     "protected_filtered": 40,
+     "fleet_channels": 0
+    },
+    "fleet6591": {
+     "ok": true,
+     "skipped": false,
+     "reason": null,
+     "uploads_total": 0,
+     "protected_filtered": 0,
+     "fleet_channels": 0
+    }
+   },
+   "fleet_channels_count": 0,
+   "drifts": []
+  },
+  {
    "at": "2026-12-27T14:56:55Z",
    "lang": "es",
    "unit": "b",

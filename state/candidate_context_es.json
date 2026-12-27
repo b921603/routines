@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T14:56:52Z",
+ "updated_at": "2026-12-27T18:55:28Z",
  "items": {
   "304214854": {
    "itunes_id": 304214854,
@@ -1717,17 +1717,16 @@
    "matched_archetype": "",
    "subcat_confidence": "keyword_genre",
    "gray_zone": "spanish_flow_exam",
-   "fleet_diversity_score": 8.4,
+   "fleet_diversity_score": 10.0,
    "user_affinity_tags": [],
-   "overlap_topics": [
-    "society_behavioral",
-    "psychology_learning"
-   ],
+   "overlap_topics": [],
    "complementary_topics": [
     "language_flow_exam",
-    "documentary_narrative"
+    "society_behavioral",
+    "documentary_narrative",
+    "psychology_learning"
    ],
-   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：language_flow_exam, documentary_narrative；與現役艦隊重疊：society_behavioral, psychology_learning",
+   "diversity_note": "優先 0 檔缺口補位：9-1 非虛構敘事、口述故事與深度紀錄；補齊艦隊空白題材：language_flow_exam, society_behavioral, documentary_narrative, psychology_learning",
    "coverage_status": "incomplete_or_stale",
    "coverage_ratio": 0.627,
    "coverage_stale_days": 12,
@@ -3439,6 +3438,155 @@
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 0.4
+  },
+  "1553069673": {
+   "itunes_id": 1553069673,
+   "name": "Podcast de Juan Ramón Rallo",
+   "artist": "Juan Ramón Rallo",
+   "enriched_at": 1798397726,
+   "enriched_iso": "2026-12-27T18:55:26Z",
+   "feed_url": "https://feeds.acast.com/public/shows/62754272a1fc7500122b7822",
+   "genres": [
+    "Social Sciences",
+    "Science",
+    "Business",
+    "Investing",
+    "Ciencias sociales",
+    "Ciencias",
+    "Economía y empresa",
+    "Inversión"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts112/v4/47/46/55/47465591-f3c1-e442-0455-1d0a1969726e/mza_6591120842303077406.jpg/600x600bb.jpg",
+   "apple_track_count": 2011,
+   "rss_items": 2248,
+   "rss_vs_apple_ratio": 1.118,
+   "rss_truncated_suspect": false,
+   "full_description": "Podcast de Juan Ramón Rallo sobre economía, filosofía, política y liberalismo. Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "Juan Ramón Rallo",
+   "itunes_type": "episodic",
+   "oldest_pub": "2021-02-24",
+   "newest_pub": "2026-12-27",
+   "span_years": 5,
+   "sampled_episodes": [
+    {
+     "title": "Te quedan pocos años para ahorrar: el aviso del inversor estrella de la IA",
+     "pub": "2026-12-27",
+     "min": 28.5,
+     "desc": "🤖 Con el avance de la inteligencia artificial, ¿qué le recomendarías hoy a tu hijo: estudiar Ingeniería Informática o aprender el oficio de fontanero? Debatidlo en comentarios, os leo. Juan Ramón Rallo analiza las sorprendentes predicciones de Leopold Aschenbr"
+    },
+    {
+     "title": "Un mono ya cuesta 20.000 dólares: la extraña escasez que está creando la IA",
+     "pub": "2026-12-26",
+     "min": 22.2,
+     "desc": "🐒 ¿Pagar 20.000 dólares por un mono es una locura del mercado o un aviso de lo que nos falta? Debatidlo en comentarios, os leo. Juan Ramón Rallo explica cómo el auge de la inteligencia artificial está encareciendo la memoria RAM de segunda mano y por qué algun"
+    },
+    {
+     "title": "El peor año del euro: ¿qué le está pasando?",
+     "pub": "2026-12-25",
+     "min": 14.4,
+     "desc": "💶 Si no pudieras tocar tus ahorros durante los próximos cinco años, ¿los dejarías en euros o los cambiarías a dólares? Debatidlo en comentarios, os leo. Juan Ramón Rallo explica por qué el euro ha pasado de 1,17 a 1,07 dólares en apenas cuatro meses pese a las"
+    },
+    {
+     "title": "¿El capital nos explota o nos hace libres?",
+     "pub": "2026-12-24",
+     "min": 38.7,
+     "desc": "💰 ¿Cambiarías tu pensión pública por una cartera de inversiones que hoy te proporcionara los mismos ingresos mensuales? Debatidlo en comentarios, os leo. Juan Ramón Rallo explica la diferencia entre ahorrar e invertir y por qué acumular capital es fundamental "
+    },
+    {
+     "title": "El futuro de los exchanges de Bitcoin tras la crisis de Binance",
+     "pub": "2023-11-28",
+     "min": 69.2,
+     "desc": "Entrevista a Javier Pastor, de Bit2Me, sobre los problemas de Binance y cómo todo ello puede afectar al futuro de los exchanges de Bitcoin. Puedes obtener más información sobre Bit2Me en esta dirección (los usuarios que se registren a través de este enlace se "
+    },
+    {
+     "title": "Pablo Iglesias se arrepiente de haber encumbrado a la destructora de Podemos",
+     "pub": "2023-11-28",
+     "min": 11.7,
+     "desc": "Pablo Iglesias se arrepiente de haber designado a Yolanda Díaz como su sucesora dado que, desde entonces, la líder de Sumar ha trabajado para destruir Podemos. Pero, ¿no era esto exactamente lo que cabía prever que sucediera? Hosted on Acast. See acast.com/pri"
+    },
+    {
+     "title": "Presentación de Spotify",
+     "pub": "2021-02-25",
+     "min": 1.2,
+     "desc": "Hosted on Acast. See acast.com/privacy for more information."
+    },
+    {
+     "title": "Comentarios al debate entre Javier Ruiz y Wall Street Wolverine",
+     "pub": "2021-02-24",
+     "min": 49.8,
+     "desc": "Javier Ruiz y Wall Street Wolverine debatieron en televisión sobre la legitimidad de los youtubers para fijar su residencia en Andorra. En este vídeo, analizamos y criticamos los principales argumentos empleados. Hosted on Acast. See acast.com/privacy for more"
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Muy buen contenido",
+     "summary": "El contenido es muy bueno, se nota que sabe de lo que habla y se informa del resto de temas. Como contra, desde que se pueden subir videos, los audios no se cargan bien y es muy complicado oír el podcast, se para, vuelve a empezar, etc."
+    },
+    {
+     "market": "es",
+     "rating": 1,
+     "title": "Está España y nosotros sin NADA. Arruinados física y psicológicamente Jordi Wild … yo no iría",
+     "summary": "You tuber y un político"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Sensato y directo",
+     "summary": "Todos, absolutamente todos deberíamos tener en la sociedad de la desinformación gente que hable directa y con datos oficiales de las cosas con datos oficiales por delante. Increíble analítico y profesor. Eres muy bueno Juan Ramon y gracias por tus aportaciones"
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "Sin tapujos",
+     "summary": "Este hombre nada más dice que verdades incómodas."
+    },
+    {
+     "market": "es",
+     "rating": 5,
+     "title": "El mejor",
+     "summary": "Juan Ramón es un excelente divulgador e influencer de economía, política y finanzas. Apasionado de la filosofía liberal-libertaria, busca siempre encontrar la perspectiva libertaria de la situación actual. Siempre lo escucho porque da coherencia en un mundo de fake-News."
+    }
+   ],
+   "wikipedia": {
+    "title": "Juan Ramón Rallo",
+    "description": "economista español",
+    "extract": "Juan Ramón Rallo Julián es un economista, jurista, profesor universitario, conferenciante y escritor español minarquista,, defensor de las tesis del liberalismo económico, en concreto de la escuela austriaca. Rallo es conocido por su presencia mediática como tertuliano radiotelevisivo y en YouTube. Es socio fundador del think tank de orientación libertaria Instituto Juan de Mariana, del que también fue director. También es uno de los socios fundadores, así como decano de la escuela de grado, director del grado en economía, director del máster universitario en economía y director del máster de ",
+    "url": "https://es.wikipedia.org/wiki/Juan_Ram%C3%B3n_Rallo"
+   },
+   "topics": [
+    "language_flow_exam",
+    "science_hard",
+    "philosophy_ethics",
+    "economics_finance"
+   ],
+   "inferred_subcat": "6-3",
+   "inferred_domain_id": 6,
+   "inferred_subcat_name": "社會科學、行為經濟與語言文化",
+   "routines_tier": "core",
+   "is_priority_gap": false,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 9.5,
+   "user_affinity_tags": [],
+   "overlap_topics": [],
+   "complementary_topics": [
+    "language_flow_exam",
+    "science_hard",
+    "philosophy_ethics",
+    "economics_finance"
+   ],
+   "diversity_note": "補齊艦隊空白題材：language_flow_exam, science_hard, philosophy_ethics, economics_finance",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 3.7
   }
  },
  "lang": "es",
