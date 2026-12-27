@@ -179,6 +179,20 @@ async function loginPortal(portal, user, pass, id) {
 async function opExport(sess, portal, tag, opts = {}) {
   const { u, cred } = sess;
   const callFn = opts.callPortal || defaultCallPortal;
+  const protRaw = opts.protectedIds !== undefined ? opts.protectedIds : (process.env.PROTECTED_CHANNEL_IDS || '');
+  const protSet = new Set(
+    (Array.isArray(protRaw) ? protRaw : String(protRaw || '').split(/[\s,;[\]{}'"]+/))
+      .map((s) => String(s || '').trim().toLowerCase())
+      .filter((s) => s.length >= 8)
+  );
+  const isProt = (obj) => {
+    if (!protSet.size || !obj || typeof obj !== 'object') return false;
+    for (const k of ['uuid', 'id', 'channel_id', 'cid', 'parent_uuid', 'parent_id']) {
+      const v = String(obj[k] || '').trim().toLowerCase();
+      if (v && protSet.has(v)) return true;
+    }
+    return false;
+  };
   const shape = opts.shape || await X.lockShape(u, cred, portal);
   if (!shape) { console.log(`[${tag}] lockShape failed`); return null; }
   const H = (rel) => X.hdrs(u, rel, cred, shape);
@@ -189,7 +203,10 @@ async function opExport(sess, portal, tag, opts = {}) {
   const cols = sj.collections || [];
   const flat = await callFn(portal, 'GET', '/api/v5/ting/subscribes', null, H('/api/v5/ting/subscribes'));
   console.log(`[${tag}] subscribes: ${flat.code} len=${(flat.text || '').length}`);
-  out.subscribes_flat = X.jparse(flat.text);
+  const parsedFlat = X.jparse(flat.text);
+  out.subscribes_flat = Array.isArray(parsedFlat)
+    ? parsedFlat.filter((ch) => !isProt(ch))
+    : parsedFlat;
   const tree = [];
   for (const c of cols) {
     const cid = c.id || c.uuid || c.collection_id || '';
@@ -212,11 +229,13 @@ async function opExport(sess, portal, tag, opts = {}) {
         const chans = j ? (j.channels || j.items || j.list ||
           (Array.isArray(j) ? j : null)) : null;
         if (Array.isArray(chans) && chans.length) {
-          entry.channels = chans.map((ch) => ({
-            name: ch.name || ch.title || '',
-            id: ch.id || ch.uuid || '',
-            subscribed: ch.subscribed,
-          }));
+          entry.channels = chans
+            .filter((ch) => !isProt(ch))
+            .map((ch) => ({
+              name: ch.name || ch.title || '',
+              id: ch.id || ch.uuid || '',
+              subscribed: ch.subscribed,
+            }));
           entry.via = rel.replace('/api/v5/ting/', '').split('?')[0];
           break;
         }

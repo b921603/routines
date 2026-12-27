@@ -282,9 +282,49 @@ def _parse_dur_min(raw: str) -> float | None:
     return round(sec / 60.0, 1) if sec > 0 else None
 
 
+_CHARSET_HDR_RE = re.compile(r"charset\s*=\s*['\"]?([A-Za-z0-9._-]+)", re.I)
+_XML_ENCODING_RE = re.compile(br"""<\?xml[^>]+encoding\s*=\s*['"]([A-Za-z0-9._-]+)['"]""", re.I)
+
+
+def decode_http_body(raw_bytes: bytes, content_type: str = "") -> str:
+    """Decode HTTP/RSS bytes without RFC-2616 ISO-8859-1 mojibake on UTF-8 XML feeds."""
+    if not raw_bytes:
+        return ""
+    m_hdr = _CHARSET_HDR_RE.search(content_type or "")
+    if m_hdr:
+        enc = m_hdr.group(1).strip()
+        try:
+            return raw_bytes.decode(enc)
+        except Exception:
+            try:
+                return raw_bytes.decode(enc, errors="replace")
+            except Exception:
+                pass
+    m_xml = _XML_ENCODING_RE.search(raw_bytes[:256])
+    if m_xml:
+        enc = m_xml.group(1).decode("ascii", errors="ignore").strip()
+        if enc:
+            try:
+                return raw_bytes.decode(enc)
+            except Exception:
+                try:
+                    return raw_bytes.decode(enc, errors="replace")
+                except Exception:
+                    pass
+    try:
+        return raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        for fallback_enc in ("cp1252", "latin-1"):
+            try:
+                return raw_bytes.decode(fallback_enc)
+            except Exception:
+                continue
+        return raw_bytes.decode("utf-8", errors="replace")
+
+
 def _default_get(url: str, timeout: int = 20):
     r = requests.get(url, headers=UA, timeout=timeout)
-    return r.status_code, r.text
+    return r.status_code, decode_http_body(r.content or b"", r.headers.get("Content-Type", ""))
 
 
 def parse_rss_deep(xml_text: str) -> dict:
@@ -835,10 +875,14 @@ def is_owned_candidate(itunes_id, item: dict | None, owned_index: dict | None) -
         return True
     name = (it.get("name") or "").strip()
     if name:
-        n = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", name.lower()).strip()
+        n = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", name).lower(), flags=re.UNICODE).strip()
         if n in (owned_index.get("norm_names") or ()):
             return True
-        if n.replace(" ", "_") in (owned_index.get("slugs") or ()):
+        nfkd = unicodedata.normalize("NFKD", name)
+        folded_slug = re.sub(
+            r"[^a-z0-9]+", "_", "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+        ).strip("_")
+        if n.replace(" ", "_") in (owned_index.get("slugs") or ()) or folded_slug in (owned_index.get("slugs") or ()):
             return True
         for owned_name in (owned_index.get("names") or ()):
             if title_matches_owned(name, owned_name):
@@ -1129,8 +1173,10 @@ def load_user_taste_profile(
     ting_export_path: str = TING_EXPORT_PATH,
     policies_path: str = POL_PATH,
     taste_profile_path: str | None = None,
+    lang: str = "en",
 ) -> dict:
     """Build user topic affinity profile (supporting trail/ting_export.json & ting-tree/v2) & active fleet counts."""
+    lk = (lang or "en").strip().lower()
     taste_profile = load_taste_profile(taste_profile_path)
     user_topic_counts: dict[str, int] = {}
     collection_names: list[str] = []
@@ -1190,7 +1236,7 @@ def load_user_taste_profile(
 
     fleet_topic_counts: dict[str, int] = {}
     active_shows: list[str] = []
-    if os.path.exists(policies_path):
+    if lk != "es" and os.path.exists(policies_path):
         try:
             with open(policies_path, encoding="utf-8") as f:
                 pol = json.load(f)
@@ -1683,6 +1729,7 @@ def enrich_top_candidates(
         ting_export_path=eff_ting,
         policies_path=pol_path,
         taste_profile_path=eff_tp,
+        lang=lk,
     )
     taste_profile = profile.get("taste_profile") or {}
     cache = load_context_cache(eff_ctx)

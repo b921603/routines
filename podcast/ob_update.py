@@ -62,6 +62,7 @@ SHOW_FAMILY_OVERRIDE = ""
 CID_ENV_KEY = "OB_CID"
 SHOW_LANG = "en"
 MANAGED_CHANNELS_PATH = os.path.join(_REPO, "state", "managed_channels.json")
+_DEFAULT_MANAGED_CHANNELS_PATH = os.path.abspath(MANAGED_CHANNELS_PATH)
 _RUNTIME_MANAGED_IDS = set()
 
 ChannelWriteGuardError = getattr(_MC, "ChannelWriteGuardError", PermissionError)
@@ -112,12 +113,20 @@ def _load_ob_managed_ids():
     return extra
 
 
+_MANAGED_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
 def _register_managed_id(cid, kind="channel", name=""):
-    """Register newly created channel/group ID into runtime set (and managed_channels.json if present)."""
+    """Register newly created channel/group ID into runtime set (and managed_channels.json if real UUID)."""
     cid_n = str(cid or "").strip().lower()
     if not cid_n:
         return
     _RUNTIME_MANAGED_IDS.add(cid_n)
+    # Only persist genuine 36-char UUIDs to disk (never mock test/preflight IDs like 'preflight-cid' / 'gid-new')
+    if not _MANAGED_UUID_RE.match(cid_n):
+        return
+    if "unittest" in sys.modules and os.path.abspath(MANAGED_CHANNELS_PATH) == _DEFAULT_MANAGED_CHANNELS_PATH:
+        return
     try:
         if os.path.isfile(MANAGED_CHANNELS_PATH):
             data = rj(MANAGED_CHANNELS_PATH, {"v": 1, "channels": {}, "groups": {}}) or {"v": 1, "channels": {}, "groups": {}}
@@ -145,13 +154,21 @@ _WRITE_ENDPOINT_TOKENS = (
     "AddChannelsToPrivateGroup",
     "BatchAiSubtitle",
 )
+_ID_IS_CHANNEL_ENDPOINTS = ("UpdatePrivateChannel", "DeletePrivateChannel")
 
 
 def _extract_write_target_cids(url, data):
-    """Extract target channel/group IDs from a write POST payload for mandatory write-guard verification."""
+    """Extract target channel/group IDs from a write POST payload for mandatory write-guard verification.
+
+    Note: on /ting/uploadprivatemedia, payload['id'] is an episode media_id (not a channelId),
+    so 'id' is treated as a channel/group ID only on UpdatePrivateChannel / DeletePrivateChannel.
+    """
+    u = str(url or "")
+    allow_id_key = any(tok in u for tok in _ID_IS_CHANNEL_ENDPOINTS)
+    scalar_keys = ("channelId", "groupId", "id") if allow_id_key else ("channelId", "groupId")
     targets = []
     if isinstance(data, dict):
-        for k in ("channelId", "groupId", "id"):
+        for k in scalar_keys:
             v = data.get(k)
             if isinstance(v, str) and v.strip():
                 targets.append(v.strip())
@@ -159,10 +176,11 @@ def _extract_write_target_cids(url, data):
         if isinstance(cids_v, (list, tuple)):
             targets.extend(str(x).strip() for x in cids_v if str(x or "").strip())
     elif isinstance(data, (list, tuple)):
+        valid_kv_keys = set(scalar_keys) | {"channelIds", "channelIds[]"}
         for kv in data:
             if isinstance(kv, (list, tuple)) and len(kv) == 2:
                 k, v = str(kv[0]), str(kv[1] or "").strip()
-                if k in ("channelId", "groupId", "id", "channelIds", "channelIds[]") and v:
+                if k in valid_kv_keys and v:
                     targets.append(v)
     elif isinstance(data, str) and data.strip().startswith("{"):
         try:
@@ -989,6 +1007,7 @@ def channel_id(force=False):
                     for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
                               .json().get("channelList", {}).get("UploadedChannels") or [])}
             if nm in have:
+                _register_managed_id(have[nm], kind="channel", name=nm)
                 if AL and have[nm]:
                     AL.record(have[nm], _acct, source=_eff_family(), origin="assigned",
                               name=nm, series=SERIES_NAME)
@@ -1714,6 +1733,8 @@ def order_ob_group():
                 headers={"Content-Type": "application/json"}, timeout=60)
         log(f"  group order[json]: {short} → {'✓' if _ok(r) else r.status_code} "
             f"{(r.text or '')[:60]}")
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group order err（非致命）: {str(ex)[:80]}")
 
@@ -1971,6 +1992,8 @@ def _move_newest_to_top(cid, titles):
     """O(1) MoveMedia2Top（E5 實測持久化於 sortby=0）：日更單集直接置頂，免全頻重排。"""
     if not cid or not titles:
         return False
+    if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+        _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="MoveMedia2Top")
     try:
         r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}", timeout=45)
         mid_by_norm = {}
@@ -1985,13 +2008,13 @@ def _move_newest_to_top(cid, titles):
             mid = mid_by_norm.get(norm(t))
             if not mid:
                 continue
-            mr = req("POST", f"{BASE}/ting/MoveMedia2Top", data={"mediaId": mid}, timeout=45)
+            mr = req("POST", f"{BASE}/ting/MoveMedia2Top", data={"channelId": cid, "mediaId": mid}, timeout=45)
             if mr.status_code == 200 and '"success":true' in (mr.text or "").replace(" ", ""):
                 moved += 1
         if moved:
             log(f"  MoveMedia2Top O(1) ✓ ({moved}/{len(titles)} 篇置頂)")
             return True
-    except AuthError:
+    except (AuthError, ChannelWriteGuardError):
         raise
     except Exception as ex:
         log(f"  MoveMedia2Top fallback err（非致命）: {str(ex)[:60]}")

@@ -6,6 +6,8 @@ const path = require('node:path');
 const X = require('../lib/eudic.cjs');
 const DB = require('../lib/candidates.cjs');
 const DISC = require('../jobs/discover.cjs');
+const HF = require('../lib/http_fetch.cjs');
+const TOPS = require('../jobs/ting_ops.cjs');
 
 test('Milestone 4 Unicode: Spanish accents preserved in title norm/matching & NFKD-folded in slugs', () => {
   assert.equal(DISC.norm('Español con Juan'), 'español con juan');
@@ -87,4 +89,59 @@ test('Milestone 4 ES lang pack, redlines, DELE gray zone, and isolated dbPath', 
     rss: { sample_titles: ['Entrevista sobre arquitectura y ciencia'] },
   }, { lang: 'es', langPack: pack });
   assert.ok(lSc >= 14, `expected high ES learnScore, got ${lSc}`);
+});
+
+test('Milestone 4 http_fetch decodeBody handles ISO-8859-1 XML & UTF-8 without U+FFFD; ting_ops strips protected IDs', async () => {
+  const latin1Xml = Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><rss><title>En gu\xe0rdia! Espa\xf1ol</title></rss>', 'latin1');
+  const decodedL1 = HF.decodeBody(latin1Xml, 'application/xml');
+  assert.equal(decodedL1.includes('\uFFFD'), false);
+  assert.ok(decodedL1.includes('En guàrdia! Español'));
+
+  const latin1Hdr = Buffer.from('Cr\xf3nica de M\xe9xico', 'latin1');
+  const decodedHdr = HF.decodeBody(latin1Hdr, 'text/xml; charset=ISO-8859-1');
+  assert.equal(decodedHdr, 'Crónica de México');
+
+  const utf8Xml = Buffer.from('<rss><title>Pequeños pasajes de México</title></rss>', 'utf8');
+  assert.equal(HF.decodeBody(utf8Xml, 'text/xml'), '<rss><title>Pequeños pasajes de México</title></rss>');
+
+  // ting_ops opExport must filter out PROTECTED_CHANNEL_IDS from subscribes_flat & subscription_tree
+  const protId = '00be003f-335a-4ac6-9beb-0b5ac1c6fa51';
+  const pubId = '11111111-2222-3333-4444-555555555555';
+  const exported = await TOPS.opExport(
+    { u: { id: 'b', tag: 'es', api: { g: () => 'sig' } }, cred: { user: 'u', token: 't' } },
+    'p1',
+    'b',
+    {
+      shape: { vip: false, first: 0, launch: 0, camp: '' },
+      sleepMs: 0,
+      protectedIds: [protId],
+      callPortal: async (_p, _m, rel) => {
+        if (rel.includes('subscribecollections')) {
+          return { code: 200, text: JSON.stringify({ collections: [{ id: 'col1', name: 'C1' }] }) };
+        }
+        if (rel.includes('subscribes')) {
+          return {
+            code: 200,
+            text: JSON.stringify([
+              { uuid: protId, title: 'Private Protected ES' },
+              { uuid: pubId, title: 'Public ES Podcast' },
+            ]),
+          };
+        }
+        return {
+          code: 200,
+          text: JSON.stringify({
+            channels: [
+              { id: protId, title: 'Private Protected ES' },
+              { id: pubId, title: 'Public ES Podcast' },
+            ],
+          }),
+        };
+      },
+    }
+  );
+  assert.equal(exported.subscribes_flat.length, 1);
+  assert.equal(exported.subscribes_flat[0].uuid, pubId);
+  assert.equal(exported.subscription_tree[0].channels.length, 1);
+  assert.equal(exported.subscription_tree[0].channels[0].id, pubId);
 });

@@ -99,14 +99,16 @@ jobs:
                   "\u5029\u8a00",
                   "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
                   "\u6bcf\u65e5\u897f\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u8bed\u542c\u529b",
+                  "\u6bcf\u65e5\u897f\u73ed\u7259\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u73ed\u7259\u8bed\u542c\u529b",
                   "\u897f\u8a9e\u52a9\u624b", "\u897f\u8bed\u52a9\u624b",
                   "\u897f\u73ed\u7259\u8a9e\u52a9\u624b", "\u897f\u73ed\u7259\u8bed\u52a9\u624b",
                   "\u6cd5\u8a9e\u52a9\u624b", "\u6cd5\u8bed\u52a9\u624b",
                   "\u5fb7\u8a9e\u52a9\u624b", "\u5fb7\u8bed\u52a9\u624b",
-                  r"\b(?:" + "|".join(["eu"+"dic", "fr"+"dic", "eu"+"soft", "es"+"dict", "es"+"helper", "go"+"dic"]) + r")\b",
+                  r"\b(?:" + "|".join(["eu"+"dic", "fr"+"dic", "eu"+"soft", "es"+"dict", "es"+"helper", "go"+"dic", "fr"+"helper", "de"+"helper"]) + r")\b",
               ]),
               re.I,
           )
+          mojibake_re = re.compile(r"\ufffd|Ã[±©¡³º­¼]|Â\s")
           check_files = [
               "/tmp/ting_audit_es.json",
               "state/candidates_es.json",
@@ -124,18 +126,21 @@ jobs:
                   if pid in low:
                       leaks.append(f"protected_id_leak in {p}")
                       break
-              if p.endswith(".html"):
+              if p.endswith((".html", ".json")):
                   m = brand_re.search(txt)
                   if m:
                       leaks.append(f"brand_leak in {p}")
+              if p.endswith(".html") or p in ("state/candidates_es.json", "state/candidate_context_es.json"):
+                  if mojibake_re.search(txt):
+                      leaks.append(f"accent_corruption_or_mojibake in {p}")
           if leaks:
               print("HYGIENE FAILED:", leaks)
               sys.exit(1)
-          print(f"[hygiene] OK: checked {len([p for p in check_files if os.path.isfile(p)])} files against {len(prot_ids)} protected IDs + EN/ES brand patterns (0 leaks)")
+          print(f"[hygiene] OK: checked {len([p for p in check_files if os.path.isfile(p)])} files against {len(prot_ids)} protected IDs + EN/ES brand & accent patterns (0 leaks)")
           PY
 
       - name: upload ES shadow report artifact (30d)
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v6
         with:
           name: weekly-curation-report-es-shadow
@@ -149,7 +154,7 @@ jobs:
           retention-days: 30
 
       - name: keep (ES-isolated state & docs/reports/es/ only)
-        if: always()
+        if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

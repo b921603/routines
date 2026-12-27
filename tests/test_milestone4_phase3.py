@@ -48,12 +48,14 @@ _ALL_BRAND_TOKENS = [
     "\u5029\u8a00",
     "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
     "\u6bcf\u65e5\u897f\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u8bed\u542c\u529b",
+    "\u6bcf\u65e5\u897f\u73ed\u7259\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u73ed\u7259\u8bed\u542c\u529b",
     "\u897f\u8a9e\u52a9\u624b", "\u897f\u8bed\u52a9\u624b",
     "\u897f\u73ed\u7259\u8a9e\u52a9\u624b", "\u897f\u73ed\u7259\u8bed\u52a9\u624b",
     "\u6cd5\u8a9e\u52a9\u624b", "\u6cd5\u8bed\u52a9\u624b",
     "\u5fb7\u8a9e\u52a9\u624b", "\u5fb7\u8bed\u52a9\u624b",
     "eu" + "dic", "fr" + "dic", "eu" + "soft",
     "es" + "dict", "es" + "helper", "go" + "dic",
+    "fr" + "helper", "de" + "helper",
 ]
 _ALL_BRAND_RE = re.compile("|".join(re.escape(t) for t in _ALL_BRAND_TOKENS), re.I)
 
@@ -213,11 +215,81 @@ class TestMandatoryChannelWriteGuard(unittest.TestCase):
         p = ROOT / "state" / "managed_channels.json"
         self.assertTrue(p.is_file(), "state/managed_channels.json must exist")
         data = json.loads(p.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(data.get("channels") or {}), 30)
-        self.assertGreaterEqual(len(data.get("groups") or {}), 3)
+        channels = data.get("channels") or {}
+        groups = data.get("groups") or {}
+        self.assertGreaterEqual(len(channels), 30)
+        self.assertGreaterEqual(len(groups), 5)
+        for cid in list(channels.keys()) + list(groups.keys()):
+            self.assertRegex(cid, r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                             f"Non-UUID mock/polluted key in managed_channels.json: {cid!r}")
+        # Real EN fleet groups (TFF & HTF) must be present so patrol P4.1 never falsely rejects them
+        self.assertIn("9007fbda-3762-4c2a-b7df-20fa8de68976", groups)
+        self.assertIn("de9abbba-d863-4095-80b6-5ed63342fd84", groups)
         raw = p.read_text(encoding="utf-8")
         self.assertNotIn("原力英語", raw)
         self.assertNotIn("ZZ限流", raw)
+        # Verify _register_managed_id under unittest never pollutes production managed_channels.json
+        before = p.read_bytes()
+        OB._register_managed_id("mock-test-id-must-not-persist", kind="group", name="Mock Test")
+        self.assertEqual(p.read_bytes(), before, "unittest must never mutate production state/managed_channels.json")
+        OB._RUNTIME_MANAGED_IDS.discard("mock-test-id-must-not-persist")
+
+    def test_ob_update_edit_mode_uploadprivatemedia_and_move_to_top_guards(self):
+        # Edit-mode /ting/uploadprivatemedia carries episode media_id in 'id' + managed channel in 'channelId':
+        # must extract ONLY channelId (not treat media_id as channelId!)
+        managed_cid = "0b389bf9-c210-475d-aa57-f4b8359389d4"
+        media_mid = "99999999-aaaa-bbbb-cccc-dddddddddddd"
+        targets = OB._extract_write_target_cids(
+            f"{OB.BASE}/ting/uploadprivatemedia",
+            {"id": media_mid, "channelId": managed_cid, "title": "Ep 1"},
+        )
+        self.assertEqual(targets, [managed_cid])
+        # Whereas UpdatePrivateChannel?itemtype=7 uses 'id' as group/channel ID and MUST guard it
+        targets_upd = OB._extract_write_target_cids(
+            f"{OB.BASE}/ting/UpdatePrivateChannel?itemtype=7",
+            {"id": "unmanaged-grp-1", "name": "X"},
+        )
+        self.assertEqual(targets_upd, ["unmanaged-grp-1"])
+        # _move_newest_to_top must block protected cid before HTTP AND unmanaged cid inside OB.req before session call
+        with mock.patch.dict(os.environ, {"PROTECTED_CHANNEL_IDS": "bbbb2222-2222-2222-2222-222222222222"}):
+            with mock.patch.object(OB, "req", side_effect=AssertionError("HTTP must not be called")):
+                with self.assertRaises(MC.ChannelWriteGuardError):
+                    OB._move_newest_to_top("bbbb2222-2222-2222-2222-222222222222", ["Ep 1"])
+            with mock.patch.object(OB._MC, "req_with_session", side_effect=AssertionError("HTTP must not be called")):
+                with self.assertRaises(MC.ChannelWriteGuardError):
+                    OB.req("POST", f"{OB.BASE}/ting/MoveMedia2Top", data={"channelId": "unmanaged-cid-999", "mediaId": "m1"})
+
+    def test_context_enrich_decode_utf8_xml_without_mojibake_and_es_owned_matching(self):
+        # Spreaker/iVoox feeds send Content-Type: text/xml without charset -> must decode UTF-8 cleanly
+        utf8_xml = "<rss><channel><description>Pequeños pasajes de la Historia de México</description></channel></rss>".encode("utf-8")
+        decoded = CE.decode_http_body(utf8_xml, "text/xml")
+        self.assertIn("Pequeños pasajes de la Historia de México", decoded)
+        self.assertNotIn("Ã±", decoded)
+        self.assertNotIn("Ã©", decoded)
+        # Explicit ISO-8859-1 XML prolog decoded without U+FFFD
+        latin1_xml = '<?xml version="1.0" encoding="ISO-8859-1"?><rss><title>En guàrdia! Español</title></rss>'.encode("latin-1")
+        decoded_l1 = CE.decode_http_body(latin1_xml, "application/xml")
+        self.assertIn("En guàrdia! Español", decoded_l1)
+        self.assertNotIn("\ufffd", decoded_l1)
+        # is_owned_candidate matches accented ES show via norm_names and NFKD slug
+        owned_idx = {
+            "ids": set(),
+            "feeds": set(),
+            "names": [],
+            "norm_names": {"español con juan"},
+            "slugs": {"nomadas_rne"},
+        }
+        self.assertTrue(CE.is_owned_candidate(None, {"name": "Español con Juan"}, owned_idx))
+        self.assertTrue(CE.is_owned_candidate(None, {"name": "Nómadas RNE"}, owned_idx))
+        # load_user_taste_profile(lang='es') never leaks EN fleet_topic_counts / active_shows
+        es_prof = CE.load_user_taste_profile(
+            ting_export_path="",
+            policies_path=str(ROOT / "policies" / "policies.json"),
+            taste_profile_path=str(ROOT / "policies" / "taste_profile_es.json"),
+            lang="es",
+        )
+        self.assertEqual(es_prof["fleet_topic_counts"], {})
+        self.assertEqual(es_prof["active_shows"], [])
 
     def test_assert_writable_channel_refuses_protected_unmanaged_and_empty(self):
         managed = {"11111111-1111-1111-1111-111111111111"}
@@ -466,6 +538,11 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
             self.assertEqual(stats["actionable"], 1)
             es_html = (docs_d / "reports" / "es" / "latest.html").read_text(encoding="utf-8")
             self.assertIn("Español con Juan", es_html)
+            self.assertIn("每週西語策展海選報告 v3（ES Shadow 唯讀）", es_html)
+            self.assertIn("ES/MX/AR/CO/CL", es_html)
+            self.assertNotIn("US/GB/AU/CA", es_html)
+            self.assertNotIn("The Tim Ferriss Show", es_html)
+            self.assertIn("SHADOW（唯讀觀察，0 工單）", es_html)
             self.assertIsNone(_ALL_BRAND_RE.search(es_html), "ES weekly HTML leaked a brand term")
             self.assertFalse((docs_d / "reports" / "latest.html").exists(), "ES report must not overwrite EN latest.html")
 
@@ -478,7 +555,24 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
         self.assertIn("PROTECTED_CHANNEL_IDS", txt)
         self.assertIn("es_autonomy", txt)
         self.assertIn("shadow", txt)
+        self.assertNotIn("if: always()", txt, "discover-es.yml must NEVER upload/push on hygiene failure")
+        self.assertIn("if: success()", txt)
         self.assertIsNone(_ALL_BRAND_RE.search(txt), "discover-es.yml must contain 0 raw brand literals")
+
+        # When local vault/protected_es_channel_ids.json exists, verify ZERO overlap across entire routines repo
+        vault_p = ROOT.parent.parent / "vault" / "protected_es_channel_ids.json"
+        if vault_p.is_file():
+            prot_ids = [x.lower() for x in json.loads(vault_p.read_text(encoding="utf-8")).get("channel_ids") or []]
+            for rel in (
+                "trail/ting_export.json",
+                "state/managed_channels.json",
+                "policies/taste_profile_es.json",
+            ):
+                fp = ROOT / rel
+                if fp.is_file():
+                    low = fp.read_text(encoding="utf-8", errors="ignore").lower()
+                    for pid in prot_ids:
+                        self.assertNotIn(pid, low, f"Protected ID leaked into {rel}")
 
 
 if __name__ == "__main__":

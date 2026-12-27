@@ -1,1 +1,236 @@
-{"v": 1, "note": "Canonical allowlist of fleet-managed channel and group IDs eligible for automated writes. Protected/personal IDs must never appear here.", "channels": {"0972549d-0225-4c65-8441-418d986b634e": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 501-600"}, "0b389bf9-c210-475d-aa57-f4b8359389d4": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 301-400"}, "1944348c-d8ad-4fdb-b740-3d0018de5c78": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 301-400"}, "2cf4fdbd-c3ed-4d7b-862c-82307ea316d7": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #101-200"}, "2f71d4b7-5459-4189-972f-b568e3c441b8": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #201-300"}, "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 601-700"}, "346652a8-a67d-4a64-bf18-96205e9980ed": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 601-700"}, "372fa0de-b091-4d19-89f8-571e3b33b546": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 001-100"}, "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History"}, "4154a6c2-105a-4384-b840-051d2633d8c1": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 701-800"}, "453860c6-d321-4dc5-95b4-52c30636f519": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #801-900"}, "5a36082e-83d6-49aa-933e-7e4be77730ab": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 701-800"}, "5daca8f1-15e8-4ace-b3d9-af849904dd5e": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #501-600"}, "6062b530-8bc7-4620-8ab3-72d4874a5915": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 401-500"}, "606bd409-2b82-418d-8328-3524601abc2a": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #001-100"}, "63131bf9-6124-4934-91ba-6ee75be77d83": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 201-300"}, "63de2485-3726-4b37-be23-9bb835d4e20f": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 101-200"}, "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {"lang": "en", "acct": "fleet6591", "source": "hardcore_lit", "name": "Hardcore Literature"}, "77ef1e8d-7695-41de-b28a-47bff9537a4f": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 901-1000"}, "838fcf33-3f04-41db-8113-554bb60fb974": {"lang": "en", "acct": "fleet6591", "source": "mindscape", "name": "Mindscape 101-200"}, "84282612-78a0-4595-b256-37588298f2c8": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Bulwark Daily #001-100"}, "8facc644-a136-449f-903c-eb13c06afdd2": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #301-400"}, "9440665d-96b2-448a-8fa9-17bcb2303c37": {"lang": "en", "acct": "fleet6591", "source": "mindscape", "name": "Mindscape"}, "a2cafdaf-ba72-428d-b550-264a12d70bc1": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 101-200"}, "af7a899c-6061-4644-a751-f6db8ddb584d": {"lang": "en", "acct": "main", "source": "backfill", "name": "How To Fail With Elizabeth Day"}, "b752723c-b8f6-41fa-a5d8-81391473fa6e": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 801-900"}, "d36c2252-9978-4a78-b3d6-e10b29139a1f": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 501-600"}, "d7b28f42-7003-4037-b7c7-80715bd64df6": {"lang": "en", "acct": "main", "source": "backfill", "name": "How To Fail - Specials"}, "dad172df-e133-47ca-a5be-0f0fdb50ab55": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett 401-500"}, "dea1b127-f6d5-4eb6-ab25-f407cebaf73b": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History 201-300"}, "eeaeba2a-8222-44b2-b8de-b673048a198a": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #701-800"}, "eee5bf43-3695-4b6d-9750-5fa7ea7ace46": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #601-700"}, "fdb54f1d-d9ef-43c0-80c2-5167e939a8a2": {"lang": "en", "acct": "main", "source": "backfill", "name": "The Tim Ferriss Show #401-500"}, "ch1": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being 101-200"}, "ch2": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being 901-1000"}}, "groups": {"03e9492a-7706-47ac-9761-5aff8c171609": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being with Krista Tippett"}, "5bf72098-238c-43d9-83a0-4d00e8bcbf39": {"lang": "en", "acct": "fleet6591", "source": "hardcore_lit", "name": "Hardcore Literature"}, "cd60580e-a869-4ef9-b34c-b7b543624347": {"lang": "en", "acct": "fleet6591", "source": "the_rest_is_history", "name": "The Rest Is History"}, "gid-new": {"lang": "en", "acct": "", "source": "ship_b", "name": "Demo Spanish Show"}, "gid-fb": {"lang": "en", "acct": "", "source": "ship_b", "name": "Demo Spanish Show"}, "gid-clean": {"lang": "en", "acct": "main", "source": "ship_b", "name": "Betwixt The Sheets"}, "gid-1": {"lang": "en", "acct": "main", "source": "ob", "name": "On Being"}}}
+{
+  "v": 1,
+  "note": "Canonical allowlist of fleet-managed channel and group IDs eligible for automated writes. Protected/personal IDs must never appear here.",
+  "channels": {
+    "0972549d-0225-4c65-8441-418d986b634e": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 501-600"
+    },
+    "0b389bf9-c210-475d-aa57-f4b8359389d4": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 301-400"
+    },
+    "1944348c-d8ad-4fdb-b740-3d0018de5c78": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 301-400"
+    },
+    "2cf4fdbd-c3ed-4d7b-862c-82307ea316d7": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #101-200"
+    },
+    "2f71d4b7-5459-4189-972f-b568e3c441b8": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #201-300"
+    },
+    "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 601-700"
+    },
+    "346652a8-a67d-4a64-bf18-96205e9980ed": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 601-700"
+    },
+    "372fa0de-b091-4d19-89f8-571e3b33b546": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 001-100"
+    },
+    "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History"
+    },
+    "4154a6c2-105a-4384-b840-051d2633d8c1": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 701-800"
+    },
+    "453860c6-d321-4dc5-95b4-52c30636f519": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #801-900"
+    },
+    "5a36082e-83d6-49aa-933e-7e4be77730ab": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 701-800"
+    },
+    "5daca8f1-15e8-4ace-b3d9-af849904dd5e": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #501-600"
+    },
+    "6062b530-8bc7-4620-8ab3-72d4874a5915": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 401-500"
+    },
+    "606bd409-2b82-418d-8328-3524601abc2a": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #001-100"
+    },
+    "63131bf9-6124-4934-91ba-6ee75be77d83": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 201-300"
+    },
+    "63de2485-3726-4b37-be23-9bb835d4e20f": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 101-200"
+    },
+    "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "hardcore_lit",
+      "name": "Hardcore Literature"
+    },
+    "77ef1e8d-7695-41de-b28a-47bff9537a4f": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 901-1000"
+    },
+    "838fcf33-3f04-41db-8113-554bb60fb974": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "mindscape",
+      "name": "Mindscape 101-200"
+    },
+    "84282612-78a0-4595-b256-37588298f2c8": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Bulwark Daily #001-100"
+    },
+    "8facc644-a136-449f-903c-eb13c06afdd2": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #301-400"
+    },
+    "9440665d-96b2-448a-8fa9-17bcb2303c37": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "mindscape",
+      "name": "Mindscape"
+    },
+    "a2cafdaf-ba72-428d-b550-264a12d70bc1": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 101-200"
+    },
+    "af7a899c-6061-4644-a751-f6db8ddb584d": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "How To Fail With Elizabeth Day"
+    },
+    "b752723c-b8f6-41fa-a5d8-81391473fa6e": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 801-900"
+    },
+    "d36c2252-9978-4a78-b3d6-e10b29139a1f": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 501-600"
+    },
+    "d7b28f42-7003-4037-b7c7-80715bd64df6": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "How To Fail - Specials"
+    },
+    "dad172df-e133-47ca-a5be-0f0fdb50ab55": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett 401-500"
+    },
+    "dea1b127-f6d5-4eb6-ab25-f407cebaf73b": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History 201-300"
+    },
+    "eeaeba2a-8222-44b2-b8de-b673048a198a": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #701-800"
+    },
+    "eee5bf43-3695-4b6d-9750-5fa7ea7ace46": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #601-700"
+    },
+    "fdb54f1d-d9ef-43c0-80c2-5167e939a8a2": {
+      "lang": "en",
+      "acct": "main",
+      "source": "backfill",
+      "name": "The Tim Ferriss Show #401-500"
+    }
+  },
+  "groups": {
+    "03e9492a-7706-47ac-9761-5aff8c171609": {
+      "lang": "en",
+      "acct": "main",
+      "source": "ob",
+      "name": "On Being with Krista Tippett"
+    },
+    "5bf72098-238c-43d9-83a0-4d00e8bcbf39": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "hardcore_lit",
+      "name": "Hardcore Literature"
+    },
+    "9007fbda-3762-4c2a-b7df-20fa8de68976": {
+      "lang": "en",
+      "acct": "main",
+      "source": "tff",
+      "name": "Tim Ferriss Show"
+    },
+    "cd60580e-a869-4ef9-b34c-b7b543624347": {
+      "lang": "en",
+      "acct": "fleet6591",
+      "source": "the_rest_is_history",
+      "name": "The Rest Is History"
+    },
+    "de9abbba-d863-4095-80b6-5ed63342fd84": {
+      "lang": "en",
+      "acct": "main",
+      "source": "htf",
+      "name": "How To Fail With Elizabeth Day"
+    }
+  }
+}

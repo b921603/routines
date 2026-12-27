@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 
 _JOBS = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_JOBS)
@@ -77,12 +78,14 @@ _BRAND_SCRUB_RE = re.compile(
         "\u5029\u8a00",
         "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
         "\u6bcf\u65e5\u897f\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u8bed\u542c\u529b",
+        "\u6bcf\u65e5\u897f\u73ed\u7259\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u73ed\u7259\u8bed\u542c\u529b",
         "\u897f\u8a9e\u52a9\u624b", "\u897f\u8bed\u52a9\u624b",
         "\u897f\u73ed\u7259\u8a9e\u52a9\u624b", "\u897f\u73ed\u7259\u8bed\u52a9\u624b",
         "\u6cd5\u8a9e\u52a9\u624b", "\u6cd5\u8bed\u52a9\u624b",
         "\u5fb7\u8a9e\u52a9\u624b", "\u5fb7\u8bed\u52a9\u624b",
         "eu" + "dic", "fr" + "dic", "eu" + "soft",
         "es" + "dict", "es" + "helper", "go" + "dic",
+        "fr" + "helper", "de" + "helper",
     ])
     + ")",
     re.I,
@@ -390,7 +393,7 @@ def _resolve_decision_lifecycle(
         return "DEMO 預演（零副作用）", "b-warn", False
     rec_id = str(ld.get("recommend") or "").strip()
     rec_slug = str(ld.get("slug") or "").strip().lower()
-    rec_name = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", str(ld.get("name") or "").lower()).strip()
+    rec_name = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", str(ld.get("name") or "")).lower(), flags=re.UNICODE).strip()
     if not rec_id or rec_id == "0":
         return "LIVE 決策（觀望）", "b-warn", False
 
@@ -400,7 +403,7 @@ def _resolve_decision_lifecycle(
         if rec_slug and entry_slug and str(entry_slug).strip().lower() == rec_slug:
             return True
         if rec_name and entry_name:
-            en = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", str(entry_name).lower()).strip()
+            en = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", str(entry_name)).lower(), flags=re.UNICODE).strip()
             if en == rec_name:
                 return True
         return False
@@ -736,10 +739,34 @@ def build_report_html(
         )
 
     fleet_cards = []
-    for fr in fleet_rows:
-        shows_txt = "、".join(fr["shows"]) if fr["shows"] else "（目前空置，優先承接新坑）"
-        fleet_cards.append(
-            f"""<div class="card">
+    if is_es:
+        es_run = ((pstate.get("runs") or [{}])[0] or {})
+        es_accts = es_run.get("accounts") or {}
+        if es_accts:
+            for acct_name, info in es_accts.items():
+                if not isinstance(info, dict):
+                    continue
+                ok_lbl = "OK" if info.get("ok") else ("略過" if info.get("skipped") else "待查")
+                fleet_cards.append(
+                    f"""<div class="card">
+  <div class="card-head">
+    <b>西語帳號：{_esc(acct_name)}</b>
+    <span class="badge b-warn">Stage 0 Shadow 唯讀（{ok_lbl}）</span>
+  </div>
+  <div class="meta-row">ES 受管節目：<b>0</b> ｜ ES 受管頻道：<b>{int(info.get('fleet_channels') or 0)}</b> ｜ 已保護濾除：{int(info.get('protected_filtered') or 0)}</div>
+  <div class="meta-row">寫入權限：禁止（es_autonomy=shadow，0 次西語寫入）</div>
+</div>"""
+                )
+        else:
+            fleet_cards.append(
+                '<div class="card"><b>西語艦隊（Stage 0 Shadow 唯讀觀察期）</b>'
+                '<div class="meta-row">目前受管西語節目：0 檔，絕不發出西語開坑工單或寫入操作。</div></div>'
+            )
+    else:
+        for fr in fleet_rows:
+            shows_txt = "、".join(fr["shows"]) if fr["shows"] else "（目前空置，優先承接新坑）"
+            fleet_cards.append(
+                f"""<div class="card">
   <div class="card-head">
     <b>帳號：{_esc(fr['acct'])}</b>
     <span class="badge {'b-acc' if fr['vip'] else ''}">{'VIP' if fr['vip'] else '標準'}</span>
@@ -747,7 +774,7 @@ def build_report_html(
   <div class="meta-row">受管節目：<b>{fr['active_shows']}/{'∞' if fr['cap_shows'] is None else fr['cap_shows']}</b> ｜ 活躍回填：{fr['active_backfills']} ｜ 分桶頻道：{fr['managed_buckets']}/{fr['max_buckets']}</div>
   <div class="meta-row">現役節目：{_esc(shows_txt)}</div>
 </div>"""
-        )
+            )
 
     veto_html = ""
     if vetoes:
@@ -780,14 +807,38 @@ def build_report_html(
         gate_badge = '<span class="badge b-warn">HOLD（已開坑／待補庫）</span>'
     else:
         gate_badge = '<span class="badge b-warn">HOLD</span>'
-    gate_info = (
-        f"最近巡檢閘門狀態：{gate_badge} ｜ 連綠 {latest_log.get('streak', '—')} ｜ "
-        f"本月額度 {budget_used_val}/{budget_cap} ｜ "
-        f"更新時間 {_esc(latest_log.get('at') or '—')}"
-    )
+    if is_es:
+        es_auto = str(((pol.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+        gate_info = (
+            f"西語閘門狀態：<span class=\"badge b-warn\">SHADOW（唯讀觀察，0 工單）</span> ｜ "
+            f"自治等級 {_esc(es_auto)} ｜ "
+            f"入圍池 {latest_log.get('pool_size', len(display_rows))} 檔 ｜ "
+            f"更新時間 {_esc(latest_log.get('at') or '—')}"
+        )
+    else:
+        gate_info = (
+            f"最近巡檢閘門狀態：{gate_badge} ｜ 連綠 {latest_log.get('streak', '—')} ｜ "
+            f"本月額度 {budget_used_val}/{budget_cap} ｜ "
+            f"更新時間 {_esc(latest_log.get('at') or '—')}"
+        )
 
     absent_cnt = sum(1 for _, _, _, c in actionable if c.get("status") == "absent")
     incomp_cnt = sum(1 for _, _, _, c in actionable if c.get("status") == "incomplete_or_stale")
+    page_title = (
+        f"每週西語策展海選報告 v3（ES Shadow 唯讀）· {_esc(week)}"
+        if is_es
+        else f"每週策展海選報告 v3 · {_esc(week)}"
+    )
+    sub_banner = (
+        f"五區西語榜單（ES/MX/AR/CO/CL）× 九大真實長青分榜 × S 級原型反掃 × 四軌分層入圍池 ｜ 生成於 {_esc(gen_at)} ｜ <a href=\"index.html\">歷週索引</a>"
+        if is_es
+        else f"四區英語榜單（US/GB/AU/CA）× 九大真實長青分榜 × S 級原型反掃 × 四軌分層入圍池 ｜ 生成於 {_esc(gen_at)} ｜ <a href=\"index.html\">歷週索引</a>"
+    )
+    redline_heading = (
+        "5. 硬紅線淘汰透明清單（Q1 四紅線＋西語門檻＋機械帶讀）"
+        if is_es
+        else "5. 硬紅線淘汰透明清單（Q1 四紅線＋英語門檻＋機械帶讀）"
+    )
 
     page = f"""<!doctype html>
 <html lang="zh-Hant">
@@ -795,14 +846,14 @@ def build_report_html(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {ROBOTS_META}
-<title>每週策展海選報告 v3 · {_esc(week)}</title>
+<title>{page_title}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <main class="wrap">
   <header>
-    <h1>每週策展海選報告 v3 · {_esc(week)}</h1>
-    <p class="sub">四區英語榜單（US/GB/AU/CA）× 九大真實長青分榜 × S 級原型反掃 × 四軌分層入圍池 ｜ 生成於 {_esc(gen_at)} ｜ <a href="index.html">歷週索引</a></p>
+    <h1>{page_title}</h1>
+    <p class="sub">{sub_banner}</p>
   </header>
 
   <section class="kpis">
@@ -837,7 +888,7 @@ def build_report_html(
     {veto_html}
   </section>
 
-  <h2>5. 硬紅線淘汰透明清單（Q1 四紅線＋英語門檻＋機械帶讀）</h2>
+  <h2>{redline_heading}</h2>
   <div class="tbl-wrap">
     <table>
       <thead><tr><th>節目名稱</th><th>主分類</th><th>參考分</th><th>淘汰原因</th></tr></thead>
@@ -868,7 +919,10 @@ def build_report_html(
     return page, stats
 
 
-def build_index_html(reports_dir: str = REPORTS_DIR) -> str:
+def build_index_html(reports_dir: str = REPORTS_DIR, *, lang: str = "en") -> str:
+    is_es = (lang or "en").strip().lower() == "es"
+    idx_title = "西語策展週報索引（ES Shadow）" if is_es else "策展週報索引"
+    idx_h1 = "西語策展週報歷週索引（ES Shadow）" if is_es else "策展週報歷週索引"
     files = sorted(
         [os.path.basename(p) for p in glob.glob(os.path.join(reports_dir, "weekly-report-*.html"))],
         reverse=True,
@@ -883,13 +937,13 @@ def build_index_html(reports_dir: str = REPORTS_DIR) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {ROBOTS_META}
-<title>策展週報索引</title>
+<title>{idx_title}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <main class="wrap">
   <header>
-    <h1>策展週報歷週索引</h1>
+    <h1>{idx_h1}</h1>
     <p class="sub"><a href="latest.html">前往最新一期週報 →</a></p>
   </header>
   <section class="card">
@@ -944,14 +998,6 @@ def generate_weekly_report(
         repo_root=(_REPO if os.path.abspath(eff_cand) == os.path.abspath(CAND_PATH) else None),
         lang=lk,
     )
-    if is_es:
-        page_html = page_html.replace(
-            "<h1>每週策展海選週報",
-            "<h1>每週西語策展海選週報（ES Shadow 唯讀）",
-        ).replace(
-            "（Q1 四紅線＋英語門檻＋機械帶讀）",
-            "（Q1 四紅線＋西語門檻＋機械帶讀）",
-        )
     wk_file = os.path.join(reports_dir, f"weekly-report-{week}.html")
     latest_file = os.path.join(reports_dir, "latest.html")
     index_file = os.path.join(reports_dir, "index.html")
@@ -961,7 +1007,7 @@ def generate_weekly_report(
     with open(latest_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(page_html)
     with open(index_file, "w", encoding="utf-8", newline="\n") as f:
-        f.write(build_index_html(reports_dir))
+        f.write(build_index_html(reports_dir, lang=lk))
 
     tc = stats.get("track_counts") or {}
     print(

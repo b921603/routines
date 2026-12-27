@@ -1565,7 +1565,27 @@ def main(argv=None):
         )
         return
     accts_state = _load_accounts()
-    managed_ids = MC.load_managed_channel_ids(MANAGED_CHANNELS_PATH) if os.path.isfile(MANAGED_CHANNELS_PATH) else None
+    trail_extra = set()
+    for _tp in sorted(glob.glob(os.path.join(_REPO, "trail", "*_channels.json"))) + sorted(
+        glob.glob(os.path.join(_REPO, "trail", "*_group.json"))
+    ):
+        _td = _rj(_tp)
+        if isinstance(_td, dict):
+            for _k in ("cid", "gid"):
+                _v = str(_td.get(_k) or "").strip().lower()
+                if _v:
+                    trail_extra.add(_v)
+        elif isinstance(_td, list):
+            for _it in _td:
+                if isinstance(_it, dict):
+                    _v = str(_it.get("cid") or _it.get("gid") or "").strip().lower()
+                    if _v:
+                        trail_extra.add(_v)
+    managed_ids = (
+        MC.load_managed_channel_ids(MANAGED_CHANNELS_PATH, extra=trail_extra)
+        if os.path.isfile(MANAGED_CHANNELS_PATH)
+        else None
+    )
     scope = active_scope(pol)
     grp_accts = group_accounts(pol, accts_state)
     pref_accts = prefix_accounts(pol, accts_state, grp_accts)
