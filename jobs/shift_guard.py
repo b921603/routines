@@ -28,6 +28,8 @@ WF = "ob-backfill.yml"
 STALE_H = 4.5             # 班距 3h＋50% 容忍
 CONDUCTOR_WF = "fleet-conductor.yml"
 CONDUCTOR_STALE_H = 6.0   # 3h 班距 ×2
+FLEET_BACKFILL_WF = "fleet-backfill.yml"
+FLEET_BACKFILL_STALE_H = 3.0
 SWEEP_WF = "discover.yml"
 SWEEP_STALE_DAYS = 8.0    # 每週海選逾 8 天無成功執行即自動補派
 
@@ -56,13 +58,19 @@ def _paused_families():
     return paused
 
 
-def _active_sidecar_backlogs():
-    """Return list of (slug, true_missing) for active (non-paused) onboarded sidecar ships.
+def _show_engine_for(slug):
+    for p in sorted(glob.glob(os.path.join(_REPO, "shows", "*", slug, "config.json"))):
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+            if isinstance(d, dict) and d.get("engine"):
+                return str(d["engine"])
+        except Exception:
+            pass
+    return "legacy"
 
-    Day-0 protection: if an active sidecar ship has no trail/{slug}-pit.json yet
-    (e.g. first_run crashed before writing pit), report missing=9999 so conductor
-    re-dispatches its initial backfill instead of stranding it silently.
-    """
+
+def _active_sidecar_backlogs():
+    """Return list of (slug, true_missing) for active (non-paused) legacy onboarded sidecar ships."""
     out = []
     paused_fams = _paused_families()
     pattern = os.path.join(_REPO, "podcast", "*_onboard.json")
@@ -77,6 +85,9 @@ def _active_sidecar_backlogs():
                 continue
         except Exception:
             sc = {}
+        eng = (sc.get("engine") if isinstance(sc, dict) else None) or _show_engine_for(slug)
+        if eng == "fleet_v2":
+            continue
         pit_path = os.path.join(_REPO, "trail", f"{slug}-pit.json")
         if not os.path.exists(pit_path):
             # Only treat missing pit as Day-0 crash if sidecar explicitly marks onboarded/generated
@@ -86,6 +97,36 @@ def _active_sidecar_backlogs():
         try:
             with open(pit_path, encoding="utf-8") as f:
                 pit = json.load(f)
+            miss = pit.get("true_missing")
+            if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
+                out.append((slug, miss))
+        except Exception:
+            continue
+    return out
+
+
+def _active_fleet_v2_backlogs():
+    """Return list of (slug, true_missing) for active non-paused fleet_v2 shows with backlog."""
+    out = []
+    paused_fams = _paused_families()
+    for p in sorted(glob.glob(os.path.join(_REPO, "shows", "*", "*", "config.json"))):
+        try:
+            cfg = json.load(open(p, encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(cfg, dict) or cfg.get("paused"):
+            continue
+        if str(cfg.get("engine") or "").strip().lower() != "fleet_v2":
+            continue
+        slug = str(cfg.get("slug") or "").strip().lower()
+        if not slug or slug in paused_fams:
+            continue
+        pit_path = os.path.join(_REPO, "trail", f"{slug}-pit.json")
+        if not os.path.exists(pit_path):
+            out.append((slug, 9999))
+            continue
+        try:
+            pit = json.load(open(pit_path, encoding="utf-8"))
             miss = pit.get("true_missing")
             if isinstance(miss, int) and not isinstance(miss, bool) and miss > 0:
                 out.append((slug, miss))
@@ -242,13 +283,40 @@ def guard_sweep():
     return ok, True
 
 
+def guard_fleet_backfill():
+    """Guard centralized fleet-backfill.yml when any active fleet_v2 show has backlog."""
+    pending = _active_fleet_v2_backlogs()
+    if not pending:
+        return True, False
+    if not os.path.exists(os.path.join(_REPO, ".github", "workflows", FLEET_BACKFILL_WF)):
+        return True, False
+    runs = _fetch_runs(FLEET_BACKFILL_WF)
+    if not runs:
+        return True, False
+    live = [r for r in runs if r["status"] in ("queued", "in_progress", "pending")]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    last_started = max((r.get("run_started_at") or r["created_at"]) for r in runs)
+    age_h = (time.time() - calendar.timegm(time.strptime(last_started, fmt))) / 3600.0
+    if live or age_h < FLEET_BACKFILL_STALE_H:
+        return True, False
+    try:
+        r = gh(f"/repos/{REPO}/actions/workflows/{FLEET_BACKFILL_WF}/dispatches", method="POST",
+               json={"ref": "main"})
+        ok = r.status_code == 204
+    except Exception:
+        ok = False
+    log(f"fleet-backfill 丟班補派 ({age_h:.1f}h 無班, pending={pending}): {'✓' if ok else '✗'}")
+    return ok, True
+
+
 def main():
     ok_ob, disp_ob = guard_ob()
     ok_cond, disp_cond = guard_conductor()
+    ok_fb, disp_fb = guard_fleet_backfill()
     ok_sw, disp_sw = guard_sweep()
-    if not (ok_ob and ok_cond and ok_sw):
+    if not (ok_ob and ok_cond and ok_fb and ok_sw):
         sys.exit(1)
-    if disp_ob or disp_cond or disp_sw:
+    if disp_ob or disp_cond or disp_fb or disp_sw:
         sys.exit(0)
 
 

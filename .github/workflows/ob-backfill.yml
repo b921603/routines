@@ -76,7 +76,12 @@ jobs:
         run: python podcast/preflight.py
       - name: backfill (oldest-first drain)
         if: steps.gate.outputs.skip != 'true'
-        run: python podcast/ob_update.py
+        run: |
+          if [ -f "shows/en/ob/config.json" ] && grep -q '"engine"[[:space:]]*:[[:space:]]*"fleet_v2"' "shows/en/ob/config.json"; then
+            echo "migrated to fleet_v2 — legacy backfill exit 0"
+            exit 0
+          fi
+          python podcast/ob_update.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}

@@ -46,7 +46,12 @@ jobs:
           assert callable(mindscape_update.main) and callable(mindscape_update.emit_pit)
           print('smoke OK')"
       - name: daily (new episodes)
-        run: python podcast/mindscape_update.py
+        run: |
+          if [ -f "shows/en/mindscape/config.json" ] && grep -q '"engine"[[:space:]]*:[[:space:]]*"fleet_v2"' "shows/en/mindscape/config.json"; then
+            echo "migrated to fleet_v2 — legacy workflow exit 0"
+            exit 0
+          fi
+          python podcast/mindscape_update.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}

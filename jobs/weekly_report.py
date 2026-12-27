@@ -203,14 +203,15 @@ def _fleet_load_summary(pol: dict, accts_state: dict, patrol_state: dict) -> lis
         rows = []
         for acct in managed_accts:
             info = ml.get(acct) or {}
+            raw_cap = info["cap_shows"] if "cap_shows" in info else caps.get(acct, 6)
             rows.append({
                 "acct": acct,
                 "vip": bool(info.get("vip", acct == "main")),
                 "active_shows": int(info.get("active_shows", 0)),
-                "cap_shows": int(info.get("cap_shows", caps.get(acct, 6))),
+                "cap_shows": None if raw_cap is None else int(raw_cap),
                 "active_backfills": bf_by_acct.get(acct, int(info.get("active_backfills", 0))),
                 "managed_buckets": int(info.get("managed_buckets", 0)),
-                "max_buckets": int(info.get("max_buckets", alloc.get("account_max_buckets", 45))),
+                "max_buckets": int(info.get("max_buckets", alloc.get("account_max_buckets", 80))),
                 "shows": list(info.get("shows") or []),
             })
         return rows
@@ -245,15 +246,16 @@ def _fleet_load_summary(pol: dict, accts_state: dict, patrol_state: dict) -> lis
             if src in active_fams or (active_prefixes and nm.startswith(active_prefixes)):
                 buckets += 1
         info = ((accts_state.get("accounts") or {}).get(acct) or {})
+        raw_cap = caps.get(acct, 6)
         rows.append(
             {
                 "acct": acct,
                 "vip": bool(info.get("vip", acct == "main")),
                 "active_shows": len(shows),
-                "cap_shows": int(caps.get(acct, 6)),
+                "cap_shows": None if raw_cap is None else int(raw_cap),
                 "active_backfills": backfills,
                 "managed_buckets": buckets,
-                "max_buckets": int(alloc.get("account_max_buckets", 45)),
+                "max_buckets": int(alloc.get("account_max_buckets", 80)),
                 "shows": shows,
             }
         )
@@ -725,7 +727,7 @@ def build_report_html(
     <b>帳號：{_esc(fr['acct'])}</b>
     <span class="badge {'b-acc' if fr['vip'] else ''}">{'VIP' if fr['vip'] else '標準'}</span>
   </div>
-  <div class="meta-row">受管節目：<b>{fr['active_shows']}/{fr['cap_shows']}</b> ｜ 活躍回填：{fr['active_backfills']} ｜ 分桶頻道：{fr['managed_buckets']}/{fr['max_buckets']}</div>
+  <div class="meta-row">受管節目：<b>{fr['active_shows']}/{'∞' if fr['cap_shows'] is None else fr['cap_shows']}</b> ｜ 活躍回填：{fr['active_backfills']} ｜ 分桶頻道：{fr['managed_buckets']}/{fr['max_buckets']}</div>
   <div class="meta-row">現役節目：{_esc(shows_txt)}</div>
 </div>"""
         )

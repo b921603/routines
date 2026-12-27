@@ -71,7 +71,12 @@ jobs:
           print('smoke OK')"
       - name: backfill (oldest-first drain)
         if: steps.gate.outputs.skip != 'true'
-        run: python podcast/the_rest_is_history_update.py
+        run: |
+          if [ -f "shows/en/the_rest_is_history/config.json" ] && grep -q '"engine"[[:space:]]*:[[:space:]]*"fleet_v2"' "shows/en/the_rest_is_history/config.json"; then
+            echo "migrated to fleet_v2 — legacy backfill exit 0"
+            exit 0
+          fi
+          python podcast/the_rest_is_history_update.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SVC_USER: ${{ secrets.SVC_USER }}

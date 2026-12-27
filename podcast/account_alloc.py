@@ -22,6 +22,10 @@ _LIB = os.path.join(_REPO, "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
 try:
+    import media_core as _MC
+except Exception:
+    _MC = None
+try:
     import ntfy as _NTFY
 except Exception:
     _NTFY = None
@@ -30,6 +34,7 @@ API = "https://api.github.com"
 REPO_SLUG = "b921603/routines"
 PATH = "state/channel_accounts.json"
 LOCAL_STATE_FILE = os.path.join(_REPO, "state", "channel_accounts.json")
+ACCOUNTS_CONFIG_FILE = os.path.join(_REPO, "config", "accounts.json")
 ALLOC_LOG_FILE = os.path.join(_REPO, "state", "account-alloc.json")
 FLEET_SHADOW_FILE = os.path.join(_REPO, "state", "fleet.json")
 POLICY_FILE = os.path.join(_REPO, "policies", "policies.json")
@@ -41,8 +46,8 @@ _DEFAULT_POLICY = {
     "main_admits_new": True,
     "default_new": "fleet6591",
     "managed_accounts": ["main", "fleet6591"],
-    "account_series_caps": {"main": 6, "fleet6591": 6},
-    "account_max_buckets": 45,
+    "account_series_caps": {"main": None, "fleet6591": None},
+    "account_max_buckets": 80,
     "fleet_cap_channels": 6,
     "fail_open_to_main": False,
     "slots_per_account": 5,
@@ -207,8 +212,46 @@ def creds_env(acct):
     return f"SVC_USER__{up}", f"SVC_PASS__{up}"
 
 
+def load_accounts_config(repo_root=None):
+    """Load config/accounts.json (Phase 3A empirical per-account capabilities & routing roles)."""
+    cf = os.path.join(repo_root, "config", "accounts.json") if repo_root else ACCOUNTS_CONFIG_FILE
+    data = _read_json(cf, {}) or {}
+    return data if isinstance(data, dict) else {}
+
+
+def recommend_bucket_capacity(avg_dur_min=None, *, eps_count=None):
+    """Recommend bucket_capacity for newly onboarded shows (2D).
+
+    - Short episodes (avg_dur < 30m): 200 eps/bucket
+    - Medium-short episodes (30m <= avg_dur < 45m): 150 eps/bucket
+    - Standard/long episodes (avg_dur >= 45m or unknown): 100 eps/bucket
+    Hard invariant: estimated articles/bucket (cap * est_parts_per_ep) <= 400
+    (well below Web MAX_PAGES=50 1,000-article truncation wall).
+    """
+    _ = eps_count
+    try:
+        dur = float(avg_dur_min) if avg_dur_min is not None else None
+    except (TypeError, ValueError):
+        dur = None
+    if dur is None or dur <= 0 or dur >= 45.0:
+        cap = 100
+        est_parts = 2.0 if (dur and dur >= 60.0) else 1.5
+    elif dur < 30.0:
+        cap = 200
+        est_parts = 1.25
+    else:
+        cap = 150
+        est_parts = 1.5
+    max_safe = int(400 // est_parts)
+    return max(50, min(cap, max_safe, 200))
+
+
 def has_account_creds(acct, env=None):
     env = os.environ if env is None else env
+    if _MC is not None and hasattr(_MC, "resolve_account_creds"):
+        u, _p, ck = _MC.resolve_account_creds(acct or "main", env=env)
+        if u or ck:
+            return True
     if not acct or acct == "main":
         return bool((env.get("SVC_USER") or "").strip() or (env.get("PODCAST_COOKIE") or "").strip())
     u_key, _ = creds_env(acct)
@@ -219,9 +262,20 @@ def has_account_creds(acct, env=None):
     return bool((env.get(f"{up}_SVC_USER") or "").strip())
 
 
-def is_vip(acct, st=None):
-    """Return whether `acct` has VIP status (supports needAISubtitle=true)."""
+def is_vip(acct, st=None, lang="en", repo_root=None):
+    """Return whether `acct` has VIP status (supports needAISubtitle=true) for `lang`."""
     acct = acct or "main"
+    lang_k = (lang or "en").strip().lower()
+    if isinstance(st, dict):
+        info = (st.get("accounts") or {}).get(acct)
+        if isinstance(info, dict) and "vip" in info and lang_k == "en":
+            return bool(info["vip"])
+    cfg_accts = (load_accounts_config(repo_root).get("accounts") or {})
+    cinfo = cfg_accts.get(acct)
+    if isinstance(cinfo, dict):
+        vmap = cinfo.get("vip_by_lang")
+        if isinstance(vmap, dict) and lang_k in vmap:
+            return bool(vmap[lang_k])
     src = st
     if src is None and os.path.exists(LOCAL_STATE_FILE):
         src = _read_json(LOCAL_STATE_FILE)
@@ -311,15 +365,18 @@ def _account_unusable_from_fleet(acct, repo_root=None):
     return False
 
 
-def managed_fleet_load(policies=None, state=None, repo_root=None):
+def managed_fleet_load(policies=None, state=None, repo_root=None, lang="en"):
     """Compute TRUE managed fleet load per account.
 
     Reads ONLY active (non-paused) shows from policies.pipeline.pits, series_anchor,
     trail/*_channels.json, trail/*-pit.json, and managed-show buckets in state.channels.
+    Enriches per-account routing_role, upload_enabled_by_lang, max_buckets_by_lang from
+    config/accounts.json when present.
     Strictly ignores unmanaged personal channels (e.g. 79 personal subscriptions on main)
     and source=='test' sandbox channels.
     """
     root = repo_root or _REPO
+    lang_k = (lang or "en").strip().lower()
     full_pol = policies if (isinstance(policies, dict) and ("allocation" in policies or "pipeline" in policies)) else full_policies(root)
     alloc = (full_pol.get("allocation") if isinstance(full_pol, dict) else None) or policy()
     if isinstance(policies, dict) and "allocation" not in policies and "pipeline" not in policies:
@@ -328,30 +385,53 @@ def managed_fleet_load(policies=None, state=None, repo_root=None):
         full_pol = full_policies(root)
 
     st = state if isinstance(state, dict) else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
+    acct_cfg_map = (load_accounts_config(root).get("accounts") or {})
     caps = alloc.get("account_series_caps") or {}
-    default_cap = int(alloc.get("fleet_cap_channels") or 6)
-    max_buckets = int(alloc.get("account_max_buckets") or 45)
+    default_cap = None if (isinstance(caps, dict) and caps and all(v is None for v in caps.values())) else int(alloc.get("fleet_cap_channels") or 6)
+    explicit_pol_buckets = alloc.get("account_max_buckets")
+    default_max_buckets = int(explicit_pol_buckets if explicit_pol_buckets is not None else 80)
     managed_accts = list(alloc.get("managed_accounts") or [])
-    for a in list((st.get("accounts") or {}).keys()) + list(caps.keys()):
+    for a in list((st.get("accounts") or {}).keys()) + list(caps.keys()) + list(acct_cfg_map.keys()):
         if a and a not in managed_accts:
             managed_accts.append(a)
     if not managed_accts:
         managed_accts = ["main", "fleet6591"]
 
-    load_map = {}
-    for a in managed_accts:
-        acct_info = (st.get("accounts") or {}).get(a) or {}
-        load_map[a] = {
+    def _cap_for(a_name):
+        if isinstance(caps, dict) and a_name in caps:
+            return None if caps[a_name] is None else int(caps[a_name])
+        return default_cap
+
+    def _acct_entry(a_name):
+        acct_info = (st.get("accounts") or {}).get(a_name) or {}
+        cfg_a = acct_cfg_map.get(a_name) if isinstance(acct_cfg_map.get(a_name), dict) else {}
+        mb_lang = (cfg_a.get("max_buckets_by_lang") or {}).get(lang_k)
+        if mb_lang is not None and explicit_pol_buckets is not None:
+            mb = min(int(mb_lang), int(explicit_pol_buckets))
+        elif mb_lang is not None:
+            mb = int(mb_lang)
+        else:
+            mb = default_max_buckets
+        up_map = cfg_a.get("upload_enabled_by_lang") if isinstance(cfg_a.get("upload_enabled_by_lang"), dict) else {}
+        upload_ok = bool(up_map.get(lang_k, True))
+        role = str(cfg_a.get("routing_role") or ("flagship" if a_name == "main" else "bulk"))
+        return {
             "active_backfills": 0,
             "active_shows": 0,
             "est_weekly_eps": 0.0,
             "managed_buckets": 0,
             "shows": [],
-            "vip": is_vip(a, st),
-            "cap_shows": int(caps.get(a, default_cap)),
-            "max_buckets": max_buckets,
-            "disabled": bool(acct_info.get("disabled")) or _account_unusable_from_fleet(a, root),
+            "vip": is_vip(a_name, st, lang=lang_k, repo_root=root),
+            "routing_role": role,
+            "upload_enabled": upload_ok,
+            "max_backfill_slots": int(cfg_a.get("max_backfill_slots") or alloc.get("slots_per_account") or 5),
+            "slot_pool_scope": str(cfg_a.get("slot_pool_scope") or "account"),
+            "cap_shows": _cap_for(a_name),
+            "max_buckets": mb,
+            "disabled": bool(acct_info.get("disabled")) or _account_unusable_from_fleet(a_name, root),
         }
+
+    load_map = {a: _acct_entry(a) for a in managed_accts}
 
     pits = ((full_pol.get("pipeline") or {}).get("pits") or [])
     p_anch = alloc.get("series_anchor") or {}
@@ -407,12 +487,7 @@ def managed_fleet_load(policies=None, state=None, repo_root=None):
             owner = "main" if fam in ("tff", "htf", "ob") else (alloc.get("default_new") or "fleet6591")
 
         if owner not in load_map:
-            load_map[owner] = {
-                "active_backfills": 0, "active_shows": 0, "est_weekly_eps": 0.0,
-                "managed_buckets": 0, "shows": [], "vip": is_vip(owner, st),
-                "cap_shows": int(caps.get(owner, default_cap)),
-                "max_buckets": max_buckets, "disabled": False,
-            }
+            load_map[owner] = _acct_entry(owner)
             seen_series_by_acct[owner] = set()
 
         active_series_norm[norm_s] = owner
@@ -505,16 +580,21 @@ def assign_new_dynamic(
     check_env=False,
     repo_root=None,
     allowed_accounts=None,
+    lang=None,
+    routing_tier=None,
+    est_show_buckets=1,
 ):
-    """Dynamic dual-account allocator (Stage #3 Q4).
+    """Dynamic multi-account allocator (Stage #3 Q4 + Phase 2D tiered routing).
 
     1. Respects immutable series_anchor (same show never spans accounts).
-    2. Filters enabled accounts below account_series_caps & account_max_buckets
-       (and non-pending_phone_bind; optionally verifies env credentials).
-    3. Ranks by (active_backfills, active_shows, round(est_weekly_eps, 1),
+    2. Filters enabled accounts matching upload_enabled_by_lang[lang], below
+       account_series_caps (when non-null) & max_buckets_by_lang (with room for
+       est_show_buckets), and non-pending_phone_bind.
+    3. When routing_tier ("flagship" | "bulk") is supplied (from N4 gate curation),
+       prefers accounts whose config/accounts.json routing_role matches routing_tier
+       (flagship -> main VIP; bulk -> fleet6591), smoothly falling back when full.
+    4. Otherwise ranks by (active_backfills, active_shows, round(est_weekly_eps, 1),
        managed_buckets, vip_tiebreak).
-    4. With main=3 / fleet6591=0, routes next 3 new shows to fleet6591 until 3:3,
-       then balances dynamically with VIP tie-break for deep long interviews.
     Returns (chosen_acct | None, decision_detail_dict).
     """
     root = repo_root or _REPO
@@ -522,6 +602,12 @@ def assign_new_dynamic(
     alloc = (full_pol.get("allocation") if isinstance(full_pol, dict) else None) or policy()
     st = state if isinstance(state, dict) else (_read_json(os.path.join(root, "state", "channel_accounts.json"), {}) or {})
     cand_meta = cand_meta or {}
+    lang_k = (lang or cand_meta.get("lang") or "en").strip().lower()
+    raw_tier = routing_tier if routing_tier is not None else cand_meta.get("routing_tier")
+    eff_tier = str(raw_tier).strip().lower() if raw_tier else ""
+    if eff_tier not in ("flagship", "bulk"):
+        eff_tier = ""
+    need_buckets = max(1, int(est_show_buckets if est_show_buckets is not None else (cand_meta.get("est_show_buckets") or 1)))
 
     allow_set = {str(a) for a in allowed_accounts if a} if allowed_accounts is not None else None
 
@@ -544,10 +630,11 @@ def assign_new_dynamic(
         }
         return anchor, detail
 
-    load_map = managed_fleet_load(policies=full_pol, state=st, repo_root=root)
+    load_map = managed_fleet_load(policies=full_pol, state=st, repo_root=root, lang=lang_k)
     allow_main = bool(alloc.get("main_admits_new", True))
     wants_vip = bool(
-        cand_meta.get("wants_vip")
+        eff_tier == "flagship"
+        or cand_meta.get("wants_vip")
         or (cand_meta.get("median_min") or 0) >= 40
         or (cand_meta.get("perennial") or 0) >= 11
     )
@@ -564,17 +651,24 @@ def assign_new_dynamic(
         if info.get("disabled"):
             rejected[acct] = "disabled_or_phone_locked"
             continue
+        if not info.get("upload_enabled", True):
+            rejected[acct] = f"upload_disabled_for_lang({lang_k})"
+            continue
         if check_env and not has_account_creds(acct):
             rejected[acct] = "missing_env_credentials"
             continue
-        if info["active_shows"] >= info["cap_shows"]:
-            rejected[acct] = f"shows_cap({info['active_shows']}/{info['cap_shows']})"
+        cap_s = info.get("cap_shows")
+        if cap_s is not None and info["active_shows"] >= cap_s:
+            rejected[acct] = f"shows_cap({info['active_shows']}/{cap_s})"
             continue
-        if info["managed_buckets"] >= info["max_buckets"]:
-            rejected[acct] = f"buckets_cap({info['managed_buckets']}/{info['max_buckets']})"
+        rem_b = info["max_buckets"] - info["managed_buckets"]
+        if rem_b < need_buckets:
+            rejected[acct] = f"buckets_cap({info['managed_buckets']}+{need_buckets}>{info['max_buckets']})"
             continue
         vip_tie = (0 if info.get("vip") else 1) if wants_vip else (1 if info.get("vip") else 0)
+        tier_mismatch = (0 if info.get("routing_role") == eff_tier else 1) if eff_tier else 0
         rank_key = (
+            tier_mismatch,
             info["active_backfills"],
             info["active_shows"],
             round(info["est_weekly_eps"], 1),
@@ -594,6 +688,8 @@ def assign_new_dynamic(
                 "series": series_name,
                 "chosen": None,
                 "reason": "no_eligible_account",
+                "routing_tier": eff_tier or None,
+                "lang": lang_k,
                 "rejected": rejected,
                 "load": {a: {k: v for k, v in d.items() if k != "shows"} for a, d in load_map.items()},
             }
@@ -601,8 +697,13 @@ def assign_new_dynamic(
     else:
         eligible.sort(key=lambda x: x[0])
         _, chosen, cinfo = eligible[0]
+        tier_tag = (
+            f"tier={eff_tier}({'matched' if cinfo.get('routing_role') == eff_tier else 'fallback:' + str(cinfo.get('routing_role'))}), "
+            if eff_tier else ""
+        )
+        cap_lbl = cinfo["cap_shows"] if cinfo["cap_shows"] is not None else "∞"
         reason = (
-            f"min_managed_load: shows={cinfo['active_shows']}/{cinfo['cap_shows']}, "
+            f"{tier_tag}min_managed_load: shows={cinfo['active_shows']}/{cap_lbl}, "
             f"backfills={cinfo['active_backfills']}, wk_eps={cinfo['est_weekly_eps']}, "
             f"buckets={cinfo['managed_buckets']}/{cinfo['max_buckets']}, vip={cinfo['vip']}"
         )
@@ -612,6 +713,8 @@ def assign_new_dynamic(
         "series": series_name,
         "chosen": chosen,
         "reason": reason,
+        "routing_tier": eff_tier or None,
+        "lang": lang_k,
         "wants_vip_tiebreak": wants_vip,
         "rejected": rejected,
         "load_snapshot": {
@@ -620,6 +723,9 @@ def assign_new_dynamic(
                 "cap_shows": d["cap_shows"],
                 "active_backfills": d["active_backfills"],
                 "managed_buckets": d["managed_buckets"],
+                "max_buckets": d["max_buckets"],
+                "routing_role": d.get("routing_role"),
+                "upload_enabled": d.get("upload_enabled", True),
                 "vip": d["vip"],
             }
             for a, d in load_map.items()

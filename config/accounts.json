@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "accounts": {
+  "main": {
+   "routing_role": "flagship",
+   "vip_by_lang": {
+    "en": true,
+    "es": true
+   },
+   "upload_enabled_by_lang": {
+    "en": true,
+    "es": true
+   },
+   "max_buckets_by_lang": {
+    "en": 80,
+    "es": 80
+   },
+   "max_backfill_slots": 4,
+   "slot_pool_scope": "account"
+  },
+  "fleet6591": {
+   "routing_role": "bulk",
+   "vip_by_lang": {
+    "en": false,
+    "es": false
+   },
+   "upload_enabled_by_lang": {
+    "en": true,
+    "es": false
+   },
+   "max_buckets_by_lang": {
+    "en": 80,
+    "es": 80
+   },
+   "max_backfill_slots": 5,
+   "slot_pool_scope": "account"
+  }
+ }
+}

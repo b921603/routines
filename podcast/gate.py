@@ -12,6 +12,7 @@
 """
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -42,6 +43,7 @@ GSTATE = os.path.join(_REPO, "state", "gate-state.json")
 CAND = os.path.join(_REPO, "state", "candidates.json")
 CTX = os.path.join(_REPO, "state", "candidate_context.json")
 WORK_ORDER = os.path.join(_REPO, "state", "pit-work-order.json")
+FLEET_HEALTH = os.path.join(_REPO, "state", "fleet-health.json")
 _DEFAULT_WORK_ORDER = WORK_ORDER
 
 TRACK_LABELS = {
@@ -1639,12 +1641,16 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
         "8. short_name: 乾淨節目短名（去除冗長副標、不含敏感詞或「搬運/同步/RSS」字眼，適合建頻道前綴）\n"
         "9. slug: 字界安全小寫英文底線模組名（3-21 字元，^[a-z][a-z0-9_]{2,20}$，不切斷單字，不以 ob 開頭）\n"
         "10. ch_desc: 面向英語聽眾的精煉中文／雙語節目導讀（80-200 字，嚴禁出現 RSS/同步/搬運/逐字稿/AI字幕 等技術詞）\n"
+        "11. routing_tier: 目標帳號分級路由（\"flagship\" | \"bulk\"）— 依節目聲望、S 級核心原型地位、長訪談旗艦價值或時政／新聞／敏感議題審核敏感度裁斷："
+        "高聲望旗艦、S 級原型或時政／新聞審核敏感者填 \"flagship\"（優先配主帳 VIP）；其餘量產長青節目填 \"bulk\"（優先配艦隊副帳）\n"
+        "12. routing_rationale: 一句話分級路由理由（說明為何歸 flagship 或 bulk）\n"
         + ctx_str + _vetoes_context(gs)
         + "\n通過強制紅隊之倖存候選：" + json.dumps(rows, ensure_ascii=False)
         + '\n僅輸出 JSON：{"final_pick": <id>, "selected_track": "...", "target_subcat": "...", '
         '"why_not_top_numeric": "...", "cooldown_override_reason": "...", '
         '"five_year_case": "...", "taste_note": "...", '
-        '"short_name": "...", "slug": "...", "ch_desc": "..."}'
+        '"short_name": "...", "slug": "...", "ch_desc": "...", '
+        '"routing_tier": "flagship|bulk", "routing_rationale": "..."}'
     )
     d = _net_call(key, model, prompt, "N4_taste", gs, demo=demo)
     if not d:
@@ -1663,6 +1669,14 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
     valid_set = set(valid_subcats or ())
     if tgt_sub and (not re.fullmatch(r"\d+-\d+", tgt_sub) or (valid_set and tgt_sub not in valid_set)):
         tgt_sub = picked.get("inferred_subcat") or ""
+    rt_raw = str(d.get("routing_tier") or "").strip().lower()
+    if rt_raw not in ("flagship", "bulk"):
+        rt_raw = (
+            "flagship"
+            if (picked.get("is_s_tier_archetype") or picked.get("gray_zone") == "longform_policy_investigative")
+            else "bulk"
+        )
+    rt_rat = (d.get("routing_rationale") or "")[:240]
     return {
         "final_pick": fid,
         "selected_track": sel_track,
@@ -1674,6 +1688,8 @@ def node_taste(key, model, survivors, deep_by_id, gs, *, demo=False, fleet_ctx=N
         "short_name": _clean_short_name(d.get("short_name"), picked["name"]),
         "slug": _safe_slug(d.get("slug"), picked["name"]),
         "ch_desc": _clean_desc(d.get("ch_desc"), picked["name"]),
+        "routing_tier": rt_raw,
+        "routing_rationale": rt_rat,
     }
 
 
@@ -1818,6 +1834,12 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         short_name = _clean_short_name("", final["name"])
         slug = _safe_slug("", final["name"])
         ch_desc = _clean_desc(final.get("desc"), final["name"])
+        routing_tier = (
+            "flagship"
+            if (final.get("is_s_tier_archetype") or final.get("gray_zone") == "longform_policy_investigative")
+            else "bulk"
+        )
+        routing_rationale = "(N4 降級依 S 級／灰區啟發式裁斷)"
     else:
         final = next(c for c in survivors if c["itunes_id"] == t4["final_pick"])
         five_year = t4["five_year_case"]
@@ -1829,6 +1851,8 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         short_name = t4["short_name"]
         slug = t4["slug"]
         ch_desc = t4["ch_desc"]
+        routing_tier = t4.get("routing_tier") or "bulk"
+        routing_rationale = t4.get("routing_rationale") or ""
     d2 = deep_by_id.get(final["itunes_id"], {})
     taste_100 = d2.get("taste_score_100", d2.get("score_100"))
     final_model = gs.get("_net_last_model") or gs.get("_net_active_model") or model
@@ -1841,13 +1865,15 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
         "target_subcat": target_subcat,
         "why_not_top_numeric": why_not_top,
         "cooldown_override_reason": cooldown_override,
+        "routing_tier": routing_tier,
+        "routing_rationale": routing_rationale,
         "reasons": (f"[網絡] {final['name']}（{TRACK_LABELS.get(selected_track, selected_track)}｜{target_subcat or '—'}）：{d2.get('learn', '')}｜五判詞：{five_year}")[:400],
         "risks": (d2.get("risk", "") + "｜紅隊：" +
                   next((r["hardening"] for r in rt_log if r["pick"] == final["itunes_id"]), ""))[:300],
         "done_when": "full 模式自動出 work order；propose 模式待確認",
         "evidence": (
             f"N1={s1['note']}｜N2 taste={taste_100}/100｜track={selected_track}｜subcat={target_subcat}｜"
-            f"perennial={final.get('perennial')}｜div={final.get('fleet_diversity_score')}"
+            f"tier={routing_tier}｜perennial={final.get('perennial')}｜div={final.get('fleet_diversity_score')}"
         ),
         "short_name": short_name,
         "slug": slug,
@@ -1865,6 +1891,8 @@ def net_decide(pits, steady, cands, pol, gs=None, *, demo=False):
             "target_subcat": target_subcat,
             "why_not_top_numeric": why_not_top,
             "cooldown_override_reason": cooldown_override,
+            "routing_tier": routing_tier,
+            "routing_rationale": routing_rationale,
             "short_name": short_name,
             "slug": slug,
         },
@@ -1946,24 +1974,45 @@ def _check_acct_env_enabled():
         (os.environ.get("SVC_USER") or "").strip()
         or (os.environ.get("PODCAST_COOKIE") or "").strip()
         or (os.environ.get("SVC_USER__FLEET6591") or "").strip()
+        or (os.environ.get("FLEET_ACCTS_JSON") or "").strip()
     )
 
 
 def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None, *, allowed_accounts=None, repo_root=None):
-    """autonomy=full：動態預配帳號 → 產出結構化 work order（含 short_name/slug/ch_desc/assigned_acct）。"""
+    """autonomy=full：動態預配帳號（含 N4 routing_tier + bucket_capacity）→ 產出結構化 work order。"""
     try:
         db = _rj(CAND, {}) or {}
         it = (db.get("items") or {}).get(str(dec["recommend"])) or {}
+        lang = str(dec.get("lang") or c.get("lang") or "en").strip().lower()
+        routing_tier = str(dec.get("routing_tier") or c.get("routing_tier") or "bulk").strip().lower()
+        if routing_tier not in ("flagship", "bulk"):
+            routing_tier = "bulk"
+        routing_rationale = str(dec.get("routing_rationale") or "")[:240]
+        bucket_cap = (
+            AL.recommend_bucket_capacity(c.get("median_min"))
+            if (AL is not None and hasattr(AL, "recommend_bucket_capacity"))
+            else 100
+        )
+        rss_cnt = (it.get("rss") or {}).get("items") or c.get("rss_items") or c.get("track_count") or 0
+        est_buckets = max(1, math.ceil(int(rss_cnt) / bucket_cap)) if int(rss_cnt or 0) > 0 else 1
+
         assigned_acct = ""
         alloc_detail = {}
         if AL is not None:
-            kw = {"policies": full_pol, "persist": True, "check_env": _check_acct_env_enabled()}
+            kw = {
+                "policies": full_pol,
+                "persist": True,
+                "check_env": _check_acct_env_enabled(),
+                "lang": lang,
+                "routing_tier": routing_tier,
+                "est_show_buckets": est_buckets,
+            }
             if allowed_accounts is not None:
                 kw["allowed_accounts"] = allowed_accounts
             if repo_root is not None:
                 kw["repo_root"] = repo_root
             assigned_acct, alloc_detail = AL.assign_new_dynamic(
-                c["name"], cand_meta=c, **kw,
+                c["name"], cand_meta=dict(c, routing_tier=routing_tier, lang=lang), **kw,
             )
             if not assigned_acct:
                 log(f"work order aborted: no eligible account ({alloc_detail.get('reason')})")
@@ -1975,12 +2024,17 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None, *, allowed_account
             "v": 2,
             "at": time.time(),
             "itunes_id": dec["recommend"],
+            "lang": lang,
             "name": c["name"],
             "channel_name": c["name"],
             "short_name": short_name,
             "slug": slug,
             "ch_desc": ch_desc,
             "assigned_acct": assigned_acct or "fleet6591",
+            "routing_tier": routing_tier,
+            "routing_rationale": routing_rationale,
+            "bucket_capacity": bucket_cap,
+            "est_show_buckets": est_buckets,
             "alloc_reason": alloc_detail.get("reason") or "",
             "feed_url": it.get("feed_url") or c.get("feed_url") or "",
             "genre": it.get("genre") or c.get("genre"),
@@ -2002,6 +2056,9 @@ def _emit_work_order(gs, dec, c, full_pol=None, wo_path=None, *, allowed_account
         with open(target, "w", encoding="utf-8") as f:
             json.dump(wo, f, ensure_ascii=False, indent=1)
         dec["assigned_acct"] = wo["assigned_acct"]
+        dec["routing_tier"] = routing_tier
+        dec["routing_rationale"] = routing_rationale
+        dec["bucket_capacity"] = bucket_cap
         dec["short_name"] = short_name
         dec["slug"] = slug
         dec["ch_desc"] = ch_desc
@@ -2102,6 +2159,276 @@ def _last_onboard_ts(gs, wo_path):
     return latest if latest > 0 else None
 
 
+def evaluate_tier0_infra(runs, *, fleet_health=None, pol=None, now_ts=None):
+    """Tier 0 (24h Infrastructure Hard Gate): ANY failure => global HARD HOLD.
+
+    Checks:
+      1. Latest patrol run exists, did not time out, verdict != RED, and age <= 24h (when 'at' present)
+      2. commit-state / state sync healthy (not explicitly False)
+      3. Account Auth valid (not explicitly auth_failed; accounts_scanned non-empty when recorded)
+      4. No stuck leases (slots.stuck_leases == 0)
+    """
+    now = time.time() if now_ts is None else float(now_ts)
+    ht = ((pol or {}).get("health_tiers") or {}) if isinstance(pol, dict) else {}
+    max_age_h = float(ht.get("patrol_max_age_hours", 24))
+    fh = fleet_health if isinstance(fleet_health, dict) else {}
+    reasons = []
+
+    if not runs:
+        reasons.append("patrol_no_runs")
+        return {"ok": False, "reasons": reasons}
+
+    latest = runs[0] if isinstance(runs[0], dict) else {}
+    if latest.get("timed_out"):
+        reasons.append("patrol_timed_out")
+    if latest.get("verdict") == "RED":
+        reasons.append("patrol_verdict_red")
+    if latest.get("at"):
+        ts = _parse_ts_any(latest.get("at"))
+        if ts is not None and (now - ts) > max_age_h * 3600.0:
+            reasons.append(f"patrol_stale({(now - ts) / 3600.0:.1f}h>{max_age_h:.0f}h)")
+
+    if latest.get("commit_state_ok") is False or fh.get("commit_state_ok") is False:
+        reasons.append("commit_state_failed")
+
+    if latest.get("auth_failed") is True or fh.get("auth_failed") is True:
+        reasons.append("account_auth_failed")
+    elif "accounts_scanned" in latest and isinstance(latest.get("accounts_scanned"), list) and len(latest["accounts_scanned"]) == 0:
+        reasons.append("no_accounts_scanned")
+
+    slots = latest.get("slots") if isinstance(latest.get("slots"), dict) else {}
+    stuck = int(slots.get("stuck_leases") or 0)
+    if stuck > 0:
+        reasons.append(f"stuck_leases({stuck})")
+
+    return {"ok": len(reasons) == 0, "reasons": reasons}
+
+
+def evaluate_tier1_slo(
+    runs,
+    steady,
+    gs,
+    *,
+    fleet_health=None,
+    pol=None,
+    now_ts=None,
+    send_ntfy=True,
+):
+    """Tier 1 (7-day Rolling SLO + Auto-Quarantine): anti-starvation health gate.
+
+    - Steady shows failing >= 3 consecutive daily runs (upstream RSS errors) are
+      auto-quarantined (1 ntfy notification, excluded from SLO denominator so one
+      broken RSS feed never starves new show onboarding).
+    - Quarantine ratio > 5% triggers global HOLD.
+    - SLO_7d = green_steady_show_days / non_quarantined_steady_show_days >= 0.97.
+    """
+    now = time.time() if now_ts is None else float(now_ts)
+    ht = ((pol or {}).get("health_tiers") or {}) if isinstance(pol, dict) else {}
+    win_days = max(1, int(ht.get("slo_window_days", 7)))
+    slo_min = float(ht.get("slo_min_ratio", 0.97))
+    q_thresh = max(1, int(ht.get("quarantine_consec_failures", 3)))
+    q_max_ratio = float(ht.get("quarantine_max_ratio", 0.05))
+
+    fh = fleet_health if isinstance(fleet_health, dict) else {}
+    fh_shows = fh.get("shows") if isinstance(fh.get("shows"), dict) else {}
+    q_map = gs.setdefault("quarantined_shows", {}) if isinstance(gs, dict) else {}
+
+    steady_non_paused = [
+        s["family"]
+        for s in (steady or [])
+        if isinstance(s, dict)
+        and not s.get("backfilling")
+        and "paused" not in str(s.get("detail") or "")
+        and s.get("family")
+    ]
+    steady_set = set(steady_non_paused)
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+
+    # Update auto-quarantine state from fleet_health consecutive daily failures
+    for fam in sorted(steady_set):
+        sinfo = fh_shows.get(fam) if isinstance(fh_shows.get(fam), dict) else None
+        if not sinfo:
+            continue
+        cfail = int(sinfo.get("consec_daily_failures") or 0)
+        if cfail >= q_thresh:
+            existing = q_map.get(fam) if isinstance(q_map.get(fam), dict) else {}
+            already_notified = bool(existing.get("notified"))
+            q_map[fam] = {
+                "at": existing.get("at") or now_iso,
+                "updated_at": now_iso,
+                "consec_failures": cfail,
+                "reason": str(sinfo.get("last_error") or "consecutive_daily_failures")[:160],
+                "notified": True,
+            }
+            if send_ntfy and not already_notified:
+                ntfy(
+                    f"gate Tier 1 自動隔離：{fam}",
+                    f"穩態節目 {fam} 連續 {cfail} 次日更失敗（{q_map[fam]['reason']}），已自動轉入 quarantined，"
+                    "不阻擋其他節目上艦（若全艦隔離率 >5% 仍將觸發全局 HOLD）。",
+                    3,
+                )
+        elif cfail == 0 and fam in q_map:
+            q_map.pop(fam, None)
+
+    quarantined_steady = sorted(f for f in steady_set if f in q_map)
+    non_q_steady = sorted(f for f in steady_set if f not in q_map)
+    q_ratio = (len(quarantined_steady) / len(steady_set)) if steady_set else 0.0
+
+    # Compute 7-day rolling SLO across non-quarantined steady shows
+    green_days = 0
+    total_days = 0
+    cutoff_day = time.strftime("%Y-%m-%d", time.gmtime(now - (win_days - 1) * 86400))
+
+    shows_with_fh_hist = set()
+    for fam in non_q_steady:
+        sinfo = fh_shows.get(fam) if isinstance(fh_shows.get(fam), dict) else {}
+        hist = sinfo.get("daily_history") if isinstance(sinfo.get("daily_history"), dict) else {}
+        recent = [(d, v) for d, v in hist.items() if str(d) >= cutoff_day]
+        if recent:
+            shows_with_fh_hist.add(fam)
+            for _d, v in recent:
+                total_days += 1
+                if v == "green":
+                    green_days += 1
+
+    # Fallback/supplement for steady shows without fleet_health history: derive from patrol-state runs[:win_days]
+    legacy_non_q = [f for f in non_q_steady if f not in shows_with_fh_hist]
+    if legacy_non_q and runs:
+        for r in runs[:win_days]:
+            if not isinstance(r, dict):
+                continue
+            r_green = (r.get("verdict") == "GREEN")
+            for _fam in legacy_non_q:
+                total_days += 1
+                if r_green:
+                    green_days += 1
+
+    slo_7d = (green_days / total_days) if total_days > 0 else 1.0
+    reasons = []
+    if q_ratio > q_max_ratio:
+        reasons.append(f"quarantine_rate({q_ratio * 100:.1f}%>{q_max_ratio * 100:.1f}%)")
+    if total_days > 0 and slo_7d < slo_min:
+        reasons.append(f"slo_7d({slo_7d * 100:.1f}%<{slo_min * 100:.1f}%)")
+
+    return {
+        "ok": len(reasons) == 0,
+        "slo_7d": round(slo_7d, 4),
+        "slo_min": slo_min,
+        "green_show_days": green_days,
+        "total_show_days": total_days,
+        "quarantined": quarantined_steady,
+        "quarantine_ratio": round(q_ratio, 4),
+        "max_quarantine_ratio": q_max_ratio,
+        "reasons": reasons,
+    }
+
+
+def evaluate_tier2_accounts(
+    full_pol,
+    active_backfills,
+    gs,
+    *,
+    repo_root=_REPO,
+    lang="en",
+    est_show_buckets=1,
+    check_env=False,
+    now_ts=None,
+    backlog_wip_limit=0,
+    account_wip_limit=1,
+):
+    """Tier 2 (Per-Account Pacing, No Static Hard Cap):
+    Account A admitted iff:
+      - active_backfills(A) == 0 (or < account_wip_limit)
+      - remaining_buckets(A, lang) >= est_show_buckets
+      - onboards_last_7d(A) < onboards_max_per_7d_per_account (default 2)
+      - account enabled, upload_enabled_by_lang[lang], creds ok (if check_env), below cap_shows if non-null
+    """
+    now = time.time() if now_ts is None else float(now_ts)
+    pol_pipe = (full_pol.get("pipeline") or {}) if isinstance(full_pol, dict) else {}
+    ht = pol_pipe.get("health_tiers") if isinstance(pol_pipe.get("health_tiers"), dict) else {}
+    max_ob_7d = int(ht.get("onboards_max_per_7d_per_account", 2))
+    alloc_blk = (full_pol.get("allocation") or {}) if isinstance(full_pol, dict) else {}
+    managed_accts = list(alloc_blk.get("managed_accounts") or ["main", "fleet6591"])
+
+    onboards_7d: dict[str, int] = {a: 0 for a in managed_accts}
+    for a in (gs.get("approvals") or []) if isinstance(gs, dict) else []:
+        if not isinstance(a, dict) or a.get("refunded"):
+            continue
+        ts = _parse_ts_any(a.get("at"))
+        if ts is not None and (now - ts) < 7 * 86400:
+            acct_a = str(a.get("assigned_acct") or "").strip()
+            if acct_a:
+                onboards_7d[acct_a] = onboards_7d.get(acct_a, 0) + 1
+
+    load_map = (
+        AL.managed_fleet_load(policies=full_pol, repo_root=repo_root, lang=lang)
+        if AL is not None else {}
+    )
+    eligible = []
+    rejected = {}
+    bucket_usage = {}
+    for a in managed_accts:
+        info = load_map.get(a) or {}
+        mb = int(info.get("managed_buckets", 0))
+        max_b = int(info.get("max_buckets", alloc_blk.get("account_max_buckets") or 80))
+        bucket_usage[a] = {"used": mb, "max": max_b, "ratio": round(mb / max(1, max_b), 3)}
+        bf_cnt = int(active_backfills.get(a, 0))
+        wip_ok = (bf_cnt == 0) if backlog_wip_limit <= 0 else (bf_cnt < account_wip_limit)
+        if not wip_ok:
+            rejected[a] = f"active_backfills({bf_cnt})"
+            continue
+        if max_ob_7d > 0 and onboards_7d.get(a, 0) >= max_ob_7d:
+            rejected[a] = f"onboards_7d({onboards_7d.get(a, 0)}/{max_ob_7d})"
+            continue
+        if (max_b - mb) < max(1, int(est_show_buckets)):
+            rejected[a] = f"remaining_buckets({max_b - mb}<{est_show_buckets})"
+            continue
+        if info.get("disabled"):
+            rejected[a] = "disabled"
+            continue
+        if info and not info.get("upload_enabled", True):
+            rejected[a] = f"upload_disabled({lang})"
+            continue
+        cap_s = info.get("cap_shows")
+        if cap_s is not None and int(info.get("active_shows", 0)) >= cap_s:
+            rejected[a] = f"shows_cap({info.get('active_shows')}/{cap_s})"
+            continue
+        if check_env and AL is not None and not AL.has_account_creds(a):
+            rejected[a] = "missing_env_credentials"
+            continue
+        eligible.append(a)
+
+    return {
+        "eligible_accounts": eligible,
+        "rejected": rejected,
+        "onboards_7d": onboards_7d,
+        "bucket_usage": bucket_usage,
+    }
+
+
+def _check_milestones(active: int, bucket_usage: dict, gs: dict, pol: dict) -> list[str]:
+    """Emit one-shot ntfy reminders when active shows >= 60 or any account bucket usage >= 75%."""
+    ht = (pol.get("health_tiers") or {}) if isinstance(pol, dict) else {}
+    ms_shows = int(ht.get("milestone_active_shows", 60))
+    ms_ratio = float(ht.get("milestone_bucket_ratio", 0.75))
+    notified = gs.setdefault("milestones_notified", {})
+    fired = []
+    if active >= ms_shows and not notified.get("active_shows"):
+        notified["active_shows"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        msg = f"艦隊活躍節目已達 {active} 檔（里程碑門檻 >= {ms_shows}），建議檢視跨帳容量與擴編計畫。"
+        ntfy(f"艦隊里程碑：活躍節目達 {active} 檔", msg, 3)
+        fired.append(msg)
+    for acct, info in (bucket_usage or {}).items():
+        ratio = float(info.get("ratio") or 0.0)
+        key = f"bucket_75_{acct}"
+        if ratio >= ms_ratio and not notified.get(key):
+            notified[key] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            msg = f"帳號 {acct} 桶容量已達 {info.get('used')}/{info.get('max')}（{ratio * 100:.1f}% >= {ms_ratio * 100:.0f}%），建議規劃新艦擴編。"
+            ntfy(f"艦隊容量里程碑：{acct} 桶容達 {ratio * 100:.0f}%", msg, 3)
+            fired.append(msg)
+    return fired
+
+
 def main():
     full_pol = _rj(POL, {}) or {}
     pol = full_pol.get("pipeline", {})
@@ -2187,13 +2514,47 @@ def main():
                        "detail": f"{detail}｜streak {streak}/{need_streak}"})
 
     backlog_active_count = total_active_backfills
-    steady_only = [s for s in steady if not s.get("backfilling")]
-    all_steady_healthy = bool(steady) and (streak >= need_streak) and all(s["steady"] for s in steady_only)
+    now = time.time()
+    # Load optional fleet-health.json for Tier 0 / Tier 1 telemetry (sandbox-isolated)
+    fh_path = (
+        os.path.join(_active_repo, "state", "fleet-health.json")
+        if os.path.abspath(_active_repo) != os.path.abspath(_REPO)
+        else FLEET_HEALTH
+    )
+    fleet_health = _rj(fh_path, {}) or {}
+    tier0 = evaluate_tier0_infra(runs, fleet_health=fleet_health, pol=pol, now_ts=now)
+    tier1 = evaluate_tier1_slo(runs, steady, gs, fleet_health=fleet_health, pol=pol, now_ts=now, send_ntfy=True)
+    quarantined_set = set(tier1.get("quarantined") or ())
+
+    steady_only = [s for s in steady if not s.get("backfilling") and s.get("family") not in quarantined_set]
+    has_health_tiers = isinstance(pol.get("health_tiers"), dict)
+    if has_health_tiers:
+        # Anti-starvation Tier 0 + Tier 1 gate (quarantined steady shows do not starve onboarding)
+        all_steady_healthy = (
+            bool(steady)
+            and tier0["ok"]
+            and tier1["ok"]
+            and all(s["steady"] for s in steady_only)
+        )
+    else:
+        # Legacy test fixtures omitting health_tiers: still respect Tier 0/1 hard signals + audit_green_days
+        all_steady_healthy = (
+            bool(steady)
+            and tier0["ok"]
+            and tier1["ok"]
+            and (streak >= need_streak)
+            and all(s["steady"] for s in steady_only)
+        )
     global_wip_ok = (total_active_backfills == 0) if backlog_wip_limit <= 0 else (total_active_backfills < backlog_wip_limit)
 
     active = len([p for p in pits if p.get("mode") != "paused" and p.get("status") != "paused"])
-    max_shows = int(pol.get("fleet_max_active_shows") or pol.get("wip_limit") or 12)
-    now = time.time()
+    if "fleet_max_active_shows" in pol and pol["fleet_max_active_shows"] is None:
+        max_shows = None
+    else:
+        max_shows = int(pol.get("fleet_max_active_shows") or pol.get("wip_limit") or 12)
+    max_shows_lbl = "∞" if max_shows is None else str(max_shows)
+    shows_cap_ok = True if max_shows is None else (active < max_shows)
+
     # 滑動 30 天預算：遭 retire.yml 退款（refunded=True）者不計入當月消耗
     appr = [
         a for a in (gs.get("approvals") or [])
@@ -2221,21 +2582,30 @@ def main():
     )
     cooldown_ok = cooldown_rem_s <= 0.0
 
-    # 檢查受管帳號是否仍有可用名額且滿足分帳回填 WIP 上限（active_backfills[acct] < account_wip_limit）
+    # Tier 2：分帳節拍＋桶容＋7日上限檢查
     acct_avail = True
     eff_pol_for_alloc = full_pol
     wip_eligible_accts = None
+    tier2 = {"eligible_accounts": [], "rejected": {}, "onboards_7d": {}, "bucket_usage": {}}
     check_env = _check_acct_env_enabled()
     if AL is not None and isinstance(full_pol.get("allocation"), dict):
-        alloc_blk = full_pol.get("allocation") or {}
-        managed_accts = list(alloc_blk.get("managed_accounts") or ["main", "fleet6591"])
-        wip_eligible_accts = [
-            a for a in managed_accts
-            if (active_backfills.get(a, 0) == 0 if backlog_wip_limit <= 0 else active_backfills.get(a, 0) < account_wip_limit)
-        ]
+        tier2 = evaluate_tier2_accounts(
+            full_pol,
+            active_backfills,
+            gs,
+            repo_root=_active_repo,
+            lang="en",
+            est_show_buckets=1,
+            check_env=check_env,
+            now_ts=now,
+            backlog_wip_limit=backlog_wip_limit,
+            account_wip_limit=account_wip_limit,
+        )
+        wip_eligible_accts = tier2["eligible_accounts"]
         if not wip_eligible_accts:
             acct_avail = False
         else:
+            alloc_blk = full_pol.get("allocation") or {}
             eff_pol_for_alloc = dict(full_pol)
             eff_alloc = dict(alloc_blk)
             eff_alloc["managed_accounts"] = wip_eligible_accts
@@ -2250,10 +2620,12 @@ def main():
         known_accts = set(active_backfills.keys()) | {"main"}
         acct_avail = any(active_backfills.get(a, 0) < account_wip_limit for a in known_accts)
 
+    _check_milestones(active, tier2.get("bucket_usage") or {}, gs, pol)
+
     open_gate = (
         all_steady_healthy
         and global_wip_ok
-        and active < max_shows
+        and shows_cap_ok
         and len(appr) < budget
         and pending_wo is None
         and cooldown_ok
@@ -2269,14 +2641,18 @@ def main():
 
     if open_gate != gs.get("last_open"):
         if open_gate:
-            lines = [f"開坑許可 OPEN（活躍 {active}/{max_shows}｜月預算 {len(appr)}/{budget}）"]
+            lines = [f"開坑許可 OPEN（活躍 {active}/{max_shows_lbl}｜SLO_7d {tier1['slo_7d'] * 100:.1f}%｜月預算 {len(appr)}/{budget}）"]
             lines += [
                 f"• {c['name']}（{c['artist']}）v2={c['score']}｜peren {c.get('perennial')}｜"
                 f"div {c.get('fleet_diversity_score')}｜{c.get('coverage_status')}｜~{c.get('est_backfill_days')}d"
                 for c in top[:3]
             ]
         else:
-            lines = [f"開坑許可 HOLD（活躍 {active}/{max_shows}｜月預算 {len(appr)}/{budget}）"]
+            lines = [f"開坑許可 HOLD（活躍 {active}/{max_shows_lbl}｜SLO_7d {tier1['slo_7d'] * 100:.1f}%｜月預算 {len(appr)}/{budget}）"]
+            if not tier0["ok"]:
+                lines.append(f"• Tier 0 硬閘阻斷：{', '.join(tier0['reasons'])}")
+            if not tier1["ok"]:
+                lines.append(f"• Tier 1 SLO/隔離阻斷：{', '.join(tier1['reasons'])}")
             if pending_wo:
                 lines.append(f"• 尚有未消費工單：{pending_wo.get('name')}")
             if not cooldown_ok:
@@ -2284,7 +2660,7 @@ def main():
             if not global_wip_ok:
                 lines.append(f"• 全艦回填 WIP 已滿：{total_active_backfills}/{backlog_wip_limit}（{active_backfills}）")
             if not acct_avail:
-                lines.append(f"• 無可用受管帳號（名額滿或分帳回填 WIP 達上限 {account_wip_limit}：{active_backfills}）")
+                lines.append(f"• Tier 2 無可用受管帳號：{tier2.get('rejected') or active_backfills}")
             lines += [f"• {s['family']}: {s['detail']}" for s in steady if not s["steady"]]
         ntfy(f"gate: {'OPEN' if open_gate else 'HOLD'}", "\n".join(lines), 3)
 
@@ -2318,6 +2694,7 @@ def main():
                     preview_acct, _ = AL.assign_new_dynamic(
                         c["name"], cand_meta=c, policies=eff_pol_for_alloc, persist=False,
                         check_env=check_env, repo_root=_active_repo, allowed_accounts=wip_eligible_accts,
+                        routing_tier=dec.get("routing_tier"),
                     )
                     dec["assigned_acct"] = preview_acct or "fleet6591"
             if autonomy == "full" and wo_emitted:
@@ -2328,6 +2705,9 @@ def main():
                     "at": now, "itunes_id": dec["recommend"], "name": c["name"],
                     "slug": dec.get("slug") or _safe_slug("", c["name"]),
                     "assigned_acct": dec.get("assigned_acct") or "",
+                    "routing_tier": dec.get("routing_tier") or "bulk",
+                    "routing_rationale": dec.get("routing_rationale") or "",
+                    "bucket_capacity": dec.get("bucket_capacity") or 100,
                     "status": "pending_onboard",
                     "selected_track": sel_trk,
                     "target_subcat": tgt_sub,
@@ -2386,7 +2766,8 @@ def main():
                 picked = next((c for c in top if c["itunes_id"] == dec["recommend"]), None)
                 if picked:
                     prev_acct, prev_det = AL.assign_new_dynamic(
-                        picked["name"], cand_meta=picked, policies=full_pol, persist=False, check_env=check_env
+                        picked["name"], cand_meta=picked, policies=full_pol, persist=False, check_env=check_env,
+                        routing_tier=dec.get("routing_tier"),
                     )
                     dec["assigned_acct"] = prev_acct or ""
                     dec["alloc_preview"] = prev_det.get("reason") or ""
@@ -2408,6 +2789,8 @@ def main():
             "five_year_case": net_snap.get("five_year_case") or "",
             "taste_note": net_snap.get("taste") or "",
             "assigned_acct": dec.get("assigned_acct") or "",
+            "routing_tier": dec.get("routing_tier") or net_snap.get("routing_tier") or "",
+            "routing_rationale": dec.get("routing_rationale") or net_snap.get("routing_rationale") or "",
             "short_name": dec.get("short_name") or "",
             "slug": dec.get("slug") or "",
             "approved": bool(approved_this_run),
@@ -2421,9 +2804,12 @@ def main():
     post_budget_used = len(appr) + (1 if approved_this_run else 0)
     post_pending_wo = bool(pending_wo or approved_this_run)
     gs["last_open"] = open_gate
+    gs["health_tiers"] = {"tier0": tier0, "tier1": tier1, "tier2": tier2}
     gs.setdefault("log", []).append({
         "at": time.strftime("%F %T"), "open": open_gate, "streak": streak,
         "active": active, "wip": max_shows, "budget_used": post_budget_used,
+        "slo_7d": tier1["slo_7d"], "tier0_ok": tier0["ok"], "tier1_ok": tier1["ok"],
+        "quarantined": tier1["quarantined"],
         "pending_wo": post_pending_wo,
         "approved_this_run": bool(approved_this_run),
         "cooldown_subcats": cooldown_list,
@@ -2449,8 +2835,10 @@ def main():
     try:
         md = [
             "# Gate 決策過程 " + time.strftime("%F %T"), "",
-            f"**裁定：{'✅ OPEN' if open_gate else '⌛ HOLD'}** ｜ 連綠 streak {streak}/{need_streak} ｜ "
-            f"活躍節目 {active}/{max_shows} ｜ 積欠坑位 {backlog_active_count}/{backlog_wip_limit} ｜ "
+            f"**裁定：{'✅ OPEN' if open_gate else '⌛ HOLD'}** ｜ Tier 0={'✅' if tier0['ok'] else '❌'} ｜ "
+            f"Tier 1 SLO_7d={tier1['slo_7d'] * 100:.1f}%（隔離 {len(tier1['quarantined'])}）｜ "
+            f"連綠 streak {streak}/{need_streak} ｜ "
+            f"活躍節目 {active}/{max_shows_lbl} ｜ 積欠坑位 {backlog_active_count}/{backlog_wip_limit} ｜ "
             f"月預算 {post_budget_used}/{budget} ｜ 未消費工單 {'有' if post_pending_wo else '無'}",
             "", "## 1. 坑位債務判定（補完前提）",
         ]
@@ -2478,7 +2866,9 @@ def main():
                 f"- 基座：`{dec.get('model')}` ｜ recommend：**{dec['recommend']}** ｜ valid：{dec['valid']} ｜ "
                 f"confidence：{dec.get('confidence')} ｜ autonomy：**{autonomy}**",
                 f"- 來源軌道：**{TRACK_LABELS.get(sel_trk, sel_trk or '—')}** ｜ 目標子類：**{tgt_sub or '—'}**",
-                f"- 動態配帳：**{dec.get('assigned_acct') or '—'}** {('（' + dec['alloc_preview'] + '）') if dec.get('alloc_preview') else ''}",
+                f"- 動態配帳：**{dec.get('assigned_acct') or '—'}**（分級路由：`{dec.get('routing_tier') or '—'}`"
+                + (f" — {dec.get('routing_rationale')}" if dec.get("routing_rationale") else "")
+                + "）" + (f"（{dec['alloc_preview']}）" if dec.get("alloc_preview") else ""),
                 f"- 上艦命名：short_name=`{dec.get('short_name') or '—'}` ｜ slug=`{dec.get('slug') or '—'}`",
             ]
             if dec.get("demo"):
@@ -2535,8 +2925,9 @@ def main():
     except Exception as ex:
         log(f"decision md err: {str(ex)[:60]}")
 
-    log(f"gate: {'OPEN' if open_gate else 'HOLD'} streak={streak}/{need_streak} "
-        f"active={active}/{max_shows} backlog={backlog_active_count}/{backlog_wip_limit} "
+    log(f"gate: {'OPEN' if open_gate else 'HOLD'} tier0={tier0['ok']} slo7d={tier1['slo_7d']} "
+        f"streak={streak}/{need_streak} "
+        f"active={active}/{max_shows_lbl} backlog={backlog_active_count}/{backlog_wip_limit} "
         f"acct_wip={active_backfills} cooldown_rem={cooldown_rem_s / 3600.0:.1f}h "
         f"appr={len(appr)}/{budget} top={len(top)} llm={bool(dec)} trace={len(TRACE)}")
 

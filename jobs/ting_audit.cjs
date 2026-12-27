@@ -275,12 +275,18 @@ function auditArticles(articles) {
   const missingLrcMids = [];
   const missingThumbMids = [];
   const articleTimes = {};
+  const articleTitles = {};
+  const articlesBrief = [];
+  let latestItemId = '';
   let missingThumbCount = 0;
   for (const ep of list) {
     if (!ep || typeof ep !== 'object') continue;
     const mid = String(ep.uuid || ep.id || '').trim();
     if (!mid) continue;
-    const title = String(ep.title || '').trim().slice(0, 60);
+    if (!latestItemId) latestItemId = mid;
+    const fullTitle = String(ep.title || '').trim();
+    const title = fullTitle.slice(0, 60);
+    if (fullTitle) articleTitles[mid] = fullTitle.slice(0, 120);
     const createdAt = extractArticleCreatedAt(ep);
     if (createdAt) articleTimes[mid] = createdAt;
     const missingAudio = ep.has_audio === false
@@ -295,33 +301,63 @@ function auditArticles(articles) {
       missingLrcMids.push(mid);
     }
     const thumb = String(ep.image_url_thumbnail || '').trim();
-    if (!thumb || thumb.includes('default.png')) {
+    const bare = !thumb || thumb.includes('default.png');
+    if (bare) {
       missingThumbCount++;
       if (missingThumbMids.length < 20) missingThumbMids.push({ mid, title });
     }
+    articlesBrief.push({
+      mid,
+      title: fullTitle.slice(0, 160),
+      bare,
+      has_audio: !missingAudio,
+    });
   }
   const out = {
     audited_articles: list.length,
+    latest_item_id: latestItemId,
     no_audio_mids: noAudioMids,
     missing_lrc_mids: missingLrcMids,
     missing_thumb_count: missingThumbCount,
     missing_thumb_mids: missingThumbMids,
+    articles: articlesBrief,
   };
   if (Object.keys(articleTimes).length > 0) {
     out.article_times = articleTimes;
+  }
+  if (Object.keys(articleTitles).length > 0) {
+    out.article_titles = articleTitles;
   }
   return out;
 }
 
 function credsForAccount(acct, env = process.env) {
-  if (acct === 'main') {
-    return { user: env.SVC_USER || '', pass: env.SVC_PASS || '' };
+  const key = String(acct || 'main').trim().toLowerCase() || 'main';
+  let user = '';
+  let pass = '';
+  if (key === 'main') {
+    user = env.SVC_USER || '';
+    pass = env.SVC_PASS || '';
+  } else {
+    const up = key.toUpperCase();
+    user = env[`SVC_USER__${up}`] || env[`${up}_SVC_USER`] || '';
+    pass = env[`SVC_PASS__${up}`] || env[`${up}_SVC_PASS`] || '';
   }
-  const up = String(acct || '').toUpperCase();
-  return {
-    user: env[`SVC_USER__${up}`] || env[`${up}_SVC_USER`] || '',
-    pass: env[`SVC_PASS__${up}`] || env[`${up}_SVC_PASS`] || '',
-  };
+  if ((!user || !pass) && env.FLEET_ACCTS_JSON) {
+    try {
+      const parsed = JSON.parse(String(env.FLEET_ACCTS_JSON));
+      if (parsed && typeof parsed === 'object') {
+        const hit = parsed[key] || parsed[acct] || null;
+        if (hit && typeof hit === 'object') {
+          user = user || String(hit.user || hit.svc_user || hit.username || '').trim();
+          pass = pass || String(hit.pass || hit.password || hit.svc_pass || '').trim();
+        }
+      }
+    } catch (_) {
+      // Ignore malformed JSON; keep legacy env fallback
+    }
+  }
+  return { user, pass };
 }
 
 async function fetchChannelArticlesDetailed(u, cred, shape, portal, cid, opts = {}) {

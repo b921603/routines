@@ -72,18 +72,7 @@ def sort_key(title: str, desc: bool = True):
 
 
 def _creds_for_acct(acct: str) -> tuple[str, str, str]:
-    acct = acct or "main"
-    if acct == "main":
-        return (
-            os.environ.get("SVC_USER", ""),
-            os.environ.get("SVC_PASS", ""),
-            os.environ.get("PODCAST_COOKIE", ""),
-        )
-    u_key, p_key = AL.creds_env(acct)
-    up = acct.upper()
-    u = os.environ.get(u_key) or os.environ.get(f"{up}_SVC_USER") or ""
-    p = os.environ.get(p_key) or os.environ.get(f"{up}_SVC_PASS") or ""
-    return u, p, ""
+    return MC.resolve_account_creds(acct or "main")
 
 
 def _resolve_acct_offline(cid: str, accts_state: dict, default: str = "main") -> str:

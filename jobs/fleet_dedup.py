@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import glob
+import hashlib
 import json
 import os
 import re
@@ -34,10 +36,56 @@ from show_sort import AccountSessionPool, discover_show_channels  # noqa: E402
 
 MAX_DEL = 60
 COOLDOWN_S = int(os.environ.get("DEDUP_COOLDOWN_S") or "1800")
+ROLLING_AUDIT_DAYS = 14
 STATE_PATH = os.path.join(_REPO, "state", "fleet-dedup-state.json")
 REPORT_PATH = os.path.join(_REPO, "state", "fleet-dedup-report.json")
+TING_AUDIT_PATH = os.environ.get("TING_AUDIT_PATH", "")
 _UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 _PART_RE = re.compile(r"[（(]\s*(\d+)\s*/\s*(\d+)\s*[）)]\s*$")
+
+
+def is_rolling_full_audit_due(cid: str, day_of_year: int | None = None, modulo: int = ROLLING_AUDIT_DAYS) -> bool:
+    """Deterministic 1/N rolling full audit selector (cid + day-of-year)."""
+    m = max(1, int(modulo))
+    doy = time.gmtime().tm_yday if day_of_year is None else int(day_of_year)
+    h = int(hashlib.sha256(str(cid or "").encode("utf-8")).hexdigest()[:8], 16)
+    return ((h + doy) % m) == 0
+
+
+def load_ting_audit(path: str | None = None) -> dict:
+    p = path if path is not None else (os.environ.get("TING_AUDIT_PATH") or TING_AUDIT_PATH)
+    if not p or not os.path.exists(p):
+        return {}
+    data = _rj(p, {})
+    return data if isinstance(data, dict) else {}
+
+
+def _lookup_audit(api_audit: dict | None, cid: str, title: str = "") -> dict | None:
+    if not isinstance(api_audit, dict) or not api_audit:
+        return None
+    by_cid = api_audit.get("by_cid") or {}
+    if cid and cid in by_cid and isinstance(by_cid[cid], dict):
+        return by_cid[cid]
+    by_title = api_audit.get("by_title") or {}
+    mapped = by_title.get(title) if title else None
+    if mapped and mapped in by_cid and isinstance(by_cid[mapped], dict):
+        return by_cid[mapped]
+    return None
+
+
+def _extract_audit_head_id(aud: dict | None) -> str:
+    if not isinstance(aud, dict):
+        return ""
+    lid = str(aud.get("latest_item_id") or "").strip()
+    if lid:
+        return lid
+    arts = aud.get("articles")
+    if isinstance(arts, list) and arts and isinstance(arts[0], dict):
+        return str(arts[0].get("mid") or "").strip()
+    atimes = aud.get("article_times")
+    if isinstance(atimes, dict) and atimes:
+        return str(next(iter(atimes.keys()))).strip()
+    return ""
 
 
 def log(m: str) -> None:
@@ -156,6 +204,11 @@ def discover_fleet_targets(repo_root: str = _REPO) -> list[dict]:
         if not fam or fam in ("tff", "htf"):
             continue
         sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
+        if not sc:
+            for sp in sorted(glob.glob(os.path.join(repo_root, "shows", "*", fam, "config.json"))):
+                sc = _rj(sp, {}) or {}
+                if sc:
+                    break
         if sc.get("paused"):
             continue
         p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
@@ -182,6 +235,9 @@ def run_fleet_dedup(
     repo_root: str = _REPO,
     pool: AccountSessionPool | None = None,
     send_ntfy: bool = True,
+    api_audit: dict | None = None,
+    day_of_year: int | None = None,
+    today_iso: str | None = None,
 ) -> dict:
     st_path = os.path.join(repo_root, "state", "fleet-dedup-state.json")
     rep_path = os.path.join(repo_root, "state", "fleet-dedup-report.json")
@@ -195,8 +251,17 @@ def run_fleet_dedup(
         _wj(rep_path, rep)
         return rep
 
+    if api_audit is None:
+        api_audit = load_ting_audit()
+    doy = time.gmtime().tm_yday if day_of_year is None else int(day_of_year)
+    today_s = today_iso or time.strftime("%Y-%m-%d", time.gmtime())
+    ch_state = st.setdefault("channels", {})
+    if not isinstance(ch_state, dict):
+        ch_state = {}
+        st["channels"] = ch_state
+
     targets = discover_fleet_targets(repo_root=repo_root)
-    log(f"targets={len(targets)} dry_run={dry_run}")
+    log(f"targets={len(targets)} dry_run={dry_run} has_app_json={bool(api_audit and api_audit.get('by_cid'))}")
     own_pool = pool is None
     pool = pool or AccountSessionPool(_rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {})
 
@@ -206,6 +271,9 @@ def run_fleet_dedup(
         "mode": "dry" if dry_run else "delete",
         "accounts_scanned": [],
         "channels_scanned": 0,
+        "channels_skipped_delta": 0,
+        "channels_app_json_fast": 0,
+        "channels_rolling_full": 0,
         "dup_groups": 0,
         "deleted": 0,
         "planned_deletes": 0,
@@ -222,6 +290,63 @@ def run_fleet_dedup(
             if slug not in uuid_cache:
                 uuid_cache[slug] = collect_known_uuids(slug, repo_root=repo_root)
             known_uuids = uuid_cache[slug]
+
+            aud = _lookup_audit(api_audit, cid, cname)
+            aud_complete = (
+                aud is not None
+                and aud.get("fetch_ok", True) is not False
+                and not aud.get("partial", False)
+                and aud.get("audited_articles") is not None
+            )
+            aud_cnt = int(aud.get("audited_articles") or 0) if aud_complete else -1
+            aud_head = _extract_audit_head_id(aud) if aud_complete else ""
+            prev_cs = ch_state.get(cid) if isinstance(ch_state.get(cid), dict) else {}
+            due_rolling = is_rolling_full_audit_due(cid, doy, modulo=ROLLING_AUDIT_DAYS)
+
+            # 1) Delta-guard: skip steady unchanged buckets unless force or 1/14 rolling full audit
+            unchanged = (
+                aud_complete
+                and not force
+                and not due_rolling
+                and aud_cnt > 0
+                and bool(aud_head)
+                and int(prev_cs.get("last_dedup_count", -1)) == aud_cnt
+                and str(prev_cs.get("last_dedup_head_id") or "") == aud_head
+            )
+            if unchanged:
+                report["channels_skipped_delta"] += 1
+                accts_ok.add(acct)
+                continue
+
+            # 2) App-JSON fast path: when ting_audit includes full article list and not rolling full audit,
+            #    group titles in memory (zero Web HTML fetch if 0 duplicate groups!).
+            #    Escalate to live Web HTML fetch whenever duplicates exist (for live '正在处理' guard).
+            items = None
+            cli = None
+            used_app_fast = False
+            if aud_complete and not due_rolling and isinstance(aud.get("articles"), list) and len(aud["articles"]) == aud_cnt:
+                app_groups = defaultdict(list)
+                for art in aud["articles"]:
+                    if isinstance(art, dict) and art.get("mid"):
+                        app_groups[media_group_key(art.get("title") or "")].append(art)
+                has_dups = any(len(c) > 1 for c in app_groups.values())
+                if not has_dups:
+                    items = []
+                    used_app_fast = True
+                    report["channels_app_json_fast"] += 1
+                    report["channels_scanned"] += 1
+                    accts_ok.add(acct)
+                    if not dry_run:
+                        ch_state[cid] = {
+                            "last_dedup_head_id": aud_head,
+                            "last_dedup_count": aud_cnt,
+                            "last_full_audit": prev_cs.get("last_full_audit", ""),
+                        }
+                    continue
+
+            if due_rolling and aud_complete:
+                report["channels_rolling_full"] += 1
+
             try:
                 cli = pool.client_for(acct)
                 items = cli.list_channel_media(cid, sortbys=(0,), max_pages=50)
@@ -236,6 +361,8 @@ def run_fleet_dedup(
             for it in items:
                 groups[media_group_key(it["title"])].append(it)
 
+            ch_skipped_proc = 0
+            ch_deleted = 0
             for gkey, copies in sorted(groups.items()):
                 if len(copies) <= 1:
                     continue
@@ -257,6 +384,7 @@ def run_fleet_dedup(
                     if it.get("processing"):
                         act["skipped_processing"] = True
                         report["skipped_processing"] += 1
+                        ch_skipped_proc += 1
                         log(f"  ⏳ [{acct}] skip 正在处理 (zombie-slot guard): {it['title'][:50]} [{mid[:8]}]")
                         report["actions"].append(act)
                         continue
@@ -270,9 +398,20 @@ def run_fleet_dedup(
                         act["done"] = bool(ok)
                         if ok:
                             report["deleted"] += 1
+                            ch_deleted += 1
                             quota -= 1
                     report["actions"].append(act)
                 log(f"  ⚑ [{acct}] {cname or cid[:8]} dup x{len(copies)}: {copies[0]['title'][:52]} → keep {keep['mid'][:8]}")
+
+            # Update per-channel delta fingerprint only when no processing items were skipped and no deletes mutated head
+            if not dry_run and ch_skipped_proc == 0 and ch_deleted == 0:
+                head_now = aud_head or (items[0].get("mid") if items else "")
+                cnt_now = aud_cnt if aud_complete else len(items)
+                ch_state[cid] = {
+                    "last_dedup_head_id": head_now,
+                    "last_dedup_count": cnt_now,
+                    "last_full_audit": today_s if (due_rolling or not used_app_fast) else prev_cs.get("last_full_audit", ""),
+                }
     finally:
         if own_pool:
             pool.close_all()
@@ -286,7 +425,8 @@ def run_fleet_dedup(
     _wj(rep_path, report)
 
     summary = (
-        f"模式={report['mode']}｜掃描帳號 {report['accounts_scanned']}（{report['channels_scanned']} 頻）｜"
+        f"模式={report['mode']}｜掃描帳號 {report['accounts_scanned']}（掃 {report['channels_scanned']} / "
+        f"delta跳 {report['channels_skipped_delta']} / app快檢 {report['channels_app_json_fast']} 頻）｜"
         f"重複組 {report['dup_groups']}｜實刪 {report['deleted']}｜計畫刪 {report['planned_deletes']}｜"
         f"跳過處理中 {report['skipped_processing']}"
     )

@@ -14,6 +14,8 @@
   · 全程受 PATROL_WRITE=1 雙閘與 max_heals_per_run=10 硬上限保護，落盤 state/patrol-heal-log.json
 """
 import calendar
+import glob
+import hashlib
 import html
 import json
 import os
@@ -37,6 +39,7 @@ POL_PATH = os.path.join(_REPO, "policies", "policies.json")
 ACCTS_PATH = os.path.join(_REPO, "state", "channel_accounts.json")
 STATE_PATH = os.environ.get("PATROL_STATE", os.path.join(_REPO, "state", "patrol-state.json"))
 HEAL_LOG_PATH = os.environ.get("PATROL_HEAL_LOG", os.path.join(_REPO, "state", "patrol-heal-log.json"))
+BUCKET_FP_PATH = os.environ.get("BUCKET_FP_PATH", os.path.join(_REPO, "state", "bucket_fingerprints.json"))
 TING_AUDIT_PATH = os.environ.get("TING_AUDIT_PATH", "")
 BUL_CID = os.environ.get("PODCAST_CID", "")
 
@@ -222,31 +225,137 @@ def _load_recent_part_uploads(repo_root: str | None = None) -> dict[tuple[str, s
     return out
 
 
-def _infer_api_tz_offset_sec(api_audit: dict | None, recent_uploads: dict | None) -> float:
+def _load_recent_part_uploads_by_mid(repo_root: str | None = None) -> dict[str, float]:
+    """Read local trail/*_parts.jsonl to map bare UUID mid -> latest UTC upload epoch."""
+    root = repo_root or _REPO
+    trail_dir = os.path.join(root, "trail")
+    out: dict[str, float] = {}
+    if not os.path.isdir(trail_dir):
+        return out
+    try:
+        for fn in sorted(os.listdir(trail_dir)):
+            if not fn.endswith("_parts.jsonl"):
+                continue
+            fp = os.path.join(trail_dir, fn)
+            try:
+                with open(fp, encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            rec = json.loads(line)
+                        except Exception:
+                            continue
+                        if not isinstance(rec, dict):
+                            continue
+                        ts = _parse_iso_ts(rec.get("ts"))
+                        mid = str(rec.get("mid") or "").strip()
+                        if ts and mid and not mid.endswith(".mp3"):
+                            if ts > out.get(mid, 0.0):
+                                out[mid] = ts
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return out
+
+
+def _infer_api_tz_offset_sec(
+    api_audit: dict | None,
+    recent_uploads: dict | None,
+    recent_by_mid: dict | None = None,
+) -> float:
     """Calibrate Eudic App API server-timezone skew (e.g. +7h/+8h stamped as 'Z') by comparing
-    ting_audit no_audio/article timestamps against true-UTC trail/*_parts.jsonl entries."""
-    if not isinstance(api_audit, dict) or not isinstance(recent_uploads, dict) or not recent_uploads:
+    ting_audit general article_times AND no_audio_mids timestamps against true-UTC
+    trail/*_parts.jsonl entries (so non-routines repos like tf-engine/htf-engine also benefit)."""
+    if not isinstance(api_audit, dict) or (not recent_uploads and not recent_by_mid):
         return 0.0
+    ru = recent_uploads if isinstance(recent_uploads, dict) else {}
+    rm = recent_by_mid if isinstance(recent_by_mid, dict) else {}
     by_cid = api_audit.get("by_cid") or {}
     diffs: list[float] = []
+
+    def _record_diff(c_ts: float | None, u_ts: float | None) -> None:
+        if c_ts is None or u_ts is None:
+            return
+        diff = c_ts - u_ts
+        rounded_h = round(diff / 3600.0)
+        if -12 <= rounded_h <= 14 and abs(diff - rounded_h * 3600.0) <= 300.0:
+            diffs.append(float(rounded_h * 3600))
+
     for cid, aud in by_cid.items():
         if not isinstance(aud, dict):
             continue
+        # 1) no_audio_mids entries (legacy path)
         for x in (aud.get("no_audio_mids") or []):
             if not isinstance(x, dict):
                 continue
             c_ts = _parse_iso_ts(x.get("created_at") or x.get("create_time"))
+            mid = str(x.get("mid") or "").strip()
             t_key = str(x.get("title") or "").strip()[:48].lower()
-            u_ts = recent_uploads.get((cid, t_key)) if (c_ts is not None and t_key) else None
-            if u_ts is not None:
-                diff = c_ts - u_ts
-                rounded_h = round(diff / 3600.0)
-                if -12 <= rounded_h <= 14 and abs(diff - rounded_h * 3600.0) <= 300.0:
-                    diffs.append(float(rounded_h * 3600))
+            u_ts = rm.get(mid) if mid else None
+            if u_ts is None and t_key:
+                u_ts = ru.get((cid, t_key))
+            _record_diff(c_ts, u_ts)
+
+        # 2) General article_times across ALL audited episodes (works even with 0 no_audio_mids)
+        art_times = aud.get("article_times")
+        if isinstance(art_times, dict) and art_times:
+            art_titles = aud.get("article_titles") if isinstance(aud.get("article_titles"), dict) else {}
+            if not art_titles and isinstance(aud.get("articles"), list):
+                art_titles = {
+                    str(it.get("mid") or ""): str(it.get("title") or "")
+                    for it in aud["articles"]
+                    if isinstance(it, dict) and it.get("mid")
+                }
+            for mid, raw_ts in art_times.items():
+                c_ts = _parse_iso_ts(raw_ts)
+                if c_ts is None:
+                    continue
+                u_ts = rm.get(str(mid).strip())
+                if u_ts is None:
+                    t_raw = art_titles.get(mid) or ""
+                    t_key = str(t_raw).strip()[:48].lower()
+                    if t_key:
+                        u_ts = ru.get((cid, t_key))
+                _record_diff(c_ts, u_ts)
+
     if not diffs:
         return 0.0
     diffs.sort()
     return diffs[len(diffs) // 2]
+
+
+def load_bucket_fingerprints(path: str | None = None) -> dict:
+    """Load state/bucket_fingerprints.json ({v, updated_at, buckets: {cid: {...}}})."""
+    p = path if path is not None else BUCKET_FP_PATH
+    data = _rj(p, None)
+    if not isinstance(data, dict) or not isinstance(data.get("buckets"), dict):
+        return {"v": 1, "updated_at": "", "buckets": {}}
+    return data
+
+
+def save_bucket_fingerprints(fp_data: dict, path: str | None = None) -> None:
+    p = path if path is not None else BUCKET_FP_PATH
+    fp_data["v"] = 1
+    fp_data["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(fp_data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def is_rolling_full_audit_due(cid: str, day_of_year: int | None = None, modulo: int = 7) -> bool:
+    """Deterministic hash (cid + day-of-year) 1/N rolling full audit selector.
+
+    Using (sha256(cid) + day_of_year) % modulo == 0 guarantees uniform 1/N daily work
+    AND 100% bucket coverage across every N consecutive days (zero birthday-collision gaps).
+    """
+    m = max(1, int(modulo))
+    doy = time.gmtime().tm_yday if day_of_year is None else int(day_of_year)
+    h = int(hashlib.sha256(str(cid or "").encode("utf-8")).hexdigest()[:8], 16)
+    return ((h + doy) % m) == 0
 
 
 def _is_within_transcode_grace(
@@ -356,6 +465,18 @@ def group_accounts(pol=None, accts_state=None):
     return out
 
 
+def _show_engine_for(fam: str, repo_root: str) -> str:
+    """Check shows/{lang}/{fam}/config.json for engine='fleet_v2' vs 'legacy'."""
+    for p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", fam, "config.json"))):
+        cfg = _rj(p)
+        if isinstance(cfg, dict) and cfg.get("engine"):
+            return str(cfg["engine"])
+    sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"))
+    if isinstance(sc, dict) and sc.get("engine"):
+        return str(sc["engine"])
+    return "legacy"
+
+
 def active_scope(pol=None, repo_root=None):
     """Derive active ship prefixes, groups, paused families, and fleet workflows from policies.json."""
     pol = pol if pol is not None else _load_policies()
@@ -398,9 +519,15 @@ def active_scope(pol=None, repo_root=None):
         groups = ["Tim Ferriss Show", "How To Fail With Elizabeth Day", "On Being with Krista Tippett"]
 
     routines_wfs = [("housekeeping", 36), ("sweep", 9 * 24), ("patrol", 36)]
+    has_fleet_v2 = False
     for fam in active_routines:
+        if _show_engine_for(fam, root) == "fleet_v2":
+            has_fleet_v2 = True
+            continue
         wf_name = "podcast-sync" if fam == "bulwark" else f"{fam}-daily"
         routines_wfs.append((wf_name, 36))
+    if has_fleet_v2:
+        routines_wfs.append(("fleet-daily", 36))
 
     fleet = {
         "tf-engine": [("tff-sync", 36), ("tff-keepalive", 36)],
@@ -716,6 +843,7 @@ def slots_summary(state_dir, pol=None, token=None):
     live = []
     stale = 0
     total_leases = 0
+    stuck_leases = 0
     source = "local"
 
     if use_local:
@@ -745,6 +873,10 @@ def slots_summary(state_dir, pol=None, token=None):
                 live_s = [x for x in raw_s if x.get("exp", 0) > now]
                 live_l = [x for x in raw_l if x.get("exp", 0) > now]
                 stale += (len(raw_s) - len(live_s)) + (len(raw_l) - len(live_l))
+                for lx in live_l:
+                    started = lx.get("started_at") or lx.get("ts")
+                    if started is not None and (now - float(started)) > 6 * 3600:
+                        stuck_leases += 1
                 live.extend(live_s)
                 entry["live"] += len(live_s)
                 entry["leases"] += len(live_l)
@@ -766,6 +898,7 @@ def slots_summary(state_dir, pol=None, token=None):
         "source": source,
         "live": len(live),
         "leases": total_leases,
+        "stuck_leases": stuck_leases,
         "stale_swept": stale,
         "cap": sum(v["cap"] for v in by_acct.values()),
         "owners": sorted({ow for v in by_acct.values() for ow in v["owners"]}),
@@ -774,25 +907,45 @@ def slots_summary(state_dir, pol=None, token=None):
 
 
 def _creds_for_acct(acct: str) -> tuple[str, str, str]:
-    if acct == "main":
-        return (
-            os.environ.get("SVC_USER", ""),
-            os.environ.get("SVC_PASS", ""),
-            os.environ.get("PODCAST_COOKIE", ""),
-        )
-    up = acct.upper()
-    u = os.environ.get(f"SVC_USER__{up}") or os.environ.get(f"{up}_SVC_USER") or ""
-    p = os.environ.get(f"SVC_PASS__{up}") or os.environ.get(f"{up}_SVC_PASS") or ""
-    return u, p, ""
+    return MC.resolve_account_creds(acct or "main")
 
 
-def _scan_account(acct, scope, api_audit=None, prev_ch=None):
+def _extract_audit_latest_id(aud: dict | None) -> str:
+    if not isinstance(aud, dict):
+        return ""
+    lid = str(aud.get("latest_item_id") or "").strip()
+    if lid:
+        return lid
+    arts = aud.get("articles")
+    if isinstance(arts, list) and arts and isinstance(arts[0], dict):
+        return str(arts[0].get("mid") or "").strip()
+    atimes = aud.get("article_times")
+    if isinstance(atimes, dict) and atimes:
+        return str(next(iter(atimes.keys()))).strip()
+    return ""
+
+
+def _scan_account(
+    acct,
+    scope,
+    api_audit=None,
+    prev_ch=None,
+    fingerprints=None,
+    day_of_year=None,
+    today_iso=None,
+):
     """Scan matching channels and groups for one account using an isolated MediaClient.
 
-    App-JSON-first optimization: when ting_audit.cjs provides a complete (fetch_ok & !partial)
-    channel snapshot with no apparent count shrink and no no_audio_mids, skip multi-page Web
-    HTML scraping and run only a lightweight 1-page Web HTML spot-check for latest covers and
-    processing badges; fall back to full Web HTML scan on any anomaly or missing audit.
+    App-JSON-first + Delta-Guard + 1/7 rolling full audit optimization:
+    - When fingerprints dict is provided AND ting_audit.cjs provides a complete clean snapshot
+      whose (item_count, latest_item_id) is unchanged AND the bucket is not in today's
+      deterministic 1/7 rolling full-audit queue -> SKIP Web HTML scan completely (0 pages).
+    - When the bucket IS due for today's 1/7 rolling full-audit queue -> run full Web HTML
+      scan (MAX_PAGES) and stamp last_full_audit.
+    - When fingerprint changed (new episode added) but snapshot is clean -> lightweight 1-page
+      Web HTML spot-check for newest covers and processing badges.
+    - On any anomaly (no_audio, missing_thumb, count shrink) or missing/partial audit -> full
+      Web HTML scan (MAX_PAGES).
     """
     u, p, ck = _creds_for_acct(acct)
     if not (u or ck):
@@ -802,6 +955,10 @@ def _scan_account(acct, scope, api_audit=None, prev_ch=None):
     ships, groups = ships_and_groups(cli, scope)
     scanned = {}
     prev_map = prev_ch if isinstance(prev_ch, dict) else {}
+    fp_map = fingerprints if isinstance(fingerprints, dict) else None
+    today_s = today_iso or time.strftime("%Y-%m-%d", time.gmtime())
+    doy = time.gmtime().tm_yday if day_of_year is None else int(day_of_year)
+
     for n, c in sorted(ships.items()):
         cid = c["Id"]
         aud = _lookup_audit(api_audit, cid, n)
@@ -813,17 +970,64 @@ def _scan_account(acct, scope, api_audit=None, prev_ch=None):
         )
         prev_cnt = int((prev_map.get(n) or {}).get("count") or 0)
         aud_cnt = int(aud.get("audited_articles") or 0) if aud_complete else -1
+        aud_latest = _extract_audit_latest_id(aud) if aud_complete else ""
         has_no_aud = bool(aud.get("no_audio_mids")) if aud_complete else False
         has_missing_thumb = bool(int(aud.get("missing_thumb_count") or 0) > 0) if aud_complete else False
         count_dropped = aud_complete and (aud_cnt < prev_cnt or (aud_cnt == 0 and prev_cnt > 0))
-        if aud_complete and not has_no_aud and not has_missing_thumb and not count_dropped:
-            # Fast path: App JSON provides exact 100%-coverage count, thumb & LRC audit;
-            # run lightweight 1-page Web HTML spot check for newest covers & processing badges.
-            _p0_cnt, nocover, titles, items = channel_scan(cli, cid, max_pages=1)
-            count = aud_cnt
+        clean_aud = aud_complete and not has_no_aud and not has_missing_thumb and not count_dropped
+
+        if fp_map is not None:
+            prev_fp = fp_map.get(cid) if isinstance(fp_map.get(cid), dict) else None
+            unchanged = (
+                clean_aud
+                and prev_fp is not None
+                and int(prev_fp.get("item_count", -1)) == aud_cnt
+                and str(prev_fp.get("latest_item_id") or "") == aud_latest
+                and aud_cnt > 0
+                and bool(aud_latest)
+            )
+            due_rolling = is_rolling_full_audit_due(cid, doy, modulo=7)
+            if not clean_aud:
+                count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
+                latest_id = (items[0].get("mid") if items else "") or aud_latest
+                fp_map[cid] = {
+                    "item_count": count,
+                    "latest_item_id": latest_id,
+                    "last_full_audit": today_s,
+                    "acct": acct,
+                    "title": n,
+                }
+            elif due_rolling:
+                count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
+                latest_id = aud_latest or (items[0].get("mid") if items else "")
+                fp_map[cid] = {
+                    "item_count": aud_cnt,
+                    "latest_item_id": latest_id,
+                    "last_full_audit": today_s,
+                    "acct": acct,
+                    "title": n,
+                }
+            elif unchanged:
+                # Delta-guard skip: steady unchanged bucket skips Web HTML scan entirely
+                count, nocover, titles, items = aud_cnt, [], set(), []
+            else:
+                _p0_cnt, nocover, titles, items = channel_scan(cli, cid, max_pages=1)
+                count = aud_cnt
+                latest_id = aud_latest or (items[0].get("mid") if items else "")
+                fp_map[cid] = {
+                    "item_count": aud_cnt,
+                    "latest_item_id": latest_id,
+                    "last_full_audit": (prev_fp or {}).get("last_full_audit", ""),
+                    "acct": acct,
+                    "title": n,
+                }
         else:
-            # Full Web HTML cross-check (missing/partial audit, no_audio/missing_thumb anomaly, or count shrink)
-            count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
+            if clean_aud:
+                # Fast path (backward-compatible when fingerprints omitted): 1-page spot check
+                _p0_cnt, nocover, titles, items = channel_scan(cli, cid, max_pages=1)
+                count = aud_cnt
+            else:
+                count, nocover, titles, items = channel_scan(cli, cid, max_pages=MAX_PAGES)
         scanned[n] = (c, count, nocover, titles, acct, items)
     return scanned, groups, cli
 
@@ -1298,11 +1502,15 @@ def main():
            "drifts": [], "verdict": "GREEN"}
     if api_audit and api_audit.get("by_cid"):
         rep["api_audit_at"] = api_audit.get("snapshot_started_at") or api_audit.get("at")
+    fp_data = load_bucket_fingerprints()
+    fp_buckets = fp_data.setdefault("buckets", {})
     scanned_all, groups, clients, unscanned_accts = {}, {}, {}, set()
     try:
         for acct in needed_accts:
             try:
-                sc, gr, cli = _scan_account(acct, scope, api_audit=api_audit, prev_ch=prev_ch)
+                sc, gr, cli = _scan_account(
+                    acct, scope, api_audit=api_audit, prev_ch=prev_ch, fingerprints=fp_buckets
+                )
                 if sc is None:
                     unscanned_accts.add(acct)
                     rep.setdefault("notes", []).append(f"acct [{acct}] skipped (credentials not in env)")
@@ -1342,7 +1550,8 @@ def main():
         now_eval = time.time()
         ref_eval_ts = snapshot_ts if snapshot_ts is not None else now_eval
         recent_uploads = _load_recent_part_uploads(_REPO)
-        api_tz_offset_sec = _infer_api_tz_offset_sec(api_audit, recent_uploads)
+        recent_by_mid = _load_recent_part_uploads_by_mid(_REPO)
+        api_tz_offset_sec = _infer_api_tz_offset_sec(api_audit, recent_uploads, recent_by_mid=recent_by_mid)
         no_audio_first_seen = dict(st.get("no_audio_first_seen") or {})
         all_current_no_aud_mids: set[str] = set()
         red, amber = [], []
@@ -1540,9 +1749,16 @@ def main():
 
         rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
         rep["accounts_scanned"] = sorted(clients.keys())
+        rep["auth_failed"] = False
+        rep["timed_out"] = False
+        try:
+            save_bucket_fingerprints(fp_data)
+        except Exception as ex:
+            log(f"bucket fingerprints write err: {str(ex)[:60]}")
 
         runs.insert(0, {k: rep[k] for k in ("at", "verdict", "channels", "groups",
-                                            "drifts", "fleet", "pits", "slots")})
+                                            "drifts", "fleet", "pits", "slots",
+                                            "accounts_scanned", "auth_failed", "timed_out")})
         st["runs"] = runs[:30]
         if no_audio_first_seen:
             st["no_audio_first_seen"] = no_audio_first_seen

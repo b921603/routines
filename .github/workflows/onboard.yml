@@ -35,6 +35,21 @@ on:
         description: "預配帳號（留空=執行期動態分配）"
         required: false
         type: string
+      lang:
+        description: "語言軌道（en | es）"
+        required: false
+        type: string
+        default: "en"
+      routing_tier:
+        description: "海選分級路由（flagship | bulk）"
+        required: false
+        type: string
+        default: "bulk"
+      bucket_capacity:
+        description: "單桶集數上限（100；短集 <45m 可 150-200）"
+        required: false
+        type: string
+        default: "100"
       mode:
         description: "routines=寫入本 repo（預設，推薦）／standalone=生成獨立倉部署樹"
         required: false
@@ -64,6 +79,9 @@ env:
   ONB_SHORT: ${{ inputs.short_name }}
   ONB_DESC: ${{ inputs.ch_desc }}
   ONB_ACCT: ${{ inputs.assigned_acct }}
+  ONB_LANG: ${{ inputs.lang || 'en' }}
+  ONB_TIER: ${{ inputs.routing_tier || 'bulk' }}
+  ONB_CAP: ${{ inputs.bucket_capacity || '100' }}
   ONB_MODE: ${{ inputs.mode }}
 
 jobs:
@@ -71,15 +89,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: require ONBOARD_TOKEN (GITHUB_TOKEN 禁推 workflow 檔——2026-12-03 實測)
+      - name: require ONBOARD_TOKEN (僅 standalone 需寫 workflow；fleet_v2 routines 免改 .github/workflows)
         env:
           ONB_TOKEN: ${{ secrets.ONBOARD_TOKEN }}
         run: |
-          if [ -z "$ONB_TOKEN" ]; then
-            echo "::error::缺 repo secret ONBOARD_TOKEN。GITHUB_TOKEN 被 GitHub 拒推 .github/workflows/*（'without workflows permission'）。設定：GitHub → Settings → Secrets and variables → Actions → New repository secret，名 ONBOARD_TOKEN，值＝classic PAT（勾 repo+workflow）或 fine-grained PAT（本倉 Contents: Read and write + Workflows: Read and write）。設好後重跑本 workflow。"
+          if [ "$ONB_MODE" = "standalone" ] && [ -z "$ONB_TOKEN" ]; then
+            echo "::error::standalone 模式缺 repo secret ONBOARD_TOKEN。"
             exit 1
           fi
-          echo "ONBOARD_TOKEN present"
+          echo "token check OK (mode=$ONB_MODE)"
 
       - uses: actions/checkout@v6
         with:
@@ -100,6 +118,9 @@ jobs:
             --short_name "$ONB_SHORT" \
             --desc "$ONB_DESC" \
             --assigned_acct "$ONB_ACCT" \
+            --lang "$ONB_LANG" \
+            --routing_tier "$ONB_TIER" \
+            --bucket_capacity "$ONB_CAP" \
             --mode "$ONB_MODE"
 
       - name: commit + push (ONBOARD_TOKEN via checkout@v6; atomic consumed + onboarded)
@@ -122,6 +143,7 @@ jobs:
                 --run-id "${GITHUB_RUN_ID:-}"
             fi
             for p in \
+              "shows/${ONB_LANG}/${ONB_SLUG}/config.json" \
               "podcast/${ONB_SLUG}_update.py" \
               "podcast/ONBOARD-${ONB_SLUG}.md" \
               "podcast/${ONB_SLUG}_onboard.json" \
@@ -177,24 +199,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # 新推的 workflow 檔有 registration 延遲（實測 push 後數秒~1 分鐘內 dispatch 會 404）
+          TARGET_WF="${ONB_SLUG}-backfill.yml"
+          BODY='{"ref":"main"}'
+          if [ -f "shows/${ONB_LANG}/${ONB_SLUG}/config.json" ] && grep -q '"fleet_v2"' "shows/${ONB_LANG}/${ONB_SLUG}/config.json"; then
+            TARGET_WF="fleet-backfill.yml"
+            BODY="{\"ref\":\"main\",\"inputs\":{\"slug\":\"${ONB_SLUG}\"}}"
+          fi
           ok=0
           for i in $(seq 1 12); do
             if curl -fsS -X POST \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/${ONB_SLUG}-backfill.yml/dispatches" \
-              -d '{"ref":"main"}'; then
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/${TARGET_WF}/dispatches" \
+              -d "$BODY"; then
               ok=1; break
             fi
             echo "attempt $i: 404/err（workflow registration 延遲）— retry in 10s"
             sleep 10
           done
           if [ "$ok" != "1" ]; then
-            echo "::error::first_run dispatch 失敗（12 次重試）——排程 daily/backfill 仍會在下個窗口自動接手"
+            echo "::error::first_run dispatch 失敗（12 次重試）——排程仍會在下個窗口自動接手"
             exit 1
           fi
-          echo "dispatched ${ONB_SLUG}-backfill"
+          echo "dispatched ${TARGET_WF}"
 
       - name: notify failure
         if: failure()

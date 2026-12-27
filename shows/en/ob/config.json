@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "lang": "en",
+ "slug": "ob",
+ "name": "On Being with Krista Tippett",
+ "short": "On Being",
+ "rss": "https://feeds.simplecast.com/AuAxH_Bf",
+ "desc": "Krista Tippett 的慢訪談：詩人、科學家、神學家在這裡談意識、愛、時間與失落。Michael Pollan 探問意識之謎、Robin Wall Kimmerer 帶來苔蘚的智慧——每一場對話都像在時間之外進行。英語清晰溫潤，適合精聽與跟讀。",
+ "assigned_acct": "main",
+ "routing_tier": "flagship",
+ "bucket_capacity": 100,
+ "engine": "legacy",
+ "paused": false,
+ "days_window": 4,
+ "max_per_run": 2,
+ "backfill_max": 180,
+ "par_workers": 3,
+ "time_budget_min": 240,
+ "cid_env": "OB_CID",
+ "created_at": "2026-11-25 00:00:00"
+}

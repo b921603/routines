@@ -229,6 +229,32 @@ def in_progress_count(wf_file: str, token: str, repo: str, ignore_run_id: str = 
     return total
 
 
+def _show_config(slug: str, repo_root: str | None = None) -> dict:
+    root = repo_root or _REPO
+    for p in sorted(glob.glob(os.path.join(root, "shows", "*", slug, "config.json"))):
+        d = _read_json(p)
+        if isinstance(d, dict):
+            return d
+    return {}
+
+
+def should_query_workflow_api(
+    slug: str,
+    *,
+    is_paused: bool = False,
+    true_missing=None,
+    engine: str = "legacy",
+) -> bool:
+    """Skip remote GitHub API queries for paused, complete (true_missing==0), or fleet_v2 ships."""
+    if is_paused:
+        return False
+    if engine == "fleet_v2":
+        return False
+    if isinstance(true_missing, int) and not isinstance(true_missing, bool) and true_missing == 0:
+        return False
+    return True
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv[1:]
     token = os.environ.get("GH_TOKEN") or ""
@@ -244,17 +270,31 @@ def main() -> int:
     policies = _read_json(os.path.join(_REPO, "policies", "policies.json"), {}) or {}
     acct_state = _read_json(os.path.join(_REPO, "state", "channel_accounts.json"), {}) or {}
 
-    # 發現：全部 *-backfill.yml（load 含自營船；候選＝無 schedule 且有非 paused sidecar 者）
+    # 發現：全部 *-backfill.yml（跳過 paused / 已完坑 true_missing==0 / fleet_v2 船隻的遠端 GitHub API 查詢）
     paused_fams = {
         str(p.get("family"))
         for p in ((policies.get("pipeline") or {}).get("pits") or [])
         if isinstance(p, dict) and p.get("status") == "paused" and p.get("family")
     }
     candidates, all_wf_accts = [], []
+    pit_cache: dict[str, tuple] = {}
+    skipped_api = 0
     for path in sorted(glob.glob(os.path.join(
             _REPO, ".github", "workflows", "*-backfill.yml"))):
         wf = os.path.basename(path)
+        if wf in ("fleet-backfill.yml", "podcast-backfill.yml"):
+            continue
         slug = wf[:-len("-backfill.yml")]
+        show_cfg = _show_config(slug, _REPO)
+        sc_path = os.path.join(_REPO, "podcast", "%s_onboard.json" % slug)
+        sc = _read_json(sc_path, {}) or {}
+        is_paused = bool(sc.get("paused") or show_cfg.get("paused") or slug in paused_fams)
+        engine = str(show_cfg.get("engine") or sc.get("engine") or "legacy")
+        missing, updated = pit_backlog(slug)
+        pit_cache[slug] = (missing, updated)
+        if not should_query_workflow_api(slug, is_paused=is_paused, true_missing=missing, engine=engine):
+            skipped_api += 1
+            continue
         acct = resolve_ship_account(slug, _REPO, policies=policies, acct_state=acct_state)
         all_wf_accts.append((wf, acct))
         try:
@@ -263,12 +303,7 @@ def main() -> int:
             continue
         if re.search(r"^\s*schedule:", txt, re.M):
             continue                                          # 自營排程船（ob）→ load only
-        sc_path = os.path.join(_REPO, "podcast", "%s_onboard.json" % slug)
-        if not os.path.exists(sc_path):
-            continue
-        sc = _read_json(sc_path, {}) or {}
-        # 防復活閘：paused 船隻（sidecar 或 policies.json）嚴禁派發
-        if sc.get("paused") or slug in paused_fams:
+        if not os.path.exists(sc_path) and not show_cfg:
             continue
         candidates.append((slug, wf, acct))
 
@@ -278,15 +313,15 @@ def main() -> int:
         for wf, _a in all_wf_accts
     }
     load_total = sum(active_by_wf.values())
-    log("fleet_conductor: backfill workflows=%d candidates=%d load_total=%d%s"
-        % (len(all_wf_accts), len(candidates), load_total,
+    log("fleet_conductor: backfill workflows=%d (skipped_api=%d) candidates=%d load_total=%d%s"
+        % (len(all_wf_accts), skipped_api, len(candidates), load_total,
            f" ignore_run={finishing_run_id}" if finishing_run_id else ""))
 
     # 候選評分：backlog 降序、跑動中/冷卻中剔除；新上艦未產 pit JSON → missing=9999 自癒首跑
     scored = []
     total_backlog = 0
     for slug, wf, acct in candidates:
-        missing, updated = pit_backlog(slug)
+        missing, updated = pit_cache.get(slug, pit_backlog(slug))
         if missing is None:
             missing, updated = 9999, ""                       # Day-0 首跑崩潰自癒保護
         if isinstance(missing, bool) or missing <= 0:

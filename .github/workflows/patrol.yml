@@ -47,6 +47,7 @@ jobs:
           SVC_PASS: ${{ secrets.SVC_PASS }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           PODCAST_CID: ${{ secrets.PODCAST_CID }}
           PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
           TING_AUDIT_OUT: /tmp/ting_audit.json
@@ -60,6 +61,7 @@ jobs:
           SVC_PASS: ${{ secrets.SVC_PASS }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           PODCAST_CID: ${{ secrets.PODCAST_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
@@ -72,6 +74,7 @@ jobs:
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           GATE_NET_DEMO: ${{ github.event.inputs.demo == 'true' && '1' || '' }}
@@ -107,6 +110,7 @@ jobs:
           owned = [
               "state/patrol-state.json",
               "state/patrol-heal-log.json",
+              "state/bucket_fingerprints.json",
               "state/gate-state.json",
               "state/gate-decision.md",
               "state/gate-llm-trace.json",

@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -50,7 +51,7 @@ def _wj(path: str, obj) -> None:
         f.write("\n")
 
 
-def _disable_workflows(slug: str, repo: str, token: str) -> list[str]:
+def _disable_workflows(slug: str, repo: str, token: str, repo_root: str = _REPO) -> list[str]:
     disabled = []
     if not token or not repo:
         return disabled
@@ -61,6 +62,8 @@ def _disable_workflows(slug: str, repo: str, token: str) -> list[str]:
     }
     for suffix in ("daily", "backfill"):
         wf = f"{slug}-{suffix}.yml"
+        if not os.path.exists(os.path.join(repo_root, ".github", "workflows", wf)):
+            continue
         url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/disable"
         try:
             r = requests.put(url, headers=hdrs, timeout=20)
@@ -115,9 +118,10 @@ def retire_podcast(
     if pit_updated:
         _wj(pol_p, pol)
 
-    # 2) Update sidecars (防 fleet_upgrade / fleet_conductor / shift_guard 復活)
+    # 2) Update sidecars + shows/{lang}/{slug}/config.json (防 fleet_upgrade / fleet_conductor / fleet_engine / shift_guard 復活)
     sidecar_updated = []
-    for sp in (sc1_p, sc2_p):
+    show_cfgs = sorted(glob.glob(os.path.join(repo_root, "shows", "*", slug, "config.json")))
+    for sp in (sc1_p, sc2_p, *show_cfgs):
         sc = _rj(sp)
         if isinstance(sc, dict):
             title = sc.get("name") or title
@@ -252,6 +256,7 @@ def retire_podcast(
         slug,
         gh_repo or os.environ.get("GITHUB_REPOSITORY", ""),
         gh_token or os.environ.get("GH_TOKEN", ""),
+        repo_root=repo_root,
     )
 
     summary = {

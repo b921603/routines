@@ -37,10 +37,10 @@
    "fleet6591"
   ],
   "account_series_caps": {
-   "main": 6,
-   "fleet6591": 6
+   "main": null,
+   "fleet6591": null
   },
-  "account_max_buckets": 45,
+  "account_max_buckets": 80,
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
@@ -219,8 +219,18 @@
   "account_wip_limit": 1,
   "onboard_cooldown_hours": 24,
   "llm_budget_monthly": 250,
-  "fleet_max_active_shows": 12,
+  "fleet_max_active_shows": null,
   "monthly_pit_budget": 8,
+  "health_tiers": {
+   "patrol_max_age_hours": 24,
+   "slo_window_days": 7,
+   "slo_min_ratio": 0.97,
+   "quarantine_consec_failures": 3,
+   "quarantine_max_ratio": 0.05,
+   "onboards_max_per_7d_per_account": 2,
+   "milestone_active_shows": 60,
+   "milestone_bucket_ratio": 0.75
+  },
   "steady_criteria": {
    "completion_target": 1.0,
    "audit_green_days": 2,

@@ -704,6 +704,10 @@ async function main() {
     candidates: results,
   };
   fs.writeFileSync(path.join(dir, `discovery-${wk}.json`), JSON.stringify(out));
+  const pruned = pruneOldDiscoverySnapshots(dir, 8);
+  if (pruned.length) {
+    console.log(`pruned ${pruned.length} discovery snapshot(s) >8w: ${pruned.join(', ')}`);
+  }
 
   // 7. Notify (unless skipped by discover.yml so weekly_report.py can send the enriched notification with Pages link)
   if (process.env.DISCOVER_SKIP_NOTIFY !== '1') {
@@ -719,10 +723,47 @@ async function main() {
   }
 }
 
+function isoWeekToUtcMs(year, week) {
+  // ISO week 1 always contains Jan 4; compute Monday 00:00:00Z of (year, week)
+  const jan4 = Date.UTC(year, 0, 4);
+  const jan4Day = new Date(jan4).getUTCDay() || 7;
+  const week1Mon = jan4 - (jan4Day - 1) * 86400000;
+  return week1Mon + (week - 1) * 7 * 86400000;
+}
+
+function pruneOldDiscoverySnapshots(dir, keepWeeks = 8, nowDate = new Date()) {
+  const removed = [];
+  if (!dir || !fs.existsSync(dir)) return removed;
+  const maxAgeMs = Math.max(1, Number(keepWeeks) || 8) * 7 * 86400000;
+  const nowMs = nowDate instanceof Date ? nowDate.getTime() : Number(nowDate);
+  const currentWk = isojwk(new Date(nowMs));
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir);
+  } catch (_) {
+    return removed;
+  }
+  for (const fn of entries) {
+    const m = /^discovery-(\d{4})-W(\d{2})\.json$/.exec(fn);
+    if (!m) continue;
+    const wkTag = `${m[1]}-W${m[2]}`;
+    if (wkTag === currentWk) continue;
+    const snapMs = isoWeekToUtcMs(Number(m[1]), Number(m[2]));
+    if (nowMs - snapMs > maxAgeMs) {
+      try {
+        fs.unlinkSync(path.join(dir, fn));
+        removed.push(fn);
+      } catch (_) {}
+    }
+  }
+  return removed;
+}
+
 module.exports = {
   DEFAULT_PERENNIAL_CHART_IDS, isojwk, norm, score,
   loadSearchHints, loadLocalKnownChannels, loadManagedPitNames, loadOwnedFleet, isOwnedCandidate,
   matchArchetypeTitle, loadSTierArchetypeSeeds, resolveSTierArchetypeSeeds,
+  isoWeekToUtcMs, pruneOldDiscoverySnapshots,
 };
 
 if (require.main === module) {

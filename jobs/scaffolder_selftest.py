@@ -55,14 +55,21 @@ def build_sandbox(tmp: str) -> None:
         shutil.copy2(os.path.join(REPO, rel), dst)
 
 
-def run_gen(tmp: str, mode: str) -> int:
-    r = subprocess.run(
-        [sys.executable, os.path.join(tmp, "jobs", "onboard_podcast.py"),
-         "--slug", "canary", "--show_name", "Canary Fixture",
-         "--rss", "https://example.com/canary.xml",
-         "--short_name", "CANARY", "--assigned_acct", "fleet6591",
-         "--mode", mode],
-        cwd=tmp, capture_output=True, text=True, timeout=180)
+def run_gen(tmp: str, mode: str, *, slug: str = "canary", show_name: str = "Canary Fixture",
+            short_name: str = "CANARY", engine: str | None = None, lang: str = "en",
+            routing_tier: str = "bulk", bucket_capacity: int = 100) -> int:
+    cmd = [
+        sys.executable, os.path.join(tmp, "jobs", "onboard_podcast.py"),
+        "--slug", slug, "--show_name", show_name,
+        "--rss", f"https://example.com/{slug}.xml",
+        "--short_name", short_name, "--assigned_acct", "fleet6591",
+        "--lang", lang, "--routing_tier", routing_tier,
+        "--bucket_capacity", str(bucket_capacity),
+        "--mode", mode,
+    ]
+    if engine:
+        cmd += ["--engine", engine]
+    r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=180)
     sys.stdout.write(r.stdout)
     if r.returncode != 0:
         sys.stderr.write(r.stderr)
@@ -75,15 +82,40 @@ def main() -> int:
         print("== 沙箱: %s" % tmp)
         build_sandbox(tmp)
 
-        print("== routines 生成（內含四重驗證）==")
-        rc1 = run_gen(tmp, "routines")
-        check(rc1 == 0, "routines 生成+verify rc=0")
+        print("== Phase 2B routines (預設 fleet_v2 零複製配置模式) ==")
+        rc_v2 = run_gen(
+            tmp, "routines", slug="canary_v2", show_name="Canary V2 Show",
+            short_name="Canary V2", lang="en", routing_tier="flagship", bucket_capacity=150,
+        )
+        check(rc_v2 == 0, "routines fleet_v2 生成+verify rc=0")
+        cfg_v2_p = os.path.join(tmp, "shows", "en", "canary_v2", "config.json")
+        check(os.path.exists(cfg_v2_p), "fleet_v2 產出 shows/en/canary_v2/config.json")
+        check(not os.path.exists(os.path.join(tmp, "podcast", "canary_v2_update.py")),
+              "fleet_v2 零程式碼複製（無 canary_v2_update.py）")
+        check(not os.path.exists(os.path.join(tmp, ".github", "workflows", "canary_v2-daily.yml")),
+              "fleet_v2 零新增 daily workflow（消滅 k=78 hour=24 溢位）")
+        check(not os.path.exists(os.path.join(tmp, ".github", "workflows", "canary_v2-backfill.yml")),
+              "fleet_v2 零新增 backfill workflow")
+        if os.path.exists(cfg_v2_p):
+            cfg_v2 = json.loads(read(cfg_v2_p))
+            check(cfg_v2.get("engine") == "fleet_v2"
+                  and cfg_v2.get("routing_tier") == "flagship"
+                  and cfg_v2.get("bucket_capacity") == 150
+                  and cfg_v2.get("assigned_acct") == "fleet6591",
+                  "fleet_v2 config.json 含 engine=fleet_v2 / routing_tier / bucket_capacity / assigned_acct")
+        pol_v2 = json.loads(read(os.path.join(tmp, "policies", "policies.json")))
+        check(pol_v2["podcast"]["owners"].get("Canary V2 Show", {}).get("writer") == "podcast/fleet_engine.py",
+              "fleet_v2 owners.writer 指向 podcast/fleet_engine.py")
+
+        print("== legacy routines 生成（內含四重驗證，確保舊模板不漂移）==")
+        rc1 = run_gen(tmp, "routines", engine="legacy")
+        check(rc1 == 0, "routines legacy 生成+verify rc=0")
 
         print("== standalone 生成 ==")
         rc2 = run_gen(tmp, "standalone")
         check(rc2 == 0, "standalone 生成+verify rc=0")
 
-        if rc1 != 0 or rc2 != 0:
+        if rc_v2 != 0 or rc1 != 0 or rc2 != 0:
             print("FAIL: 生成失敗，中止後續斷言")
             return 1
 

@@ -135,12 +135,15 @@ def mark_onboarded(
         except Exception as ex:
             log(f"mark_onboarded wo err: {str(ex)[:80]}")
 
-    # Also read sidecar RSS if available for exact feed matching in candidates.json
+    # Also read sidecar / shows config RSS if available for exact feed matching in candidates.json
     if not matched_feed and slug_l:
-        for sc_p in (
+        candidates_sc = [
+            os.path.join(repo_root, "shows", "en", slug_l, "config.json"),
+            os.path.join(repo_root, "shows", "es", slug_l, "config.json"),
             os.path.join(repo_root, "podcast", f"{slug_l}_onboard.json"),
             os.path.join(repo_root, "state", "ships", f"{slug_l}.json"),
-        ):
+        ]
+        for sc_p in candidates_sc:
             if os.path.exists(sc_p):
                 try:
                     with open(sc_p, encoding="utf-8") as f:
@@ -306,8 +309,14 @@ def main() -> int:
              "「%s」→ %r 無法作為模組名——已標記跳過，需人工處理" % (name, slug), 4)
         return 0
 
-    for rel in ("podcast/%s_update.py" % slug,
-                ".github/workflows/%s-daily.yml" % slug):
+    lang = (wo.get("lang") or "en").strip().lower()
+    if lang not in ("en", "es"):
+        lang = "en"
+    for rel in (
+        "shows/%s/%s/config.json" % (lang, slug),
+        "podcast/%s_update.py" % slug,
+        ".github/workflows/%s-daily.yml" % slug,
+    ):
         if os.path.exists(os.path.join(_REPO, rel)):
             mark_consumed(path, wo, {"skip": "collision", "slug": slug})
             ntfy("auto_onboard: 節目已存在",
@@ -319,6 +328,10 @@ def main() -> int:
         short_name = re.split(r"\s*(?:[:：|—–]| - )\s*", name)[0].strip()[:48]
     ch_desc = (wo.get("ch_desc") or "").strip()[:280]
     assigned_acct = (wo.get("assigned_acct") or "").strip()
+    routing_tier = (wo.get("routing_tier") or "bulk").strip().lower()
+    if routing_tier not in ("flagship", "bulk"):
+        routing_tier = "bulk"
+    bucket_capacity = str(int(wo.get("bucket_capacity") or 100))
 
     inputs = {
         "slug": slug,
@@ -327,6 +340,9 @@ def main() -> int:
         "short_name": short_name,
         "ch_desc": ch_desc,
         "assigned_acct": assigned_acct,
+        "lang": lang,
+        "routing_tier": routing_tier,
+        "bucket_capacity": bucket_capacity,
         "mode": "routines",
         "first_run": "true",
     }

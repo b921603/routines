@@ -56,6 +56,11 @@ RUN_STATUS_FILE = (
     or os.path.join(os.environ.get("TMPDIR", "/tmp"), "ob_run_status.json")
 )
 CH_CAP = int(os.environ.get("OB_CHANNEL_CAPACITY", "100"))
+DELTA_ONLY = os.environ.get("OB_DELTA_ONLY", "") == "1"
+DISABLE_GIT_PROGRESS = os.environ.get("OB_DISABLE_GIT_PROGRESS", "") == "1"
+SHOW_FAMILY_OVERRIDE = ""
+CID_ENV_KEY = "OB_CID"
+SHOW_LANG = "en"
 # 12-02 並行化（用戶核准）：3 worker 併行 + Stage #2 三段式動態背壓（5 槽位滿載）；
 # 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
 # 塊內同 cid 無輪轉競態。
@@ -247,6 +252,8 @@ def _git_progress():
     12-02 修：add 擴到整個 trail/（原只 add 兩檔→ob_group/binds/channels 未入 commit→
     pull --rebase 撞 unstaged 拒絕→本地進度永不 push 的洞）；pull 加 --autostash；
     衝突→abort＋ls-files -u 驗渣（殘渣交 trail step 收尾）。無新 commit 也照常 pull+push（flush 遺留）。"""
+    if DISABLE_GIT_PROGRESS:
+        return
     try:
         # 12-02 熱修：backfill step 無 git identity（trail step 才設）→ commit 靜默失敗、
         # 歷史 0 個 ob progress commit、git-as-queue 從未生效。此處自設 repo-local 身分。
@@ -574,14 +581,18 @@ def ensure_acct(acct):
         env_u, env_p, env_ck = _MAIN_CREDS[0], _MAIN_CREDS[1], _MAIN_CREDS[2]
     else:
         key_u, key_p = AL.creds_env(acct)
-        if not os.environ.get(key_u):
+        env_u = os.environ.get(key_u) or ""
+        env_p = os.environ.get(key_p, "")
+        env_ck = ""
+        if not env_u and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+            env_u, env_p, env_ck = _MC.resolve_account_creds(acct)
+        if not env_u:
             log(f"  ⚠ acct={acct} 憑證 env {key_u} 缺——fail-open 留 {_SESS_ACCT[0]}")
             if not _ACCT_NTFY[0]:
                 _ACCT_NTFY[0] = True
                 ntfy("OB 頻道路由 fail-open",
                      f"缺 {key_u}——頻道仍以 {_SESS_ACCT[0]} 嘗試（會失敗重試）", 4)
             return _SESS_ACCT[0]
-        env_u, env_p, env_ck = os.environ[key_u], os.environ.get(key_p, ""), ""
     old_u, old_p = os.environ.get("SVC_USER", ""), os.environ.get("SVC_PASS", "")
     old_ck = os.environ.pop("PODCAST_COOKIE", "")
     try:
@@ -736,7 +747,7 @@ def _banned_check(name):
 def channel_id(force=False):
     """CID 解析：secret OB_CID → trail/ob_channel.json → ensure（冪等自建）。
     頻道名多候選（iter-3：全名被 IsBannedWords 拒→依序試至過審）。"""
-    cid = os.environ.get("OB_CID", "")
+    cid = os.environ.get(CID_ENV_KEY, "") or os.environ.get("OB_CID", "")
     if cid and not force:
         return cid
     saved = rj(CHFILE, {}) or {}
@@ -1231,6 +1242,17 @@ def _find_ob_group(gl):
     grp = next((c for c in gl if c.get("Name") == OB_GROUP), None)
     if grp:
         return grp
+    if SHOW_FAMILY_OVERRIDE:
+        unk_v2 = [c for c in gl
+                  if not any((c.get("Id") or "").startswith(p)
+                             for p in ("9007fbda", "de9abbba", "87c5aed8", "03e9492a"))]
+        target_l = (OB_GROUP or "").lower()
+        if target_l:
+            hit = next((c for c in unk_v2 if target_l in (c.get("Name") or "").lower()), None)
+            if hit:
+                log(f"  group by-name-contains: {hit.get('Name')!r}")
+                return hit
+        return None
     unk = [c for c in gl
            if not any((c.get("Id") or "").startswith(p)
                       for p in ("9007fbda", "de9abbba", "87c5aed8"))]
@@ -1825,6 +1847,8 @@ def emit_pit(ledger, catalog, dead):
                            "note": "全量公開 RSS feed——可補完性無邊界"},
            "follow_lag_days": lag,
            "notes": "completion = ledger guids / catalog; parts inflate article counts"}
+    if SHOW_FAMILY_OVERRIDE:
+        pit["family"] = SHOW_FAMILY_OVERRIDE
     wj(PIT, pit)
     log(f"pit: {done_n}/{avail} completion={pit['completion']} dead={dead}")
     return pit
@@ -2045,7 +2069,7 @@ def main():
     dead = 0
     ledger = None
     if not BACKFILL:
-        saved_cid = os.environ.get("OB_CID", "") or (rj(CHFILE, {}) or {}).get("cid") or ""
+        saved_cid = os.environ.get(CID_ENV_KEY, "") or os.environ.get("OB_CID", "") or (rj(CHFILE, {}) or {}).get("cid") or ""
         if saved_cid:
             items = rss_items()
             catalog = [e for e in items if e["url"]]
@@ -2089,19 +2113,29 @@ def main():
         ledger = rj(LEDGER, {}) or {}
 
     reg_all = [x for x in (rj(OBCHS, []) or []) if x.get("cid")]
-    full_scan = (not BACKFILL) or (os.environ.get("OB_FULL_SCAN") == "1")
-    if BACKFILL and not full_scan:
-        # Stage #2 目標化啟動：僅核對與掃描本輪目標區段頻道（啟動 310s → <15s）
-        pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
-        pre_pool.sort(key=lambda e: e["date"])
-        pre_todo = pre_pool[:BACKFILL_MAX]
+    full_scan = ((not BACKFILL) and (not DELTA_ONLY)) or (os.environ.get("OB_FULL_SCAN") == "1")
+    if not full_scan:
+        # Stage #2 / Phase 2B 目標化啟動：僅核對與掃描本輪目標／最新區段頻道（啟動 310s → <15s）
+        if BACKFILL:
+            pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
+            pre_pool.sort(key=lambda e: e["date"])
+            pre_todo = pre_pool[:BACKFILL_MAX]
+        else:
+            pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger
+                        and (time.time() - e["date"].timestamp()) < DAYS_WINDOW * 86400]
+            pre_pool.sort(key=lambda e: e["date"], reverse=True)
+            pre_todo = pre_pool[:MAX_PER_RUN]
         target_buckets = {(e["num"] - 1) // CH_CAP for e in pre_todo}
         target_regs = [
             x for x in reg_all
             if ((int(x.get("lo") or 1) - 1) // CH_CAP) in target_buckets
         ]
         if not target_regs:
-            target_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
+            if reg_all and not BACKFILL:
+                newest_reg = max(reg_all, key=lambda x: int(x.get("hi") or x.get("lo") or 0))
+                target_regs = [newest_reg]
+            else:
+                target_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
         seen_c = set()
         scan_regs = []
         for _r in target_regs:

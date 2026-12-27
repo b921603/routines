@@ -343,7 +343,7 @@ def transform_yml(src: str, T: dict, kind: str, standalone: bool) -> str:
     k = int(T.get("slot") or 1)
     if kind == "daily":
         total = 5 + 7 * (k - 1)
-        hour, minute = 15 + total // 60, total % 60
+        hour, minute = (15 + total // 60) % 24, total % 60
         src, n = re.subn(r'- cron: "\d+ \d+ \* \* \*"',
                          '- cron: "%d %d * * *"' % (minute, hour),
                          src, count=1)
@@ -465,8 +465,9 @@ def policies_add(T: dict) -> str:
     owners = (data.get("podcast") or {}).get("owners") or {}
     if T["name"] in owners:
         die("policies podcast.owners 已有同名 %r" % T["name"])
-    writer = "podcast/%s_update.py" % T["slug"]
-    if any((v or {}).get("writer") == writer for v in owners.values()):
+    is_v2 = (T.get("engine") or "fleet_v2") == "fleet_v2"
+    writer = "podcast/fleet_engine.py" if is_v2 else ("podcast/%s_update.py" % T["slug"])
+    if not is_v2 and any((v or {}).get("writer") == writer for v in owners.values()):
         die("policies 已有同 writer: %s" % writer)
 
     pi = txt.find('"podcast"')
@@ -560,6 +561,22 @@ def verify(T: dict, files: dict) -> None:
 
     # pyflakes + import smoke：一律對記憶體中最新渲染的 files 內容做沙箱驗證
     # （修正 fleet_upgrade.py dry-run / pre-write 時誤驗舊檔之漏洞）
+    # Validate any generated shows/*/*/config.json
+    for rel, content in files.items():
+        if rel.endswith("/config.json"):
+            try:
+                cfg = json.loads(content)
+                for req_k in ("slug", "name", "rss", "lang", "engine"):
+                    if not cfg.get(req_k):
+                        die("show config 缺必要欄位 %s: %s" % (req_k, rel))
+            except Exception as e:  # noqa: BLE001
+                die("show config JSON 失敗 %s: %s" % (rel, e))
+
+    has_py_or_yml = any(r.endswith((".py", ".yml")) for r in files)
+    if not has_py_or_yml:
+        log("verify: fleet_v2 config-only 驗證全綠（0 程式碼複製、0 workflow 新增）")
+        return
+
     with tempfile.TemporaryDirectory() as td:
         for rel, content in files.items():
             if rel.endswith(".py"):
@@ -618,31 +635,76 @@ def verify(T: dict, files: dict) -> None:
 
 # ── 生成器 ────────────────────────────────────────────────────────────────
 def gen_routines(T: dict) -> dict:
-    eng = transform_engine(read(os.path.join(REPO, "podcast", "ob_update.py")), T)
-    daily = transform_yml(read(os.path.join(REPO, ".github", "workflows",
-                                             "ob-daily.yml")), T, "daily",
-                          standalone=False)
-    backfill = transform_yml(read(os.path.join(REPO, ".github", "workflows",
-                                                "ob-backfill.yml")), T,
-                             "backfill", standalone=False)
+    engine = (T.get("engine") or "fleet_v2").strip().lower()
+    lang = (T.get("lang") or "en").strip().lower()
+    routing_tier = (T.get("routing_tier") or "bulk").strip().lower()
+    if routing_tier not in ("flagship", "bulk"):
+        routing_tier = "bulk"
+    bucket_cap = max(50, min(200, int(T.get("bucket_capacity") or 100)))
+    now_str = time.strftime("%F %T")
+
     sidecar_obj = {
-        "v": 2, "slug": T["slug"], "name": T["name"],
+        "v": 2, "slug": T["slug"], "lang": lang, "name": T["name"],
         "short": T["short"], "rss": T["rss"], "desc": T.get("desc") or "",
         "assigned_acct": T.get("assigned_acct") or "",
+        "routing_tier": routing_tier,
+        "bucket_capacity": bucket_cap,
+        "engine": engine,
         "paused": False,
         "mode": "routines", "slot": T["slot"], "sha": T["sha"],
-        "generated_at": time.strftime("%F %T"),
+        "generated_at": now_str,
     }
     sidecar_txt = json.dumps(sidecar_obj, ensure_ascii=False, indent=1) + "\n"
-    files = {
-        "podcast/%s_update.py" % T["slug"]: eng,
-        ".github/workflows/%s-daily.yml" % T["slug"]: daily,
-        ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
-        "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
-        # P2 sidecar：全艦重生（fleet_upgrade）與 Day-0 寬限的配置真相源
-        "podcast/%s_onboard.json" % T["slug"]: sidecar_txt,
-        "state/ships/%s.json" % T["slug"]: sidecar_txt,
+
+    show_cfg_obj = {
+        "v": 1,
+        "lang": lang,
+        "slug": T["slug"],
+        "name": T["name"],
+        "short": T["short"],
+        "rss": T["rss"],
+        "desc": T.get("desc") or "",
+        "assigned_acct": T.get("assigned_acct") or "",
+        "routing_tier": routing_tier,
+        "bucket_capacity": bucket_cap,
+        "engine": engine,
+        "paused": False,
+        "days_window": 4,
+        "max_per_run": 2,
+        "backfill_max": 180,
+        "par_workers": 3,
+        "time_budget_min": 240,
+        "cid_env": "%s_CID" % T["slugu"],
+        "created_at": now_str,
     }
+    show_cfg_txt = json.dumps(show_cfg_obj, ensure_ascii=False, indent=1) + "\n"
+
+    if engine == "fleet_v2":
+        # O(1) Phase 2B zero-copy onboarding: declarative config ONLY (0 engine copy, 0 new .yml)
+        files = {
+            "shows/%s/%s/config.json" % (lang, T["slug"]): show_cfg_txt,
+            "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
+            "podcast/%s_onboard.json" % T["slug"]: sidecar_txt,
+            "state/ships/%s.json" % T["slug"]: sidecar_txt,
+        }
+    else:
+        eng = transform_engine(read(os.path.join(REPO, "podcast", "ob_update.py")), T)
+        daily = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                                 "ob-daily.yml")), T, "daily",
+                              standalone=False)
+        backfill = transform_yml(read(os.path.join(REPO, ".github", "workflows",
+                                                    "ob-backfill.yml")), T,
+                                 "backfill", standalone=False)
+        files = {
+            "shows/%s/%s/config.json" % (lang, T["slug"]): show_cfg_txt,
+            "podcast/%s_update.py" % T["slug"]: eng,
+            ".github/workflows/%s-daily.yml" % T["slug"]: daily,
+            ".github/workflows/%s-backfill.yml" % T["slug"]: backfill,
+            "podcast/ONBOARD-%s.md" % T["slug"]: onboard_md(T),
+            # P2 sidecar：全艦重生（fleet_upgrade）與 Day-0 寬限的配置真相源
+            "podcast/%s_onboard.json" % T["slug"]: sidecar_txt,
+            "state/ships/%s.json" % T["slug"]: sidecar_txt,
+        }
     for rel in files:
         if os.path.exists(os.path.join(REPO, rel)):
             die("目標已存在（先移除）: %s" % rel)
@@ -695,6 +757,14 @@ def main() -> None:
                     help="頻道簡介（留空則自 RSS 擷取並過濾禁語，失敗退回通用簡介）")
     ap.add_argument("--assigned_acct", default="",
                     help="預配帳號（寫入 sidecar 與 policies.allocation.series_anchor）")
+    ap.add_argument("--lang", choices=["en", "es"], default="en",
+                    help="語言軌道（預設 en）")
+    ap.add_argument("--routing_tier", choices=["flagship", "bulk"], default="bulk",
+                    help="海選分級路由（flagship | bulk）")
+    ap.add_argument("--bucket_capacity", type=int, default=100,
+                    help="單桶集數上限（長集 100；短集 <45m 可 150-200）")
+    ap.add_argument("--engine", choices=["fleet_v2", "legacy"], default="fleet_v2",
+                    help="routines 模式引擎（預設 fleet_v2 零複製宣告式）")
     ap.add_argument("--mode", choices=["routines", "standalone"],
                     default="routines")
     a = ap.parse_args()
@@ -731,9 +801,13 @@ def main() -> None:
                           if f.endswith("-daily.yml")))
 
     desc = resolve_show_desc(name, rss, explicit=a.desc)
+    eff_engine = "legacy" if a.mode == "standalone" else a.engine
     T = {"slug": slug, "slugu": slug.upper(), "name": name, "short": short,
          "short_l": short.lower(), "rss": rss, "desc": desc,
-         "assigned_acct": (a.assigned_acct or "").strip(), "mode": a.mode,
+         "assigned_acct": (a.assigned_acct or "").strip(),
+         "lang": a.lang, "routing_tier": a.routing_tier,
+         "bucket_capacity": a.bucket_capacity, "engine": eff_engine,
+         "mode": a.mode,
          "sha": (sha or "unknown")[:12], "slot": slot}
 
     if a.mode == "routines":

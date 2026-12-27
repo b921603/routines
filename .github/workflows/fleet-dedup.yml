@@ -31,6 +31,29 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m pip install -q requests
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+      - name: cache ting runtime
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ting-runtime
+          key: ting-runtime-linux-v26.11.1
+      - name: setup ting runtime
+        continue-on-error: true
+        run: node lib/setup-runtime.cjs
+      - name: ting private-channel JSON audit (App-JSON snapshot for delta-guard dedup)
+        continue-on-error: true
+        run: node jobs/ting_audit.cjs
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
+          PODCAST_CID: ${{ secrets.PODCAST_CID }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
+          TING_AUDIT_OUT: /tmp/ting_audit.json
       - name: multi-account fleet dedup
         env:
           SVC_USER: ${{ secrets.SVC_USER }}
@@ -38,6 +61,8 @@ jobs:
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
+          TING_AUDIT_PATH: /tmp/ting_audit.json
           NTFY_URL: ${{ secrets.NTFY_URL }}
           FLEET_DEDUP_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '1' || '0' }}
           DEDUP_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force == true && '1' || '0' }}
