@@ -48,7 +48,31 @@
      "vip": false
     }
    }
+  },
+  {
+   "at": "2026-12-27T04:41:36Z",
+   "series": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+   "chosen": "fleet6591",
+   "reason": "min_managed_load: shows=2/6, backfills=0, wk_eps=2.0, buckets=9/45, vip=False",
+   "wants_vip_tiebreak": true,
+   "rejected": {},
+   "load_snapshot": {
+    "main": {
+     "active_shows": 3,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 21,
+     "vip": true
+    },
+    "fleet6591": {
+     "active_shows": 2,
+     "cap_shows": 6,
+     "active_backfills": 0,
+     "managed_buckets": 9,
+     "vip": false
+    }
+   }
   }
  ],
- "updated_at": "2026-12-20T00:07:07Z"
+ "updated_at": "2026-12-27T04:41:36Z"
 }

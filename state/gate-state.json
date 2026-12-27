@@ -1,32 +1,6 @@
 {
- "last_open": false,
+ "last_open": true,
  "log": [
-  {
-   "at": "2026-11-25 04:25:29",
-   "open": false,
-   "streak": 0,
-   "active": 3,
-   "wip": 4,
-   "budget_used": 0,
-   "pits": [
-    {
-     "family": "tff",
-     "steady": false,
-     "detail": "engine completion 1.001 （缺 0｜lag Noned）｜streak 0/7"
-    },
-    {
-     "family": "htf",
-     "steady": false,
-     "detail": "engine completion 1.0 （缺 0｜lag -0.7d）｜streak 0/7"
-    },
-    {
-     "family": "bulwark",
-     "steady": false,
-     "detail": "RSS 4天缺 0｜streak 0/7"
-    }
-   ],
-   "decision": null
-  },
   {
    "at": "2026-11-25 14:26:47",
    "open": false,
@@ -2053,12 +2027,74 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-27 04:41:37",
+   "open": true,
+   "streak": 5,
+   "active": 5,
+   "wip": 12,
+   "budget_used": 3,
+   "pending_wo": true,
+   "approved_this_run": true,
+   "cooldown_subcats": [
+    "6-1",
+    "6-4"
+   ],
+   "pits": [
+    {
+     "family": "the_rest_is_history",
+     "steady": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2"
+    },
+    {
+     "family": "hardcore_lit",
+     "steady": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2"
+    },
+    {
+     "family": "tff",
+     "steady": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "backfilling": false,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2"
+    }
+   ],
+   "decision": {
+    "recommend": 1406534739,
+    "valid": true
+   }
   }
  ],
  "net_calls": 6,
  "llm_calls": {
   "ym": "2026-12",
-  "n": 83
+  "n": 89,
+  "retries": 10
  },
  "demo_llm_calls": {
   "ym": "2026-12",
@@ -2104,118 +2140,125 @@
    "auto": true,
    "onboarded_at": "2026-12-20T00:07:23Z",
    "onboard_run_id": "50557485991"
+  },
+  {
+   "at": 1798346253.8453975,
+   "itunes_id": 1406534739,
+   "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+   "slug": "mindscape",
+   "assigned_acct": "fleet6591",
+   "status": "pending_onboard",
+   "selected_track": "gap_longtail",
+   "target_subcat": "4-3",
+   "why_not_top_numeric": "本檔即為綜合評分最高倖存者，其無可替代性在於完美結合了頂尖物理學與深度哲學思辨，intellectual_density 高達 23，在填補 4-3 數理硬核科普缺口的同時，提供跨學科的宇宙學與前沿思辨框架。",
+   "cooldown_override_reason": "",
+   "reasons": "[網絡] Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas（缺口長尾｜4-3）：汲取跨學科的宇宙學、量子力學與前沿思辨框架。｜五判詞：物理學與深度哲學原則經得起時間考驗，5 年後重聽依然充滿智識衝擊，跨學科對談具有長期典藏價值。",
+   "done_when": "full 模式自動出 work order；propose 模式待確認",
+   "model": "gemini-3.5-flash-lite",
+   "perennial": 15,
+   "score": 94,
+   "auto": true
   }
  ],
- "llm_model": "gemini-4-hydrogen",
- "llm_model_at": 1797685745.6456497,
+ "llm_model": "gemini-4-helium",
+ "llm_model_at": 1798346255.1500976,
  "latest_decision": {
-  "at": "2026-12-20 00:07:09",
+  "at": "2026-12-27 04:41:37",
   "demo": false,
-  "model": "gemini-3-flash-preview",
-  "recommend": 1537788786,
-  "name": "The Rest Is History",
+  "model": "gemini-3.5-flash-lite",
+  "recommend": 1406534739,
+  "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
   "valid": true,
   "selected_track": "gap_longtail",
-  "target_subcat": "6-1",
-  "why_not_top_numeric": "作為本次評分最高的候選者，其不可替代性在於將英倫學術深度與大眾敘事魅力完美結合。它不僅填補了 6-1 歷史戰爭史這一核心 0 檔缺口，且在目標平台僅有 28% 的覆蓋率，補完價值極高。相較於 StarTalk 的科普屬性，其歷史敘事的抗衰減力與人文厚度更符合艦隊長青典藏的品味導向。",
+  "target_subcat": "4-3",
+  "why_not_top_numeric": "本檔即為綜合評分最高倖存者，其無可替代性在於完美結合了頂尖物理學與深度哲學思辨，intellectual_density 高達 23，在填補 4-3 數理硬核科普缺口的同時，提供跨學科的宇宙學與前沿思辨框架。",
   "cooldown_override_reason": "",
-  "five_year_case": "歷史敘事具有天然的非時效性，兩位頂尖歷史學家 Dominic Sandbrook 與 Tom Holland 的對談兼具嚴謹性與趣味性，其內容在 5 年後依然是了解文明轉折點的權威參考，具備極高的複聽價值。",
-  "taste_note": "以英倫冷幽默與深厚史學功底，將宏大敘事拆解為引人入勝的文明切片。",
+  "five_year_case": "物理學與深度哲學原則經得起時間考驗，5 年後重聽依然充滿智識衝擊，跨學科對談具有長期典藏價值。",
+  "taste_note": "在宇宙星辰與深邃哲學的交匯處，尋找人類理性邊界的最高智識回響。",
   "assigned_acct": "fleet6591",
-  "short_name": "The Rest Is History",
-  "slug": "the_rest_is_history",
+  "short_name": "Mindscape",
+  "slug": "mindscape",
+  "approved": true,
   "n2_ranked": [
    {
-    "itunes_id": 1537788786,
-    "name": "The Rest Is History",
+    "itunes_id": 1406534739,
+    "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
     "track": "gap_longtail",
-    "subcat": "6-1",
-    "intellectual_density": 24,
-    "five_year_evergreen": 25,
-    "craft_and_voice": 25,
-    "complementarity_or_spark": 25,
-    "taste_score_100": 99,
-    "archetype_comparison": "S級黃金原型 Dan Carlin's Hardcore History 的英倫對位版。完全符合 6-1 歷史戰爭史缺口，且具備極高敘事工藝。"
-   },
-   {
-    "itunes_id": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "track": "gap_longtail",
-    "subcat": "3-1",
-    "intellectual_density": 25,
+    "subcat": "4-3",
+    "intellectual_density": 23,
     "five_year_evergreen": 22,
-    "craft_and_voice": 23,
-    "complementarity_or_spark": 25,
-    "taste_score_100": 95,
-    "archetype_comparison": "對標 S 級原型 Odd Lots 與 Invest Like the Best。精準填補 3-1 總經與商業思辨缺口。"
+    "craft_and_voice": 21,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 89,
+    "archetype_comparison": "對照 Making Sense 原型，Sean Carroll 兼具硬核物理與哲學深度，思想密度極高。"
    },
    {
     "itunes_id": 325404506,
     "name": "StarTalk with Neil deGrasse Tyson",
     "track": "s_tier_upgrade",
     "subcat": "4-3",
+    "intellectual_density": 20,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 20,
+    "taste_score_100": 83,
+    "archetype_comparison": "完美對照 StarTalk Radio S 級黃金原型，完美結合流行文化與天體物理。"
+   },
+   {
+    "itunes_id": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "track": "gap_longtail",
+    "subcat": "3-1",
     "intellectual_density": 22,
-    "five_year_evergreen": 24,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 25,
-    "taste_score_100": 95,
-    "archetype_comparison": "本身即為 S 級黃金原型。完美填補 4-3 硬核科學與數理天文缺口。"
+    "five_year_evergreen": 20,
+    "craft_and_voice": 19,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 82,
+    "archetype_comparison": "對照 Complex Systems S 級原型，patio11 從系統工程視角拆解社會基建與金融。"
    },
    {
     "itunes_id": 1367773989,
     "name": "The Proof with Simon Hill",
     "track": "gap_longtail",
     "subcat": "5-2",
-    "intellectual_density": 23,
-    "five_year_evergreen": 22,
-    "craft_and_voice": 21,
-    "complementarity_or_spark": 25,
-    "taste_score_100": 91,
-    "archetype_comparison": "對標 S 級原型 The Peter Attia Drive 與 Huberman Lab。精準填補 5-2 長壽生醫缺口。"
-   },
-   {
-    "itunes_id": 312059190,
-    "name": "Luke's ENGLISH Podcast - Learn British English with Luke Thompson",
-    "track": "chaos_wildcard",
-    "subcat": "1-1",
-    "intellectual_density": 19,
-    "five_year_evergreen": 23,
-    "craft_and_voice": 25,
+    "intellectual_density": 21,
+    "five_year_evergreen": 19,
+    "craft_and_voice": 20,
     "complementarity_or_spark": 22,
-    "taste_score_100": 89,
-    "archetype_comparison": "本身即為 S 級黃金原型。雖非 0 檔缺口，但作為 1-1 英語思維心流的頂級增補，遠離 C 級機械跟讀。"
+    "taste_score_100": 82,
+    "archetype_comparison": "對照 Huberman Lab 與 Peter Attia S 級原型，Simon Hill 以實證營養學與生活方式優化見長。"
    },
    {
-    "itunes_id": 1876387218,
-    "name": "What I survived",
-    "track": "gap_longtail",
-    "subcat": "9-1",
-    "intellectual_density": 18,
-    "five_year_evergreen": 23,
-    "craft_and_voice": 23,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 88,
-    "archetype_comparison": "對標 9-1 非虛構敘事。雖涉及案件，但以第一人稱生存敘事為主，成功避開 C 級流水線真實犯罪的獵奇感。"
+    "itunes_id": 730188152,
+    "name": "Masters in Business",
+    "track": "s_tier_upgrade",
+    "subcat": "3-4",
+    "intellectual_density": 21,
+    "five_year_evergreen": 19,
+    "craft_and_voice": 20,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 81,
+    "archetype_comparison": "對照 Invest Like the Best S 級原型，Masters in Business 聚焦頂尖資本操盤手的資產配置思維。"
    }
   ],
   "redteam": [
    {
-    "pick": 1537788786,
-    "name": "The Rest Is History",
+    "pick": 1406534739,
+    "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
     "veto": false,
-    "hardening": "Implement a filter to prioritize multi-part narrative arcs (e.g., Watergate, French Revolution) to ensure listener continuity. Monitor for s"
-   },
-   {
-    "pick": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "veto": false,
-    "hardening": "該節目為 3-1 總經與資本配置領域的 S 級原型（patio11），具備極高信噪比與結構性分析深度，完全符合艦隊優先 0 檔缺口。RSS 比例 1.0 且託管於 Transistor.fm，無付費牆或 DRM 風險。中位時長 62.8 分鐘確保了非虛構敘事的硬核程度。唯一技術注"
+    "hardening": "建議順利入池補齊 4-3 數理天文與硬核科普缺口，因集數達 457 集且單集時長充沛，回填工時合理且價值極高，需持續監控 RSS 穩定性。"
    },
    {
     "pick": 325404506,
     "name": "StarTalk with Neil deGrasse Tyson",
     "veto": false,
-    "hardening": "Monitor for 'SiriusXM Podcasts+' transition to ensure the public feed remains full-length rather than preview-only. Given the 1153-episode b"
+    "hardening": "建議納入 4-3 數理天文與硬核科普缺口補位；因節目融合流行文化與喜劇協同主持（如 Chuck Nice），需確保後續內容評估時維持扎實的科學主軸與認知增量，並監控約 1.9 天的回填工時。"
+   },
+   {
+    "pick": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "veto": false,
+    "hardening": "建議順利放行入池，總集數 116 集工時極低（預估 0.4 天），內容具備極高認知增量與長青價值，請確保音訊下載與逐字稿標籤正常對應。"
    }
   ]
  }
