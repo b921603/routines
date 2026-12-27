@@ -1,4 +1,4 @@
-# Gate 決策過程 2026-12-27 05:01:49
+# Gate 決策過程 2026-12-27 05:11:44
 
 **裁定：⌛ HOLD** ｜ 連綠 streak 0/2 ｜ 活躍節目 6/12 ｜ 積欠坑位 1/2 ｜ 月預算 3/8 ｜ 未消費工單 無
 
@@ -23,8 +23,8 @@
 | 綜合高分 | ZOE Science & Nutrition | 5-2 | 100.5 | 14 | 10.0 | incomplete_or_stale | — | 0.6d | 48.8min |
 | 缺口長尾 | The Proof with Simon Hill | 5-2 | 89.1 | 15 | 10.0 | absent | — | 1.5d | 110.4min |
 | 缺口長尾 | The Documentary Podcast | 9-1 | 90.5 | 15 | 7.7 | incomplete_or_stale | — | 3.3d | 26.6min |
-| 缺口長尾 | Complex Systems with Patrick McKenzie (patio11) | 3-1 | 80.1 | 12 | 7.9 | incomplete_or_stale | S原型 | 0.4d | 63.5min |
 | 缺口長尾 | This Podcast Will Kill You | 5-3 | 93.8 | 15 | 10.0 | incomplete_or_stale | — | 1.1d | 70.1min |
+| 缺口長尾 | Complex Systems with Patrick McKenzie (patio11) | 3-1 | 80.1 | 12 | 7.9 | incomplete_or_stale | S原型 | 0.4d | 63.5min |
 | 缺口長尾 | The Dr. Hyman Show | 5-1 | 99.9 | 15 | 10.0 | incomplete_or_stale | — | 4d | 64.1min |
 | S 級補完 | Worklife with Molly Graham | 3-2 | 67.6 | 6 | 7.9 | absent | S原型 | 0.5d | 37.3min |
 | S 級補完 | Masters in Business | 3-4 | 88.6 | 10 | 9.8 | incomplete_or_stale | S原型 | 1.4d | 50.1min |
