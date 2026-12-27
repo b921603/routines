@@ -133,5 +133,12 @@
   "first_run": true,
   "assigned_acct": "fleet6591",
   "dispatch": 204
+ },
+ "consumed": {
+  "at": "2026-12-27T04:41:58Z",
+  "slug": "mindscape",
+  "assigned_acct": "fleet6591",
+  "onboarded": true,
+  "run_id": "52058176475"
  }
 }
