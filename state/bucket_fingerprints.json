@@ -1,5 +1,230 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T10:46:01Z",
- "buckets": {}
+ "updated_at": "2026-12-27T10:50:56Z",
+ "buckets": {
+  "d7b28f42-7003-4037-b7c7-80715bd64df6": {
+   "item_count": 59,
+   "latest_item_id": "bee37589-a549-49ae-83d0-1f9f961dc1ee",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "How To Fail - Specials"
+  },
+  "af7a899c-6061-4644-a751-f6db8ddb584d": {
+   "item_count": 377,
+   "latest_item_id": "7927c387-2d13-4c01-8eea-3df4287616a8",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "How To Fail With Elizabeth Day"
+  },
+  "372fa0de-b091-4d19-89f8-571e3b33b546": {
+   "item_count": 102,
+   "latest_item_id": "984036d4-c9e2-4eb1-8dc6-0206cbfaf469",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 001-100"
+  },
+  "63de2485-3726-4b37-be23-9bb835d4e20f": {
+   "item_count": 122,
+   "latest_item_id": "674620e6-a960-46e6-a491-c8a94084e676",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 101-200"
+  },
+  "63131bf9-6124-4934-91ba-6ee75be77d83": {
+   "item_count": 144,
+   "latest_item_id": "6ef88f39-5a59-4cad-ad72-8119056f098c",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 201-300"
+  },
+  "0b389bf9-c210-475d-aa57-f4b8359389d4": {
+   "item_count": 148,
+   "latest_item_id": "6c5fc631-c85b-40ec-bae0-b39b16e52878",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 301-400"
+  },
+  "dad172df-e133-47ca-a5be-0f0fdb50ab55": {
+   "item_count": 148,
+   "latest_item_id": "11c76388-74f0-44c9-8031-a2bc2e1d2624",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 401-500"
+  },
+  "d36c2252-9978-4a78-b3d6-e10b29139a1f": {
+   "item_count": 138,
+   "latest_item_id": "fbbd5028-927a-4462-83a1-b7a351e748e7",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 501-600"
+  },
+  "346652a8-a67d-4a64-bf18-96205e9980ed": {
+   "item_count": 139,
+   "latest_item_id": "5fbcbd5f-2e79-42f4-8317-2158dc8c0329",
+   "last_full_audit": "2026-12-27",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 601-700"
+  },
+  "5a36082e-83d6-49aa-933e-7e4be77730ab": {
+   "item_count": 143,
+   "latest_item_id": "26bb9e4f-4c59-4184-8826-8ebf29c59cfe",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 701-800"
+  },
+  "b752723c-b8f6-41fa-a5d8-81391473fa6e": {
+   "item_count": 144,
+   "latest_item_id": "0a48631c-7ce6-462a-b338-8405b83cc40b",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 801-900"
+  },
+  "77ef1e8d-7695-41de-b28a-47bff9537a4f": {
+   "item_count": 129,
+   "latest_item_id": "1e95caff-bfcb-4aff-8fc2-41427652218e",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "On Being with Krista Tippett 901-1000"
+  },
+  "606bd409-2b82-418d-8328-3524601abc2a": {
+   "item_count": 172,
+   "latest_item_id": "f8f7c4ba-2a20-4ec3-9509-f93ce5122034",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #001-100"
+  },
+  "2cf4fdbd-c3ed-4d7b-862c-82307ea316d7": {
+   "item_count": 196,
+   "latest_item_id": "03ea1dc4-f36d-4895-bf5a-7e278185db5e",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #101-200"
+  },
+  "2f71d4b7-5459-4189-972f-b568e3c441b8": {
+   "item_count": 201,
+   "latest_item_id": "27b79852-0097-40ef-881d-cdc9ca2b819c",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #201-300"
+  },
+  "8facc644-a136-449f-903c-eb13c06afdd2": {
+   "item_count": 224,
+   "latest_item_id": "af37592e-2839-4656-b803-68b9b6446d27",
+   "last_full_audit": "2026-12-27",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #301-400"
+  },
+  "fdb54f1d-d9ef-43c0-80c2-5167e939a8a2": {
+   "item_count": 213,
+   "latest_item_id": "c48a1b37-87a9-4aff-863d-03604b0c6c98",
+   "last_full_audit": "2026-12-27",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #401-500"
+  },
+  "5daca8f1-15e8-4ace-b3d9-af849904dd5e": {
+   "item_count": 226,
+   "latest_item_id": "2b456d70-92e9-4617-8e94-e88af7c8a2af",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #501-600"
+  },
+  "eee5bf43-3695-4b6d-9750-5fa7ea7ace46": {
+   "item_count": 242,
+   "latest_item_id": "06f91514-8b35-4e9f-9e8f-0583ad8673d3",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #601-700"
+  },
+  "eeaeba2a-8222-44b2-b8de-b673048a198a": {
+   "item_count": 252,
+   "latest_item_id": "23610da0-11ca-4e78-ad14-413985be99d8",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #701-800"
+  },
+  "453860c6-d321-4dc5-95b4-52c30636f519": {
+   "item_count": 211,
+   "latest_item_id": "4215c5cc-3beb-4bce-b6d0-f2f75af6a20c",
+   "last_full_audit": "",
+   "acct": "main",
+   "title": "The Tim Ferriss Show #801-900"
+  },
+  "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {
+   "item_count": 142,
+   "latest_item_id": "ff69302f-f62a-4f6b-8a45-926db952f6cc",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "Hardcore Literature"
+  },
+  "9440665d-96b2-448a-8fa9-17bcb2303c37": {
+   "item_count": 165,
+   "latest_item_id": "40a8cdde-b1c0-4a71-8ac5-e4f265602294",
+   "last_full_audit": "2026-12-27",
+   "acct": "fleet6591",
+   "title": "Mindscape"
+  },
+  "838fcf33-3f04-41db-8113-554bb60fb974": {
+   "item_count": 0,
+   "latest_item_id": "",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "Mindscape 101-200"
+  },
+  "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f": {
+   "item_count": 113,
+   "latest_item_id": "f2140092-2275-4543-b387-e1d893433f7b",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History"
+  },
+  "a2cafdaf-ba72-428d-b550-264a12d70bc1": {
+   "item_count": 117,
+   "latest_item_id": "a6f4b80c-6dcf-479f-8baf-a791ce4c6886",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 101-200"
+  },
+  "dea1b127-f6d5-4eb6-ab25-f407cebaf73b": {
+   "item_count": 122,
+   "latest_item_id": "f393cac2-d086-4c17-8227-de79c9e4b149",
+   "last_full_audit": "2026-12-27",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 201-300"
+  },
+  "1944348c-d8ad-4fdb-b740-3d0018de5c78": {
+   "item_count": 107,
+   "latest_item_id": "6f8b2cc8-838e-4581-b588-798048abe73a",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 301-400"
+  },
+  "6062b530-8bc7-4620-8ab3-72d4874a5915": {
+   "item_count": 133,
+   "latest_item_id": "a1698d3c-fa4b-4a24-b91c-9323f7f6fb01",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 401-500"
+  },
+  "0972549d-0225-4c65-8441-418d986b634e": {
+   "item_count": 160,
+   "latest_item_id": "b3676444-6b9d-4a8a-ba8e-18e215362466",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 501-600"
+  },
+  "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0": {
+   "item_count": 184,
+   "latest_item_id": "961d2f9a-6236-409f-90d7-76f6a0d5bad5",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 601-700"
+  },
+  "4154a6c2-105a-4384-b840-051d2633d8c1": {
+   "item_count": 104,
+   "latest_item_id": "5522c02f-46e0-4afa-935b-8988d9c93918",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "The Rest Is History 701-800"
+  }
+ }
 }
