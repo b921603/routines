@@ -1,0 +1,24 @@
+{
+ "lang": "es",
+ "autonomy": "shadow",
+ "last_open": false,
+ "shadow_only": true,
+ "work_orders_emitted": 0,
+ "log": [
+  {
+   "at": "2026-12-27T11:58:53Z",
+   "lang": "es",
+   "autonomy": "shadow",
+   "open": false,
+   "shadow_only": true,
+   "pool_size": 15,
+   "top_names": [
+    "La Verdadera Historia de México",
+    "La Ciencia Pop",
+    "Documentales TV -Historia y Ficción",
+    "No Son Horas",
+    "Con Peras y Finanzas"
+   ]
+  }
+ ]
+}
