@@ -1,15 +1,24 @@
 {
- "at": "2026-12-27 09:04:54",
+ "at": "2026-12-27 13:11:53",
  "slug": "mindscape",
  "desc": true,
  "channels": [
   {
+   "cid": "838fcf33-3f04-41db-8113-554bb60fb974",
+   "acct": "fleet6591",
+   "name": "Mindscape 101-200",
+   "n": 5,
+   "ok": true,
+   "first": "2020-06-01 99 | Scott Aaronson on Complexity, Computation, and Quantum Gravity（1/2）",
+   "last": "2020-05-18 97 | John Danaher on Our Coming Automated Utopia（2/2）"
+  },
+  {
    "cid": "9440665d-96b2-448a-8fa9-17bcb2303c37",
    "acct": "fleet6591",
    "name": "Mindscape",
-   "n": 117,
+   "n": 192,
    "ok": true,
-   "first": "2019-08-05 58 | Seth MacFarlane on Using Science Fiction to Explore Humanity（1/2）",
+   "first": "2020-05-11 96 | Lina Necib on What and Where the Dark Matter Is（1/2）",
    "last": "2018-07-01 Welcome to the Mindscape Podcast!"
   }
  ]
