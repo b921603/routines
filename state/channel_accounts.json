@@ -783,10 +783,18 @@
    "at": "2026-12-21 00:43:00",
    "name": "The Rest Is History 601-700",
    "series": "The Rest Is History"
+  },
+  "9440665d-96b2-448a-8fa9-17bcb2303c37": {
+   "acct": "fleet6591",
+   "source": "mindscape",
+   "origin": "assigned",
+   "at": "2026-12-27 04:42:42",
+   "name": "Mindscape",
+   "series": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798346496,
+ "updated": 1798346562,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
