@@ -1,15 +1,24 @@
 {
- "at": "2026-12-28 09:56:41",
+ "at": "2026-12-28 14:06:18",
  "slug": "mindscape",
  "desc": true,
  "channels": [
   {
+   "cid": "153f5623-829d-4e09-bca7-5a0f11c7bc3a",
+   "acct": "fleet6591",
+   "name": "Mindscape 401-500",
+   "n": 146,
+   "ok": true,
+   "first": "2026-12-21 Mediumtermism and the Landscape of Futures | Mindscape Holiday Message 2026",
+   "last": "2025-11-10 335 | Andrew Jaffe on Models, Probability, and the Universe（2/2）"
+  },
+  {
    "cid": "cc0effd7-167b-4000-ad0c-abcad3b646c9",
    "acct": "fleet6591",
    "name": "Mindscape 301-400",
-   "n": 233,
+   "n": 251,
    "ok": true,
-   "first": "2025-09-08 AMA | September 2025（1/4）",
+   "first": "2025-11-03 334 | Daniel Whiteson on the Physics of and by Aliens（1/2）",
    "last": "2023-12-04 AMA | December 2023（4/4）"
   }
  ]
