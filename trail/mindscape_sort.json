@@ -1,24 +1,15 @@
 {
- "at": "2026-12-28 05:46:40",
+ "at": "2026-12-28 09:56:41",
  "slug": "mindscape",
  "desc": true,
  "channels": [
   {
-   "cid": "379cb5fa-e3ed-4777-8781-6764783581e7",
-   "acct": "fleet6591",
-   "name": "Mindscape 201-300",
-   "n": 248,
-   "ok": true,
-   "first": "2023-11-27 258 | Solo: AI Thinks Different（1/2）",
-   "last": "2022-01-24 181 | Peter Dodds on Quantifying the Shape of Stories（2/2）"
-  },
-  {
    "cid": "cc0effd7-167b-4000-ad0c-abcad3b646c9",
    "acct": "fleet6591",
    "name": "Mindscape 301-400",
-   "n": 57,
+   "n": 233,
    "ok": true,
-   "first": "2024-05-13 275 | Solo: Quantum Fields, Particles, Forces, and Symmetries（1/3）",
+   "first": "2025-09-08 AMA | September 2025（1/4）",
    "last": "2023-12-04 AMA | December 2023（4/4）"
   }
  ]
