@@ -1,15 +1,24 @@
 {
- "at": "2026-12-27 21:29:29",
+ "at": "2026-12-28 01:34:10",
  "slug": "mindscape",
  "desc": true,
  "channels": [
   {
+   "cid": "379cb5fa-e3ed-4777-8781-6764783581e7",
+   "acct": "fleet6591",
+   "name": "Mindscape 201-300",
+   "n": 143,
+   "ok": true,
+   "first": "2023-02-13 226 | Johanna Hoffman on Speculative Futures of Cities（1/2）",
+   "last": "2022-01-24 181 | Peter Dodds on Quantifying the Shape of Stories（2/2）"
+  },
+  {
    "cid": "838fcf33-3f04-41db-8113-554bb60fb974",
    "acct": "fleet6591",
    "name": "Mindscape 101-200",
-   "n": 174,
+   "n": 223,
    "ok": true,
-   "first": "2021-09-13 164 | Herbert Gintis on Game Theory, Evolution, and Social Rationality（1/2）",
+   "first": "2022-01-17 180 | Camilla Pang on Instructions for Being Human（1/2）",
    "last": "2020-05-18 97 | John Danaher on Our Coming Automated Utopia（2/2）"
   }
  ]
