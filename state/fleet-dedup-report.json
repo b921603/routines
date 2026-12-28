@@ -1,13 +1,13 @@
 {
- "at": "2026-12-27 19:56:13",
+ "at": "2026-12-28 12:04:24",
  "mode": "delete",
  "accounts_scanned": [
   "fleet6591",
   "main"
  ],
- "channels_scanned": 22,
- "channels_skipped_delta": 0,
- "channels_app_json_fast": 21,
+ "channels_scanned": 5,
+ "channels_skipped_delta": 19,
+ "channels_app_json_fast": 4,
  "channels_rolling_full": 1,
  "dup_groups": 0,
  "deleted": 0,
