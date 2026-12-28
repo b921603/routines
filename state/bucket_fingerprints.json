@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T11:09:38Z",
+ "updated_at": "2026-12-28T01:27:21Z",
  "buckets": {
   "d7b28f42-7003-4037-b7c7-80715bd64df6": {
    "item_count": 59,
@@ -19,7 +19,7 @@
   "372fa0de-b091-4d19-89f8-571e3b33b546": {
    "item_count": 102,
    "latest_item_id": "984036d4-c9e2-4eb1-8dc6-0206cbfaf469",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-28",
    "acct": "main",
    "title": "On Being with Krista Tippett 001-100"
   },
@@ -68,7 +68,7 @@
   "5a36082e-83d6-49aa-933e-7e4be77730ab": {
    "item_count": 143,
    "latest_item_id": "26bb9e4f-4c59-4184-8826-8ebf29c59cfe",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-28",
    "acct": "main",
    "title": "On Being with Krista Tippett 701-800"
   },
@@ -82,7 +82,7 @@
   "77ef1e8d-7695-41de-b28a-47bff9537a4f": {
    "item_count": 129,
    "latest_item_id": "1e95caff-bfcb-4aff-8fc2-41427652218e",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-28",
    "acct": "main",
    "title": "On Being with Krista Tippett 901-1000"
   },
@@ -131,7 +131,7 @@
   "eee5bf43-3695-4b6d-9750-5fa7ea7ace46": {
    "item_count": 242,
    "latest_item_id": "06f91514-8b35-4e9f-9e8f-0583ad8673d3",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-28",
    "acct": "main",
    "title": "The Tim Ferriss Show #601-700"
   },
@@ -157,15 +157,15 @@
    "title": "Hardcore Literature"
   },
   "9440665d-96b2-448a-8fa9-17bcb2303c37": {
-   "item_count": 174,
-   "latest_item_id": "d3d5ccf2-03c0-4ab2-b87f-cdecf0e94042",
+   "item_count": 196,
+   "latest_item_id": "65ba009b-d34b-42f6-883f-b31aeedd251d",
    "last_full_audit": "2026-12-27",
    "acct": "fleet6591",
    "title": "Mindscape"
   },
   "838fcf33-3f04-41db-8113-554bb60fb974": {
-   "item_count": 0,
-   "latest_item_id": "",
+   "item_count": 223,
+   "latest_item_id": "d1691594-0214-42a1-bbf1-f4bb6df7706f",
    "last_full_audit": "",
    "acct": "fleet6591",
    "title": "Mindscape 101-200"
@@ -225,6 +225,13 @@
    "last_full_audit": "",
    "acct": "fleet6591",
    "title": "The Rest Is History 701-800"
+  },
+  "379cb5fa-e3ed-4777-8781-6764783581e7": {
+   "item_count": 138,
+   "latest_item_id": "dfd267d3-4a85-4fe0-8fcb-7310bc610ea3",
+   "last_full_audit": "2026-12-28",
+   "acct": "fleet6591",
+   "title": "Mindscape 201-300"
   }
  }
 }
