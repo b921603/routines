@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-28T01:27:21Z",
+ "updated_at": "2026-12-29T03:50:27Z",
  "buckets": {
   "d7b28f42-7003-4037-b7c7-80715bd64df6": {
    "item_count": 59,
@@ -96,7 +96,7 @@
   "2cf4fdbd-c3ed-4d7b-862c-82307ea316d7": {
    "item_count": 196,
    "latest_item_id": "03ea1dc4-f36d-4895-bf5a-7e278185db5e",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-29",
    "acct": "main",
    "title": "The Tim Ferriss Show #101-200"
   },
@@ -165,7 +165,7 @@
   },
   "838fcf33-3f04-41db-8113-554bb60fb974": {
    "item_count": 223,
-   "latest_item_id": "d1691594-0214-42a1-bbf1-f4bb6df7706f",
+   "latest_item_id": "e3647faf-eee7-4229-9732-75f4e2f4d1ba",
    "last_full_audit": "",
    "acct": "fleet6591",
    "title": "Mindscape 101-200"
@@ -220,18 +220,32 @@
    "title": "The Rest Is History 601-700"
   },
   "4154a6c2-105a-4384-b840-051d2633d8c1": {
-   "item_count": 104,
-   "latest_item_id": "5522c02f-46e0-4afa-935b-8988d9c93918",
+   "item_count": 107,
+   "latest_item_id": "207c4945-3430-4f37-a954-206d240d0710",
    "last_full_audit": "",
    "acct": "fleet6591",
    "title": "The Rest Is History 701-800"
   },
   "379cb5fa-e3ed-4777-8781-6764783581e7": {
-   "item_count": 138,
-   "latest_item_id": "dfd267d3-4a85-4fe0-8fcb-7310bc610ea3",
+   "item_count": 248,
+   "latest_item_id": "83741a71-ae19-4416-9fdc-e91df315d2a8",
    "last_full_audit": "2026-12-28",
    "acct": "fleet6591",
    "title": "Mindscape 201-300"
+  },
+  "cc0effd7-167b-4000-ad0c-abcad3b646c9": {
+   "item_count": 251,
+   "latest_item_id": "77feec47-0fef-469d-8101-8da6f5458290",
+   "last_full_audit": "2026-12-29",
+   "acct": "fleet6591",
+   "title": "Mindscape 301-400"
+  },
+  "153f5623-829d-4e09-bca7-5a0f11c7bc3a": {
+   "item_count": 146,
+   "latest_item_id": "c05be7c2-5cd4-4ba5-8292-8f2edf43f0a0",
+   "last_full_audit": "2026-12-29",
+   "acct": "fleet6591",
+   "title": "Mindscape 401-500"
   }
  }
 }

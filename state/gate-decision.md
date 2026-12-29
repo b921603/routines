@@ -1,15 +1,15 @@
-# Gate 決策過程 2026-12-28 01:27:22
+# Gate 決策過程 2026-12-29 03:50:28
 
-**裁定：⌛ HOLD** ｜ Tier 0=✅ ｜ Tier 1 SLO_7d=71.4%（隔離 0）｜ 連綠 streak 4/2 ｜ 活躍節目 6/∞ ｜ 積欠坑位 1/2 ｜ 月預算 3/8 ｜ 未消費工單 無
+**裁定：⌛ HOLD** ｜ Tier 0=✅ ｜ Tier 1 SLO_7d=85.7%（隔離 0）｜ 連綠 streak 5/2 ｜ 活躍節目 6/∞ ｜ 積欠坑位 0/2 ｜ 月預算 3/8 ｜ 未消費工單 無
 
 ## 1. 坑位債務判定（補完前提）
-- **mindscape**: ⌛ 未穩 — backfilling@fleet6591 completion 0.391 （缺 279｜lag 1925.0d）｜streak 4/2
-- **the_rest_is_history**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/2
-- **hardcore_lit**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/2
-- **tff**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/2
-- **htf**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/2
+- **mindscape**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
+- **the_rest_is_history**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
+- **hardcore_lit**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
+- **tff**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
+- **htf**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
 - **bulwark**: ✅ steady — paused——不計入補完條件
-- **ob**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 4/2
+- **ob**: ✅ steady — engine completion 1.0 （缺 0｜lag 0.0d）｜streak 5/2
 
 ## 2. 四軌分層入圍池 Top15（absent / incomplete_or_stale、過紅線＋三灰區放行）
 - 當前軟性領域冷卻子類（近 2 輪）：4-3, 6-1
