@@ -1,0 +1,13 @@
+{
+ "v": 1,
+ "shows": {
+  "this_podcast_will": {
+   "consec_daily_failures": 0,
+   "daily_history": {},
+   "last_status": "ok",
+   "last_at": "2026-12-30T06:29:37Z"
+  }
+ },
+ "commit_state_ok": true,
+ "updated_at": "2026-12-30T06:30:22Z"
+}
