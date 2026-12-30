@@ -1,37 +1,6 @@
 {
- "last_open": false,
+ "last_open": true,
  "log": [
-  {
-   "at": "2026-11-29 02:27:00",
-   "open": false,
-   "streak": 0,
-   "active": 3,
-   "wip": 4,
-   "budget_used": 0,
-   "pits": [
-    {
-     "family": "tff",
-     "steady": false,
-     "detail": "engine completion 1.001 （缺 0｜lag —）｜streak 0/7"
-    },
-    {
-     "family": "htf",
-     "steady": false,
-     "detail": "engine completion 1.0 （缺 0｜lag -0.1d）｜streak 0/7"
-    },
-    {
-     "family": "bulwark",
-     "steady": true,
-     "detail": "paused（用戶裁示 11-25）——不計入補完條件"
-    },
-    {
-     "family": "ob",
-     "steady": false,
-     "detail": "engine completion 0.119 （缺 869｜lag 6630.1d）｜streak 0/7"
-    }
-   ],
-   "decision": null
-  },
   {
    "at": "2026-11-30 02:53:55",
    "open": false,
@@ -2357,13 +2326,92 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2026-12-30 02:10:39",
+   "open": true,
+   "streak": 6,
+   "active": 6,
+   "wip": null,
+   "budget_used": 4,
+   "slo_7d": 1.0,
+   "tier0_ok": true,
+   "tier1_ok": true,
+   "quarantined": [],
+   "pending_wo": true,
+   "approved_this_run": true,
+   "cooldown_subcats": [
+    "4-3",
+    "6-1"
+   ],
+   "pits": [
+    {
+     "family": "mindscape",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    },
+    {
+     "family": "the_rest_is_history",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    },
+    {
+     "family": "hardcore_lit",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    },
+    {
+     "family": "tff",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 6/2"
+    }
+   ],
+   "decision": {
+    "recommend": 1299915173,
+    "valid": true
+   }
   }
  ],
  "net_calls": 6,
  "llm_calls": {
   "ym": "2026-12",
-  "n": 89,
-  "retries": 10
+  "n": 95,
+  "retries": 13
  },
  "demo_llm_calls": {
   "ym": "2026-12",
@@ -2429,107 +2477,142 @@
    "auto": true,
    "onboarded_at": "2026-12-27T04:41:58Z",
    "onboard_run_id": "52058176475"
+  },
+  {
+   "at": 1798596158.4589896,
+   "itunes_id": 1299915173,
+   "name": "This Podcast Will Kill You",
+   "slug": "this_podcast_will",
+   "assigned_acct": "fleet6591",
+   "routing_tier": "bulk",
+   "routing_rationale": "(N4 降級依 S 級／灰區啟發式裁斷)",
+   "bucket_capacity": 100,
+   "status": "pending_onboard",
+   "selected_track": "gap_longtail",
+   "target_subcat": "5-3",
+   "why_not_top_numeric": "(N4 降級沿用 N2 數值最高者)",
+   "cooldown_override_reason": "",
+   "reasons": "[網絡] This Podcast Will Kill You（缺口長尾｜5-3）：深入理解各類重大疾病與傳染病的生物學機制、流行病學演進及人類抗疫歷史。｜五判詞：病理學與醫學史主題具備極高抗衰減力，5 年後重聽依然具備科普典藏價值。",
+   "done_when": "full 模式自動出 work order；propose 模式待確認",
+   "model": "gemini-3.6-flash",
+   "perennial": 15,
+   "score": 94.7,
+   "auto": true
   }
  ],
- "llm_model": "gemini-4-helium",
- "llm_model_at": 1798346255.1500976,
+ "llm_model": "gemini-3.6-flash",
+ "llm_model_at": 1798596159.741368,
  "latest_decision": {
-  "at": "2026-12-27 04:41:37",
+  "at": "2026-12-30 02:10:39",
   "demo": false,
-  "model": "gemini-3.5-flash-lite",
-  "recommend": 1406534739,
-  "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+  "model": "gemini-3.6-flash",
+  "recommend": 1299915173,
+  "name": "This Podcast Will Kill You",
   "valid": true,
   "selected_track": "gap_longtail",
-  "target_subcat": "4-3",
-  "why_not_top_numeric": "本檔即為綜合評分最高倖存者，其無可替代性在於完美結合了頂尖物理學與深度哲學思辨，intellectual_density 高達 23，在填補 4-3 數理硬核科普缺口的同時，提供跨學科的宇宙學與前沿思辨框架。",
+  "target_subcat": "5-3",
+  "why_not_top_numeric": "(N4 降級沿用 N2 數值最高者)",
   "cooldown_override_reason": "",
-  "five_year_case": "物理學與深度哲學原則經得起時間考驗，5 年後重聽依然充滿智識衝擊，跨學科對談具有長期典藏價值。",
-  "taste_note": "在宇宙星辰與深邃哲學的交匯處，尋找人類理性邊界的最高智識回響。",
+  "five_year_case": "病理學與醫學史主題具備極高抗衰減力，5 年後重聽依然具備科普典藏價值。",
+  "taste_note": "(N4 失敗—沿用 N2 排序)",
   "assigned_acct": "fleet6591",
-  "short_name": "Mindscape",
-  "slug": "mindscape",
+  "routing_tier": "bulk",
+  "routing_rationale": "(N4 降級依 S 級／灰區啟發式裁斷)",
+  "short_name": "This Podcast Will Kill You",
+  "slug": "this_podcast_will",
   "approved": true,
   "n2_ranked": [
    {
-    "itunes_id": 1406534739,
-    "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+    "itunes_id": 1299915173,
+    "name": "This Podcast Will Kill You",
     "track": "gap_longtail",
-    "subcat": "4-3",
-    "intellectual_density": 23,
-    "five_year_evergreen": 22,
-    "craft_and_voice": 21,
-    "complementarity_or_spark": 23,
-    "taste_score_100": 89,
-    "archetype_comparison": "對照 Making Sense 原型，Sean Carroll 兼具硬核物理與哲學深度，思想密度極高。"
-   },
-   {
-    "itunes_id": 325404506,
-    "name": "StarTalk with Neil deGrasse Tyson",
-    "track": "s_tier_upgrade",
-    "subcat": "4-3",
-    "intellectual_density": 20,
-    "five_year_evergreen": 21,
-    "craft_and_voice": 22,
-    "complementarity_or_spark": 20,
-    "taste_score_100": 83,
-    "archetype_comparison": "完美對照 StarTalk Radio S 級黃金原型，完美結合流行文化與天體物理。"
-   },
-   {
-    "itunes_id": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "track": "gap_longtail",
-    "subcat": "3-1",
+    "subcat": "5-3",
     "intellectual_density": 22,
-    "five_year_evergreen": 20,
-    "craft_and_voice": 19,
-    "complementarity_or_spark": 21,
-    "taste_score_100": 82,
-    "archetype_comparison": "對照 Complex Systems S 級原型，patio11 從系統工程視角拆解社會基建與金融。"
+    "five_year_evergreen": 23,
+    "craft_and_voice": 22,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 91,
+    "archetype_comparison": "對標 4-3/5-3 硬核科學與自然生態 S 級原型 StarTalk Radio，兼具 Dan Carlin 式的歷史深度與流行病學專業實證，完美避開 C 級純喜劇閒聊與水集插科打諢。"
    },
    {
-    "itunes_id": 1367773989,
-    "name": "The Proof with Simon Hill",
-    "track": "gap_longtail",
-    "subcat": "5-2",
+    "itunes_id": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
+    "track": "s_tier_upgrade",
+    "subcat": "3-1",
+    "intellectual_density": 23,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 24,
+    "taste_score_100": 90,
+    "archetype_comparison": "名列 S 級黃金原型 The Economics Show / Odd Lots，由 FT 資深專欄作家主持，展現第一性原理總經拆解，遠勝 C 級高頻黨派口水與短時效碎片快訊。"
+   },
+   {
+    "itunes_id": 1798575126,
+    "name": "Alex Andreou's Podyssey",
+    "track": "chaos_wildcard",
+    "subcat": "6-4",
     "intellectual_density": 21,
-    "five_year_evergreen": 19,
-    "craft_and_voice": 20,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 82,
-    "archetype_comparison": "對照 Huberman Lab 與 Peter Attia S 級原型，Simon Hill 以實證營養學與生活方式優化見長。"
+    "five_year_evergreen": 24,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 90,
+    "archetype_comparison": "對標 6-4 經典人文拆解 S 級原型 Hardcore Literature，以英倫極致聲音工藝剖析古希臘神話與現代心理學，完全豁免於 C 級娛樂虛構紅線。"
    },
    {
     "itunes_id": 730188152,
     "name": "Masters in Business",
     "track": "s_tier_upgrade",
     "subcat": "3-4",
-    "intellectual_density": 21,
-    "five_year_evergreen": 19,
+    "intellectual_density": 23,
+    "five_year_evergreen": 22,
     "craft_and_voice": 20,
-    "complementarity_or_spark": 21,
-    "taste_score_100": 81,
-    "archetype_comparison": "對照 Invest Like the Best S 級原型，Masters in Business 聚焦頂尖資本操盤手的資產配置思維。"
+    "complementarity_or_spark": 24,
+    "taste_score_100": 89,
+    "archetype_comparison": "名列 S 級黃金原型 Masters in Business / Invest Like the Best，專訪華爾街與資本配置頂尖人物，徹底甩開 C 級散戶噪音與碎片快訊。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 22,
+    "five_year_evergreen": 21,
+    "craft_and_voice": 21,
+    "complementarity_or_spark": 23,
+    "taste_score_100": 87,
+    "archetype_comparison": "對標 5-1/5-2 S 級原型 Huberman Lab 與 The Peter Attia Drive，以嚴謹醫學數據與實證營養學為核心，排除 C 級空泛偽科學與新時代療癒。"
+   },
+   {
+    "itunes_id": 1540251892,
+    "name": "I’m Not a Monster Presents… Where is Austin Tice?",
+    "track": "gap_longtail",
+    "subcat": "9-1",
+    "intellectual_density": 21,
+    "five_year_evergreen": 18,
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 22,
+    "taste_score_100": 85,
+    "archetype_comparison": "對標 2-2/9-1 S 級調查報導原型 60 Minutes，由 BBC 頂級團隊製作，以嚴肅新聞倫理拆解地緣政治失蹤案，嚴格區隔於 C 級流水線真實犯罪獵奇。"
    }
   ],
   "redteam": [
    {
-    "pick": 1406534739,
-    "name": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+    "pick": 1299915173,
+    "name": "This Podcast Will Kill You",
     "veto": false,
-    "hardening": "建議順利入池補齊 4-3 數理天文與硬核科普缺口，因集數達 457 集且單集時長充沛，回填工時合理且價值極高，需持續監控 RSS 穩定性。"
+    "hardening": "該節目為 5-3 生命科學與流行病學長青科普，由兩位流行病學家主持，兼具歷史與生物科學深度。Omnycontent 提供開放 MP3 且 rss_vs_apple_ratio 達 1.0，無付費牆或 DRM 防盜鏈風險。總集數 317 集預計 1.1 天即可完成回填，建議列入 5"
    },
    {
-    "pick": 325404506,
-    "name": "StarTalk with Neil deGrasse Tyson",
+    "pick": 1746352576,
+    "name": "The Economics Show with Soumaya Keynes",
     "veto": false,
-    "hardening": "建議納入 4-3 數理天文與硬核科普缺口補位；因節目融合流行文化與喜劇協同主持（如 Chuck Nice），需確保後續內容評估時維持扎實的科學主軸與認知增量，並監控約 1.9 天的回填工時。"
+    "hardening": "建議強化措施：1. 節目雖由 FT 出品但透過 Acast 發行，需定期監控 feed 鏈結是否引入動態廣告插播或音訊鏈結變更；2. 節目部分題材涉及特定時期政策討論（如法國債務危機、關稅衝擊），建議在後端標籤建置時劃分長青專題（如 Pension、AI 勞動經濟學）與短期時效主"
    },
    {
-    "pick": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
+    "pick": 1798575126,
+    "name": "Alex Andreou's Podyssey",
     "veto": false,
-    "hardening": "建議順利放行入池，總集數 116 集工時極低（預估 0.4 天），內容具備極高認知增量與長青價值，請確保音訊下載與逐字稿標籤正常對應。"
+    "hardening": "1. 本頻道目前僅 32 集（約 0.1 天即可完成回填），建議加速回填以迅速填補艦隊 6-4 設計/文學/人文非虛構 0 檔缺口。 2. 分集主題多涉及古典希臘神話與哲學典故（如 Camus、Sisyphus 等），後續逐集處理時應注意哲學與專有名詞之譯名精確度。"
    }
   ]
  },
@@ -2541,17 +2624,15 @@
    "reasons": []
   },
   "tier1": {
-   "ok": false,
-   "slo_7d": 0.8571,
+   "ok": true,
+   "slo_7d": 1.0,
    "slo_min": 0.97,
-   "green_show_days": 36,
+   "green_show_days": 42,
    "total_show_days": 42,
    "quarantined": [],
    "quarantine_ratio": 0.0,
    "max_quarantine_ratio": 0.05,
-   "reasons": [
-    "slo_7d(85.7%<97.0%)"
-   ]
+   "reasons": []
   },
   "tier2": {
    "eligible_accounts": [

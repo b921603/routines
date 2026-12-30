@@ -72,7 +72,39 @@
      "vip": false
     }
    }
+  },
+  {
+   "at": "2026-12-30T02:10:39Z",
+   "series": "This Podcast Will Kill You",
+   "chosen": "fleet6591",
+   "reason": "tier=bulk(matched), min_managed_load: shows=3/∞, backfills=0, wk_eps=3.0, buckets=14/80, vip=False",
+   "routing_tier": "bulk",
+   "lang": "en",
+   "wants_vip_tiebreak": true,
+   "rejected": {},
+   "load_snapshot": {
+    "main": {
+     "active_shows": 3,
+     "cap_shows": null,
+     "active_backfills": 0,
+     "managed_buckets": 21,
+     "max_buckets": 80,
+     "routing_role": "flagship",
+     "upload_enabled": true,
+     "vip": true
+    },
+    "fleet6591": {
+     "active_shows": 3,
+     "cap_shows": null,
+     "active_backfills": 0,
+     "managed_buckets": 14,
+     "max_buckets": 80,
+     "routing_role": "bulk",
+     "upload_enabled": true,
+     "vip": false
+    }
+   }
   }
  ],
- "updated_at": "2026-12-27T04:41:36Z"
+ "updated_at": "2026-12-30T02:10:39Z"
 }

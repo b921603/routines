@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-29T03:50:27Z",
+ "updated_at": "2026-12-30T02:02:38Z",
  "buckets": {
   "d7b28f42-7003-4037-b7c7-80715bd64df6": {
    "item_count": 59,
@@ -12,7 +12,7 @@
   "af7a899c-6061-4644-a751-f6db8ddb584d": {
    "item_count": 377,
    "latest_item_id": "7927c387-2d13-4c01-8eea-3df4287616a8",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "How To Fail With Elizabeth Day"
   },
@@ -26,28 +26,28 @@
   "63de2485-3726-4b37-be23-9bb835d4e20f": {
    "item_count": 122,
    "latest_item_id": "674620e6-a960-46e6-a491-c8a94084e676",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "On Being with Krista Tippett 101-200"
   },
   "63131bf9-6124-4934-91ba-6ee75be77d83": {
    "item_count": 144,
    "latest_item_id": "6ef88f39-5a59-4cad-ad72-8119056f098c",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "On Being with Krista Tippett 201-300"
   },
   "0b389bf9-c210-475d-aa57-f4b8359389d4": {
    "item_count": 148,
    "latest_item_id": "6c5fc631-c85b-40ec-bae0-b39b16e52878",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "On Being with Krista Tippett 301-400"
   },
   "dad172df-e133-47ca-a5be-0f0fdb50ab55": {
    "item_count": 148,
    "latest_item_id": "11c76388-74f0-44c9-8031-a2bc2e1d2624",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "On Being with Krista Tippett 401-500"
   },
@@ -138,7 +138,7 @@
   "eeaeba2a-8222-44b2-b8de-b673048a198a": {
    "item_count": 252,
    "latest_item_id": "23610da0-11ca-4e78-ad14-413985be99d8",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "main",
    "title": "The Tim Ferriss Show #701-800"
   },
@@ -150,8 +150,8 @@
    "title": "The Tim Ferriss Show #801-900"
   },
   "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {
-   "item_count": 142,
-   "latest_item_id": "ff69302f-f62a-4f6b-8a45-926db952f6cc",
+   "item_count": 144,
+   "latest_item_id": "d38a25ec-2c11-4ac7-9896-73d3f9257cef",
    "last_full_audit": "",
    "acct": "fleet6591",
    "title": "Hardcore Literature"
@@ -194,7 +194,7 @@
   "1944348c-d8ad-4fdb-b740-3d0018de5c78": {
    "item_count": 107,
    "latest_item_id": "6f8b2cc8-838e-4581-b588-798048abe73a",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "fleet6591",
    "title": "The Rest Is History 301-400"
   },
@@ -215,7 +215,7 @@
   "2fb5a9b6-9e7a-44b1-ab6e-f1ab097e39f0": {
    "item_count": 184,
    "latest_item_id": "961d2f9a-6236-409f-90d7-76f6a0d5bad5",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-30",
    "acct": "fleet6591",
    "title": "The Rest Is History 601-700"
   },
@@ -236,7 +236,7 @@
   "cc0effd7-167b-4000-ad0c-abcad3b646c9": {
    "item_count": 251,
    "latest_item_id": "77feec47-0fef-469d-8101-8da6f5458290",
-   "last_full_audit": "2026-12-29",
+   "last_full_audit": "2026-12-30",
    "acct": "fleet6591",
    "title": "Mindscape 301-400"
   },
