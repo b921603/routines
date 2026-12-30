@@ -309,412 +309,705 @@
  "gid://art19-episode-locator/V0/5rb_gDgFu8d93u0B6ROBirO9A8fTJ9VbTJ-gKQFqMds": {
   "title": "2019-06-11 Ep 29 Aspirin the Wonder Drug: Crossover w/ IDOP",
   "pub": "2019-06-11",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 08:35:58",
+  "how": "backfill",
+  "mids": [
+   "54f993bc-2089-4941-a58f-eb78be53a169.mp3",
+   "32f7a603-88f0-4a44-9a79-5bfb6e7b923c.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/KLMpVvA29GrXUOoaAQN_mnTdc8eqQcMrPLJUF9qMwNI": {
   "title": "2019-07-09 Ep 31 Giardia: Gerardia",
   "pub": "2019-07-09",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 08:40:49",
+  "how": "backfill",
+  "mids": [
+   "8899ec56-8c50-4392-b7f8-7b7ccaee0473.mp3",
+   "1a65da86-6889-4c2d-8ecd-610b4477ae63.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/-Ffl1JIgTrM5h_o4ZobCFHx62kb5tNBT4VUtldo2x80": {
   "title": "2019-06-25 Ep 30 Encephalitis Lethargica: Sleep Perchance to Dream (& Dream & Dream)",
   "pub": "2019-06-25",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 08:46:13",
+  "how": "backfill",
+  "mids": [
+   "9f2bbbe0-92b5-4273-8546-6c8f8b697f9d.mp3",
+   "ba6294eb-fa64-44c0-b689-5a348d3238c3.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/p4sD4tKSyYMIJ46Ck_GZ3UBpNf10gEyXKcPp0uT-o7E": {
   "title": "2019-07-23 Ep 32 Ask the Erins",
   "pub": "2019-07-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 09:15:27",
+  "how": "backfill",
+  "mids": [
+   "a99173ae-3271-47ea-9627-ba1385cf2acc.mp3",
+   "fc9a3b47-9a10-4983-a9bd-8c299e8fe83e.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/3Sb28NxqBwrisunbEPWROkWmCpb0-4-pTOaYWFHGNUQ": {
   "title": "2019-08-20 Ep 34 Cystic Fibrosis: Complete Somatic Rebellion",
   "pub": "2019-08-20",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 09:22:47",
+  "how": "backfill",
+  "mids": [
+   "0b4201e5-dbf5-4895-94da-d914cd2c0b20.mp3",
+   "ca82ef5f-5e8f-4cb2-80a8-67c89aa5d3c8.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/4phlPA_kiCNbWmkiVuz5c092G_0tXLiNWwkcdC4SWv0": {
   "title": "2019-08-06 Ep 33 Chytrid: The Silent Forest",
   "pub": "2019-08-06",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 09:24:36",
+  "how": "backfill",
+  "mids": [
+   "53029ef7-a15d-4fff-86e6-62350ae261af.mp3",
+   "476e0102-4f95-44d2-8eaf-46477d6ec30e.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/YfBntsXCMVMgz5-peXwUcEcwvsYE3IlBfBTTY8da1cA": {
   "title": "2019-10-29 Ep 36 Shades of Syphilis",
   "pub": "2019-10-29",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 09:49:09",
+  "how": "backfill",
+  "mids": [
+   "0153c7ef-b4f4-4843-9ff1-194df524dd88.mp3",
+   "e1a5b63d-db54-4227-92f9-8631f3c87bd4.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/G8rE6hf9fnp-lHEpnNl0_EFfA35oqlg_oS05c4iVCIk": {
   "title": "2019-11-12 Ep 37 E. coli (unless it's beets)",
   "pub": "2019-11-12",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 09:58:18",
+  "how": "backfill",
+  "mids": [
+   "e3403a6b-64c4-41b3-b710-08bc46da55a9.mp3",
+   "a5bb0689-a0b1-40bd-88a9-f66482660703.mp3"
+  ]
  },
  "gid://art19-episode-locator/V0/o0E1ggK2TZlNEPszcbCIkpdkuxFqoKF-N96F7jtqSDs": {
   "title": "2019-09-03 Ep 35 Lyme Disease: I'd like to check you for ticks",
   "pub": "2019-09-03",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:07:41",
+  "how": "backfill",
+  "mids": [
+   "da83f429-4fe2-4154-80d5-f021f8e99481.mp3",
+   "46483931-a38d-42f2-8daa-dbad6206139c.mp3",
+   "486e71cd-e8d2-4a5c-a2e5-d7742911e2e3.mp3"
+  ]
  },
  "508fb9a4-b120-418a-bdee-ab10011a4cf9": {
   "title": "2019-11-26 Ep 38 Lead Poisoning: Heavy Metal Episode",
   "pub": "2019-11-26",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:17:25",
+  "how": "backfill",
+  "mids": [
+   "d402718b-f88d-4b97-b2bf-19e1bf0f2f95.mp3",
+   "825abf8f-e0ce-4a69-bc3f-291824a41fc1.mp3"
+  ]
  },
  "51f4c04b-5a59-4650-801e-ab1e00132448": {
   "title": "2019-12-10 Ep 39 Toxoplasmosis: Calling All Cats",
   "pub": "2019-12-10",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:26:40",
+  "how": "backfill",
+  "mids": [
+   "c7283eb2-c991-4c34-a02f-2272150ab0d0.mp3",
+   "a7468d4d-cfef-47a3-b683-0bf8a7666d3b.mp3"
+  ]
  },
  "4707ca92-ce73-4915-a9c6-ab2c00e8ac4d": {
   "title": "2019-12-24 Ep 40 Dancing Plague: Worst Dance Party Ever",
   "pub": "2019-12-24",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:35:09",
+  "how": "backfill",
+  "mids": [
+   "6ecd4232-27ab-4b08-83c2-551d106c0da0.mp3",
+   "8dc37d6a-9c0f-4c35-9118-caa5f6eb969c.mp3"
+  ]
  },
  "2af6842b-d4ff-4fa0-aeaf-ab3a012a3db6": {
   "title": "2020-01-07 Ep 41 Ricin: A Bad Seed",
   "pub": "2020-01-07",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:44:04",
+  "how": "backfill",
+  "mids": [
+   "98e95213-5391-49d0-a172-b974eb3ebf7d.mp3",
+   "8890d52d-c8ad-4178-8c98-ca43e8929207.mp3"
+  ]
  },
  "5fca96d2-b188-4b4a-a4b6-ab48017091d5": {
   "title": "2020-01-21 Ep 42 Dandy Dengue Fever",
   "pub": "2020-01-21",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 10:54:34",
+  "how": "backfill",
+  "mids": [
+   "711ed7dc-cfda-44e0-a72c-99efab2bbd62.mp3",
+   "08ae05fc-da79-4d47-8c25-0c0cc0c35c06.mp3"
+  ]
  },
  "b047ba3e-db26-4724-bb5f-ab6e01882dd1": {
   "title": "2020-03-03 Ep 45 Hepatitis C: Hepatiti?",
   "pub": "2020-03-03",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:09:31",
+  "how": "backfill",
+  "mids": [
+   "97f33fe5-8000-428a-8238-2c33c4062e0f.mp3",
+   "a505136c-d506-4600-9b11-4eb75005557b.mp3"
+  ]
  },
  "d78b3170-e9a5-440d-a649-ab8700315316": {
   "title": "2020-03-23 COVID-19 Chapter 2: Disease",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:24:14",
+  "how": "backfill",
+  "mids": [
+   "75d4b770-c8f8-41d7-b84b-ad39f77c8873.mp3"
+  ]
  },
  "b21b0d48-963b-435d-a886-ab7f017f8d01": {
   "title": "2020-03-17 Ep 46 Lactose Intolerance: Never trust a fart",
   "pub": "2020-03-17",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:30:01",
+  "how": "backfill",
+  "mids": [
+   "1378e4fd-2cec-4a19-a50c-86799571c6e9.mp3",
+   "b47df41c-8181-4dac-9825-dd42d7580423.mp3"
+  ]
  },
  "3e006349-2f49-47d3-ac7d-ab860182975e": {
   "title": "2020-03-23 COVID-19 Chapter 1: Virology",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:33:37",
+  "how": "backfill",
+  "mids": [
+   "10b8098c-f9b9-4a76-b177-261627ae306b.mp3",
+   "1def893e-5fcb-490c-a0c3-69fbc82c3878.mp3"
+  ]
  },
  "3a0aa788-976c-4364-9f9a-ab87006254f9": {
   "title": "2020-03-23 COVID-19 Chapter 5: Vaccines",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:46:28",
+  "how": "backfill",
+  "mids": [
+   "c390cf75-51c3-402d-9be4-b3033c4dc156.mp3"
+  ]
  },
  "4b67eea9-3332-4ee5-a53e-ab87003ca08c": {
   "title": "2020-03-23 COVID-19 Chapter 3: Control",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:52:19",
+  "how": "backfill",
+  "mids": [
+   "a7f2a014-76cc-4a6c-8e27-61e462262134.mp3",
+   "3856eaaa-cc17-41e0-80db-01eb060ac524.mp3"
+  ]
  },
  "97e1d944-aa0c-4e87-8c6b-ab870052d80d": {
   "title": "2020-03-23 COVID-19 Chapter 4: Epidemiology",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 11:57:52",
+  "how": "backfill",
+  "mids": [
+   "bf9472c3-bed3-455f-a13f-12bd587ee49b.mp3",
+   "217cc1fa-84ec-4490-9f0b-bce0217abc7b.mp3"
+  ]
  },
  "2f711a9f-fa87-49cd-9ae9-ab87006aa4da": {
   "title": "2020-03-23 COVID-19 Chapter 6: Mental Health",
   "pub": "2020-03-23",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 12:01:55",
+  "how": "backfill",
+  "mids": [
+   "12acffa9-bb92-48c6-a11e-d574a608eca5.mp3"
+  ]
  },
  "f04502e5-329f-4d3f-b4dc-ab8b0117ca97": {
   "title": "2020-03-31 Ep 47 Schistosomiasis: A Snail's Pace",
   "pub": "2020-03-31",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 12:21:01",
+  "how": "backfill",
+  "mids": [
+   "45d283d1-d522-42af-9596-20b8487082e4.mp3",
+   "770fdbda-f3f5-4d99-9bb1-bb1051816ada.mp3"
+  ]
  },
  "4a7ee3e9-e990-43cb-8a43-ab940143b952": {
   "title": "2020-04-06 COVID-19 Chapter 7: Spillover",
   "pub": "2020-04-06",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 12:25:55",
+  "how": "backfill",
+  "mids": [
+   "71e48353-daea-40f8-a398-2e3072688eac.mp3",
+   "d6b899b8-c5e7-492b-b86c-97469a69ae85.mp3"
+  ]
  },
  "5e26ba18-e495-482b-8cbc-ab97012d042a": {
   "title": "2020-04-09 COVID-19 Chapter 8: Disparities",
   "pub": "2020-04-09",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 12:29:29",
+  "how": "backfill",
+  "mids": [
+   "6f89daa0-1e31-42b0-b4f4-1c77c4036984.mp3",
+   "36c12885-0cd3-4c70-899d-586af377c9e5.mp3"
+  ]
  },
  "8756f895-e320-431d-b612-ab9c01431113": {
   "title": "2020-04-14 Ep 48 Botulism: Why are you the way you are?",
   "pub": "2020-04-14",
-  "at": "2026-12-30 12:42:14",
-  "how": "heal"
+  "at": "2026-12-30 12:41:07",
+  "how": "backfill",
+  "mids": [
+   "4b6abc3b-e364-4002-9bae-76efa79971d5.mp3",
+   "7501e875-7cc1-460f-a8f8-b48ced4f53de.mp3"
+  ]
  },
  "acf267e3-83bf-495b-bc95-ab6400e9241d": {
   "title": "2020-02-18 Ep 44 Pertussis: Whoop Here It Is",
   "pub": "2020-02-18",
-  "at": "2026-12-30 12:42:14",
+  "at": "2026-12-30 16:59:27",
   "how": "heal"
  },
  "30932b2a-5eea-49fd-a475-ab57003c8b24": {
   "title": "2020-02-04 Ep 43 M-m-m-my Coronaviruses",
   "pub": "2020-02-04",
-  "at": "2026-12-30 12:42:14",
+  "at": "2026-12-30 16:59:27",
   "how": "heal"
  },
  "c028a28e-44b5-457f-96fe-aba501344b2d": {
   "title": "2020-04-23 COVID-19 Chapter 10: Schools",
   "pub": "2020-04-23",
-  "at": "2026-12-30 12:45:56",
-  "how": "backfill",
-  "mids": [
-   "63ffbfb9-2afb-41b4-bcb3-447b65962aed.mp3",
-   "ef3e6494-e8f8-42fb-8136-e002a0c20d26.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "af92c9f6-f5f5-492b-ab62-aba2014a504b": {
   "title": "2020-04-20 COVID-19 Chapter 9: Economics",
   "pub": "2020-04-20",
-  "at": "2026-12-30 12:54:44",
-  "how": "backfill",
-  "mids": [
-   "922f8b4c-8bdc-4c92-912f-ac33745a7a99.mp3",
-   "d43ceebf-091e-4ebf-bef1-42df9091c70e.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "37cee6cf-19d3-411a-a5ee-aba80133d278": {
   "title": "2020-04-28 Ep 49 Eastern Equine Encephalitis: Triple EEEk!",
   "pub": "2020-04-28",
-  "at": "2026-12-30 13:04:52",
-  "how": "backfill",
-  "mids": [
-   "feedd212-1a64-43c4-b756-51540c7e90d7.mp3",
-   "cfdfb2af-127d-4839-959f-6f249e29291f.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "7e2a5bc3-458c-4fb2-b55e-abb00152b013": {
   "title": "2020-05-04 COVID-19 Ch 11: Modeling",
   "pub": "2020-05-04",
-  "at": "2026-12-30 13:13:51",
-  "how": "backfill",
-  "mids": [
-   "d91b14de-53f4-4b21-9ee0-fd1470bb889d.mp3",
-   "810e9a1d-49c0-4746-8802-a5380c068661.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "d1cba677-5b13-4154-aab2-abb800f9b00e": {
   "title": "2020-05-12 Ep 50 Antibiotics: We owe it all to chemistry!",
   "pub": "2020-05-12",
-  "at": "2026-12-30 13:39:34",
-  "how": "backfill",
-  "mids": [
-   "f0893877-9bea-4b31-849f-6dc9192042a4.mp3",
-   "f321115c-e246-4ff6-b053-a49ac2c054a7.mp3",
-   "9f618606-ce44-47d4-a021-f231600cae10.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "5c0d5a0b-aae9-4414-a482-abe200f8ae4e": {
   "title": "2020-06-23 Ep 52 Rinderpest: Moo Cows, Moo Problems",
   "pub": "2020-06-23",
-  "at": "2026-12-30 13:44:22",
-  "how": "backfill",
-  "mids": [
-   "b99a39ec-4f37-434e-910c-561a65051207.mp3",
-   "c4382a35-77c4-4cc7-8c31-a0babe375acd.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "2428a4e0-b4bd-4b1d-b10e-abc50124e62b": {
   "title": "2020-05-26 Ep 51 The Path of Most (Antibiotic) Resistance",
   "pub": "2020-05-26",
-  "at": "2026-12-30 13:49:40",
-  "how": "backfill",
-  "mids": [
-   "71ea9f0e-1281-4a98-843c-5b6d6b7a173c.mp3",
-   "dfe28518-7dc0-49c0-9d92-cc65077b33a0.mp3",
-   "dba1f422-94b5-4a76-aa5c-c17fa95315e6.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "bb99bce2-d6c4-4b87-a6f1-abf000eb1225": {
   "title": "2020-07-07 Ep 53 Radiation: X-Ray Marks the Spot",
   "pub": "2020-07-07",
-  "at": "2026-12-30 14:12:35",
-  "how": "backfill",
-  "mids": [
-   "2b85d860-c664-407e-9366-8adb213770c3.mp3",
-   "c9afd4d1-7bb0-4c54-878f-a44510103dd9.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "c0390874-1d17-49b3-97b4-abfe00fee5a6": {
   "title": "2020-07-21 Ep 54 Wake Up and Smell the Caffeine",
   "pub": "2020-07-21",
-  "at": "2026-12-30 14:19:42",
-  "how": "backfill",
-  "mids": [
-   "05c5a5a6-e4b9-4100-ad44-145be760ce6b.mp3",
-   "723f8ffc-6232-4d47-ba53-bfc6ff906848.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "15751f70-9b41-445e-9e6f-ac0c00e7024d": {
   "title": "2020-08-04 Ep 55 Rocky Mountain spotted fever: The tick must be destroyed!",
   "pub": "2020-08-04",
-  "at": "2026-12-30 14:24:59",
-  "how": "backfill",
-  "mids": [
-   "ea460d53-5281-407c-82bc-0394fae34094.mp3",
-   "4bdbfcab-6142-42a1-9c10-86af3e13ca46.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "87db41ab-d667-4878-aaf1-ac2700edeb37": {
   "title": "2020-09-01 Ep 57 Herpes: Stop the STIgma",
   "pub": "2020-09-01",
-  "at": "2026-12-30 14:53:00",
-  "how": "backfill",
-  "mids": [
-   "e3384949-a2d7-4b5a-8466-8ea72993ac83.mp3",
-   "7976709f-be47-46cf-a4e4-bdb86bb70c59.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "0467b6ea-964b-48fe-8b98-ac3600fdc9a3": {
   "title": "2020-09-15 Ep 58 Guinea worm: (Almost) Ancient History",
   "pub": "2020-09-15",
-  "at": "2026-12-30 14:58:47",
-  "how": "backfill",
-  "mids": [
-   "5878b8c0-32e6-4b1e-b560-26572c6a8601.mp3",
-   "70f02e88-b9c9-4783-b671-87a4b5c63fa3.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "8b21eb00-b6bb-43e9-b562-ac1901456a0d": {
   "title": "2020-08-18 Ep 56 Sickle Cell Disease: Invisible Illness, Enduring Strength",
   "pub": "2020-08-18",
-  "at": "2026-12-30 15:00:07",
-  "how": "backfill",
-  "mids": [
-   "9c8b7ed8-7d2e-4474-8913-dbf9042421b4.mp3",
-   "dbe15724-ff4c-404b-a6de-51d89ec2c5cf.mp3",
-   "da381a02-2da3-418c-86dd-1c9a18fed5e1.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "f5b5cb14-6b4d-4930-b755-ac4e001d6143": {
   "title": "2020-10-13 Ep 60 Giving birth to \"The Pill\"",
   "pub": "2020-10-13",
-  "at": "2026-12-30 15:26:57",
-  "how": "backfill",
-  "mids": [
-   "3e826774-98f6-4bc9-a072-65063da1ad52.mp3",
-   "da48f718-a8bf-45d3-a6e1-182125933276.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "7e8a5e6f-f105-469c-92f4-ac830154811a": {
   "title": "2020-12-01 Ep 61 Typhoid: There's Something About Mary",
   "pub": "2020-12-01",
-  "at": "2026-12-30 15:36:36",
-  "how": "backfill",
-  "mids": [
-   "b12a3adb-a551-44fa-8c92-926d11b0a798.mp3",
-   "c3f37d28-2134-40ef-ba52-64f094795b77.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "702e1278-0e77-4bf7-bdf6-ac8c010dcbb7": {
   "title": "2020-12-10 COVID-19 Chapter 12: Control, Take 2",
   "pub": "2020-12-10",
-  "at": "2026-12-30 15:47:27",
-  "how": "backfill",
-  "mids": [
-   "0f30d9a6-3aab-466e-b626-ed62c8601d08.mp3",
-   "1eed136b-57b5-4c9a-b80c-950acf461829.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "da1b6115-ae65-4457-8907-ac91010d60cf": {
   "title": "2020-12-15 Ep 62 Leishmaniasis, Relationship Status: It's Complicated",
   "pub": "2020-12-15",
-  "at": "2026-12-30 15:56:15",
-  "how": "backfill",
-  "mids": [
-   "e6e697e0-adc8-4ab4-8879-90b2fd13aed0.mp3",
-   "49c83257-5997-420f-a23c-1c26da8d1bdf.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "a45bd7ba-2e8c-4b3d-b076-ac940176e7ae": {
   "title": "2020-12-22 COVID-19 Chapter 13: Vaccines, Take 2",
   "pub": "2020-12-22",
-  "at": "2026-12-30 16:06:18",
-  "how": "backfill",
-  "mids": [
-   "c12b32aa-a710-4c04-857c-e16b8c6e4f76.mp3",
-   "db7e35b4-7acf-42fa-a7b6-0178c46e5d25.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "7f4a56a3-ca6f-4d3d-8439-ac9a017bbc33": {
   "title": "2020-12-29 Ep 63 Poison Ivy: It's Just Us",
   "pub": "2020-12-29",
-  "at": "2026-12-30 16:14:41",
-  "how": "backfill",
-  "mids": [
-   "08962093-66e9-471d-94a4-b78149922d71.mp3",
-   "18d6763e-853d-4607-861f-d233208db785.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "1b72e43a-fede-44e4-aaf4-aca6011182c4": {
   "title": "2021-01-05 COVID-19 Chapter 14: Virology, Take 2",
   "pub": "2021-01-05",
-  "at": "2026-12-30 16:24:16",
-  "how": "backfill",
-  "mids": [
-   "a199082f-64d9-4818-994a-8609badc4076.mp3",
-   "e56ed7e7-fa6e-476c-a88e-01188090bf25.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "2629a46a-eb65-4915-8211-acad010247a8": {
   "title": "2021-01-12 Ep 64 Rubella: Timing is Everything",
   "pub": "2021-01-12",
-  "at": "2026-12-30 16:32:17",
-  "how": "backfill",
-  "mids": [
-   "3619bcb0-5f2f-42f5-8184-8dc34c1c74be.mp3",
-   "1cdbbcef-c452-48d4-88d4-ad4df75e13eb.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "68ac931d-f77e-4bb5-b1f0-acbb0118f3e3": {
   "title": "2021-01-26 Ep 65 Sweating Sickness: Ready, Sweat, Go!",
   "pub": "2021-01-26",
-  "at": "2026-12-30 16:42:56",
-  "how": "backfill",
-  "mids": [
-   "233f067e-c25b-46a5-9e40-67ef3ad8158a.mp3",
-   "f19c8709-9352-4fca-8f0e-08648ef576c0.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "04171c6f-4c40-41f0-b0b9-acc90130a711": {
   "title": "2021-02-09 Ep 66 The Outs and Ins of Organ Transplantation",
   "pub": "2021-02-09",
-  "at": "2026-12-30 16:52:07",
-  "how": "backfill",
-  "mids": [
-   "d2a1ca38-11b5-4724-94f7-9bc13efe5aae.mp3",
-   "fc201dae-eaa1-4c21-8416-fc3edd465378.mp3"
-  ]
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
  },
  "ae6da11b-3723-4825-9389-acd700f45e34": {
   "title": "2021-02-23 Ep 67 HPV: My wart be with you",
   "pub": "2021-02-23",
-  "at": "2026-12-30 16:58:29",
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
+ },
+ "045cb554-2bfc-42a6-b3c7-ac4401000e2c": {
+  "title": "2020-09-29 Ep 59 Thalidomide: Justice Delayed, Justice Denied",
+  "pub": "2020-09-29",
+  "at": "2026-12-30 16:59:27",
+  "how": "heal"
+ },
+ "f274f40a-007d-4226-812b-ace101136965": {
+  "title": "2021-03-09 Ep 68 Coccidioidomycosis: It’s never a spider bite",
+  "pub": "2021-03-09",
+  "at": "2026-12-30 17:06:38",
   "how": "backfill",
   "mids": [
-   "2d60ddde-ec39-40e1-ba6e-9c88a6b827f4.mp3",
-   "544d60f3-f845-4c3b-91dd-f48e6b456815.mp3"
+   "2bee4ccf-86e8-4ad4-b299-a5fb578b87dd.mp3",
+   "e5fc10da-6329-4165-a131-2dbe8b40a2fd.mp3"
+  ]
+ },
+ "d772fb81-53e9-4a8c-b581-acf300f2cf49": {
+  "title": "2021-03-23 Ep 69 Huntington’s disease: Let’s talk frankly",
+  "pub": "2021-03-23",
+  "at": "2026-12-30 17:11:07",
+  "how": "backfill",
+  "mids": [
+   "abff7fbc-8540-4210-9941-5362a9e52070.mp3",
+   "9d9b398c-6bcc-47d7-bb2e-4a109ea519c4.mp3"
+  ]
+ },
+ "9253ec50-c2e5-4459-a892-acf7013d2e4f": {
+  "title": "2021-03-30 COVID-19 Chapter 15: Disease, Take 2",
+  "pub": "2021-03-30",
+  "at": "2026-12-30 17:15:36",
+  "how": "backfill",
+  "mids": [
+   "1ec18d71-bb9b-4ddf-820a-e687a9246143.mp3",
+   "8ecd4a33-070f-45e7-8113-c5d1ffec744f.mp3"
+  ]
+ },
+ "d6494b9f-c32c-4973-9f99-ad01015df5c0": {
+  "title": "2021-04-06 Ep 70 Henrietta Lacks: HeLa, There, & Everywhere",
+  "pub": "2021-04-06",
+  "at": "2026-12-30 17:35:17",
+  "how": "backfill",
+  "mids": [
+   "82a9aa35-cc14-4b0c-bdf0-6e4aa6b634a1.mp3",
+   "22ce83d6-285f-4932-8c8e-dee0e40c7faa.mp3"
+  ]
+ },
+ "13d39f97-0d27-4706-8f01-ad0b0150dc26": {
+  "title": "2021-04-20 Ep 71 Onchocerciasis/River Blindness: So many mysteries",
+  "pub": "2021-04-20",
+  "at": "2026-12-30 17:39:26",
+  "how": "backfill",
+  "mids": [
+   "32448bd7-ef36-435f-b56a-a404c042175d.mp3",
+   "97c45aba-cbbf-4eb5-830e-8484de3f4d5c.mp3"
+  ]
+ },
+ "29dd7ce0-83bc-4f41-a2c6-ad02015f1879": {
+  "title": "2021-04-13 COVID-19 Chapter 16: Disparities, Take 2",
+  "pub": "2021-04-13",
+  "at": "2026-12-30 17:43:36",
+  "how": "backfill",
+  "mids": [
+   "4b78ae9a-91ad-4592-a3ba-d4ab67296605.mp3",
+   "ef659929-6558-4f6c-a3b5-6aa2b4fd428a.mp3"
+  ]
+ },
+ "d6733b24-6ca6-4fc2-9df4-ad13010408bb": {
+  "title": "2021-04-27 COVID-19 Chapter 17: Frontline Mental Health",
+  "pub": "2021-04-27",
+  "at": "2026-12-30 17:59:57",
+  "how": "backfill",
+  "mids": [
+   "5565372a-1a9d-4d07-88ed-a094e50a3dd0.mp3",
+   "941ba9dc-f730-4276-91f0-b425fac2b145.mp3"
+  ]
+ },
+ "fe8cdfb6-06af-4993-9007-ad19016a884a": {
+  "title": "2021-05-04 Ep 72 White-Nose Syndrome: How deep is your torpor?",
+  "pub": "2021-05-04",
+  "at": "2026-12-30 18:03:55",
+  "how": "backfill",
+  "mids": [
+   "e65933c6-15a1-4259-8d30-ca16aa73c2e0.mp3",
+   "fcb83636-1aca-4d5f-8685-d1fd3570fd28.mp3"
+  ]
+ },
+ "059d91fc-9f6e-4add-8a9c-ad210109f4c4": {
+  "title": "2021-05-11 COVID-19 Chapter 18: Conservation & Pandemics",
+  "pub": "2021-05-11",
+  "at": "2026-12-30 18:08:07",
+  "how": "backfill",
+  "mids": [
+   "a8898e97-887c-4dc0-9799-ac5f573ddaab.mp3",
+   "9cb6ae94-0d0a-41b6-9ad9-3287bc7fd419.mp3"
+  ]
+ },
+ "65ceab7c-b096-4c4b-8a6b-ad2700f811e7": {
+  "title": "2021-05-18 Ep 73 Puerperal Fever: Seriously, wash your hands",
+  "pub": "2021-05-18",
+  "at": "2026-12-30 18:23:36",
+  "how": "backfill",
+  "mids": [
+   "8c107e1c-9a01-456c-ac6d-66d9f431f6bb.mp3",
+   "64252635-1f55-4823-8411-2965156638f7.mp3"
+  ]
+ },
+ "c3da721b-b22b-4d84-8588-ad2e0159c441": {
+  "title": "2021-05-25 COVID-19 Chapter 19: Your Stories",
+  "pub": "2021-05-25",
+  "at": "2026-12-30 18:28:17",
+  "how": "backfill",
+  "mids": [
+   "834709af-0ee6-41b8-afe2-392823dcc646.mp3",
+   "b677beb3-df96-4047-b192-036e2029bb39.mp3"
+  ]
+ },
+ "d549e143-fc2c-4d43-ad10-ad36010a21b9": {
+  "title": "2021-06-01 Ep 74 Naegleria fowleri: The \"brain-eating amoeba\"",
+  "pub": "2021-06-01",
+  "at": "2026-12-30 18:31:43",
+  "how": "backfill",
+  "mids": [
+   "6ae91c6d-b6ed-47ac-ba09-f650ef62d861.mp3",
+   "76276eef-93f2-46fd-a8b2-74e8bd02d563.mp3"
+  ]
+ },
+ "8982708d-08a6-4a78-a939-ad4000ec571f": {
+  "title": "2021-06-08 COVID-19 Chapter 20: Looking forward by looking back",
+  "pub": "2021-06-08",
+  "at": "2026-12-30 18:48:26",
+  "how": "backfill",
+  "mids": [
+   "bd56fcfb-8ae8-42cf-af02-3a759fa5ea21.mp3",
+   "5b13bfd9-3907-416a-8997-0438dd66e9e3.mp3"
+  ]
+ },
+ "ab8ef59f-f2ad-44eb-a2aa-ad4700ebd4a2": {
+  "title": "2021-06-15 Ep 75 Mercury: The cost of progress",
+  "pub": "2021-06-15",
+  "at": "2026-12-30 18:52:20",
+  "how": "backfill",
+  "mids": [
+   "5eb409e1-7486-4de5-abdb-18cc47e66434.mp3",
+   "2c428dcf-8a71-4c0e-a3a5-15580ec37e83.mp3"
+  ]
+ },
+ "ba42b864-1d51-41c4-87c0-ad5100fae9ed": {
+  "title": "2021-06-29 Ep 76 Chickenpox: There's always a 'but'",
+  "pub": "2021-06-29",
+  "at": "2026-12-30 18:56:58",
+  "how": "backfill",
+  "mids": [
+   "8ab09530-4aaa-4160-a2fd-ba123e7777db.mp3",
+   "58beef07-e4b4-449e-9fdc-50b67f526d6f.mp3"
+  ]
+ },
+ "c102ea49-6ee8-4f09-baa8-ad620110e531": {
+  "title": "2021-07-13 Ep 77 Legionnaires' Disease: A Killer Mist",
+  "pub": "2021-07-13",
+  "at": "2026-12-30 19:10:28",
+  "how": "backfill",
+  "mids": [
+   "0ab6bc46-c2dc-412f-9781-8bfb003aa6d7.mp3",
+   "18778799-bd19-46c0-be68-8e929637e5aa.mp3"
+  ]
+ },
+ "2a5aca89-3949-48bd-b42a-ad7101046a71": {
+  "title": "2021-07-27 Ep 78 Bartonella: Keep Calm and Carrión",
+  "pub": "2021-07-27",
+  "at": "2026-12-30 19:14:38",
+  "how": "backfill",
+  "mids": [
+   "faf5f06d-a5b5-469d-8d69-d3268bfdda04.mp3",
+   "134efced-5daf-4de4-8375-86694a0ef105.mp3"
+  ]
+ },
+ "a97423da-9038-4285-bcfd-ad7f010c3ddc": {
+  "title": "2021-08-10 Ep 79 Hemophilia: A Hemorrhagic Disposition",
+  "pub": "2021-08-10",
+  "at": "2026-12-30 19:31:28",
+  "how": "backfill",
+  "mids": [
+   "eb92b050-be3e-4f4f-a03c-0172f5c63616.mp3",
+   "5d33d137-28f1-46ba-ae2c-263bf83efa75.mp3"
+  ]
+ },
+ "d813f819-f184-4a8f-acdb-ad9b00f4dd25": {
+  "title": "2021-09-07 Ep 81 Chagas disease: The Reverse Triple Discovery",
+  "pub": "2021-09-07",
+  "at": "2026-12-30 19:40:21",
+  "how": "backfill",
+  "mids": [
+   "ce4ce2c2-067d-4fb1-9adf-9eba4b2bf93f.mp3",
+   "40cab1f7-5218-446d-a3b4-4123402800fd.mp3"
+  ]
+ },
+ "cbbdd7fb-325d-42b3-82b7-ad8d0169aa35": {
+  "title": "2021-08-24 Ep 80 Dysentery loves a disaster",
+  "pub": "2021-08-24",
+  "at": "2026-12-30 19:46:17",
+  "how": "backfill",
+  "mids": [
+   "547aa508-634b-40eb-939b-bd771ccc514f.mp3",
+   "dc29bbd0-83bf-4ce5-8306-869ef6a5446e.mp3"
+  ]
+ },
+ "a63d23d7-c666-4d3b-9452-adb20172d6e2": {
+  "title": "2021-10-05 Ep 83 Diabetes: Short & Sweet",
+  "pub": "2021-10-05",
+  "at": "2026-12-30 20:06:48",
+  "how": "backfill",
+  "mids": [
+   "93889077-02e6-41ee-8142-e24c72e6fd92.mp3",
+   "945d8fec-6fcb-47c9-af0f-2025d874935a.mp3"
+  ]
+ },
+ "efb7ad9f-1a1b-439e-91e5-adc500f2adac": {
+  "title": "2021-10-19 Ep 84 West Nile virus: The Crow in the Coal Mine",
+  "pub": "2021-10-19",
+  "at": "2026-12-30 20:15:10",
+  "how": "backfill",
+  "mids": [
+   "6418e40f-e9ea-4bee-a33e-4db14a1beb34.mp3",
+   "f125c3bc-5204-4f21-ad07-47e028b9c926.mp3"
+  ]
+ },
+ "c93098af-f91a-40da-a15e-ada9011aedde": {
+  "title": "2021-09-21 Ep 82 Anthrax: The Hardcore Spore",
+  "pub": "2021-09-21",
+  "at": "2026-12-30 20:25:10",
+  "how": "backfill",
+  "mids": [
+   "33300109-d934-46a7-8655-faa3f3465e3e.mp3",
+   "9ada6e2f-d0ac-41e8-9157-7caacfc68953.mp3",
+   "14a98157-2082-4b78-86c6-b5a5dcec3aa1.mp3"
+  ]
+ },
+ "077a9e3d-2482-481a-9276-adfc0128cff0": {
+  "title": "2021-12-14 Ep 86 Typhus: Another lousy episode",
+  "pub": "2021-12-14",
+  "at": "2026-12-30 20:43:48",
+  "how": "backfill",
+  "mids": [
+   "26a1587b-d865-4754-acbd-8264cfa28652.mp3",
+   "68a380f3-eb65-4157-aaf3-de1e11bd9656.mp3"
+  ]
+ },
+ "59ff18eb-4ec4-4da1-a01a-add3010253e8": {
+  "title": "2021-11-02 Ep 85 Alcohol: Beer for Thought",
+  "pub": "2021-11-02",
+  "at": "2026-12-30 20:54:02",
+  "how": "backfill",
+  "mids": [
+   "85cd421b-b7aa-49bc-bd8a-b074675becd6.mp3",
+   "24cc9195-2809-455d-aa1e-8ed8232490bb.mp3",
+   "ce959e70-016c-4fb2-b347-80161884b2bd.mp3"
+  ]
+ },
+ "1f43ce6c-fd0c-4ab7-a928-ae05003f114c": {
+  "title": "2021-12-28 Ep 87 C. diff: Fighting poop with poop",
+  "pub": "2021-12-28",
+  "at": "2026-12-30 21:03:12",
+  "how": "backfill",
+  "mids": [
+   "67150dca-0676-4369-b456-00432880a48f.mp3",
+   "b2f77d1e-1a1e-4952-9ab3-4efb807db78c.mp3",
+   "8af7d995-1001-4beb-9386-0045498d4c39.mp3"
+  ]
+ },
+ "926df095-354a-431a-b340-ae270118a0bc": {
+  "title": "2022-01-25 Ep 89 Hepatitis B: Hepatiti, Take 2",
+  "pub": "2022-01-25",
+  "at": "2026-12-30 21:16:47",
+  "how": "backfill",
+  "mids": [
+   "89a19d92-3028-41c5-be6b-f23c4c2dc74d.mp3",
+   "384a8bac-c2cb-4eb7-a5e6-7d72e815fb30.mp3"
+  ]
+ },
+ "9b9e1c29-3e70-4ac7-84e1-ae19014226f0": {
+  "title": "2022-01-11 Ep 88 Endometriosis: Menstrual Backwash",
+  "pub": "2022-01-11",
+  "at": "2026-12-30 21:21:36",
+  "how": "backfill",
+  "mids": [
+   "f1951be5-d2de-40b2-9202-95c18fbc5a42.mp3",
+   "f32a0f6a-9575-4311-8434-cdefca445208.mp3",
+   "1fa27a66-a545-44e2-b80e-72e4f321395c.mp3"
   ]
  }
 }
