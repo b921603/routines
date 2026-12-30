@@ -144,5 +144,13 @@
   "short_name": "This Podcast Will Kill You",
   "slug": "this_podcast_will"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "dispatched": {
+  "at": "2026-12-30 02:10:47",
+  "ts": 1798596647.050429,
+  "slug": "this_podcast_will",
+  "first_run": true,
+  "assigned_acct": "fleet6591",
+  "dispatch": 204
+ }
 }
