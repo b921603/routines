@@ -44,6 +44,7 @@
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
+   "This Podcast Will Kill You": "fleet6591",
    "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas": "fleet6591",
    "The Rest Is History": "fleet6591",
    "Hardcore Literature": "fleet6591",
@@ -134,6 +135,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "This Podcast Will Kill You": {
+    "repo": "routines",
+    "writer": "podcast/fleet_engine.py",
+    "patrol": "read-only"
+   },
    "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas": {
     "repo": "routines",
     "writer": "podcast/mindscape_update.py",
@@ -312,6 +318,13 @@
    "execution": "full=核准→work order→auto_onboard 自動上艦+首跑（事後可由 retire.yml 一鍵否決並寫入負面記憶）；propose=僅提案不開坑"
   },
   "pits": [
+   {
+    "family": "this_podcast_will",
+    "prefix": "This Podcast Will Kill You",
+    "mode": "backlog",
+    "search": "This Podcast Will Kill You",
+    "status_report": "pit-status/1"
+   },
    {
     "family": "mindscape",
     "prefix": "Mindscape",

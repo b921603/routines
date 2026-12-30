@@ -1,0 +1,18 @@
+{
+ "v": 2,
+ "slug": "this_podcast_will",
+ "lang": "en",
+ "name": "This Podcast Will Kill You",
+ "short": "This Podcast Will Kill You",
+ "rss": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/e0709a39-232b-4483-8e4f-b24c0111ae2c/64b4c224-562e-4b2f-9f31-b24c0111ae53/podcast.rss",
+ "desc": "This podcast might not actually kill you, but Erin Welsh and Erin Allmann Updyke cover so many things that can. In each episode, they tackle a different topic, teaching listeners about the biology, history, and epidemiology of a different disease or medical mystery. They do the s",
+ "assigned_acct": "fleet6591",
+ "routing_tier": "bulk",
+ "bucket_capacity": 100,
+ "engine": "fleet_v2",
+ "paused": false,
+ "mode": "routines",
+ "slot": 5,
+ "sha": "e22f45b77eb4",
+ "generated_at": "2026-12-30 02:11:00"
+}

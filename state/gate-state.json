@@ -2487,7 +2487,7 @@
    "routing_tier": "bulk",
    "routing_rationale": "(N4 降級依 S 級／灰區啟發式裁斷)",
    "bucket_capacity": 100,
-   "status": "pending_onboard",
+   "status": "onboarded",
    "selected_track": "gap_longtail",
    "target_subcat": "5-3",
    "why_not_top_numeric": "(N4 降級沿用 N2 數值最高者)",
@@ -2497,7 +2497,9 @@
    "model": "gemini-3.6-flash",
    "perennial": 15,
    "score": 94.7,
-   "auto": true
+   "auto": true,
+   "onboarded_at": "2026-12-30T02:11:01Z",
+   "onboard_run_id": "52660618084"
   }
  ],
  "llm_model": "gemini-3.6-flash",
