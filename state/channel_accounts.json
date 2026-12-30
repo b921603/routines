@@ -823,10 +823,18 @@
    "at": "2026-12-28 05:45:32",
    "name": "Mindscape 401-500",
    "series": "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas"
+  },
+  "96cbfe44-e8bb-4451-a3de-cd091b5d3769": {
+   "acct": "fleet6591",
+   "source": "this_podcast_will",
+   "origin": "assigned",
+   "at": "2026-12-30 02:11:41",
+   "name": "This Podcast Will Kill You",
+   "series": "This Podcast Will Kill You"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798436732,
+ "updated": 1798596701,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
