@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-30T02:02:38Z",
+ "updated_at": "2026-12-31T01:50:50Z",
  "buckets": {
   "d7b28f42-7003-4037-b7c7-80715bd64df6": {
    "item_count": 59,
@@ -103,7 +103,7 @@
   "2f71d4b7-5459-4189-972f-b568e3c441b8": {
    "item_count": 201,
    "latest_item_id": "27b79852-0097-40ef-881d-cdc9ca2b819c",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "main",
    "title": "The Tim Ferriss Show #201-300"
   },
@@ -124,7 +124,7 @@
   "5daca8f1-15e8-4ace-b3d9-af849904dd5e": {
    "item_count": 226,
    "latest_item_id": "2b456d70-92e9-4617-8e94-e88af7c8a2af",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "main",
    "title": "The Tim Ferriss Show #501-600"
   },
@@ -145,14 +145,14 @@
   "453860c6-d321-4dc5-95b4-52c30636f519": {
    "item_count": 211,
    "latest_item_id": "4215c5cc-3beb-4bce-b6d0-f2f75af6a20c",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "main",
    "title": "The Tim Ferriss Show #801-900"
   },
   "73a96e42-f6c5-4139-b512-69c47e8ff5bb": {
    "item_count": 144,
    "latest_item_id": "d38a25ec-2c11-4ac7-9896-73d3f9257cef",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "fleet6591",
    "title": "Hardcore Literature"
   },
@@ -166,14 +166,14 @@
   "838fcf33-3f04-41db-8113-554bb60fb974": {
    "item_count": 223,
    "latest_item_id": "e3647faf-eee7-4229-9732-75f4e2f4d1ba",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "fleet6591",
    "title": "Mindscape 101-200"
   },
   "40b9094a-a7d2-4b42-a8e4-d3775a1ffe9f": {
    "item_count": 113,
    "latest_item_id": "f2140092-2275-4543-b387-e1d893433f7b",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "fleet6591",
    "title": "The Rest Is History"
   },
@@ -201,7 +201,7 @@
   "6062b530-8bc7-4620-8ab3-72d4874a5915": {
    "item_count": 133,
    "latest_item_id": "a1698d3c-fa4b-4a24-b91c-9323f7f6fb01",
-   "last_full_audit": "",
+   "last_full_audit": "2026-12-31",
    "acct": "fleet6591",
    "title": "The Rest Is History 401-500"
   },
@@ -229,7 +229,7 @@
   "379cb5fa-e3ed-4777-8781-6764783581e7": {
    "item_count": 248,
    "latest_item_id": "83741a71-ae19-4416-9fdc-e91df315d2a8",
-   "last_full_audit": "2026-12-28",
+   "last_full_audit": "2026-12-31",
    "acct": "fleet6591",
    "title": "Mindscape 201-300"
   },
@@ -246,6 +246,34 @@
    "last_full_audit": "2026-12-29",
    "acct": "fleet6591",
    "title": "Mindscape 401-500"
+  },
+  "96cbfe44-e8bb-4451-a3de-cd091b5d3769": {
+   "item_count": 195,
+   "latest_item_id": "869fcf53-86a1-4ac0-8e11-cf23571046d5",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "This Podcast Will Kill You"
+  },
+  "960fa33e-bd36-46f4-a544-65c29f26e998": {
+   "item_count": 73,
+   "latest_item_id": "7a07a7ea-0b96-4ba5-b35c-7c539be29aa3",
+   "last_full_audit": "2026-12-31",
+   "acct": "fleet6591",
+   "title": "This Podcast Will Kill You 101-200"
+  },
+  "ed284fa5-08e8-4ce7-a78a-bbd7386bb6cb": {
+   "item_count": 0,
+   "latest_item_id": "",
+   "last_full_audit": "",
+   "acct": "fleet6591",
+   "title": "This Podcast Will Kill You 201-300"
+  },
+  "f92ce530-fed9-4014-baad-5804aec6e671": {
+   "item_count": 2,
+   "latest_item_id": "ec770ea6-1234-44f2-8793-f28c3d9271a7",
+   "last_full_audit": "2026-12-31",
+   "acct": "fleet6591",
+   "title": "This Podcast Will Kill You 301-400"
   }
  }
 }
