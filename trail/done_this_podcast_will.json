@@ -1009,5 +1009,303 @@
    "f32a0f6a-9575-4311-8434-cdefca445208.mp3",
    "1fa27a66-a545-44e2-b80e-72e4f321395c.mp3"
   ]
+ },
+ "1c67a226-6b20-44de-be13-ae2e01000803": {
+  "title": "2022-02-01 Special Episode: Hep B Stigma & Discrimination",
+  "pub": "2022-02-01",
+  "at": "2026-12-30 22:34:02",
+  "how": "backfill",
+  "mids": [
+   "2e4bbf22-ce5b-4893-8b9f-f435182d0310.mp3"
+  ]
+ },
+ "7c9b5d24-2716-41c6-93f0-ae39017cadb4": {
+  "title": "2022-02-15 Special Episode: Human African Trypanosomiasis & Drug Development",
+  "pub": "2022-02-15",
+  "at": "2026-12-30 22:34:07",
+  "how": "backfill",
+  "mids": [
+   "804f6ae7-1551-4294-8810-22c2921f425a.mp3"
+  ]
+ },
+ "3a25212b-bbe2-4ce6-b385-ae31014e0d08": {
+  "title": "2022-02-08 Ep 90 Human African Trypanosomiasis: A lot to unpack",
+  "pub": "2022-02-08",
+  "at": "2026-12-30 22:34:22",
+  "how": "backfill",
+  "mids": [
+   "9811e020-01a8-402b-9e1d-a6e1e9f6066d.mp3",
+   "ace1c941-5753-4dd6-8eaa-be71a5d9e25e.mp3"
+  ]
+ },
+ "94460210-8a1f-44b5-b110-ae4a0102bd8a": {
+  "title": "2022-03-01 Special Episode: Rabbit Hemorrhagic Disease Virus",
+  "pub": "2022-03-01",
+  "at": "2026-12-30 22:34:37",
+  "how": "backfill",
+  "mids": [
+   "adc8e175-519d-42d2-aea6-8b7e97ef5f8d.mp3"
+  ]
+ },
+ "a8317fd5-c331-49a4-bdea-ae51013bb861": {
+  "title": "2022-03-08 Ep 92 Multiple Sclerosis: Scarred nerves & skating saints",
+  "pub": "2022-03-08",
+  "at": "2026-12-30 22:54:29",
+  "how": "backfill",
+  "mids": [
+   "f9b676ef-ef4a-46a6-a916-2d79bb15c9fa.mp3",
+   "dafc38af-53cd-491f-8437-b8301a8e4264.mp3"
+  ]
+ },
+ "e65e27d6-ea2d-474c-8bcb-ae5800fe58ea": {
+  "title": "2022-03-15 Special Episode: Epstein-Barr Virus",
+  "pub": "2022-03-15",
+  "at": "2026-12-30 23:00:01",
+  "how": "backfill",
+  "mids": [
+   "35312793-ebfb-4594-b217-e239c98c7f1f.mp3",
+   "73e2df14-56ad-41d7-9552-e0dda7964271.mp3"
+  ]
+ },
+ "0cd434db-1c2f-4ce4-8a5c-ae430107178e": {
+  "title": "2022-02-22 Ep 91 Myxomatosis: Down the rabbit hole",
+  "pub": "2022-02-22",
+  "at": "2026-12-30 23:03:43",
+  "how": "backfill",
+  "mids": [
+   "87abd970-3249-4c55-a19c-12e59bcd7f45.mp3",
+   "a557941b-1458-4fde-bd21-e08e69100d92.mp3"
+  ]
+ },
+ "830a16ea-8611-4cc4-8a11-ae66016e4e12": {
+  "title": "2022-03-29 Special Episode: Electricity",
+  "pub": "2022-03-29",
+  "at": "2026-12-30 23:12:58",
+  "how": "backfill",
+  "mids": [
+   "522479af-6717-44f8-bed2-f560dca30bcb.mp3"
+  ]
+ },
+ "00bc0a6f-bfda-4f5d-a6d6-ae5b00fb68e7": {
+  "title": "2022-03-22 Ep 93 Lightning & Other Stories: Power Hour (and a Half)",
+  "pub": "2022-03-22",
+  "at": "2026-12-30 23:23:10",
+  "how": "backfill",
+  "mids": [
+   "5ccd30f2-88fe-4d77-800c-0749b15af4ea.mp3",
+   "78dd300e-b3d5-4329-a665-528bc5616fba.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/ddfoLgtxRgGIxM8JPQMw4ENC7B85dbml5CjFc0ocrSU": {
+  "title": "2022-04-05 Re-Release: Ep 26 Vaccines Part 1: Let's hear it for Maurice",
+  "pub": "2022-04-05",
+  "at": "2026-12-30 23:46:41",
+  "how": "backfill",
+  "mids": [
+   "043434e4-94fe-424e-bf6a-fdb7bf1b709f.mp3",
+   "43beb93f-ea25-4db2-b875-3d243ea71bf8.mp3",
+   "a069bd78-09c4-4487-bc2c-e01dbdea2ca9.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/0_R78M1yIDsR8FfaztRnkbqkN0XhbFp1u4sUr9mI2Ug": {
+  "title": "2022-04-19 Ep 94 Chlamydia: Double Trouble",
+  "pub": "2022-04-19",
+  "at": "2026-12-30 23:51:19",
+  "how": "backfill",
+  "mids": [
+   "5e5dd1e8-28f2-4695-a077-345c6e84a0fb.mp3",
+   "4682b0b3-7c8d-4061-a092-d86ba4da6441.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/4jTJTXhfsrsgsMA6cJWQ7_1G2dAmpsFelWqFDyA6E0g": {
+  "title": "2022-04-12 Re-Release: Ep 27 Vaccines Part 2: Have you thanked your immune system lately?",
+  "pub": "2022-04-12",
+  "at": "2026-12-30 23:56:24",
+  "how": "backfill",
+  "mids": [
+   "4185fa3d-1e7c-478f-a1c0-63d546d97876.mp3",
+   "0d4f9f77-baf6-4479-bce1-5e4962eeca94.mp3",
+   "d5ee5d89-2fdc-49df-9eaa-b2dc4efbf446.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/PQo5lhtlsMg4a-yparKqKbMu7V-rp9SwNetrvd5hQYc": {
+  "title": "2022-04-19 Special Episode: Chlamydia, Koalas, and More!",
+  "pub": "2022-04-19",
+  "at": "2026-12-31 00:12:21",
+  "how": "backfill",
+  "mids": [
+   "82003e02-2086-4558-ac6e-4b2b31c17ad5.mp3",
+   "97485525-bfbc-4f55-bc3c-2e66f18a0a3d.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/l_O186cEcW8b1DSJYFtuUA_11iQeNEfvvUpBPtCSfqE": {
+  "title": "2022-04-26 Ep 95 Tetanus: An inhuman calamity!",
+  "pub": "2022-04-26",
+  "at": "2026-12-31 00:15:58",
+  "how": "backfill",
+  "mids": [
+   "862ec4f6-1634-46d8-b403-db3734dafb7e.mp3",
+   "146ab53d-dbd4-4aaa-adea-64c72c0526fe.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/KLwdSZ6Jc48n-kF9Oj13QNhoy9h_XOtC2u8iUldKv8c": {
+  "title": "2022-05-03 Special Episode: On the Origin of Epidemiology",
+  "pub": "2022-05-03",
+  "at": "2026-12-31 00:20:33",
+  "how": "backfill",
+  "mids": [
+   "e6472946-9b14-4ba4-a164-9811f3927f55.mp3",
+   "cb681a10-7a6b-436e-a244-594e7f176483.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/0f6KruqmdraPSQzy0S2gvbPekLt7LAM87NBoKZkdJSU": {
+  "title": "2022-05-10 Ep 96 Tapeworm: We encyst you listen",
+  "pub": "2022-05-10",
+  "at": "2026-12-31 00:38:18",
+  "how": "backfill",
+  "mids": [
+   "709efce7-f888-4243-a5ca-1cc17433ffa9.mp3",
+   "156bdaf2-2624-42a6-88c8-52c744898a7d.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/TczAgwkb7_qkHZdW4rL_py6NC1EX15Ri10_VXWOjHTA": {
+  "title": "2022-05-17 Special Episode: Coprolites!",
+  "pub": "2022-05-17",
+  "at": "2026-12-31 00:42:48",
+  "how": "backfill",
+  "mids": [
+   "db578685-9c7b-4c44-8099-d1c9d1efc733.mp3",
+   "dbed84cd-c6ba-445a-a6b7-533c7dbca548.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/woU87NvfDaSGE1QtpEHo2J_MyBtRcbLKPkqJy0K2QXQ": {
+  "title": "2022-05-24 Ep 97 Snake Venom: Collateral Damage",
+  "pub": "2022-05-24",
+  "at": "2026-12-31 00:46:07",
+  "how": "backfill",
+  "mids": [
+   "b8b44fcf-a906-408b-be3a-e4c60b4026a8.mp3",
+   "704b47fc-f531-47e9-b9a0-609e3bc29b65.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/46mFrax6dWrUtnJGzEair9er_V8J9Ay9RU_FJh_UKMo": {
+  "title": "2022-06-07 Ep 98 Folate: Marmite, anyone?",
+  "pub": "2022-06-07",
+  "at": "2026-12-31 01:07:45",
+  "how": "backfill",
+  "mids": [
+   "c723fdbf-0675-498a-ad9e-86df8206b65e.mp3",
+   "8eeb27a2-f611-440c-a7a8-c5c193e99a2b.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/lAmdn9urb5OkT353RXFaPAoo8D_z4BJ7ts9v5xbuce0": {
+  "title": "2022-06-21 Ep 99 Salmonella: A hard egg to crack",
+  "pub": "2022-06-21",
+  "at": "2026-12-31 01:12:11",
+  "how": "backfill",
+  "mids": [
+   "2d817747-0cba-4556-87c5-16f2e7dca13a.mp3",
+   "981a8d70-d7cf-43b9-a28a-459d07b8478a.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/tS9CdDd6NvQhOwi7ZcPgMBq4vysG_OwzTrx_IXHX9JY": {
+  "title": "2022-05-31 Special Episode: Snake Venom Evolution",
+  "pub": "2022-05-31",
+  "at": "2026-12-31 01:12:22",
+  "how": "backfill",
+  "mids": [
+   "a1b22aa6-7f7b-4d22-ab4e-a3502cf1070b.mp3",
+   "2fa8575b-045c-4922-bde9-a717b9660622.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/zg3wNMhY7X8nig16vx1I_IFvaXIQeR07Prs5LrRsz3U": {
+  "title": "2022-07-19 Ep 101 Immortality: This Podcast Won't Kill You",
+  "pub": "2022-07-19",
+  "at": "2026-12-31 01:34:50",
+  "how": "backfill",
+  "mids": [
+   "577446a3-eb7e-43a8-ac93-71a3594a2328.mp3",
+   "4c068232-aadf-4b44-9bc0-9b2ea4dbe52a.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/Slka4bSha1QsE92i-mL3U4mQ76NcG-8NjCKH6-2wTEk": {
+  "title": "2022-08-02 Ep 102 Arsenic: Paris Green with Envy",
+  "pub": "2022-08-02",
+  "at": "2026-12-31 01:39:47",
+  "how": "backfill",
+  "mids": [
+   "48191995-3bfa-4045-b477-8ceab31fb58e.mp3",
+   "cea1dc3c-3c95-4e41-a8d8-ebc463b11938.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/fYdOouQV9Ri7TeqWORZvvN5qbWsm1TnQoCSERnd6WcI": {
+  "title": "2022-07-12 Ep 100 Monkeypox: Here we go again?",
+  "pub": "2022-07-12",
+  "at": "2026-12-31 01:43:23",
+  "how": "backfill",
+  "mids": [
+   "8de06c1a-611f-47b9-b6ee-03ba0e669065.mp3",
+   "84a56991-9e96-412a-821b-3eb141701509.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/Rm2rDIy89t6YHIkS7Bx6pjcE0X30vl_ZF5zMgIiSZPw": {
+  "title": "2022-09-13 Ep 105 Down in the Mumps",
+  "pub": "2022-09-13",
+  "at": "2026-12-31 02:07:10",
+  "how": "backfill",
+  "mids": [
+   "a0118f3c-ab79-4378-bde7-d37de02b3059.mp3",
+   "f0000720-b7f6-4593-a476-af5cdfb1a08b.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/ZoZAv43CXeuWKVXQuZM-tJ-5zlsUk8dSmjp8WI7gEhI": {
+  "title": "2022-08-16 Ep 103 Leptospirosis: Don't blame the rats",
+  "pub": "2022-08-16",
+  "at": "2026-12-31 02:09:59",
+  "how": "backfill",
+  "mids": [
+   "c934065a-9c22-4212-b2c3-785f087d02eb.mp3",
+   "23de920b-5deb-4e7b-80a5-46dbdeaa5834.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/sqmjo8i6HefiXbZ3y1B7H3pEomtlDEi3v5B0Hhk-pSU": {
+  "title": "2022-08-30 Ep 104 The Bends: Industrial Revolution, baby",
+  "pub": "2022-08-30",
+  "at": "2026-12-31 02:15:11",
+  "how": "backfill",
+  "mids": [
+   "700450f4-92db-4c78-a716-15885a255c33.mp3",
+   "b151e9f3-c422-4e0e-be2b-bdf409685985.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/l8FscoF7umJme7ksml-NgOP2iBRudRftUu2-fWBsxdA": {
+  "title": "2022-09-27 Ep 106 Turner Syndrome: Let's talk about X",
+  "pub": "2022-09-27",
+  "at": "2026-12-31 02:39:36",
+  "how": "backfill",
+  "mids": [
+   "f1b2498d-fea3-4fc8-8c02-4de59ce9887f.mp3",
+   "e8a8e1e3-30ef-4714-aefa-c2ee16dfe79f.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/Rxi6Lgc6eYiZOiOHW92AmH31itqlgX1iL4XpjroR3fU": {
+  "title": "2022-10-11 Ep 107 Sepsis: It's a mess",
+  "pub": "2022-10-11",
+  "at": "2026-12-31 02:42:35",
+  "how": "backfill",
+  "mids": [
+   "bce36877-3aa1-4cb1-869f-e69db98a1614.mp3",
+   "8b5d209d-3f5c-44d5-aa3e-e394c6dab55d.mp3"
+  ]
+ },
+ "gid://art19-episode-locator/V0/-tJzmErjJ_3zJrt6oi8uyhG5jxv1ONtUkPxLy81zqOM": {
+  "title": "2022-10-25 Ep 108 Gout: Toetally fascinating",
+  "pub": "2022-10-25",
+  "at": "2026-12-31 02:48:52",
+  "how": "backfill",
+  "mids": [
+   "a8925a61-34f2-4d3b-b7f7-bd4750c86947.mp3",
+   "eadbe81f-b055-4bfe-a9ec-afe1820e5a5c.mp3"
+  ]
  }
 }
