@@ -8,8 +8,8 @@
   "thinking": "https://aistudio.google.com/docs/thinking.md",
   "pricing": "https://aistudio.google.com/docs/pricing.md"
  },
- "fetched_at": "2026-12-28T11:50:22.890289+00:00",
- "page_sha256": "4d70ae524544a041",
+ "fetched_at": "2026-12-31T11:15:04.079481+00:00",
+ "page_sha256": "7061d7880f52e283",
  "scores": {
   "gemini-2.0-flash": 0,
   "gemini-2.0-flash-001": 0,
@@ -308,7 +308,7 @@
   },
   "gemini-3.5-flash": {
    "quote": "",
-   "deprecated": false,
+   "deprecated": true,
    "auto_routed_to": "gemini-3.6-flash",
    "replacement": "gemini-3.6-flash"
   },
@@ -1124,7 +1124,7 @@
    "featured": false,
    "release_date": "2026-05-19",
    "shutdown_date": "",
-   "deprecated": false,
+   "deprecated": true,
    "auto_routed_to": "gemini-3.6-flash",
    "replacement": "gemini-3.6-flash",
    "thinking_default": "",
