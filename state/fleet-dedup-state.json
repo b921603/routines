@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-31 11:25:46",
- "last_scan_at": "2026-12-31 11:25:46",
+ "checked_at": "2026-12-31 21:30:02",
+ "last_scan_at": "2026-12-31 21:30:02",
  "channels": {
   "9440665d-96b2-448a-8fa9-17bcb2303c37": {
    "last_dedup_head_id": "65ba009b-d34b-42f6-883f-b31aeedd251d",
@@ -128,8 +128,8 @@
    "last_full_audit": ""
   },
   "960fa33e-bd36-46f4-a544-65c29f26e998": {
-   "last_dedup_head_id": "cdbf0f19-a000-4eca-ba57-af1f61d8cfa8",
-   "last_dedup_count": 164,
+   "last_dedup_head_id": "c47557c6-ad0a-4fbe-95c5-f644c98a49cd",
+   "last_dedup_count": 194,
    "last_full_audit": ""
   },
   "f92ce530-fed9-4014-baad-5804aec6e671": {
@@ -138,8 +138,8 @@
    "last_full_audit": ""
   },
   "ed284fa5-08e8-4ce7-a78a-bbd7386bb6cb": {
-   "last_dedup_head_id": "",
-   "last_dedup_count": 0,
+   "last_dedup_head_id": "a5028ac6-863a-4cf0-9701-a460f1bf6fd7",
+   "last_dedup_count": 78,
    "last_full_audit": ""
   }
  }
