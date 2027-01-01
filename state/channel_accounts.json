@@ -855,10 +855,18 @@
    "at": "2026-12-30 21:21:42",
    "name": "This Podcast Will Kill You 201-300",
    "series": "This Podcast Will Kill You"
+  },
+  "b15f5911-48ff-421e-8117-3761b755107a": {
+   "acct": "main",
+   "source": "complex_systems",
+   "origin": "assigned",
+   "at": "2027-01-01 02:16:53",
+   "name": "Complex Systems",
+   "series": "Complex Systems with Patrick McKenzie (patio11)"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798665702,
+ "updated": 1798769813,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
