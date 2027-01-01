@@ -863,10 +863,18 @@
    "at": "2027-01-01 02:16:53",
    "name": "Complex Systems",
    "series": "Complex Systems with Patrick McKenzie (patio11)"
+  },
+  "2b29f726-fa48-462b-b961-f1f579287b05": {
+   "acct": "main",
+   "source": "complex_systems",
+   "origin": "assigned",
+   "at": "2027-01-01 06:39:29",
+   "name": "Complex Systems 101-200",
+   "series": "Complex Systems with Patrick McKenzie (patio11)"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798769813,
+ "updated": 1798785569,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
