@@ -1,37 +1,6 @@
 {
- "last_open": false,
+ "last_open": true,
  "log": [
-  {
-   "at": "2026-12-01 10:06:01",
-   "open": false,
-   "streak": 0,
-   "active": 3,
-   "wip": 4,
-   "budget_used": 0,
-   "pits": [
-    {
-     "family": "tff",
-     "steady": false,
-     "detail": "engine completion 1.001 （缺 0｜lag —）｜streak 0/7"
-    },
-    {
-     "family": "htf",
-     "steady": false,
-     "detail": "engine completion 1.0 （缺 0｜lag -0.1d）｜streak 0/7"
-    },
-    {
-     "family": "bulwark",
-     "steady": true,
-     "detail": "paused（用戶裁示 11-25）——不計入補完條件"
-    },
-    {
-     "family": "ob",
-     "steady": false,
-     "detail": "engine completion 0.155 （缺 833｜lag 6322.2d）｜streak 0/7"
-    }
-   ],
-   "decision": null
-  },
   {
    "at": "2026-12-02 16:56:52",
    "open": false,
@@ -2458,13 +2427,100 @@
     }
    ],
    "decision": null
+  },
+  {
+   "at": "2027-01-01 02:15:59",
+   "open": true,
+   "streak": 8,
+   "active": 7,
+   "wip": null,
+   "budget_used": 5,
+   "slo_7d": 1.0,
+   "tier0_ok": true,
+   "tier1_ok": true,
+   "quarantined": [],
+   "pending_wo": true,
+   "approved_this_run": true,
+   "cooldown_subcats": [
+    "5-3",
+    "4-3"
+   ],
+   "pits": [
+    {
+     "family": "this_podcast_will",
+     "steady": false,
+     "ok": false,
+     "backfilling": true,
+     "acct": "fleet6591",
+     "detail": "backfilling@fleet6591 completion 0.805 （缺 62｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "mindscape",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "the_rest_is_history",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "hardcore_lit",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "tff",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 8/2"
+    }
+   ],
+   "decision": {
+    "recommend": 1753399812,
+    "valid": true
+   }
   }
  ],
  "net_calls": 6,
  "llm_calls": {
-  "ym": "2026-12",
-  "n": 95,
-  "retries": 13
+  "ym": "2027-01",
+  "n": 6,
+  "retries": 6
  },
  "demo_llm_calls": {
   "ym": "2026-12",
@@ -2553,121 +2609,142 @@
    "auto": true,
    "onboarded_at": "2026-12-30T02:11:01Z",
    "onboard_run_id": "52660618084"
+  },
+  {
+   "at": 1798768849.8030171,
+   "itunes_id": 1753399812,
+   "name": "Complex Systems with Patrick McKenzie (patio11)",
+   "slug": "complex_systems",
+   "assigned_acct": "main",
+   "routing_tier": "flagship",
+   "routing_rationale": "",
+   "bucket_capacity": 100,
+   "status": "pending_onboard",
+   "selected_track": "gap_longtail",
+   "target_subcat": "3-1",
+   "why_not_top_numeric": "選中最高分者。其作為 3-1 總經與系統思辨的 S 級黃金原型，完美填補了艦隊在『資本配置與底層激勵機制』上的 0 檔缺口。相較於 5-1 的 Peter Attia，其對於現代文明隱藏運作（金融、基建、AI）的拆解更具跨學科的普適啟發性，且目前平台覆蓋率僅 65%，具備極高的系統性補完價值與不可替代的智力密度。",
+   "cooldown_override_reason": "",
+   "reasons": "[網絡] Complex Systems with Patrick McKenzie (patio11)（缺口長尾｜3-1）：從制度、激勵與技術底層拆解現代文明的隱藏運作（如 ATM 現金經濟、市政消防車與城市規劃、後台自動化與金融清算、AI 對齊），提供極高信噪比且跨領域可遷移的系統思維。｜五判詞：節目聚焦於金融清算、市政基建與技術激勵等現代文明的『硬底層』，這些系統的運作邏輯在 5 年內極少發生本質變更，其產出的心智模型具備極強的跨時空解釋力，屬於典型的長青典藏內容。",
+   "done_when": "full 模式自動出 work order；propose 模式待確認",
+   "model": "gemini-3-flash-preview",
+   "perennial": 12,
+   "score": 80.1,
+   "auto": true
   }
  ],
- "llm_model": "gemini-3.6-flash",
- "llm_model_at": 1798596159.741368,
+ "llm_model": "gemini-helium",
+ "llm_model_at": 1798768850.6560667,
  "latest_decision": {
-  "at": "2026-12-30 02:10:39",
+  "at": "2027-01-01 02:15:59",
   "demo": false,
-  "model": "gemini-3.6-flash",
-  "recommend": 1299915173,
-  "name": "This Podcast Will Kill You",
+  "model": "gemini-3-flash-preview",
+  "recommend": 1753399812,
+  "name": "Complex Systems with Patrick McKenzie (patio11)",
   "valid": true,
   "selected_track": "gap_longtail",
-  "target_subcat": "5-3",
-  "why_not_top_numeric": "(N4 降級沿用 N2 數值最高者)",
+  "target_subcat": "3-1",
+  "why_not_top_numeric": "選中最高分者。其作為 3-1 總經與系統思辨的 S 級黃金原型，完美填補了艦隊在『資本配置與底層激勵機制』上的 0 檔缺口。相較於 5-1 的 Peter Attia，其對於現代文明隱藏運作（金融、基建、AI）的拆解更具跨學科的普適啟發性，且目前平台覆蓋率僅 65%，具備極高的系統性補完價值與不可替代的智力密度。",
   "cooldown_override_reason": "",
-  "five_year_case": "病理學與醫學史主題具備極高抗衰減力，5 年後重聽依然具備科普典藏價值。",
-  "taste_note": "(N4 失敗—沿用 N2 排序)",
-  "assigned_acct": "fleet6591",
-  "routing_tier": "bulk",
-  "routing_rationale": "(N4 降級依 S 級／灰區啟發式裁斷)",
-  "short_name": "This Podcast Will Kill You",
-  "slug": "this_podcast_will",
+  "five_year_case": "節目聚焦於金融清算、市政基建與技術激勵等現代文明的『硬底層』，這些系統的運作邏輯在 5 年內極少發生本質變更，其產出的心智模型具備極強的跨時空解釋力，屬於典型的長青典藏內容。",
+  "taste_note": "以第一性原理剝開世界運行的洋蔥皮，是高階決策者必備的系統思維磨刀石。",
+  "assigned_acct": "main",
+  "routing_tier": "flagship",
+  "routing_rationale": "",
+  "short_name": "Complex Systems",
+  "slug": "complex_systems",
   "approved": true,
   "n2_ranked": [
    {
-    "itunes_id": 1299915173,
-    "name": "This Podcast Will Kill You",
+    "itunes_id": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
     "track": "gap_longtail",
-    "subcat": "5-3",
-    "intellectual_density": 22,
+    "subcat": "3-1",
+    "intellectual_density": 24,
     "five_year_evergreen": 23,
-    "craft_and_voice": 22,
+    "craft_and_voice": 18,
     "complementarity_or_spark": 24,
-    "taste_score_100": 91,
-    "archetype_comparison": "對標 4-3/5-3 硬核科學與自然生態 S 級原型 StarTalk Radio，兼具 Dan Carlin 式的歷史深度與流行病學專業實證，完美避開 C 級純喜劇閒聊與水集插科打諢。"
+    "taste_score_100": 89,
+    "archetype_comparison": "自身即為品味憲章欽點的 S 級黃金原型（Complex Systems with Patrick McKenzie, 3-1），與 Odd Lots、Dan Carlin 同屬以第一性原理拆解底層系統機制的典範。完全遠離 C 級反例（無碎片快訊、無口水政論、無空泛療癒），每集皆將金融清算、市政基建或 AI 對齊拆解為可長久復用的心智模型。"
    },
    {
-    "itunes_id": 1746352576,
-    "name": "The Economics Show with Soumaya Keynes",
-    "track": "s_tier_upgrade",
-    "subcat": "3-1",
+    "itunes_id": 1400828889,
+    "name": "The Peter Attia Drive",
+    "track": "gap_longtail",
+    "subcat": "5-1",
     "intellectual_density": 23,
-    "five_year_evergreen": 20,
-    "craft_and_voice": 23,
+    "five_year_evergreen": 22,
+    "craft_and_voice": 19,
     "complementarity_or_spark": 24,
-    "taste_score_100": 90,
-    "archetype_comparison": "名列 S 級黃金原型 The Economics Show / Odd Lots，由 FT 資深專欄作家主持，展現第一性原理總經拆解，遠勝 C 級高頻黨派口水與短時效碎片快訊。"
+    "taste_score_100": 88,
+    "archetype_comparison": "自身即為品味憲章明列的 S 級黃金原型（The Peter Attia Drive, 5-1），兼具臨床實證嚴謹度與長篇深度訪談結構，明確與 C 級反例中的占星玄學、心靈雞湯及碎片健康快訊劃清界線。"
    },
    {
     "itunes_id": 1798575126,
     "name": "Alex Andreou's Podyssey",
     "track": "chaos_wildcard",
     "subcat": "6-4",
-    "intellectual_density": 21,
-    "five_year_evergreen": 24,
+    "intellectual_density": 20,
+    "five_year_evergreen": 23,
     "craft_and_voice": 24,
-    "complementarity_or_spark": 21,
-    "taste_score_100": 90,
-    "archetype_comparison": "對標 6-4 經典人文拆解 S 級原型 Hardcore Literature，以英倫極致聲音工藝剖析古希臘神話與現代心理學，完全豁免於 C 級娛樂虛構紅線。"
-   },
-   {
-    "itunes_id": 730188152,
-    "name": "Masters in Business",
-    "track": "s_tier_upgrade",
-    "subcat": "3-4",
-    "intellectual_density": 23,
-    "five_year_evergreen": 22,
-    "craft_and_voice": 20,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 89,
-    "archetype_comparison": "名列 S 級黃金原型 Masters in Business / Invest Like the Best，專訪華爾街與資本配置頂尖人物，徹底甩開 C 級散戶噪音與碎片快訊。"
-   },
-   {
-    "itunes_id": 1367773989,
-    "name": "The Proof with Simon Hill",
-    "track": "gap_longtail",
-    "subcat": "5-2",
-    "intellectual_density": 22,
-    "five_year_evergreen": 21,
-    "craft_and_voice": 21,
-    "complementarity_or_spark": 23,
-    "taste_score_100": 87,
-    "archetype_comparison": "對標 5-1/5-2 S 級原型 Huberman Lab 與 The Peter Attia Drive，以嚴謹醫學數據與實證營養學為核心，排除 C 級空泛偽科學與新時代療癒。"
+    "complementarity_or_spark": 15,
+    "taste_score_100": 82,
+    "archetype_comparison": "受品味灰色地帶準則（6-4 非虛構人文與神話史學解析）保護，氣質近於 S 級原型 On Being 與現役 Hardcore Literature、The Rest Is History 的人文交會；與 C 級反例中的純喜劇閒聊、空泛療癒截然不同，以高密度研究承載幽默與詩意。"
    },
    {
     "itunes_id": 1540251892,
     "name": "I’m Not a Monster Presents… Where is Austin Tice?",
     "track": "gap_longtail",
     "subcat": "9-1",
-    "intellectual_density": 21,
+    "intellectual_density": 18,
     "five_year_evergreen": 18,
-    "craft_and_voice": 24,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 80,
+    "archetype_comparison": "在敘事工藝與田野調查厚度上靠近 S 級原型 60 Minutes 的長篇紀錄質感，並非 C 級反例所指「流水線獵奇真實犯罪」；雖掛載 True Crime 分類標籤，實質為 BBC 獲獎戰地與反恐深度調查報導。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 20,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 18,
+    "complementarity_or_spark": 21,
+    "taste_score_100": 79,
+    "archetype_comparison": "體質接近 S 級原型 The Peter Attia Drive（5-1）與 Huberman Lab（5-2），重視科學證據與專家對談，明確區隔於 C 級反例的誇大養生雞湯或空泛療癒；但權威光環與第一性原理尖銳度略遜於 Attia 本尊。"
+   },
+   {
+    "itunes_id": 730188152,
+    "name": "Masters in Business",
+    "track": "s_tier_upgrade",
+    "subcat": "3-4",
+    "intellectual_density": 19,
+    "five_year_evergreen": 15,
+    "craft_and_voice": 16,
     "complementarity_or_spark": 22,
-    "taste_score_100": 85,
-    "archetype_comparison": "對標 2-2/9-1 S 級調查報導原型 60 Minutes，由 BBC 頂級團隊製作，以嚴肅新聞倫理拆解地緣政治失蹤案，嚴格區隔於 C 級流水線真實犯罪獵奇。"
+    "taste_score_100": 72,
+    "archetype_comparison": "雖列於 S 級黃金原型清單（Masters in Business, 3-4），但對比同子類典範 Invest Like the Best 或跨子類 Complex Systems，本節目較常滑向財經新聞時事訪談，雖未觸及 C 級反例的日更頭條或口水政論，卻存在一定程度的時效化與主持質感短板。"
    }
   ],
   "redteam": [
    {
-    "pick": 1299915173,
-    "name": "This Podcast Will Kill You",
+    "pick": 1753399812,
+    "name": "Complex Systems with Patrick McKenzie (patio11)",
     "veto": false,
-    "hardening": "該節目為 5-3 生命科學與流行病學長青科普，由兩位流行病學家主持，兼具歷史與生物科學深度。Omnycontent 提供開放 MP3 且 rss_vs_apple_ratio 達 1.0，無付費牆或 DRM 防盜鏈風險。總集數 317 集預計 1.1 天即可完成回填，建議列入 5"
+    "hardening": "1. 錯配人物防呆：候選資料中 wiki_summary 誤抓南非政治人物 Patrick Cecil McKenzie，下游生成節目簡介或知識標籤時須嚴禁引用該錯誤維基摘要，改以主持人 patio11（金融科技與基礎設施研究者）及節目 desc 為準。2. 槽位與去重排程：fl"
    },
    {
-    "pick": 1746352576,
-    "name": "The Economics Show with Soumaya Keynes",
+    "pick": 1400828889,
+    "name": "The Peter Attia Drive",
     "veto": false,
-    "hardening": "建議強化措施：1. 節目雖由 FT 出品但透過 Acast 發行，需定期監控 feed 鏈結是否引入動態廣告插播或音訊鏈結變更；2. 節目部分題材涉及特定時期政策討論（如法國債務危機、關稅衝擊），建議在後端標籤建置時劃分長青專題（如 Pension、AI 勞動經濟學）與短期時效主"
+    "hardening": "1. 回填過濾規則：建議於入庫管線針對標題含「AMA」且時長低於 30 分鐘的付費牆預告切片（如 #419 19.1m）及「Rebroadcast」舊集重播進行標記或降權過濾，避免重複轉錄浪費雙帳分段配額；2. 槽位排程隔離：fleet6591 帳號目前仍在回填 this_pod"
    },
    {
     "pick": 1798575126,
     "name": "Alex Andreou's Podyssey",
     "veto": false,
-    "hardening": "1. 本頻道目前僅 32 集（約 0.1 天即可完成回填），建議加速回填以迅速填補艦隊 6-4 設計/文學/人文非虛構 0 檔缺口。 2. 分集主題多涉及古典希臘神話與哲學典故（如 Camus、Sisyphus 等），後續逐集處理時應注意哲學與專有名詞之譯名精確度。"
+    "hardening": "1. 過濾非正片雜訊：抽樣含 9.1 分鐘的季前說明集數（Season 2 - All The Details）與 Live Q&A，建議設定時長或標題規則排除低於 15 分鐘之公告預告音檔，確保轉錄語料純度。2. 追蹤斷更與低頻風險：更新極度低頻（cadence 0.3，單集間"
    }
   ]
  },
