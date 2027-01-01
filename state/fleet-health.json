@@ -9,8 +9,14 @@
    },
    "last_status": "ok",
    "last_at": "2027-01-01T04:46:39Z"
+  },
+  "complex_systems": {
+   "consec_daily_failures": 0,
+   "daily_history": {},
+   "last_status": "ok",
+   "last_at": "2027-01-01T06:40:03Z"
   }
  },
  "commit_state_ok": true,
- "updated_at": "2027-01-01T04:47:05Z"
+ "updated_at": "2027-01-01T06:40:27Z"
 }
