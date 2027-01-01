@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01 13:12:31",
+ "at": "2027-01-01 17:29:08",
  "slug": "complex_systems",
  "desc": true,
  "channels": [
@@ -7,9 +7,9 @@
    "cid": "b15f5911-48ff-421e-8117-3761b755107a",
    "acct": "main",
    "name": "Complex Systems",
-   "n": 100,
+   "n": 138,
    "ok": true,
-   "first": "2025-09-11 AI alignment, with Emmett Shear（1/2）",
+   "first": "2026-04-23 The honey badger of payments",
    "last": "2024-07-10 How the Smart Money teaches trading with Ricki Heicklen（2/2）"
   }
  ]

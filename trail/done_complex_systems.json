@@ -284,291 +284,451 @@
  "df8769ea-4864-47fe-99ea-6596561d8dd6": {
   "title": "2025-02-20 You can’t retract the facts",
   "pub": "2025-02-20",
-  "at": "2027-01-01 08:51:56",
-  "how": "backfill",
-  "mids": [
-   "43c5944b-8553-465f-9bdf-10eddb8a6123.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "cd9b3d6a-797c-47f4-b335-5ff83b358e8f": {
   "title": "2025-03-06 A tale of two Americas in one $50K cash withdrawal",
   "pub": "2025-03-06",
-  "at": "2027-01-01 09:03:23",
-  "how": "backfill",
-  "mids": [
-   "3d47f57d-0738-4652-b5d3-752409c409a0.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "9e9b759e-c5e8-45a1-b499-e051a20474be": {
   "title": "2025-02-13 Stablecoins and shenanigans, with Zeke Faux",
   "pub": "2025-02-13",
-  "at": "2027-01-01 09:10:41",
-  "how": "backfill",
-  "mids": [
-   "75e4cc60-ab59-42b4-b93c-a8ebfc281263.mp3",
-   "4cbcb67e-7482-4582-a0be-26f89ddc3b1d.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "4b93f016-aaa5-4f87-a430-f4f503653d2e": {
   "title": "2025-02-27 AI, data centers, and power economics, with Azeem Azhar",
   "pub": "2025-02-27",
-  "at": "2027-01-01 09:20:56",
-  "how": "backfill",
-  "mids": [
-   "532503c9-3b17-4d05-95e5-69b2c7533b84.mp3",
-   "50cb9dac-ca93-4698-8809-3c8cadedc1ef.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "59cb87db-c94b-4205-9fe7-02edd876faac": {
   "title": "2025-03-13 Tax the dirt, with Lars Doucet & Greg Miller",
   "pub": "2025-03-13",
-  "at": "2027-01-01 09:30:37",
-  "how": "backfill",
-  "mids": [
-   "7296a487-84a4-4f3d-add1-7c9eff3b4352.mp3",
-   "84f95fff-254d-4f10-9776-67fe7a189949.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "ef77c396-7aeb-4623-99ed-356a1d73b9e0": {
   "title": "2025-03-20 Points, profits, and packed planes, with Gary Leff",
   "pub": "2025-03-20",
-  "at": "2027-01-01 09:38:34",
-  "how": "backfill",
-  "mids": [
-   "c0b4560c-b2c6-4d6b-9d61-af501b868254.mp3",
-   "f1b0c63b-106c-4087-b061-87587f0ac8c6.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "7f3fd6be-22e2-425b-ab41-e7e7fb3c6815": {
   "title": "2025-03-27 No, poor people aren’t funding your credit card rewards",
   "pub": "2025-03-27",
-  "at": "2027-01-01 09:48:53",
-  "how": "backfill",
-  "mids": [
-   "001ef238-7911-4904-a36e-27e54da43f38.mp3",
-   "3d585233-eba0-4711-a266-298e461c52ed.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "81c0429e-988d-4d02-a91b-7b953e8aeb99": {
   "title": "2025-04-03 The past, present, and future of AI, with Stripe",
   "pub": "2025-04-03",
-  "at": "2027-01-01 09:56:10",
-  "how": "backfill",
-  "mids": [
-   "b22af376-5bb7-4b32-a429-6b188eae2143.mp3",
-   "0a0cc7d4-f8c8-426b-97d9-db3d9dfe0a5a.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "df7f6b89-0584-4416-b5f7-a463a6c333f1": {
   "title": "2025-04-10 Taking stablecoins seriously, with Haseeb Qureshi",
   "pub": "2025-04-10",
-  "at": "2027-01-01 10:07:02",
-  "how": "backfill",
-  "mids": [
-   "cebec11b-0320-4dbe-82e9-b1f5f254725d.mp3",
-   "f1b0249e-9b4e-4b2d-945c-1f81a760d43f.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "475a95c6-bb43-4b7e-9ef6-da46ae4ce5d8": {
   "title": "2025-04-24 Understanding and wielding power in local government, with Daniel Golliher",
   "pub": "2025-04-24",
-  "at": "2027-01-01 10:11:21",
-  "how": "backfill",
-  "mids": [
-   "14efce3b-3452-4c5c-bf93-4daf5637d85a.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "f268533b-e1f7-483d-934e-5c72c2655ff6": {
   "title": "2025-04-17 The AI energy bottleneck, with Tim Fist",
   "pub": "2025-04-17",
-  "at": "2027-01-01 10:22:42",
-  "how": "backfill",
-  "mids": [
-   "f45ca7cd-6e4b-4d2b-872f-d20d85f81a76.mp3",
-   "99777d30-8968-46f3-aaf5-40aa0139d10d.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "ca36c7d7-a401-4cb8-a149-47cb716b9fd9": {
   "title": "2025-05-01 Fixing government technology, with Mikey Dickerson",
   "pub": "2025-05-01",
-  "at": "2027-01-01 10:26:47",
-  "how": "backfill",
-  "mids": [
-   "45fb4441-b774-43c3-a1b9-b45fa84289ed.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "5f9fb893-578e-473f-9d38-276c59c68110": {
   "title": "2025-05-08 Life insurance and your money, with Zac Townsend",
   "pub": "2025-05-08",
-  "at": "2027-01-01 10:45:28",
-  "how": "backfill",
-  "mids": [
-   "59bfced3-d843-4e8e-9730-e22d709ef75e.mp3",
-   "5ec42b61-0577-4279-b312-c0f17b16dc72.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "507418ef-7e71-416d-b6f3-2a22422683ec": {
   "title": "2025-05-15 Killing viruses with light, with Jacob Swett",
   "pub": "2025-05-15",
-  "at": "2027-01-01 10:50:15",
-  "how": "backfill",
-  "mids": [
-   "86b06a01-5ae0-45dd-a838-da06099e1c13.mp3",
-   "be5273bd-de1d-474d-a3c0-9d0fe3757b47.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "f5bddbe5-71ce-438f-b154-a723bc91a9bd": {
   "title": "2025-05-22 The capitalist's guide to podcasting, with Ross Rheingans-Yoo",
   "pub": "2025-05-22",
-  "at": "2027-01-01 10:53:43",
-  "how": "backfill",
-  "mids": [
-   "4af354a6-1767-4232-9276-8d77c314fcf5.mp3",
-   "980cd1c4-a0f4-429f-8461-ca5b4be910b2.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "24d7628d-7176-46d2-a072-c8c6a8d1a10a": {
   "title": "2025-05-29 How to negotiate your salary package",
   "pub": "2025-05-29",
-  "at": "2027-01-01 10:57:29",
-  "how": "backfill",
-  "mids": [
-   "4fec563c-23f6-4c06-bdd1-a26ef085ced4.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "44a87a9a-d488-4093-bac5-07bdc22ff734": {
   "title": "2025-06-26 The AI infrastructure stack with Jennifer Li, a16z",
   "pub": "2025-06-26",
-  "at": "2027-01-01 11:11:01",
-  "how": "backfill",
-  "mids": [
-   "c2014af5-5744-4777-969c-9d8074e30f0b.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "683a7052-7b60-49ed-b1bd-1f093e1d7a0e": {
   "title": "2025-06-12 Getting better at LLMs, with Zvi Mowshowitz",
   "pub": "2025-06-12",
-  "at": "2027-01-01 11:15:24",
-  "how": "backfill",
-  "mids": [
-   "33233a3e-4ee5-4465-986b-9997d5333e35.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "0e3edf33-62dc-452a-b04a-e9517b12ea4a": {
   "title": "2025-06-05 Machine learning meets malware, with Caleb Fenton",
   "pub": "2025-06-05",
-  "at": "2027-01-01 11:28:05",
-  "how": "backfill",
-  "mids": [
-   "794a7772-c8da-4bd3-9157-86087ad53c05.mp3",
-   "76909fb5-4422-4805-82f2-09be294a6760.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "3baa769f-f55e-4eef-9d64-ca1ba959c62c": {
   "title": "2025-07-03 Achieving results in the physical world, with Adam Jarvis of “Public Service”",
   "pub": "2025-07-03",
-  "at": "2027-01-01 11:40:32",
-  "how": "backfill",
-  "mids": [
-   "65c96a0e-bf15-4da2-a88d-01969a1f9c80.mp3",
-   "7436ee1c-a196-47eb-92ed-29e4af19e251.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "940cea54-e85c-44de-bb50-7412d77a5e53": {
   "title": "2025-07-17 Stacking the odds: Cate Hall on agency and outlier success",
   "pub": "2025-07-17",
-  "at": "2027-01-01 11:45:05",
-  "how": "backfill",
-  "mids": [
-   "d490d35f-8636-4158-90c7-946798bc07ae.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "b45f5f9d-fe6b-492b-a3f2-701b7daf72ab": {
   "title": "2025-07-10 Think like a trader, with Ricki Heicklen",
   "pub": "2025-07-10",
-  "at": "2027-01-01 11:54:16",
-  "how": "backfill",
-  "mids": [
-   "bed5bdc3-345b-49c4-8ca8-4b6ef24fea0e.mp3",
-   "a23a673a-3008-49d8-9f64-78f7acd39b9e.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "860323e9-48f2-4d16-8946-4a662d0eecda": {
   "title": "2025-07-24 How AI reshapes the craft of software engineering, with Yoav Tzfati",
   "pub": "2025-07-24",
-  "at": "2027-01-01 12:03:28",
-  "how": "backfill",
-  "mids": [
-   "d24366bf-8e71-4d0b-81d8-52121622cf0f.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "071b57b3-55a7-4ba4-8316-ec1b9c34d6cc": {
   "title": "2025-07-31 Startup investing in Tokyo, with Coral Capital’s James Riney",
   "pub": "2025-07-31",
-  "at": "2027-01-01 12:18:11",
-  "how": "backfill",
-  "mids": [
-   "d4f233c3-f290-4d6e-a440-ca5c7521f3ba.mp3",
-   "a3165a09-27b7-4d75-a702-f1b8e1613ed5.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "da76d5c8-8f6b-4cff-b4ee-23f2a052b8d5": {
   "title": "2025-08-14 How banks actually work (and don't work)",
   "pub": "2025-08-14",
-  "at": "2027-01-01 12:22:12",
-  "how": "backfill",
-  "mids": [
-   "aff1c4de-648c-4baa-9fa4-bca421ebb6d4.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "2166e55b-4559-4b13-bf3b-63c06c0cad44": {
   "title": "2025-08-07 Building software in Japan, with Jim Weisser",
   "pub": "2025-08-07",
-  "at": "2027-01-01 12:29:51",
-  "how": "backfill",
-  "mids": [
-   "7162fd9f-4bb4-41db-9cbc-da91adc2b1d1.mp3",
-   "38f3928d-58df-4461-bb13-581045eda2d9.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "38b5164d-e015-4d97-9776-2942e31b6ced": {
   "title": "2025-08-21 AI and the great developer speed-up, with Joel Becker of METR",
   "pub": "2025-08-21",
-  "at": "2027-01-01 12:49:48",
-  "how": "backfill",
-  "mids": [
-   "2127f784-748c-491f-b963-908edea6eb8b.mp3",
-   "bac0e588-e665-4d3c-b8e5-02511a4677c3.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "4998597e-1ee8-4fa2-9839-86a5ad1012e3": {
   "title": "2025-08-28 Defense, drones, and military procurement, with Bean of Naval Gazing",
   "pub": "2025-08-28",
-  "at": "2027-01-01 12:53:56",
-  "how": "backfill",
-  "mids": [
-   "70d7f4a7-6ffb-4d90-98e5-51133c1d21b1.mp3",
-   "649433ad-0ec8-4ee3-b07b-a73f6dd7d066.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "de6544b5-7ecb-46e1-a0d8-ee40ce00f529": {
   "title": "2025-09-04 Building software that survives contact with reality, with Will Wilson",
   "pub": "2025-09-04",
-  "at": "2027-01-01 12:58:03",
-  "how": "backfill",
-  "mids": [
-   "0c0e517b-6c30-4453-96f7-5464e53ee750.mp3",
-   "f4caff25-7cf1-4eba-8eaf-e05248739b87.mp3"
-  ]
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
  },
  "2fa871b5-e940-47a4-bb6e-dbf8eb2c3936": {
   "title": "2025-09-11 AI alignment, with Emmett Shear",
   "pub": "2025-09-11",
-  "at": "2027-01-01 13:12:06",
+  "at": "2027-01-01 13:13:11",
+  "how": "heal"
+ },
+ "959e2e28-9ab1-4f94-abaf-d33e110efb3d": {
+  "title": "2025-09-25 How blogging went legit, with Substack CEO Chris Best",
+  "pub": "2025-09-25",
+  "at": "2027-01-01 13:27:17",
   "how": "backfill",
   "mids": [
-   "77a75a3d-b0ee-4490-8773-13f5cb015a6f.mp3",
-   "a5326ff2-67d5-4e5a-8057-feeb795bd235.mp3"
+   "325e7d25-5407-4334-89ce-6bec556af4ad.mp3"
+  ]
+ },
+ "8d591bd6-7d14-494b-9045-9eb64a52d08a": {
+  "title": "2025-10-02 Building institutions that bend towards truth, with Clara Collier of Asterisk Magazine",
+  "pub": "2025-10-02",
+  "at": "2027-01-01 13:29:22",
+  "how": "backfill",
+  "mids": [
+   "56b9db3e-dd60-4f5f-bb20-ca9a6ae39e4e.mp3",
+   "b1086da9-eb57-482b-b0f9-11e4bc80380a.mp3"
+  ]
+ },
+ "35fc90a6-634a-4ce0-a835-6ad2adeb014c": {
+  "title": "2025-09-19 Prestige media, new media, and the US government, with Kelsey Piper",
+  "pub": "2025-09-19",
+  "at": "2027-01-01 13:55:43",
+  "how": "backfill",
+  "mids": [
+   "acc6c76b-0567-4783-8a7a-7062904321fe.mp3",
+   "7f868aea-f239-4314-9843-b7d0c4d8e492.mp3"
+  ]
+ },
+ "0cc5bea1-feb3-494b-a2c6-fd2106552cb7": {
+  "title": "2025-10-09 Bits and bricks: Oliver Habryka on LessWrong, LightHaven, and community infrastructure",
+  "pub": "2025-10-09",
+  "at": "2027-01-01 14:01:42",
+  "how": "backfill",
+  "mids": [
+   "58acfe80-ccde-494b-b40e-a4e986699aa7.mp3",
+   "67e7847f-4f17-445c-a221-fa22da796d11.mp3"
+  ]
+ },
+ "539dc94a-327f-452d-86e6-44fa1d2570cc": {
+  "title": "2025-10-16 Narrative, mastery, and character bleed in games, with Ricki Heicklen",
+  "pub": "2025-10-16",
+  "at": "2027-01-01 14:06:53",
+  "how": "backfill",
+  "mids": [
+   "be05bfab-a321-4130-bec3-bb67b1929c79.mp3",
+   "dbb439a1-80a3-4a3d-ae80-acb758ab3bee.mp3"
+  ]
+ },
+ "c4338efb-21c8-47a4-8375-bb87d3985c79": {
+  "title": "2025-10-30 Home improvement lending with fewer bankers and more computers",
+  "pub": "2025-10-30",
+  "at": "2027-01-01 14:13:53",
+  "how": "backfill",
+  "mids": [
+   "5dff7d6b-0a17-4122-859c-288243698f59.mp3"
+  ]
+ },
+ "f81961e3-7aba-4e58-a93d-b6901ac338be": {
+  "title": "2025-11-05 How deposit insurance actually works",
+  "pub": "2025-11-05",
+  "at": "2027-01-01 14:27:39",
+  "how": "backfill",
+  "mids": [
+   "05be6a15-5e13-4b64-956b-46ff9b6c6df7.mp3"
+  ]
+ },
+ "6ae74850-bb01-4a61-a610-9652530bde63": {
+  "title": "2025-10-23 Talking to the Bank of England about systemic risk and systems engineering",
+  "pub": "2025-10-23",
+  "at": "2027-01-01 14:35:29",
+  "how": "backfill",
+  "mids": [
+   "bfbec892-b914-4d0b-a72a-12e75343069b.mp3",
+   "03210727-e724-4783-afe5-241fcdc2785d.mp3"
+  ]
+ },
+ "0823f12d-ff76-42b8-a181-41aff9aa8657": {
+  "title": "2025-11-12 The $4,000 insurance policy designed to never pay out",
+  "pub": "2025-11-12",
+  "at": "2027-01-01 14:36:55",
+  "how": "backfill",
+  "mids": [
+   "9843eb66-2b46-4cb7-9849-6f55e64ef25b.mp3"
+  ]
+ },
+ "1ea4a631-2b1e-4ba6-a62a-b6a6c9f2151e": {
+  "title": "2025-12-04 The economics of discovery, with Ben Reinhardt",
+  "pub": "2025-12-04",
+  "at": "2027-01-01 14:51:37",
+  "how": "backfill",
+  "mids": [
+   "beba1d95-fc1d-4302-8908-d1c207b39f73.mp3"
+  ]
+ },
+ "27c62bf7-0bb4-4aef-9d36-b890bca24d96": {
+  "title": "2025-12-11 Understanding perpetual futures",
+  "pub": "2025-12-11",
+  "at": "2027-01-01 14:59:23",
+  "how": "backfill",
+  "mids": [
+   "3bb779d2-faea-4d55-82f6-eeea62b88a4e.mp3"
+  ]
+ },
+ "05382431-812e-4490-8a18-89f13d61ed4f": {
+  "title": "2025-11-20 Understanding equity at tech companies, with Billy Gallagher of Prospect",
+  "pub": "2025-11-20",
+  "at": "2027-01-01 15:05:20",
+  "how": "backfill",
+  "mids": [
+   "7b0df045-2445-4bf6-9635-b954989d926a.mp3",
+   "bab514e2-4a7f-43e9-a49c-da838b228a95.mp3"
+  ]
+ },
+ "04cd35b8-2d20-4ffd-b4ee-9901e7597eb4": {
+  "title": "2025-12-26 Gift cards and the fraud supply chain",
+  "pub": "2025-12-26",
+  "at": "2027-01-01 15:10:36",
+  "how": "backfill",
+  "mids": [
+   "c712154f-4503-4db5-a24e-bbf2bae36fc4.mp3"
+  ]
+ },
+ "f9276d62-db0d-43d1-9680-9e0e63f89926": {
+  "title": "2026-01-03 2025 in review, with Sammy Cottrell",
+  "pub": "2026-01-03",
+  "at": "2027-01-01 15:14:25",
+  "how": "backfill",
+  "mids": [
+   "d8e52731-46c1-4f84-b559-15c29b5059bc.mp3"
+  ]
+ },
+ "d3124b51-7856-4fb4-8410-f35c13c97655": {
+  "title": "2026-01-08 The magic spell that makes banks give you your money back",
+  "pub": "2026-01-08",
+  "at": "2027-01-01 15:24:36",
+  "how": "backfill",
+  "mids": [
+   "2192be70-bebb-4e4c-ab6a-b13407bd7eaf.mp3"
+  ]
+ },
+ "1ff8a93c-1210-428b-a20d-17c0b18e6755": {
+  "title": "2026-01-15 Your support rep is also trapped in this call, with Des Traynor of Intercom",
+  "pub": "2026-01-15",
+  "at": "2027-01-01 15:32:29",
+  "how": "backfill",
+  "mids": [
+   "75bf7846-d263-4872-95f7-4e709f13f08d.mp3"
+  ]
+ },
+ "7e351f21-292f-411d-b628-9037a912f7b5": {
+  "title": "2026-01-29 Claude Code makes several thousand dollars in 30 minutes, with Patrick McKenzie",
+  "pub": "2026-01-29",
+  "at": "2027-01-01 15:47:58",
+  "how": "backfill",
+  "mids": [
+   "8ae653cf-87fc-4682-8247-610d79e26c6c.mp3"
+  ]
+ },
+ "f9f894ee-945a-4484-b0b0-780d1e626d7f": {
+  "title": "2026-02-05 Why check cashing businesses exist",
+  "pub": "2026-02-05",
+  "at": "2027-01-01 15:57:58",
+  "how": "backfill",
+  "mids": [
+   "7dd7c6a4-237a-4c4a-b14c-569f8738d00d.mp3"
+  ]
+ },
+ "0b434cd1-ce74-4f84-9b8a-684e2ee33496": {
+  "title": "2026-01-22 We should stop burning pharma trials’ lab notes, with Ruxandra Teslo",
+  "pub": "2026-01-22",
+  "at": "2027-01-01 16:07:13",
+  "how": "backfill",
+  "mids": [
+   "5b54e8f3-0206-4632-8c32-b7b3b7a2f84d.mp3",
+   "167a21c6-f187-4b58-b4c0-de2343f4ec35.mp3"
+  ]
+ },
+ "f9dd10a2-056e-4a16-a22f-ef35b3308470": {
+  "title": "2026-02-12 APIs of evil: studying fraud as infrastructure",
+  "pub": "2026-02-12",
+  "at": "2027-01-01 16:18:44",
+  "how": "backfill",
+  "mids": [
+   "d5539f1e-6e2a-450b-a003-39e72eac2612.mp3"
+  ]
+ },
+ "b6218b15-40ea-4381-94f8-a3c8445bd3ea": {
+  "title": "2026-02-26 Understanding government procurement, with Luke Farrell",
+  "pub": "2026-02-26",
+  "at": "2027-01-01 16:29:58",
+  "how": "backfill",
+  "mids": [
+   "eba72f4f-db99-4323-8b46-d0de9a4d2080.mp3",
+   "29c2debe-4b3d-4905-8c99-3dded0d7be00.mp3"
+  ]
+ },
+ "7ace04dd-90ee-4935-8412-7140d6f74346": {
+  "title": "2026-03-05 Secrets designed to be divulged and other payment oddities",
+  "pub": "2026-03-05",
+  "at": "2027-01-01 16:30:14",
+  "how": "backfill",
+  "mids": [
+   "ac934078-bc20-4450-9d27-257e7a03cb9f.mp3"
+  ]
+ },
+ "340f3e6f-ed87-42ee-a635-f8bfe52f907c": {
+  "title": "2026-03-26 Delve into compliance theatre",
+  "pub": "2026-03-26",
+  "at": "2027-01-01 16:43:27",
+  "how": "backfill",
+  "mids": [
+   "f8540ee1-c5d6-48c6-a56c-2b545028db56.mp3"
+  ]
+ },
+ "c6d4caf5-7407-446b-bfc6-9ca099c081ed": {
+  "title": "2026-03-12 Inference engineering and the real-world deployment of LLMs, with Philip Kiely",
+  "pub": "2026-03-12",
+  "at": "2027-01-01 16:56:06",
+  "how": "backfill",
+  "mids": [
+   "bf6eeec3-7425-40c6-873d-18e9ce67622a.mp3",
+   "79970b05-348a-474a-ac71-2316a1dd2b12.mp3"
+  ]
+ },
+ "667065e3-931f-41d4-8333-c1cc2b1d0d6e": {
+  "title": "2026-03-19 Understanding consumer debt collections: the underbelly of finance",
+  "pub": "2026-03-19",
+  "at": "2027-01-01 16:56:10",
+  "how": "backfill",
+  "mids": [
+   "2bdb26a9-ed15-40f7-b702-193b46a4ec11.mp3"
+  ]
+ },
+ "a8c45242-250b-49ab-a355-46a0113042f0": {
+  "title": "2026-04-02 Payroll, pins, and punch cards",
+  "pub": "2026-04-02",
+  "at": "2027-01-01 17:05:37",
+  "how": "backfill",
+  "mids": [
+   "92f25869-9f29-4d21-945a-5272cb85c957.mp3"
+  ]
+ },
+ "20f8d4ee-85d9-4b90-9256-851adf2a28ec": {
+  "title": "2026-04-16 Cash received is not revenue earned",
+  "pub": "2026-04-16",
+  "at": "2027-01-01 17:16:04",
+  "how": "backfill",
+  "mids": [
+   "368d0c49-7e04-492a-b321-6fa6365a417d.mp3"
+  ]
+ },
+ "2c0c535b-4e8f-48d1-9698-626a82b41902": {
+  "title": "2026-04-09 Your bank balance isn’t in the bank, and other alchemy",
+  "pub": "2026-04-09",
+  "at": "2027-01-01 17:21:59",
+  "how": "backfill",
+  "mids": [
+   "6608c1e7-9859-467a-a616-179e3e487fe7.mp3"
+  ]
+ },
+ "a62b0453-73ec-483e-9866-7089166edde6": {
+  "title": "2026-04-23 The honey badger of payments",
+  "pub": "2026-04-23",
+  "at": "2027-01-01 17:28:35",
+  "how": "backfill",
+  "mids": [
+   "7d459b6a-cac4-48de-a190-5a77e1195fec.mp3"
   ]
  }
 }
