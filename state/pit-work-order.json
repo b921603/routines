@@ -152,5 +152,12 @@
   "first_run": true,
   "assigned_acct": "main",
   "dispatch": 204
+ },
+ "consumed": {
+  "at": "2027-01-01T02:16:12Z",
+  "slug": "complex_systems",
+  "assigned_acct": "main",
+  "onboarded": true,
+  "run_id": "53074586751"
  }
 }

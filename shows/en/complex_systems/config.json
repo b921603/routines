@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "lang": "en",
+ "slug": "complex_systems",
+ "name": "Complex Systems with Patrick McKenzie (patio11)",
+ "short": "Complex Systems",
+ "rss": "https://feeds.transistor.fm/complex-systems-with-patrick-mckenzie-patio11",
+ "desc": "由科技金融專家 Patrick McKenzie (patio11) 主持，深度拆解現代文明背後的隱藏系統。從金融清算、市政基建到 AI 激勵機制，節目不談表面新聞，而是深入制度與技術底層，揭示世界運作的真實邏輯。這是一場高信噪比的系統思維訓練，為聽眾提供跨越領域、長久有效的認知框架與決策模型。",
+ "assigned_acct": "main",
+ "routing_tier": "flagship",
+ "bucket_capacity": 100,
+ "engine": "fleet_v2",
+ "paused": false,
+ "days_window": 4,
+ "max_per_run": 2,
+ "backfill_max": 180,
+ "par_workers": 3,
+ "time_budget_min": 240,
+ "cid_env": "COMPLEX_SYSTEMS_CID",
+ "created_at": "2027-01-01 02:16:11"
+}

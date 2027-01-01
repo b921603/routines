@@ -2619,7 +2619,7 @@
    "routing_tier": "flagship",
    "routing_rationale": "",
    "bucket_capacity": 100,
-   "status": "pending_onboard",
+   "status": "onboarded",
    "selected_track": "gap_longtail",
    "target_subcat": "3-1",
    "why_not_top_numeric": "選中最高分者。其作為 3-1 總經與系統思辨的 S 級黃金原型，完美填補了艦隊在『資本配置與底層激勵機制』上的 0 檔缺口。相較於 5-1 的 Peter Attia，其對於現代文明隱藏運作（金融、基建、AI）的拆解更具跨學科的普適啟發性，且目前平台覆蓋率僅 65%，具備極高的系統性補完價值與不可替代的智力密度。",
@@ -2629,7 +2629,9 @@
    "model": "gemini-3-flash-preview",
    "perennial": 12,
    "score": 80.1,
-   "auto": true
+   "auto": true,
+   "onboarded_at": "2027-01-01T02:16:12Z",
+   "onboard_run_id": "53074586751"
   }
  ],
  "llm_model": "gemini-helium",
