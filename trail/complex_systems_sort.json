@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01 06:40:15",
+ "at": "2027-01-01 13:12:31",
  "slug": "complex_systems",
  "desc": true,
  "channels": [
@@ -7,9 +7,9 @@
    "cid": "b15f5911-48ff-421e-8117-3761b755107a",
    "acct": "main",
    "name": "Complex Systems",
-   "n": 50,
+   "n": 100,
    "ok": true,
-   "first": "2025-02-06 Power plays: grid economics and engineering, with Travis Dauwalter（1/2）",
+   "first": "2025-09-11 AI alignment, with Emmett Shear（1/2）",
    "last": "2024-07-10 How the Smart Money teaches trading with Ricki Heicklen（2/2）"
   }
  ]
