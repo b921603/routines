@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01 04:46:55",
+ "at": "2027-01-01 08:19:43",
  "slug": "this_podcast_will",
  "desc": true,
  "channels": [
@@ -7,10 +7,19 @@
    "cid": "ed284fa5-08e8-4ce7-a78a-bbd7386bb6cb",
    "acct": "fleet6591",
    "name": "This Podcast Will Kill You 201-300",
-   "n": 157,
+   "n": 173,
    "ok": true,
-   "first": "2026-05-26 Ep 211 Motion Sickness: It comes in waves（1/2）",
+   "first": "2026-08-25 Special Episode: Clayton Page Aldern & The Weight of Nature",
    "last": "2024-09-17 Special Episode: Dan Egan & The Devil’s Element"
+  },
+  {
+   "cid": "f92ce530-fed9-4014-baad-5804aec6e671",
+   "acct": "fleet6591",
+   "name": "This Podcast Will Kill You 301-400",
+   "n": 26,
+   "ok": true,
+   "first": "2026-12-29 From the Vault - Migraine: A cacophony in four movements (Ep 126)（1/2）",
+   "last": "2026-09-01 Ep 220 Electroconvulsive Therapy Part 1: A charged history"
   }
  ]
 }
