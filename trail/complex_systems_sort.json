@@ -1,15 +1,24 @@
 {
- "at": "2027-01-01 17:29:08",
+ "at": "2027-01-01 20:52:56",
  "slug": "complex_systems",
  "desc": true,
  "channels": [
   {
+   "cid": "2b29f726-fa48-462b-b961-f1f579287b05",
+   "acct": "main",
+   "name": "Complex Systems 101-200",
+   "n": 22,
+   "ok": true,
+   "first": "2026-12-18 The microeconomics of Main Street（1/2）",
+   "last": "2026-08-13 LLMs and the economics of Evil, Inc., with Manish Goregaokar（2/2）"
+  },
+  {
    "cid": "b15f5911-48ff-421e-8117-3761b755107a",
    "acct": "main",
    "name": "Complex Systems",
-   "n": 138,
+   "n": 156,
    "ok": true,
-   "first": "2026-04-23 The honey badger of payments",
+   "first": "2026-08-06 The economics of putting germicidal light in every room, with Misha Gurevich and Vivian Belenky of Aerolamp（1/2）",
    "last": "2024-07-10 How the Smart Money teaches trading with Ricki Heicklen（2/2）"
   }
  ]
