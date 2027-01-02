@@ -28,8 +28,14 @@
    },
    "last_status": "ok",
    "last_at": "2027-01-02T15:14:26Z"
+  },
+  "a_hombros_de_gigantes": {
+   "consec_daily_failures": 0,
+   "daily_history": {},
+   "last_status": "ok",
+   "last_at": "2027-01-02T17:52:05Z"
   }
  },
  "commit_state_ok": true,
- "updated_at": "2027-01-02T15:14:37Z"
+ "updated_at": "2027-01-02T17:52:22Z"
 }
