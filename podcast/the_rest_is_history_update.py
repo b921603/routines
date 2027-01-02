@@ -18,7 +18,7 @@ import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
-GENERATED_FROM = "engine-template@e46a3cfc3f29"
+GENERATED_FROM = "engine-template@b614a55bfc35"
 FEED = "https://feeds.megaphone.fm/GLT4787413333"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
@@ -137,7 +137,7 @@ def _register_managed_id(cid, kind="channel", name=""):
             if cid_n not in sec:
                 sec[cid_n] = {
                     "lang": SHOW_LANG,
-                    "acct": _SESS_ACCT[0] if "_SESS_ACCT" in globals() else "main",
+                    "acct": (_SESS_ACCT[0] if "_SESS_ACCT" in globals() and _SESS_ACCT[0] else "main"),
                     "source": _eff_family(),
                     "name": html.unescape(name or SERIES_NAME),
                 }
@@ -964,6 +964,7 @@ def channel_id(force=False):
     for nm in names:                          # 已存在的候選名優先（冪等）
         if nm in have:
             log(f"channel found: {nm} → {have[nm]}")
+            _register_managed_id(have[nm], kind="channel", name=nm)
             if AL and _pre_anch and _pre_anch != "main" and have[nm]:
                 try:
                     AL.record(have[nm], _SESS_ACCT[0], source=_eff_family(), origin="assigned",
@@ -995,6 +996,7 @@ def channel_id(force=False):
             for existing in names:
                 if existing in have:
                     log(f"channel found ({_acct}): {existing} → {have[existing]}")
+                    _register_managed_id(have[existing], kind="channel", name=existing)
                     if AL and have[existing]:
                         AL.record(have[existing], _acct, source=_eff_family(), origin="assigned",
                                   name=existing, series=SERIES_NAME)
@@ -1593,17 +1595,23 @@ def ensure_the_rest_is_history_group(cid):
                     if not isinstance(rj_c, dict):
                         rj_c = json.loads(r.text or "{}")
                     if isinstance(rj_c, dict) and rj_c.get("success") is not False:
-                        created_gid = str(rj_c.get("channelId") or "").strip()
+                        created_gid = str(rj_c.get("channelId") or rj_c.get("ChannelId") or "").strip()
                 except Exception:
                     try:
                         rj_c = json.loads(r.text or "{}")
                         if isinstance(rj_c, dict) and rj_c.get("success") is not False:
-                            created_gid = str(rj_c.get("channelId") or "").strip()
+                            created_gid = str(rj_c.get("channelId") or rj_c.get("ChannelId") or "").strip()
                     except Exception:
                         pass
-            gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
-                      data="", timeout=40).json()
-                  .get("channelList", {}).get("UploadedChannels", []))
+            try:
+                gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
+                          data="", timeout=40).json()
+                      .get("channelList", {}).get("UploadedChannels", []))
+            except Exception as gl_ex:
+                if not created_gid:
+                    raise
+                log(f"  group post-create list err (trusting channelId={created_gid[:8]}): {str(gl_ex)[:60]}")
+                gl = []
             grp = _find_managed_group(
                 gl,
                 expected_name=g_name,

@@ -751,7 +751,17 @@ class TestC5WeeklyReportV3(unittest.TestCase):
             ctx_p = Path(td) / "context.json"
             gs_p = Path(td) / "gs.json"
             ps_p = Path(td) / "ps.json"
+            pol_p = Path(td) / "policies.json"
             docs_d = Path(td) / "docs"
+            # Hermetic policies copy excluding fixture candidate "The Peter Attia Drive"
+            pol_copy = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
+            pol_copy["pipeline"]["pits"] = [
+                p for p in (pol_copy["pipeline"].get("pits") or [])
+                if p.get("family") != "peter_attia_drive" and p.get("search") != "The Peter Attia Drive"
+            ]
+            (pol_copy.get("podcast") or {}).get("owners", {}).pop("The Peter Attia Drive", None)
+            (pol_copy.get("allocation") or {}).get("series_anchor", {}).pop("The Peter Attia Drive", None)
+            pol_p.write_text(json.dumps(pol_copy), encoding="utf-8")
             cand_p.write_text(json.dumps({"items": items}), encoding="utf-8")
             ctx_p.write_text(json.dumps({"items": {}}), encoding="utf-8")
             gs_p.write_text(json.dumps(gstate), encoding="utf-8")
@@ -761,7 +771,7 @@ class TestC5WeeklyReportV3(unittest.TestCase):
                 week="2026-W51",
                 cand_path=str(cand_p),
                 ctx_path=str(ctx_p),
-                pol_path=str(ROOT / "policies/policies.json"),
+                pol_path=str(pol_p),
                 taste_profile_path=str(ROOT / "policies/taste_profile.json"),
                 gstate_path=str(gs_p),
                 pstate_path=str(ps_p),

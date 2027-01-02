@@ -386,6 +386,195 @@ class TestP0HtmlUnescapeGroupBindingAndManagedSync(unittest.TestCase):
             self.assertIn(cid, mc["channels"])
         self.assertIn("3867b2f4-3d40-4bde-9d04-0d4e022548b5", mc["groups"])
 
+    def test_patrol_main_end_to_end_zero_member_group_reports_drift_amber_and_rebinds(self):
+        with tempfile.TemporaryDirectory() as td:
+            st_p = Path(td) / "patrol-state.json"
+            hl_p = Path(td) / "patrol-heal-log.json"
+            fp_p = Path(td) / "bucket_fingerprints.json"
+            g_name = "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas"
+            st_p.write_text(json.dumps({
+                "runs": [{
+                    "at": "2027-01-01 00:00:00",
+                    "verdict": "GREEN",
+                    "channels": {"Mindscape": {"count": 10}, "Mindscape 101-200": {"count": 10}},
+                    "groups": {g_name: {"members": 0, "desc_ok": True, "cover_ok": True}},
+                }]
+            }), encoding="utf-8")
+
+            rebinds = []
+
+            class FakeCli:
+                def __init__(self):
+                    self.members = 0
+
+                def add_channels_to_group(self, gid, cids):
+                    rebinds.append((gid, list(cids)))
+                    self.members = len(cids)
+                    return True
+
+                def list_groups(self):
+                    return [{"Id": "gid-ms", "TotalMediaCount": self.members, "Description": "Clean desc"}]
+
+                def close(self):
+                    pass
+
+            pol = {
+                "allocation": {"managed_accounts": ["fleet6591"]},
+                "pipeline": {"pits": [{
+                    "family": "mindscape",
+                    "prefix": "Mindscape",
+                    "search": g_name,
+                    "mode": "backlog",
+                }]},
+                "patrol": {
+                    "write": True,
+                    "p41": {
+                        "live_actions": ["group_member_rebind"],
+                        "shadow_actions": [],
+                        "max_heals_per_run": 5,
+                    },
+                },
+            }
+            accts_st = {"accounts": {"fleet6591": {"vip": False}}, "series_anchor": {g_name: "fleet6591"}}
+
+            def fake_scan(acct, scope, **kw):
+                if acct != "fleet6591":
+                    return {}, {}, FakeCli()
+                cli = FakeCli()
+                sc = {
+                    "Mindscape": (
+                        {"Id": "cid-ms-1", "Name": "Mindscape", "Description": "Clean desc", "Thumb": "https://cdn/1.jpg"},
+                        10, [], set(), "fleet6591", [],
+                    ),
+                    "Mindscape 101-200": (
+                        {"Id": "cid-ms-2", "Name": "Mindscape 101-200", "Description": "Clean desc", "Thumb": "https://cdn/2.jpg"},
+                        10, [], set(), "fleet6591", [],
+                    ),
+                }
+                gr = {
+                    g_name: {
+                        "Id": "gid-ms",
+                        "Name": "Sean Carroll&#39;s Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas",
+                        "TotalMediaCount": 0,
+                        "Description": "Clean desc",
+                        "Thumb": "https://cdn/g.jpg",
+                    }
+                }
+                return sc, gr, cli
+
+            with mock.patch.dict(os.environ, {"PATROL_WRITE": "1"}), \
+                 mock.patch.object(PT, "STATE_PATH", str(st_p)), \
+                 mock.patch.object(PT, "HEAL_LOG_PATH", str(hl_p)), \
+                 mock.patch.object(PT, "BUCKET_FP_PATH", str(fp_p)), \
+                 mock.patch.object(PT, "_load_policies", return_value=pol), \
+                 mock.patch.object(PT, "_load_accounts", return_value=accts_st), \
+                 mock.patch.object(PT, "load_ting_audit", return_value={}), \
+                 mock.patch.object(PT, "_scan_account", side_effect=fake_scan), \
+                 mock.patch.object(PT, "slots_summary", return_value={"live": 0, "cap": 5, "by_acct": {}}), \
+                 mock.patch.object(PT, "fleet_heartbeat", return_value=({}, [])), \
+                 mock.patch.object(PT, "shared_modules_drift", return_value={}), \
+                 mock.patch.object(PT, "ntfy"):
+                PT.main(["--lang", "en"])
+
+            saved_st = json.loads(st_p.read_text(encoding="utf-8"))
+            run0 = saved_st["runs"][0]
+            self.assertEqual(run0["verdict"], "AMBER")
+            self.assertTrue(any("成員不足（0/2）" in d for d in run0["drifts"]))
+            self.assertEqual(rebinds, [("gid-ms", ["cid-ms-1", "cid-ms-2"])])
+
+            hlog = json.loads(hl_p.read_text(encoding="utf-8"))
+            self.assertEqual(hlog["runs"][0]["executed_count"], 1)
+            self.assertEqual(hlog["runs"][0]["executed"][0]["action"], "group_member_rebind")
+
+    def test_ensure_ob_group_real_write_guard_and_post_create_list_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            mc_p = Path(td) / "managed_channels.json"
+            cid_1 = "aaaaaaaa-1111-2222-3333-444444444444"
+            gid_new = "bbbbbbbb-1111-2222-3333-444444444444"
+            prot_gid = "cccccccc-1111-2222-3333-444444444444"
+            mc_p.write_text(json.dumps({
+                "v": 1,
+                "channels": {cid_1: {"lang": "en", "acct": "main", "source": "ob", "name": "Demo"}},
+                "groups": {},
+            }), encoding="utf-8")
+
+            old = (OB.OB_GANCHOR, OB.BINDS, OB.OB_GROUP, list(OB.CH_NAME_CANDS), OB.MANAGED_CHANNELS_PATH, OB._SESS_ACCT[0])
+            OB.OB_GANCHOR = os.path.join(td, "g.json")
+            OB.BINDS = os.path.join(td, "b.json")
+            OB.OB_GROUP = "Sean Carroll's Mindscape"
+            OB.CH_NAME_CANDS = ["Mindscape"]
+            OB.MANAGED_CHANNELS_PATH = str(mc_p)
+            OB._SESS_ACCT[0] = ""  # simulate configure_ob_engine reset
+            OB._RUNTIME_MANAGED_IDS.discard(gid_new)
+
+            created_flag = [False]
+            updated_flag = [False]
+            bound_flag = [False]
+            guarded_writes = []
+
+            def fake_ses_request(method, url, **kw):
+                if "IsBannedWords" in url:
+                    return _Resp(200, json_data=False)
+                if "UploadTingFile" in url:
+                    return _Resp(200, json_data={"success": True, "fileId": "fid-1"})
+                if "CreatePrivateChannel" in url and "itemtype=7" in url:
+                    created_flag[0] = True
+                    return _Resp(200, json_data={"success": True, "channelId": gid_new})
+                if "GetPrivateGroups" in url:
+                    if not created_flag[0]:
+                        return _Resp(200, json_data={"channelList": {"UploadedChannels": []}})
+                    if not updated_flag[0]:
+                        # All post-create GetPrivateGroups retries fail -> exercises trusted channelId fallback!
+                        raise RuntimeError("502 Bad Gateway")
+                    return _Resp(200, json_data={"channelList": {"UploadedChannels": [{
+                        "Id": gid_new,
+                        "Name": "Sean Carroll&#39;s Mindscape",
+                        "Thumb": "https://cdn/ok.jpg",
+                        "TotalMediaCount": 1 if bound_flag[0] else 0,
+                    }]}})
+                if "UpdatePrivateChannel" in url:
+                    updated_flag[0] = True
+                    guarded_writes.append((url, kw.get("data")))
+                    return _Resp(200, json_data={"success": True})
+                if "AddChannelsToPrivateGroup" in url:
+                    bound_flag[0] = True
+                    guarded_writes.append((url, kw.get("data")))
+                    return _Resp(200, json_data={"success": True})
+                return _Resp(200, json_data={"success": True})
+
+            try:
+                with mock.patch.dict(os.environ, {"PROTECTED_CHANNEL_IDS": prot_gid}), \
+                     mock.patch.object(OB.SES, "request", side_effect=fake_ses_request), \
+                     mock.patch.object(OB, "feed_channel_art", return_value=b"\xff\xd8jpg"), \
+                     mock.patch.object(OB.time, "sleep"):
+                    OB.ensure_ob_group(cid_1)
+
+                # Both UpdatePrivateChannel?itemtype=7 and AddChannelsToPrivateGroup passed REAL _guard_write_request!
+                self.assertTrue(any("UpdatePrivateChannel" in u for u, _ in guarded_writes))
+                self.assertTrue(any("AddChannelsToPrivateGroup" in u for u, _ in guarded_writes))
+                mc_after = json.loads(mc_p.read_text(encoding="utf-8"))
+                self.assertIn(gid_new, mc_after["groups"])
+                self.assertEqual(mc_after["groups"][gid_new]["acct"], "main")
+
+                # Verify real _guard_write_request still blocks PROTECTED_CHANNEL_IDS
+                with mock.patch.dict(os.environ, {"PROTECTED_CHANNEL_IDS": prot_gid}):
+                    with self.assertRaises(OB.ChannelWriteGuardError):
+                        OB._guard_write_request("POST", f"{OB.BASE}/ting/UpdatePrivateChannel?itemtype=7", {"channelId": prot_gid})
+            finally:
+                OB.OB_GANCHOR, OB.BINDS, OB.OB_GROUP, OB.CH_NAME_CANDS, OB.MANAGED_CHANNELS_PATH, OB._SESS_ACCT[0] = old
+                OB._RUNTIME_MANAGED_IDS.discard(gid_new)
+
+    def test_extract_managed_channels_delta_case_insensitive_before_keys(self):
+        with tempfile.TemporaryDirectory() as td:
+            cid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            after_p = Path(td) / "managed_channels.json"
+            meta = {"lang": "en", "acct": "main", "source": "ob", "name": "Demo"}
+            after_p.write_text(json.dumps({"v": 1, "channels": {cid: meta}, "groups": {}}), encoding="utf-8")
+            before_upper = {"v": 1, "channels": {cid.upper(): meta}, "groups": {}}
+            delta = FE._extract_managed_channels_delta(before_upper, str(after_p))
+            self.assertEqual(delta["channels"], {})
+            self.assertEqual(delta["groups"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

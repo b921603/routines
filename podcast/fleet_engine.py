@@ -711,13 +711,14 @@ def _extract_managed_channels_delta(before_data: dict, after_path: str, *, prote
     if not isinstance(after_data, dict):
         return delta
     for bucket in ("channels", "groups"):
-        b_old = before_data.get(bucket) if isinstance(before_data, dict) and isinstance(before_data.get(bucket), dict) else {}
+        b_old_raw = before_data.get(bucket) if isinstance(before_data, dict) and isinstance(before_data.get(bucket), dict) else {}
+        b_old = {str(ok or "").strip().lower(): ov for ok, ov in b_old_raw.items()}
         b_new = after_data.get(bucket) if isinstance(after_data.get(bucket), dict) else {}
         for raw_k, meta in sorted(b_new.items()):
             k = str(raw_k or "").strip().lower()
             if not _UUID36_RE.match(k) or k in prot:
                 continue
-            if k not in b_old or b_old.get(raw_k) != meta:
+            if k not in b_old or b_old.get(k) != meta:
                 delta[bucket][k] = dict(meta) if isinstance(meta, dict) else {"name": str(meta or "")}
     return delta
 

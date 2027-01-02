@@ -1055,10 +1055,13 @@ def _scan_account(
 
 def _group_channel_matches(cname: str, gname: str, exact_prefix: str = "") -> bool:
     """Match a channel name to its owning group without single-word ('The') collisions."""
-    if exact_prefix:
-        return cname.startswith(exact_prefix)
-    cn_l = (cname or "").lower()
-    gn_l = (gname or "").lower().strip()
+    cn_u = html.unescape(cname or "")
+    gn_u = html.unescape(gname or "")
+    pref_u = html.unescape(exact_prefix or "")
+    if pref_u:
+        return cn_u.startswith(pref_u)
+    cn_l = cn_u.lower()
+    gn_l = gn_u.lower().strip()
     if not cn_l or not gn_l:
         return False
     if gn_l in cn_l:

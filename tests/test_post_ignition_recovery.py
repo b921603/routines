@@ -742,7 +742,15 @@ class TestC2AtomicOnboardAndWorkflowHardening(unittest.TestCase):
 
 class TestC3GhostCleanupCoverAndRetire(unittest.TestCase):
     def test_repo_ghost_states_and_p41_live_policy(self):
-        ghosts = ("Short History Of...", "The Peter Attia Drive")
+        pol = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
+        active_names = {
+            str(p.get("search") or "").strip()
+            for p in ((pol.get("pipeline") or {}).get("pits") or [])
+            if isinstance(p, dict) and p.get("status") != "paused"
+        } | set(((pol.get("podcast") or {}).get("owners") or {}).keys())
+        # Only shows NOT legitimately onboarded into policies.json are ghosts
+        ghosts = tuple(g for g in ("Short History Of...", "The Peter Attia Drive") if g not in active_names)
+        self.assertIn("Short History Of...", ghosts)
         gs = json.loads((ROOT / "state/gate-state.json").read_text(encoding="utf-8"))
         for ghost in ghosts:
             self.assertFalse(any(a.get("name") == ghost for a in (gs.get("approvals") or [])))
@@ -763,7 +771,6 @@ class TestC3GhostCleanupCoverAndRetire(unittest.TestCase):
             wo = json.loads(wo_p.read_text(encoding="utf-8"))
             self.assertNotIn(wo.get("name"), ghosts)
 
-        pol = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
         p41 = pol["patrol"]["p41"]
         self.assertIn("ai_subtitle_requeue", p41["live_actions"])
         self.assertNotIn("ai_subtitle_requeue", p41["shadow_actions"])

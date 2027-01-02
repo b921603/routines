@@ -154,7 +154,7 @@
    },
    "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas": {
     "repo": "routines",
-    "writer": "podcast/mindscape_update.py",
+    "writer": "podcast/fleet_engine.py",
     "patrol": "read-only"
    },
    "The Rest Is History": {
