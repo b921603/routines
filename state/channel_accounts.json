@@ -879,10 +879,18 @@
    "at": "2027-01-02 15:21:08",
    "name": "The Peter Attia Drive",
    "series": "The Peter Attia Drive"
+  },
+  "0c046822-2178-4e2d-95a6-1eac4c49a56a": {
+   "acct": "fleet6591",
+   "source": "a_hombros_de_gigantes",
+   "origin": "assigned",
+   "at": "2027-01-02 16:40:19",
+   "name": "A hombros de gigantes",
+   "series": "A hombros de gigantes"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798903268,
+ "updated": 1798908019,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
