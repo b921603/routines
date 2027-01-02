@@ -138,7 +138,41 @@
      "vip": false
     }
    }
+  },
+  {
+   "at": "2027-01-02T15:20:07Z",
+   "series": "The Peter Attia Drive",
+   "chosen": "main",
+   "reason": "tier=flagship(matched), min_managed_load: shows=4/∞, backfills=0, wk_eps=4.0, buckets=23/80, vip=True",
+   "routing_tier": "flagship",
+   "lang": "en",
+   "wants_vip_tiebreak": true,
+   "rejected": {
+    "fleet6591": "not_in_allowed_accounts"
+   },
+   "load_snapshot": {
+    "main": {
+     "active_shows": 4,
+     "cap_shows": null,
+     "active_backfills": 0,
+     "managed_buckets": 23,
+     "max_buckets": 80,
+     "routing_role": "flagship",
+     "upload_enabled": true,
+     "vip": true
+    },
+    "fleet6591": {
+     "active_shows": 4,
+     "cap_shows": null,
+     "active_backfills": 0,
+     "managed_buckets": 18,
+     "max_buckets": 80,
+     "routing_role": "bulk",
+     "upload_enabled": true,
+     "vip": false
+    }
+   }
   }
  ],
- "updated_at": "2027-01-01T02:15:59Z"
+ "updated_at": "2027-01-02T15:20:07Z"
 }

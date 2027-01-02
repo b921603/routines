@@ -1,62 +1,63 @@
 {
  "v": 2,
- "at": 1798769759.2207768,
- "itunes_id": 1753399812,
+ "at": 1798903207.11435,
+ "itunes_id": 1400828889,
  "lang": "en",
- "name": "Complex Systems with Patrick McKenzie (patio11)",
- "channel_name": "Complex Systems with Patrick McKenzie (patio11)",
- "short_name": "Complex Systems",
- "slug": "complex_systems",
- "ch_desc": "由科技金融專家 Patrick McKenzie (patio11) 主持，深度拆解現代文明背後的隱藏系統。從金融清算、市政基建到 AI 激勵機制，節目不談表面新聞，而是深入制度與技術底層，揭示世界運作的真實邏輯。這是一場高信噪比的系統思維訓練，為聽眾提供跨越領域、長久有效的認知框架與決策模型。",
+ "name": "The Peter Attia Drive",
+ "channel_name": "The Peter Attia Drive",
+ "short_name": "The Peter Attia Drive",
+ "slug": "peter_attia_drive",
+ "ch_desc": "由醫師兼長壽醫學先驅 Peter Attia 主持的旗艦級深度對談節目（The Peter Attia Drive）。每集聚焦代謝健康、心血管預防、運動處方、睡眠與神經科學等核心議題，與全球頂尖學者及臨床專家進行第一性原理拆解。語言精準理性、論證紮實，適合英語進階聽眾建立長期的健康素養與實證思維框架。",
  "assigned_acct": "main",
  "routing_tier": "flagship",
  "routing_rationale": "",
  "bucket_capacity": 100,
- "est_show_buckets": 2,
- "alloc_reason": "tier=flagship(matched), min_managed_load: shows=3/∞, backfills=0, wk_eps=3.0, buckets=21/80, vip=True",
- "feed_url": "https://feeds.transistor.fm/complex-systems-with-patrick-mckenzie-patio11",
- "genre": "Investing",
+ "est_show_buckets": 5,
+ "alloc_reason": "tier=flagship(matched), min_managed_load: shows=4/∞, backfills=0, wk_eps=4.0, buckets=23/80, vip=True",
+ "feed_url": "https://rss.libsyn.com/shows/121729/destinations/713489.xml",
+ "genre": "Medicine",
  "genres": [
-  "Investing",
-  "Business"
+  "Medicine",
+  "Health & Fitness",
+  "Fitness"
  ],
- "median_min": 63.5,
+ "median_min": 109.4,
  "eps_week": 0.9,
- "est_backfill_days": 0.4,
+ "est_backfill_days": 1.6,
  "coverage_status": "incomplete_or_stale",
  "selected_track": "gap_longtail",
- "target_subcat": "3-1",
- "why_not_top_numeric": "選中最高分者。其作為 3-1 總經與系統思辨的 S 級黃金原型，完美填補了艦隊在『資本配置與底層激勵機制』上的 0 檔缺口。相較於 5-1 的 Peter Attia，其對於現代文明隱藏運作（金融、基建、AI）的拆解更具跨學科的普適啟發性，且目前平台覆蓋率僅 65%，具備極高的系統性補完價值與不可替代的智力密度。",
+ "target_subcat": "5-1",
+ "why_not_top_numeric": "本次順勢欽點 taste_score_100 最高（90）且同時為 5-1 零覆蓋缺口之 S 級黃金原型 The Peter Attia Drive。雖 Ologies with Alie Ward 的規則分 v2 較高（104.1）且具 429 天平台鏡像落後與高親和力科普魅力，但 4-3 已有現役 Sean Carroll's Mindscape 坐鎮；Alex Andreou's Podyssey 雖富希臘神話與英倫存在哲思火花，卻與 6-4 現役 Hardcore Literature 部分重疊，且僅 32 集（週更 0.3 集）尚難擔任主幹。相較之下，艦隊目前在長壽生醫與臨床預防醫學領域完全空白（5-1、5-2 皆為 0 檔缺口），此檔不僅以 470 集雄厚實證存量及目標平台僅 17% 覆蓋率（80/470）帶來極高補完價值，更補齊艦隊最關鍵的硬核健康科學拼圖，具不可替代的戰略地",
  "cooldown_override_reason": "",
  "approved_by": "gate-net-v3",
  "nodes": {
-  "N1": "刻意棄用 overall 軌規則高分照抄，精準一次覆蓋全部 5 大零檔優先缺口（5-1/5-2/3-1/3-4/9-1），同時納入 3 檔 S 級黃金原型與 1 檔高雋永度希臘神話史學野卡進入深評。",
-  "N1_track_balance": "overall 軌全數淘汰（6-1 已有現役 The Rest Is History，3-4 高頻理財不如 Masters in Business，Mamamia 與 Begin Again 偏短效或與 TFF/HTF 重疊）；gap_longtail 保留 4 檔系統性補齊 5-1（The Peter Attia Drive）、5-2（The Proof）、3-1（Complex Systems）、9-1（Where is Austin Tice?，交由紅隊嚴審 True ",
-  "N2": "本輪 6 檔皆屬高水準候選，原 RSS 全數正常更新（切勿將 Masters in Business 平台鏡像落後 356 天誤判為原節目停更）。建議優先排序為：1) Complex Systems（3-1 零覆蓋、S 級原型、極低回填成本，惟需修正誤抓之 wiki）；2) The Peter Attia Drive（5-1 零覆蓋、S 級原型、鏡像缺口 83%，留意 AMA 短集預覽）；3) Alex Andreou's Podyssey（全場敘事魅力最高之 6-4 混沌野",
+  "N1": "跳脫 v2 規則分排名，系統性補齊全部 4 個優先 0 檔缺口（5-1/5-2/3-4/9-1），並各保留 1 檔綜合軌高長青科普與 1 檔人文神話混沌野卡進入深評。",
+  "N1_track_balance": "跨軌配置為缺口長尾軌 3 檔（The Peter Attia Drive [5-1]、The Proof with Simon Hill [5-2]、I’m Not a Monster Presents… Where is Austin Tice? [9-1，交紅隊嚴審 True Crime 標籤與紀實新聞邊界]）、S 級補完軌 1 檔（Masters in Business [3-4，取代高頻短壽命的 She's On The Money 與 Equity Mates]）、",
+  "N2": "本次深評嚴格區分平台鏡像缺口（屬補完利多）與原節目更新狀態（全數 6 檔均在 2026-10 至 2026-12 維持有效 RSS）。依 4 維主觀品味總分：The Peter Attia Drive(90) 為 5-1 S 級旗艦首選；Ologies(83) 與 Alex Andreou's Podyssey(82) 分別展現頂級科普與古典人文野卡魅力，但所屬 4-3／6-4 非 0 檔缺口；BBC Sounds 調查紀錄(81) 低成本補齊 9-1 缺口但須控管 True",
   "N2_ranked": [
-   {
-    "itunes_id": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "track": "gap_longtail",
-    "subcat": "3-1",
-    "intellectual_density": 24,
-    "five_year_evergreen": 23,
-    "craft_and_voice": 18,
-    "complementarity_or_spark": 24,
-    "taste_score_100": 89,
-    "archetype_comparison": "自身即為品味憲章欽點的 S 級黃金原型（Complex Systems with Patrick McKenzie, 3-1），與 Odd Lots、Dan Carlin 同屬以第一性原理拆解底層系統機制的典範。完全遠離 C 級反例（無碎片快訊、無口水政論、無空泛療癒），每集皆將金融清算、市政基建或 AI 對齊拆解為可長久復用的心智模型。"
-   },
    {
     "itunes_id": 1400828889,
     "name": "The Peter Attia Drive",
     "track": "gap_longtail",
     "subcat": "5-1",
-    "intellectual_density": 23,
+    "intellectual_density": 24,
     "five_year_evergreen": 22,
-    "craft_and_voice": 19,
+    "craft_and_voice": 20,
     "complementarity_or_spark": 24,
-    "taste_score_100": 88,
-    "archetype_comparison": "自身即為品味憲章明列的 S 級黃金原型（The Peter Attia Drive, 5-1），兼具臨床實證嚴謹度與長篇深度訪談結構，明確與 C 級反例中的占星玄學、心靈雞湯及碎片健康快訊劃清界線。"
+    "taste_score_100": 90,
+    "archetype_comparison": "本身即品味憲章欽點之 5-1 S 級黃金原型（The Peter Attia Drive），展現醫學實證與第一性原理拆解高度，遠離 C 級健康雞湯或碎片快訊；惟部分 AMA 與藥物討論較偏臨床工具性，語調較 Hardcore History 或 On Being 理性克制。"
+   },
+   {
+    "itunes_id": 1278815517,
+    "name": "Ologies with Alie Ward",
+    "track": "overall",
+    "subcat": "4-3",
+    "intellectual_density": 20,
+    "five_year_evergreen": 24,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 16,
+    "taste_score_100": 83,
+    "archetype_comparison": "氣質接近 S 級 StarTalk Radio(4-3) 的大師級知識科普與高親和力口吻，雖掛 Comedy 標籤卻以真實學科專家為核心，絕非 C 級無主軸熟人喜劇閒聊；理論深度略遜 Mindscape，但趣味與聲音魅力更勝一籌。"
    },
    {
     "itunes_id": 1798575126,
@@ -65,99 +66,84 @@
     "subcat": "6-4",
     "intellectual_density": 20,
     "five_year_evergreen": 23,
-    "craft_and_voice": 24,
-    "complementarity_or_spark": 15,
+    "craft_and_voice": 23,
+    "complementarity_or_spark": 16,
     "taste_score_100": 82,
-    "archetype_comparison": "受品味灰色地帶準則（6-4 非虛構人文與神話史學解析）保護，氣質近於 S 級原型 On Being 與現役 Hardcore Literature、The Rest Is History 的人文交會；與 C 級反例中的純喜劇閒聊、空泛療癒截然不同，以高密度研究承載幽默與詩意。"
+    "archetype_comparison": "受灰色地帶條款保護的 6-4 非虛構人文解析野卡，融合古典神話與存在主義哲思，精神上貼近 Hardcore Literature 與 On Being 的詩性優雅，完全避開 C 級空泛玄學療癒與純虛構娛樂。"
    },
    {
     "itunes_id": 1540251892,
     "name": "I’m Not a Monster Presents… Where is Austin Tice?",
     "track": "gap_longtail",
     "subcat": "9-1",
-    "intellectual_density": 18,
+    "intellectual_density": 19,
     "five_year_evergreen": 18,
-    "craft_and_voice": 23,
-    "complementarity_or_spark": 21,
-    "taste_score_100": 80,
-    "archetype_comparison": "在敘事工藝與田野調查厚度上靠近 S 級原型 60 Minutes 的長篇紀錄質感，並非 C 級反例所指「流水線獵奇真實犯罪」；雖掛載 True Crime 分類標籤，實質為 BBC 獲獎戰地與反恐深度調查報導。"
-   },
-   {
-    "itunes_id": 1367773989,
-    "name": "The Proof with Simon Hill",
-    "track": "gap_longtail",
-    "subcat": "5-2",
-    "intellectual_density": 20,
-    "five_year_evergreen": 20,
-    "craft_and_voice": 18,
-    "complementarity_or_spark": 21,
-    "taste_score_100": 79,
-    "archetype_comparison": "體質接近 S 級原型 The Peter Attia Drive（5-1）與 Huberman Lab（5-2），重視科學證據與專家對談，明確區隔於 C 級反例的誇大養生雞湯或空泛療癒；但權威光環與第一性原理尖銳度略遜於 Attia 本尊。"
+    "craft_and_voice": 24,
+    "complementarity_or_spark": 20,
+    "taste_score_100": 81,
+    "archetype_comparison": "敘事工藝逼近 S 級 60 Minutes(2-2) 與頂級 BBC 深度調查紀錄片，雖標籤含 True Crime，實為戰地記者失蹤與極端主義的嚴肅新聞調查，與 C 級流水線獵奇罪案有本質區隔。"
    },
    {
     "itunes_id": 730188152,
     "name": "Masters in Business",
     "track": "s_tier_upgrade",
     "subcat": "3-4",
-    "intellectual_density": 19,
-    "five_year_evergreen": 15,
+    "intellectual_density": 21,
+    "five_year_evergreen": 18,
     "craft_and_voice": 16,
-    "complementarity_or_spark": 22,
-    "taste_score_100": 72,
-    "archetype_comparison": "雖列於 S 級黃金原型清單（Masters in Business, 3-4），但對比同子類典範 Invest Like the Best 或跨子類 Complex Systems，本節目較常滑向財經新聞時事訪談，雖未觸及 C 級反例的日更頭條或口水政論，卻存在一定程度的時效化與主持質感短板。"
+    "complementarity_or_spark": 23,
+    "taste_score_100": 78,
+    "archetype_comparison": "本身為 3-4 S 級黃金原型（Masters in Business），來賓陣容達機構投資人與前 SEC 主席級別，明顯優於 C 級財經快訊或投資喊單；惟宿主提問鋒芒與音質穩定度略遜同類標竿 Invest Like the Best 與現役 Complex Systems。"
+   },
+   {
+    "itunes_id": 1367773989,
+    "name": "The Proof with Simon Hill",
+    "track": "gap_longtail",
+    "subcat": "5-2",
+    "intellectual_density": 19,
+    "five_year_evergreen": 20,
+    "craft_and_voice": 17,
+    "complementarity_or_spark": 20,
+    "taste_score_100": 76,
+    "archetype_comparison": "瞄準 5-2 S 級原型 Huberman Lab 所在的實證營養與體能領域，訪談臨床專家並遠離 C 級偽科學占星或碎片雞湯；但臨床深度略低於 Peter Attia，且帶較明顯商業保健品置入痕跡。"
    }
   ],
   "redteam": [
-   {
-    "pick": 1753399812,
-    "name": "Complex Systems with Patrick McKenzie (patio11)",
-    "track": "gap_longtail",
-    "veto": false,
-    "fatal_risks": "無不可緩解之致命風險。RSS 與 Apple 集數比為 1.0（116 集完整），Transistor.fm 公開源無付費牆與 DRM 風險；屬 3-1 優先零覆蓋缺口及 S 級黃金原型，非日更時效政論或娛樂虛構；目標平台目前覆蓋率僅 64.7%（75/116）且滯後 33 天，預估回填僅需 0.4 天，性價比極高。",
-    "hardening": "1. 錯配人物防呆：候選資料中 wiki_summary 誤抓南非政治人物 Patrick Cecil McKenzie，下游生成節目簡介或知識標籤時須嚴禁引用該錯誤維基摘要，改以主持人 patio11（金融科技與基礎設施研究者）及節目 desc 為準。2. 槽位與去重排程：fleet6591 目前尚在回填 this_podcast_will（缺 62 集），建議將本檔 116 集回填任務優先派駐至無積壓的 main 帳號，並針對平台既有 75 集作 GUID/標題精準去重，確保近 33 天缺口完整補齊。3. 單集時長與轉錄利用：雖中位時長 63.5 分鐘，但部分單集僅 22–34 分鐘且聽眾"
-   },
    {
     "pick": 1400828889,
     "name": "The Peter Attia Drive",
     "track": "gap_longtail",
     "veto": false,
-    "fatal_risks": "無不可緩解之致命風險。候選為 5-1 零覆蓋優先缺口之 S 級黃金原型，Libsyn 公開 RSS（rss_vs_apple_ratio=1.0，470 集）無全頻道付費牆或 DRM 封鎖，平台覆蓋率僅 17%（80/470）且預估回填僅 1.6 天，長青度 15/15、中位時長 109.4 分鐘。次要非致命瑕疵僅在於公開源內含約 15–20 分鐘的 AMA 會員試聽截斷集（如 #419 僅 19.1m）、少量重播集（Rebroadcast），以及未提供 RSS 原生逐字稿標籤（transcript_tag=false）。",
-    "hardening": "1. 回填過濾規則：建議於入庫管線針對標題含「AMA」且時長低於 30 分鐘的付費牆預告切片（如 #419 19.1m）及「Rebroadcast」舊集重播進行標記或降權過濾，避免重複轉錄浪費雙帳分段配額；2. 槽位排程隔離：fleet6591 帳號目前仍在回填 this_podcast_will（尚缺 62 集），建議將本檔指派至當前全數 100% 穩態的 main 帳號執行 1.6 天高速回填；3. 逐字稿與源檢查：因 transcript_tag 為 false，需確保走全量 ASR 轉錄並抽檢 Libsyn enclosure MP3 公開可下載性與轉址穩定度。"
+    "fatal_risks": "無不可緩解之致命風險，但存在四項可工程緩解的實質隱患：(1) 局部付費牆／AMA 試聽截斷污染：雖 rss_vs_apple_ratio 為 1.0 且含 470 集，主訪談完整（如 92.1m、145.1m），但樣本 #419 – AMA #92 僅 19.1m，屬典型會員付費內容在公開 RSS 釋出的截斷預告，若未過濾將造成聽感斷裂與覆蓋率虛高；(2) 重播（Rebroadcast）膨脹與長音訊轉寫負載：樣本 5 集中即有 2 集明確標註 Rebroadcast（AMA #47 68.8m、Ep. #162 137.4m），且中位時長高達 109.4m、transcript_tag=fal",
+    "hardening": "建議採取五項強化措施：(1) 截斷預告與付費片段隔離：對標題含 AMA 且時長低於 35 分鐘（或內文指向會員完整版）的單集加註 preview_only 標籤並排除出核心長青索引，同時於頻道層級註記 AMA 完整版屬外部付費牆，避免誤導使用者；(2) 重播去重與分級回填：以標題正則（Rebroadcast／舊集編號映射）識別重播集，優先回填原創完整訪談（>=60m），重播集預設跳過或僅保留缺漏補位，並將回填驗收基準改以獨立原創集數計算而非盲目追齊 470 集；(3) 長單集吞吐與既有 80 集核對：先稽核平台既有 17%（80 集）是否含舊截斷檔或重複項，對 109.4m 超長單集啟用分段斷"
+   },
+   {
+    "pick": 1278815517,
+    "name": "Ologies with Alie Ward",
+    "track": "overall",
+    "veto": false,
+    "fatal_risks": "未觸及六大不可緩解之致命紅線（rss_vs_apple_ratio=1.0、無付費牆截斷、Simplecast 公開源無 DRM、平台僅覆蓋 2.6% 且停更 429 天、具實質專家訪談非純喜劇閒聊），但存在四項顯著風險需嚴審：1. 缺口誤標與題材重疊風險：diversity_note 誤標 4-3 為優先 0 檔缺口且掛上 neuro_nutrition，但現役艦隊已有 Mindscape (4-3) 與科普敘事相近的 This Podcast Will Kill You (5-3)，真正 0 檔缺口（5-1、5-2、3-4、9-1）仍未補齊，具明顯機會成本；2. 混雜非正片與娛樂化稀釋風險",
+    "hardening": "1. 更正策展優先序：送交 N4 時須標記 4-3 非 0 檔缺口且不應以 neuro_nutrition 冒充 5-1/5-2 補位，明確定位為核心科普擴編或混沌野卡，並保留槽位優先推進 5-1、5-2、3-4、9-1；2. 嚴格 RSS 預清洗去重：回填前設定規則排除標題含 Encore、Replay、Mixtape、Smologies、Trailer、Promo 等條目及過短時長集數，避免重複轉寫浪費算力；3. 實測校正回填排程：先試跑 10 集驗證 MP3 連通性、無防盜鏈 403 與真實分段數，校正預估天數後採取倒序分批回填（先近 2 年新集、後早期庫存）以保護雙帳併發槽位；4. 廣"
    },
    {
     "pick": 1798575126,
     "name": "Alex Andreou's Podyssey",
     "track": "chaos_wildcard",
     "veto": false,
-    "fatal_risks": "無不可緩解之致命風險。經灰區加嚴審查（nonfiction_humanities_analysis），從抽樣集數（古代心理健康啟示、卡繆與西西弗斯哲學探討、諾蘭版奧德賽深評）與聽眾口碑可見其為紮實之神話史學與人文哲學解析，非純虛構廣播劇或娛樂閒聊；Megaphone 公開 RSS 完整無付費截斷（rss_vs_apple_ratio=1.0，共 32 集，中位時長 57.6 分鐘），目標平台尚無覆蓋且回填工時僅 0.1 天。",
-    "hardening": "1. 過濾非正片雜訊：抽樣含 9.1 分鐘的季前說明集數（Season 2 - All The Details）與 Live Q&A，建議設定時長或標題規則排除低於 15 分鐘之公告預告音檔，確保轉錄語料純度。2. 追蹤斷更與低頻風險：更新極度低頻（cadence 0.3，單集間隔長達數月）且評分基數尚缺，雖作為混沌野卡試錯成本極低，仍須監控後續季更連續性，若轉為會員付費牆或長期停更即轉為靜態典藏。3. 嚴控缺口排擠：6-4 已有 Hardcore Literature、6-1 已有 The Rest Is History，本檔放行後應嚴格把關後續槽位，優先補足 5-1、5-2、3-1、3-4"
+    "fatal_risks": "無不可緩解之致命風險。灰區查核通過：節目屬紮實希臘神話與人文哲學拆解（含古希臘心理觀照與卡繆等主題），非純虛構廣播劇、獵奇犯罪或短期政論；託管於 Megaphone 公開 RSS、rss_vs_apple_ratio=1.0（32 集、預估回填 0.1 天）且平台尚無鏡像。惟存在四項顯著攻防弱點：① 欄位語意衝突與艦隊重疊：diversity_note 誤稱補位 0 檔缺口 6-4，實則現役已有 Hardcore Literature(6-4) 與 The Rest Is History(6-1)，真正 0 檔缺口為 5-1/5-2/3-4/9-1（is_priority_gap=false）",
+    "hardening": "① 開坑前人工抽查 feeds.megaphone.fm/podyssey：核對第一、二季編號連續性、確認無付費牆試聽截斷檔，並檢驗 Megaphone 動態插播廣告對分段切音的影響；② 納入時排除小於 15 分鐘之季前公告或純宣傳短片，並將 Live Q&A 與影視熱點連動集獨立標記；③ 因 transcript_tag=false 且富含希臘神話與哲學專有名詞，須於轉寫流程準備專有名詞詞表以降低辨識錯誤率；④ 嚴格鎖定為 chaos_wildcard 輕量試點（僅消耗 0.1 天回填額度），不得排擠 5-1/5-2/3-4/9-1 優先缺口名額，且若後續連續 4 個月無正片更新即應轉為停更"
    }
   ],
-  "taste": "以第一性原理剝開世界運行的洋蔥皮，是高階決策者必備的系統思維磨刀石。",
-  "five_year_case": "節目聚焦於金融清算、市政基建與技術激勵等現代文明的『硬底層』，這些系統的運作邏輯在 5 年內極少發生本質變更，其產出的心智模型具備極強的跨時空解釋力，屬於典型的長青典藏內容。",
+  "taste": "用臨床醫師的冷靜手術刀切開健康喧囂，為艦隊補上一根足以鎮場五年的長壽科學定海神針。",
+  "five_year_case": "以代謝健康、心血管預防、運動處方、神經退化與臨床證據判讀為核心骨幹，屬高度抗時效衰減的長青實證知識地基，雖偶有新藥討論或 AMA 工具性集數，但主軸在 5 年尺度內仍具極高反覆重聽與檢索價值；且原節目維持穩定更新（ep_wk 0.9，rss_latest 2026-12-21），1.6 天即可完成歷史長篇回填，適合長期典藏維護。",
   "selected_track": "gap_longtail",
-  "target_subcat": "3-1",
-  "why_not_top_numeric": "選中最高分者。其作為 3-1 總經與系統思辨的 S 級黃金原型，完美填補了艦隊在『資本配置與底層激勵機制』上的 0 檔缺口。相較於 5-1 的 Peter Attia，其對於現代文明隱藏運作（金融、基建、AI）的拆解更具跨學科的普適啟發性，且目前平台覆蓋率僅 65%，具備極高的系統性補完價值與不可替代的智力密度。",
+  "target_subcat": "5-1",
+  "why_not_top_numeric": "本次順勢欽點 taste_score_100 最高（90）且同時為 5-1 零覆蓋缺口之 S 級黃金原型 The Peter Attia Drive。雖 Ologies with Alie Ward 的規則分 v2 較高（104.1）且具 429 天平台鏡像落後與高親和力科普魅力，但 4-3 已有現役 Sean Carroll's Mindscape 坐鎮；Alex Andreou's Podyssey 雖富希臘神話與英倫存在哲思火花，卻與 6-4 現役 Hardcore Literature 部分重疊，且僅 32 集（週更 0.3 集）尚難擔任主幹。相較之下，艦隊目前在長壽生醫與臨床預防醫學領域完全空白（5-1、5-2 皆為 0 檔缺口），此檔不僅以 470 集雄厚實證存量及目標平台僅 17% 覆蓋率（80/470）帶來極高補完價值，更補齊艦隊最關鍵的硬核健康科學拼圖，具不可替代的戰略地",
   "cooldown_override_reason": "",
   "routing_tier": "flagship",
   "routing_rationale": "",
-  "short_name": "Complex Systems",
-  "slug": "complex_systems"
+  "short_name": "The Peter Attia Drive",
+  "slug": "peter_attia_drive"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
- "dispatched": {
-  "at": "2027-01-01 02:16:05",
-  "ts": 1798769765.1496246,
-  "slug": "complex_systems",
-  "first_run": true,
-  "assigned_acct": "main",
-  "dispatch": 204
- },
- "consumed": {
-  "at": "2027-01-01T02:16:12Z",
-  "slug": "complex_systems",
-  "assigned_acct": "main",
-  "onboarded": true,
-  "run_id": "53074586751"
- }
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
 }
