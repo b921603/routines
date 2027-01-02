@@ -2767,7 +2767,7 @@
    "routing_tier": "flagship",
    "routing_rationale": "",
    "bucket_capacity": 100,
-   "status": "pending_onboard",
+   "status": "onboarded",
    "selected_track": "gap_longtail",
    "target_subcat": "5-1",
    "why_not_top_numeric": "本次順勢欽點 taste_score_100 最高（90）且同時為 5-1 零覆蓋缺口之 S 級黃金原型 The Peter Attia Drive。雖 Ologies with Alie Ward 的規則分 v2 較高（104.1）且具 429 天平台鏡像落後與高親和力科普魅力，但 4-3 已有現役 Sean Carroll's Mindscape 坐鎮；Alex Andreou's Podyssey 雖富希臘神話與英倫存在哲思火花，卻與 6-4 現役 Hardcore Literature 部分重疊，且僅 32 集（週更 0.3 集）尚難擔任主幹。相較之下，艦隊目前在長壽生醫與臨床預防醫學領域完全空白（5-1、5-2 皆為 0 檔缺口），此檔不僅以 470 集雄厚實證存量及目標平台僅 17% 覆蓋率（80/470）帶來極高補完價值，更補齊艦隊最關鍵的硬核健康科學拼圖，具不可替代的戰略地",
@@ -2777,7 +2777,9 @@
    "model": "gemini-helium",
    "perennial": 15,
    "score": 74.1,
-   "auto": true
+   "auto": true,
+   "onboarded_at": "2027-01-02T15:20:24Z",
+   "onboard_run_id": "53316634786"
   }
  ],
  "llm_model": "gemini-helium",

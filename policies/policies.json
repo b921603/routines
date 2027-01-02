@@ -44,6 +44,7 @@
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
+   "The Peter Attia Drive": "main",
    "Complex Systems with Patrick McKenzie (patio11)": "main",
    "This Podcast Will Kill You": "fleet6591",
    "Sean Carroll's Mindscape: Science, Society, Philosophy, Culture, Arts, and Ideas": "fleet6591",
@@ -136,6 +137,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "The Peter Attia Drive": {
+    "repo": "routines",
+    "writer": "podcast/fleet_engine.py",
+    "patrol": "read-only"
+   },
    "Complex Systems with Patrick McKenzie (patio11)": {
     "repo": "routines",
     "writer": "podcast/fleet_engine.py",
@@ -324,6 +330,13 @@
    "execution": "full=核准→work order→auto_onboard 自動上艦+首跑（事後可由 retire.yml 一鍵否決並寫入負面記憶）；propose=僅提案不開坑"
   },
   "pits": [
+   {
+    "family": "peter_attia_drive",
+    "prefix": "The Peter Attia Drive",
+    "mode": "backlog",
+    "search": "The Peter Attia Drive",
+    "status_report": "pit-status/1"
+   },
    {
     "family": "complex_systems",
     "prefix": "Complex Systems",

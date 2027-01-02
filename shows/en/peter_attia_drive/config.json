@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "lang": "en",
+ "slug": "peter_attia_drive",
+ "name": "The Peter Attia Drive",
+ "short": "The Peter Attia Drive",
+ "rss": "https://rss.libsyn.com/shows/121729/destinations/713489.xml",
+ "desc": "由醫師兼長壽醫學先驅 Peter Attia 主持的旗艦級深度對談節目（The Peter Attia Drive）。每集聚焦代謝健康、心血管預防、運動處方、睡眠與神經科學等核心議題，與全球頂尖學者及臨床專家進行第一性原理拆解。語言精準理性、論證紮實，適合英語進階聽眾建立長期的健康素養與實證思維框架。",
+ "assigned_acct": "main",
+ "routing_tier": "flagship",
+ "bucket_capacity": 100,
+ "engine": "fleet_v2",
+ "paused": false,
+ "days_window": 4,
+ "max_per_run": 2,
+ "backfill_max": 180,
+ "par_workers": 3,
+ "time_budget_min": 240,
+ "cid_env": "PETER_ATTIA_DRIVE_CID",
+ "created_at": "2027-01-02 15:20:23"
+}
