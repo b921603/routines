@@ -2,6 +2,193 @@
  "v": 1,
  "runs": [
   {
+   "at": "2027-01-02T02:06:45Z",
+   "patrol_write": true,
+   "live_actions": [
+    "ai_subtitle_requeue",
+    "channel_desc_rewrite",
+    "group_member_rebind"
+   ],
+   "shadow_actions": [
+    "episode_cover_repost"
+   ],
+   "shadow_until": "2026-12-20T16:00:00Z",
+   "max_heals_per_run": 10,
+   "executed_count": 3,
+   "shadow_count": 0,
+   "executed": [
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "How To Fail - Specials",
+     "cid": "d7b28f42-7003-4037-b7c7-80715bd64df6",
+     "mids": [
+      "3ee1bf8c-5250-4149-a8b4-cd00d365f338"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 401-500",
+     "cid": "dad172df-e133-47ca-a5be-0f0fdb50ab55",
+     "mids": [
+      "8bad04d1-d7f3-473a-a38b-602fc11a1919"
+     ],
+     "ok": true
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "mode": "live",
+     "source": "api_audit",
+     "acct": "main",
+     "vip": true,
+     "channel": "On Being with Krista Tippett 501-600",
+     "cid": "d36c2252-9978-4a78-b3d6-e10b29139a1f",
+     "mids": [
+      "ea1fa10a-7434-4fb6-8c50-688d73dd39c3",
+      "9905999f-ba9b-4c6e-bd75-15f42300ed6e"
+     ],
+     "ok": true
+    }
+   ],
+   "shadowed": [],
+   "skipped": [
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Hardcore Literature",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Mindscape",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Mindscape 101-200",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Mindscape 201-300",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Mindscape 301-400",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "Mindscape 401-500",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "main",
+     "channel": "On Being with Krista Tippett 501-600",
+     "mid": "09edbc23-ce98-481d-b03c-8352281d0374",
+     "attempts": 2,
+     "next_retry_ts": 1798941042.3335128,
+     "reason": "subtitle_backoff"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "main",
+     "channel": "On Being with Krista Tippett 501-600",
+     "mid": "b34e6f6d-782f-4f03-a88d-51cb919d3f07",
+     "attempts": 2,
+     "next_retry_ts": 1798941042.3335128,
+     "reason": "subtitle_backoff"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 101-200",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 201-300",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 301-400",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 401-500",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 501-600",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 601-700",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "The Rest Is History 701-800",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "This Podcast Will Kill You",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "This Podcast Will Kill You 101-200",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "This Podcast Will Kill You 201-300",
+     "reason": "non_vip_excluded"
+    },
+    {
+     "action": "ai_subtitle_requeue",
+     "acct": "fleet6591",
+     "channel": "This Podcast Will Kill You 301-400",
+     "reason": "non_vip_excluded"
+    }
+   ]
+  },
+  {
    "at": "2027-01-01T02:00:45Z",
    "patrol_write": true,
    "live_actions": [
@@ -3929,145 +4116,45 @@
     }
    ],
    "skipped": []
-  },
-  {
-   "at": "2026-12-14T13:35:22Z",
-   "patrol_write": true,
-   "live_actions": [
-    "channel_desc_rewrite",
-    "group_member_rebind"
-   ],
-   "shadow_actions": [
-    "ai_subtitle_requeue",
-    "episode_cover_repost"
-   ],
-   "shadow_until": "2026-12-20T16:00:00Z",
-   "max_heals_per_run": 10,
-   "executed_count": 0,
-   "shadow_count": 5,
-   "executed": [],
-   "shadowed": [
-    {
-     "action": "ai_subtitle_requeue",
-     "mode": "shadow",
-     "source": "api_audit",
-     "acct": "main",
-     "vip": true,
-     "channel": "How To Fail - Specials",
-     "sampled": 59,
-     "eligible_count": 1,
-     "missing_mids": [
-      "3ee1bf8c-5250-4149-a8b4-cd00d365f338"
-     ],
-     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
-    },
-    {
-     "action": "ai_subtitle_requeue",
-     "mode": "shadow",
-     "source": "api_audit",
-     "acct": "main",
-     "vip": true,
-     "channel": "On Being with Krista Tippett 001-100",
-     "sampled": 102,
-     "eligible_count": 3,
-     "missing_mids": [
-      "5a02aaf6-59bb-479e-ab06-b9d14b1242a4",
-      "772f7eaa-375a-4445-833d-7d6d935119d2",
-      "cdccec81-af61-4e22-a030-a28d40238862"
-     ],
-     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
-    },
-    {
-     "action": "ai_subtitle_requeue",
-     "mode": "shadow",
-     "source": "api_audit",
-     "acct": "main",
-     "vip": true,
-     "channel": "On Being with Krista Tippett 101-200",
-     "sampled": 121,
-     "eligible_count": 22,
-     "missing_mids": [
-      "846c1786-c575-419a-aa8c-89d9ceb51fd0",
-      "4b398bc9-7392-4c1f-a5ee-eaffaa15e822",
-      "718f6b2f-5a38-43e0-853a-dc6b078e30eb",
-      "659b580f-71be-4a5a-9aa5-d8281339649e",
-      "a6044859-2fc9-4fd9-b985-ac288152d148"
-     ],
-     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
-    },
-    {
-     "action": "ai_subtitle_requeue",
-     "mode": "shadow",
-     "source": "api_audit",
-     "acct": "main",
-     "vip": true,
-     "channel": "On Being with Krista Tippett 401-500",
-     "sampled": 147,
-     "eligible_count": 1,
-     "missing_mids": [
-      "8bad04d1-d7f3-473a-a38b-602fc11a1919"
-     ],
-     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
-    },
-    {
-     "action": "ai_subtitle_requeue",
-     "mode": "shadow",
-     "source": "api_audit",
-     "acct": "main",
-     "vip": true,
-     "channel": "On Being with Krista Tippett 501-600",
-     "sampled": 136,
-     "eligible_count": 8,
-     "missing_mids": [
-      "ea1fa10a-7434-4fb6-8c50-688d73dd39c3",
-      "9905999f-ba9b-4c6e-bd75-15f42300ed6e",
-      "3c12871f-b5a8-42d8-8d2c-0ac5290b7219",
-      "803260b8-3a33-46d1-a368-83bf93b73aed",
-      "09edbc23-ce98-481d-b03c-8352281d0374"
-     ],
-     "note": "shadow dry-run (VIP only; non-processing & empty-LRC only)"
-    }
-   ],
-   "skipped": []
   }
  ],
  "subtitle_requeue_attempts": {
   "3ee1bf8c-5250-4149-a8b4-cd00d365f338": {
-   "attempts": 2,
-   "last_at": "2026-12-29T03:50:15Z",
-   "last_ts": 1798516215.211155,
-   "next_retry_ts": 1798775415.211155,
-   "status": "pending",
+   "attempts": 3,
+   "last_at": "2027-01-02T02:06:39Z",
+   "last_ts": 1798855599.9820077,
+   "next_retry_ts": null,
+   "status": "dead_letter",
    "last_ok": true,
    "channel": "How To Fail - Specials",
    "cid": "d7b28f42-7003-4037-b7c7-80715bd64df6"
   },
   "8bad04d1-d7f3-473a-a38b-602fc11a1919": {
-   "attempts": 2,
-   "last_at": "2026-12-29T03:50:15Z",
-   "last_ts": 1798516215.211155,
-   "next_retry_ts": 1798775415.211155,
-   "status": "pending",
+   "attempts": 3,
+   "last_at": "2027-01-02T02:06:39Z",
+   "last_ts": 1798855599.9820077,
+   "next_retry_ts": null,
+   "status": "dead_letter",
    "last_ok": true,
    "channel": "On Being with Krista Tippett 401-500",
    "cid": "dad172df-e133-47ca-a5be-0f0fdb50ab55"
   },
   "ea1fa10a-7434-4fb6-8c50-688d73dd39c3": {
-   "attempts": 2,
-   "last_at": "2026-12-29T03:50:15Z",
-   "last_ts": 1798516215.211155,
-   "next_retry_ts": 1798775415.211155,
-   "status": "pending",
+   "attempts": 3,
+   "last_at": "2027-01-02T02:06:39Z",
+   "last_ts": 1798855599.9820077,
+   "next_retry_ts": null,
+   "status": "dead_letter",
    "last_ok": true,
    "channel": "On Being with Krista Tippett 501-600",
    "cid": "d36c2252-9978-4a78-b3d6-e10b29139a1f"
   },
   "9905999f-ba9b-4c6e-bd75-15f42300ed6e": {
-   "attempts": 2,
-   "last_at": "2026-12-29T03:50:15Z",
-   "last_ts": 1798516215.211155,
-   "next_retry_ts": 1798775415.211155,
-   "status": "pending",
+   "attempts": 3,
+   "last_at": "2027-01-02T02:06:39Z",
+   "last_ts": 1798855599.9820077,
+   "next_retry_ts": null,
+   "status": "dead_letter",
    "last_ok": true,
    "channel": "On Being with Krista Tippett 501-600",
    "cid": "d36c2252-9978-4a78-b3d6-e10b29139a1f"

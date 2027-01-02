@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated_at": "2026-12-27T18:41:48Z",
+ "updated_at": "2027-01-02T02:06:54Z",
  "items": {
   "1537788786": {
    "itunes_id": 1537788786,
@@ -7296,6 +7296,142 @@
    "coverage_stale_days": null,
    "coverage_gap_summary": "目標平台尚無同名頻道",
    "est_backfill_days": 0.1
+  },
+  "1212097275": {
+   "itunes_id": 1212097275,
+   "name": "Equity Mates Investing Podcast",
+   "artist": "Equity Mates Media",
+   "enriched_at": 1798855613,
+   "enriched_iso": "2027-01-02T02:06:53Z",
+   "feed_url": "https://feeds.acast.com/public/shows/8c560a52-84ff-4b06-b819-f4e9bd6e85ef",
+   "genres": [
+    "Investing",
+    "Business",
+    "Education",
+    "How To"
+   ],
+   "content_advisory": "Clean",
+   "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts116/v4/c1/e5/6b/c1e56b5b-c0ba-735a-c747-af4fa75e23bb/mza_9735080581481871195.jpeg/600x600bb.jpg",
+   "apple_track_count": 1241,
+   "rss_items": 1241,
+   "rss_vs_apple_ratio": 1.0,
+   "rss_truncated_suspect": false,
+   "full_description": "Bryce and Alec bring you Australia's best investing podcast. Join them, as they breakdown the barriers to investing, to make the markets accessible to everyone. Start your journey now! Hosted on Acast. See acast.com/privacy for more information.",
+   "author": "Equity Mates Media",
+   "itunes_type": "episodic",
+   "oldest_pub": "2017-01-22",
+   "newest_pub": "2026-12-16",
+   "span_years": 9,
+   "sampled_episodes": [
+    {
+     "title": "Buy, rent or rentvest? | Your Questions, Answered",
+     "pub": "2026-12-16",
+     "min": 43.5,
+     "desc": "Falling house prices, rising interest rates & the biggest shake-up to property investing in years. For our final episode of 2026, Bryce & Ren are joined by Pat Noll, founder and director of Runestone Finance, to clear the inbox of your biggest property questio"
+    },
+    {
+     "title": "Is debt recycling a scam? | Your Questions, Answered",
+     "pub": "2026-12-13",
+     "min": 42.4,
+     "desc": "Picking the right investments is only half the battle. How you hold them can make a massive difference to how much wealth you build over time. In this episode of our Summer Series, Bryce & Ren are joined by Alex Thompson from Viola Private Wealth to tackle som"
+    },
+    {
+     "title": "Is your portfolio too complicated? | Your Questions, Answered",
+     "pub": "2026-12-09",
+     "min": 42.9,
+     "desc": "How many ETFs do you actually need? Is thematic investing dead? And could a boring portfolio be your best bet for building serious wealth? In this episode of our Summer Series, Bryce & Ren are joined by Daniel Kelly, Chief Investment Officer at Viola Private W"
+    },
+    {
+     "title": "Is now a bad time to start investing? | Your Questions, Answered",
+     "pub": "2026-12-06",
+     "min": 34.5,
+     "desc": "If you could start your investing journey all over again, what would you do differently? After 10 years of investing, Bryce & Ren have learnt a few things. In this first episode of our Summer Series, we're clearing out the Equity Mates mailbag and answering yo"
+    },
+    {
+     "title": "Double down on your best ideas | Wealth Builders Pt 1",
+     "pub": "2023-05-10",
+     "min": 26.1,
+     "desc": "Welcome to the first part of our Wealth Builder's series - where we track the lessons we can pick up from Warren Buffet's life and his investing history. Today is all about GEICO. GEICO is Warren’s most well-known and most successful investment, that “changed "
+    },
+    {
+     "title": "Our 72 hours with Warren Buffett",
+     "pub": "2023-05-07",
+     "min": 57.7,
+     "desc": "Live (well, as live as podcasts can be) from Omaha, Nebraska, this is our first takes of Warren Buffett and Charlie Mungers 2023 Berkshire Hathaway annual general meeting. Warren (92 years old) and Charlie (99) held court in from of 45,000 people and answered "
+    },
+    {
+     "title": "Basics: Investing 101",
+     "pub": "2017-02-05",
+     "min": 43.2,
+     "desc": "The journey continues! This episode we bring you two new segments that form the backbone of our show - News and Basics 101. News - It's important that you begin to understand the links between what happens in our world and how that can impact your investing de"
+    },
+    {
+     "title": "EM Chat: The Journey Begins",
+     "pub": "2017-01-22",
+     "min": 30.2,
+     "desc": "Welcome! We're so happy that you've decided to come on the journey with us, as we talk all things investing. Equity Mates has been in the making for a while now, so this is a very exciting moment for us. In this episode you will learn: Who Bryce and Alec are! "
+    }
+   ],
+   "apple_reviews": [
+    {
+     "market": "us",
+     "rating": 2,
+     "title": "Irresponsible",
+     "summary": "These guys are borrowing against their houses to buy leveraged ETFs and private equity. That’s a great way to wind up financially devastated."
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great Learning Tool",
+     "summary": "I live this podcast. Particularly the interviews with Andrew Brown. I wish they would go back and redo the initial episodes where good beginning lessons happened because the sound quality is lacking...big echo."
+    },
+    {
+     "market": "us",
+     "rating": 1,
+     "title": "Bad",
+     "summary": "Bad"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Great chat and informative",
+     "summary": "I’m a newcomer to investing but these guys are fun to listen to and I actually absorb most of their advice. Keep up the great work guys!"
+    },
+    {
+     "market": "us",
+     "rating": 5,
+     "title": "Straight talk that is easy to follow",
+     "summary": "Informative, useful and easy to follow for anyone intimidated and/or entering the world of investing."
+    }
+   ],
+   "wikipedia": {},
+   "topics": [
+    "economics_finance"
+   ],
+   "inferred_subcat": "3-4",
+   "inferred_domain_id": 3,
+   "inferred_subcat_name": "資本投資、資產配置與個人理財",
+   "routines_tier": "core",
+   "is_priority_gap": true,
+   "is_saturated": false,
+   "is_s_tier_archetype": false,
+   "matched_archetype": "",
+   "subcat_confidence": "keyword_genre",
+   "gray_zone": "",
+   "fleet_diversity_score": 7.0,
+   "user_affinity_tags": [
+    "economics_finance"
+   ],
+   "overlap_topics": [
+    "economics_finance"
+   ],
+   "complementary_topics": [],
+   "diversity_note": "優先 0 檔缺口補位：3-4 資本投資、資產配置與個人理財；與現役艦隊重疊：economics_finance；契合用戶歷史偏好：economics_finance",
+   "coverage_status": "absent",
+   "coverage_ratio": 0,
+   "coverage_stale_days": null,
+   "coverage_gap_summary": "目標平台尚無同名頻道",
+   "est_backfill_days": 2.1
   }
  },
  "fleet_profile": {

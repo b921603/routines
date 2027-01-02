@@ -1,37 +1,6 @@
 {
- "last_open": true,
+ "last_open": false,
  "log": [
-  {
-   "at": "2026-12-02 16:56:52",
-   "open": false,
-   "streak": 0,
-   "active": 3,
-   "wip": 4,
-   "budget_used": 0,
-   "pits": [
-    {
-     "family": "tff",
-     "steady": false,
-     "detail": "engine completion 1.001 （缺 0｜lag —）｜streak 0/7"
-    },
-    {
-     "family": "htf",
-     "steady": false,
-     "detail": "engine completion 1.0 （缺 0｜lag -0.1d）｜streak 0/7"
-    },
-    {
-     "family": "bulwark",
-     "steady": true,
-     "detail": "paused（用戶裁示 11-25）——不計入補完條件"
-    },
-    {
-     "family": "ob",
-     "steady": false,
-     "detail": "engine completion 0.188 （缺 801｜lag 6091.0d）｜streak 0/7"
-    }
-   ],
-   "decision": null
-  },
   {
    "at": "2026-12-03 21:05:41",
    "open": false,
@@ -2514,6 +2483,98 @@
     "recommend": 1753399812,
     "valid": true
    }
+  },
+  {
+   "at": "2027-01-02 02:06:54",
+   "open": false,
+   "streak": 9,
+   "active": 8,
+   "wip": null,
+   "budget_used": 5,
+   "slo_7d": 1.0,
+   "tier0_ok": true,
+   "tier1_ok": true,
+   "quarantined": [],
+   "pending_wo": false,
+   "approved_this_run": false,
+   "cooldown_subcats": [
+    "3-1",
+    "5-3"
+   ],
+   "pits": [
+    {
+     "family": "complex_systems",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "this_podcast_will",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "mindscape",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "the_rest_is_history",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "hardcore_lit",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "fleet6591",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "tff",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "htf",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    },
+    {
+     "family": "bulwark",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "detail": "paused——不計入補完條件"
+    },
+    {
+     "family": "ob",
+     "steady": true,
+     "ok": true,
+     "backfilling": false,
+     "acct": "main",
+     "detail": "engine completion 1.0 （缺 0｜lag 0.0d）｜streak 9/2"
+    }
+   ],
+   "decision": null
   }
  ],
  "net_calls": 6,
@@ -2761,8 +2822,8 @@
    "ok": true,
    "slo_7d": 1.0,
    "slo_min": 0.97,
-   "green_show_days": 42,
-   "total_show_days": 42,
+   "green_show_days": 46,
+   "total_show_days": 46,
    "quarantined": [],
    "quarantine_ratio": 0.0,
    "max_quarantine_ratio": 0.05,
@@ -2773,17 +2834,17 @@
     "main"
    ],
    "rejected": {
-    "fleet6591": "active_backfills(1)"
+    "fleet6591": "onboards_7d(2/2)"
    },
    "onboards_7d": {
-    "main": 0,
+    "main": 1,
     "fleet6591": 2
    },
    "bucket_usage": {
     "main": {
-     "used": 21,
+     "used": 23,
      "max": 80,
-     "ratio": 0.263
+     "ratio": 0.287
     },
     "fleet6591": {
      "used": 18,
