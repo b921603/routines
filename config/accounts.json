@@ -9,7 +9,7 @@
    },
    "upload_enabled_by_lang": {
     "en": true,
-    "es": true
+    "es": false
    },
    "max_buckets_by_lang": {
     "en": 80,
@@ -26,7 +26,7 @@
    },
    "upload_enabled_by_lang": {
     "en": true,
-    "es": false
+    "es": true
    },
    "max_buckets_by_lang": {
     "en": 80,

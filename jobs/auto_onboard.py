@@ -100,9 +100,10 @@ def mark_onboarded(
     *,
     assigned_acct: str = "",
     run_id: str = "",
+    lang: str = "",
     repo_root: str = _REPO,
 ) -> dict:
-    """Atomically mark matching work order consumed + flip gate approval to 'onboarded' + mark candidates.json active."""
+    """Atomically mark matching work order consumed + flip gate approval to 'onboarded' + mark candidates(_es).json active."""
     slug_l = (slug or "").strip().lower()
     want_norm = _norm_name(show_name)
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -111,6 +112,7 @@ def mark_onboarded(
     cand_updated = 0
     matched_iid = ""
     matched_feed = ""
+    eff_lang = (lang or "").strip().lower()
 
     wo_p = os.path.join(repo_root, "state", "pit-work-order.json")
     if os.path.exists(wo_p):
@@ -125,6 +127,8 @@ def mark_onboarded(
                         matched_iid = str(wo["itunes_id"]).strip()
                     if wo.get("feed_url"):
                         matched_feed = str(wo["feed_url"]).strip()
+                    if not eff_lang and wo.get("lang"):
+                        eff_lang = str(wo["lang"]).strip().lower()
                     if not wo.get("consumed"):
                         wo["consumed"] = {
                             "at": now_iso,
@@ -139,11 +143,11 @@ def mark_onboarded(
         except Exception as ex:
             log(f"mark_onboarded wo err: {str(ex)[:80]}")
 
-    # Also read sidecar / shows config RSS if available for exact feed matching in candidates.json
-    if not matched_feed and slug_l:
+    # Also read sidecar / shows config RSS & lang if available for exact feed matching
+    if slug_l and (not matched_feed or not eff_lang):
         candidates_sc = [
-            os.path.join(repo_root, "shows", "en", slug_l, "config.json"),
             os.path.join(repo_root, "shows", "es", slug_l, "config.json"),
+            os.path.join(repo_root, "shows", "en", slug_l, "config.json"),
             os.path.join(repo_root, "podcast", f"{slug_l}_onboard.json"),
             os.path.join(repo_root, "state", "ships", f"{slug_l}.json"),
         ]
@@ -152,11 +156,17 @@ def mark_onboarded(
                 try:
                     with open(sc_p, encoding="utf-8") as f:
                         sc = json.load(f)
-                    if isinstance(sc, dict) and sc.get("rss"):
-                        matched_feed = str(sc["rss"]).strip()
-                        break
+                    if isinstance(sc, dict):
+                        if not matched_feed and sc.get("rss"):
+                            matched_feed = str(sc["rss"]).strip()
+                        if not eff_lang and sc.get("lang"):
+                            eff_lang = str(sc["lang"]).strip().lower()
+                        if matched_feed and eff_lang:
+                            break
                 except Exception:
                     pass
+    if eff_lang not in ("en", "es"):
+        eff_lang = "en"
 
     gs_p = os.path.join(repo_root, "state", "gate-state.json")
     if os.path.exists(gs_p):
@@ -186,8 +196,9 @@ def mark_onboarded(
         except Exception as ex:
             log(f"mark_onboarded gs err: {str(ex)[:80]}")
 
-    # Mark matching candidate active/complete in state/candidates.json immediately upon onboarding
-    cand_p = os.path.join(repo_root, "state", "candidates.json")
+    # Mark matching candidate active/complete in state/candidates(_es).json immediately upon onboarding
+    cand_fname = "candidates_es.json" if eff_lang == "es" else "candidates.json"
+    cand_p = os.path.join(repo_root, "state", cand_fname)
     if os.path.exists(cand_p):
         try:
             with open(cand_p, encoding="utf-8") as f:
@@ -239,6 +250,7 @@ def mark_onboarded(
         "wo_updated": wo_updated,
         "approvals_updated": appr_updated,
         "candidates_updated": cand_updated,
+        "lang": eff_lang,
         "slug": slug_l,
     }
 
@@ -268,6 +280,7 @@ def main() -> int:
             _arg("--show-name"),
             assigned_acct=_arg("--acct"),
             run_id=_arg("--run-id"),
+            lang=_arg("--lang"),
             repo_root=_arg("--repo-root", _REPO),
         )
         log("auto_onboard mark-onboarded: %s" % json.dumps(res, ensure_ascii=False))

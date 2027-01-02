@@ -64,7 +64,76 @@ jobs:
           FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
           PODCAST_CID: ${{ secrets.PODCAST_CID }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+      - name: ting private-channel JSON audit (ES unit=b, read-only sidecar)
+        continue-on-error: true
+        run: node jobs/ting_audit.cjs --unit b --out /tmp/ting_audit_es.json
+        env:
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
+          TING_AUDIT_OUT: /tmp/ting_audit_es.json
+      - name: patrol ES (--lang es, isolated state/patrol_es.json)
+        run: python podcast/patrol.py --lang es --audit-path /tmp/ting_audit_es.json --state-path state/patrol_es.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATROL_WRITE: "1"
+          TING_AUDIT_PATH: /tmp/ting_audit_es.json
+          SVC_USER: ${{ secrets.SVC_USER }}
+          SVC_PASS: ${{ secrets.SVC_PASS }}
+          SVC_USER__FLEET6591: ${{ secrets.FLEET6591_SVC_USER }}
+          SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
+          FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
+          PODCAST_COOKIE: ${{ secrets.PODCAST_COOKIE }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+      - name: verify ES patrol zero-leak privacy & brand hygiene
+        env:
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          prot_raw = os.environ.get("PROTECTED_CHANNEL_IDS") or ""
+          prot_ids = [t.strip().lower() for t in re.split(r"[\s,;]+", prot_raw) if len(t.strip()) >= 8]
+          brand_re = re.compile(
+              "|".join([
+                  "\u6b50\u8def", "\u6b27\u8def", "\u6b50\u9678", "\u6b27\u9646",
+                  "\u5029\u8a00",
+                  "\u6bcf\u65e5\u82f1\u8a9e\u807d\u529b", "\u6bcf\u65e5\u82f1\u8bed\u542c\u529b",
+                  "\u6bcf\u65e5\u897f\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u8bed\u542c\u529b",
+                  "\u6bcf\u65e5\u897f\u73ed\u7259\u8a9e\u807d\u529b", "\u6bcf\u65e5\u897f\u73ed\u7259\u8bed\u542c\u529b",
+                  "\u897f\u8a9e\u52a9\u624b", "\u897f\u8bed\u52a9\u624b",
+                  "\u897f\u73ed\u7259\u8a9e\u52a9\u624b", "\u897f\u73ed\u7259\u8bed\u52a9\u624b",
+                  r"\b(?:" + "|".join(["eu"+"dic", "fr"+"dic", "eu"+"soft", "es"+"dict", "es"+"helper", "go"+"dic", "fr"+"helper", "de"+"helper"]) + r")\b",
+              ]),
+              re.I,
+          )
+          check_files = [
+              "/tmp/ting_audit_es.json",
+              "state/patrol_es.json",
+              "state/bucket_fingerprints_es.json",
+          ]
+          leaks = []
+          for p in check_files:
+              if not os.path.isfile(p):
+                  continue
+              txt = open(p, encoding="utf-8", errors="replace").read()
+              low = txt.lower()
+              for pid in prot_ids:
+                  if pid in low:
+                      leaks.append(f"protected_id_leak in {p}")
+                      break
+              if brand_re.search(txt):
+                  leaks.append(f"brand_leak in {p}")
+          if leaks:
+              print("ES PATROL HYGIENE FAILED:", leaks)
+              sys.exit(1)
+          print(f"[patrol-es-hygiene] OK: checked {len([p for p in check_files if os.path.isfile(p)])} files against {len(prot_ids)} protected IDs + brand patterns (0 leaks)")
+          PY
       - name: gate
         run: python podcast/gate.py
         env:
@@ -109,8 +178,10 @@ jobs:
           import os, shutil, subprocess
           owned = [
               "state/patrol-state.json",
+              "state/patrol_es.json",
               "state/patrol-heal-log.json",
               "state/bucket_fingerprints.json",
+              "state/bucket_fingerprints_es.json",
               "state/gate-state.json",
               "state/gate-decision.md",
               "state/gate-llm-trace.json",

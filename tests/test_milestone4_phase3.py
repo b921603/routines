@@ -407,7 +407,10 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
         self.assertNotRegex("en-US", re.compile(lp["language_regex"], re.I))
 
         pol = json.loads((ROOT / "policies" / "policies.json").read_text(encoding="utf-8"))
-        self.assertEqual(pol["pipeline"].get("es_autonomy"), "shadow")
+        self.assertIn(pol["pipeline"].get("es_autonomy"), ("shadow", "demo", "canary", "full"))
+        if pol["pipeline"].get("es_autonomy") == "demo":
+            self.assertIsInstance(pol["pipeline"].get("es_demo_allowlist"), list)
+            self.assertGreaterEqual(len(pol["pipeline"].get("es_demo_allowlist")), 1)
         self.assertEqual(pol["pipeline"].get("gate_autonomy"), "full")
 
     def test_context_enrich_es_uses_es_wikipedia_host(self):
@@ -525,6 +528,9 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
             gs_p.write_text(json.dumps({}), encoding="utf-8")
             ps_p.write_text(json.dumps({"runs": []}), encoding="utf-8")
 
+            # 2a) Verify live policies.json ES report (DEMO/SHADOW badge matches current es_autonomy)
+            pol_live = json.loads((ROOT / "policies/policies.json").read_text(encoding="utf-8"))
+            es_auto_live = (pol_live.get("pipeline") or {}).get("es_autonomy", "shadow")
             stats = WR.generate_weekly_report(
                 week="2026-W52",
                 lang="es",
@@ -542,13 +548,39 @@ class TestESSpecializationShadowAndBrandHygiene(unittest.TestCase):
             self.assertEqual(stats["actionable"], 1)
             es_html = (docs_d / "reports" / "es" / "latest.html").read_text(encoding="utf-8")
             self.assertIn("Español con Juan", es_html)
-            self.assertIn("每週西語策展海選報告 v3（ES Shadow 唯讀）", es_html)
             self.assertIn("ES/MX/AR/CO/CL", es_html)
             self.assertNotIn("US/GB/AU/CA", es_html)
             self.assertNotIn("The Tim Ferriss Show", es_html)
-            self.assertIn("SHADOW（唯讀觀察，0 工單）", es_html)
+            if es_auto_live == "demo":
+                self.assertIn("每週西語策展海選報告 v3（ES DEMO 試跑）", es_html)
+                self.assertIn("DEMO（白名單受控試跑，0 自動工單）", es_html)
+            else:
+                self.assertIn("每週西語策展海選報告 v3（ES Shadow 唯讀）", es_html)
+                self.assertIn("SHADOW（唯讀觀察，0 工單）", es_html)
             self.assertIsNone(_ALL_BRAND_RE.search(es_html), "ES weekly HTML leaked a brand term")
             self.assertFalse((docs_d / "reports" / "latest.html").exists(), "ES report must not overwrite EN latest.html")
+
+            # 2b) Verify shadow mode rendering explicitly with a shadow policy fixture
+            shadow_pol_p = Path(td) / "policies_shadow.json"
+            pol_shadow = json.loads(json.dumps(pol_live))
+            pol_shadow["pipeline"]["es_autonomy"] = "shadow"
+            shadow_pol_p.write_text(json.dumps(pol_shadow, ensure_ascii=False), encoding="utf-8")
+            WR.generate_weekly_report(
+                week="2026-W52",
+                lang="es",
+                cand_path=str(cand_p),
+                ctx_path=str(ctx_p),
+                pol_path=str(shadow_pol_p),
+                taste_profile_path=str(ROOT / "policies/taste_profile_es.json"),
+                gstate_path=str(gs_p),
+                pstate_path=str(ps_p),
+                accts_path=str(ROOT / "state/channel_accounts.json"),
+                docs_dir=str(docs_d),
+                notify=False,
+            )
+            es_shadow_html = (docs_d / "reports" / "es" / "latest.html").read_text(encoding="utf-8")
+            self.assertIn("每週西語策展海選報告 v3（ES Shadow 唯讀）", es_shadow_html)
+            self.assertIn("SHADOW（唯讀觀察，0 工單）", es_shadow_html)
 
     def test_discover_es_workflow_shadow_and_privacy_guards(self):
         wf = ROOT / ".github" / "workflows" / "discover-es.yml"

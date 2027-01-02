@@ -69,16 +69,22 @@ def estimate_hold_s(dur_s: float) -> float:
     return 16.0 + 6.79 * dur_min
 
 
-def estimate_ttl_s(dur_s, ai_sub: bool = False) -> int:
+def estimate_ttl_s(dur_s, ai_sub: bool = False, lang: str = "en") -> int:
     """Safe fallback distributed slot TTL (seconds):
-    - Non-VIP / standard transcode: max(60, ceil(45 + 8.0 * D_min))
+    - Non-VIP EN transcode: max(60, ceil(45 + 8.0 * D_min))
+    - Non-VIP ES transcode: max(90, ceil(60 + 9.5 * D_min)) (>= 9.0 s/min; P1 60m ~ 8.43 s/min)
     - VIP AI subtitle + machine translation: max(90, ceil(90 + 10.5 * D_min))
       (live ob-backfill #81 proved 51m VIP AI+MT exceeds 452s non-VIP TTL)."""
+    lang_k = str(lang or "en").strip().lower()
     if dur_s is None:
-        return 540 if ai_sub else 360
+        if ai_sub:
+            return 540
+        return 420 if lang_k == "es" else 360
     dur_min = max(0.0, float(dur_s)) / 60.0
     if ai_sub:
         return max(90, math.ceil(90.0 + 10.5 * dur_min))
+    if lang_k == "es":
+        return max(90, math.ceil(60.0 + 9.5 * dur_min))
     return max(60, math.ceil(45.0 + 8.0 * dur_min))
 
 
@@ -349,6 +355,7 @@ class SlotPermit:
         "norm_title",
         "dur_s",
         "acct",
+        "lang",
         "ai_sub",
         "state",
         "reserved_at",
@@ -360,18 +367,19 @@ class SlotPermit:
     )
 
     def __init__(self, key: str, cid: str, title: str, dur_s, acct: str, now: float,
-                 ai_sub: bool = False, state: str = "uploading"):
+                 ai_sub: bool = False, state: str = "uploading", lang: str = "en"):
         self.key = key
         self.cid = cid
         self.title = title
         self.norm_title = norm_title(title)
         self.dur_s = dur_s
         self.acct = acct
+        self.lang = str(lang or "en").strip().lower()
         self.ai_sub = bool(ai_sub)
         self.state = state
         self.reserved_at = now
         self.posted_at = 0.0
-        self.ttl_s = estimate_ttl_s(dur_s, ai_sub=self.ai_sub)
+        self.ttl_s = estimate_ttl_s(dur_s, ai_sub=self.ai_sub, lang=self.lang)
         self.exp_at = now + 2100.0
         self.sid = None
         self.seen_processing = False
@@ -385,6 +393,7 @@ class SlotController:
         *,
         owner: str = "podcast",
         acct: str = "main",
+        lang: str = "en",
         max_slots: int = 5,
         poll_interval_s: float = 12.0,
         aimd_pause_s: float = 20.0,
@@ -400,6 +409,7 @@ class SlotController:
     ):
         self.owner = owner
         self.acct = acct
+        self.lang = str(lang or "en").strip().lower()
         self.max_slots = max(1, int(max_slots))
         self.target_inflight = self.max_slots
         self.poll_interval_s = max(1.0, float(poll_interval_s))
@@ -633,7 +643,7 @@ class SlotController:
     ) -> SlotPermit:
         self._seq += 1
         key = f"{self.owner}-{self._seq}"
-        p = SlotPermit(key, cid, title, dur_s, acct or self.acct, now, ai_sub=ai_sub, state=state)
+        p = SlotPermit(key, cid, title, dur_s, acct or self.acct, now, ai_sub=ai_sub, state=state, lang=self.lang)
         self._inflight[key] = p
         return p
 

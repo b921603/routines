@@ -1,0 +1,18 @@
+{
+ "v": 2,
+ "slug": "a_hombros_de_gigantes",
+ "lang": "es",
+ "name": "A hombros de gigantes",
+ "short": "A hombros de gigantes",
+ "rss": "https://api.rtve.es/api/programas/1873/audios.rss",
+ "desc": "Programa de divulgación científica y actualidad de Radio 5 con los hallazgos más recientes en ciencia, física, astronomía, biología y tecnología.",
+ "assigned_acct": "fleet6591",
+ "routing_tier": "bulk",
+ "bucket_capacity": 100,
+ "engine": "fleet_v2",
+ "paused": false,
+ "mode": "routines",
+ "slot": 5,
+ "sha": "1398ee4f7767",
+ "generated_at": "2027-01-03 00:34:36"
+}

@@ -82,13 +82,54 @@ def _resolve_acct_offline(cid: str, accts_state: dict, default: str = "main") ->
     return default
 
 
-class AccountSessionPool:
-    """Lazily authenticates and caches one isolated MediaClient per account."""
+def _load_managed_ids_for_repo(repo_root: str = _REPO):
+    mc_path = os.path.join(repo_root, "state", "managed_channels.json")
+    if not os.path.isfile(mc_path):
+        return None
+    extra = set()
+    for tp in sorted(glob.glob(os.path.join(repo_root, "trail", "*_channels.json"))) + sorted(
+        glob.glob(os.path.join(repo_root, "trail", "*_group.json"))
+    ):
+        td = _rj(tp)
+        if isinstance(td, dict):
+            for k in ("cid", "gid"):
+                v = str(td.get(k) or "").strip().lower()
+                if v:
+                    extra.add(v)
+        elif isinstance(td, list):
+            for it in td:
+                if isinstance(it, dict):
+                    v = str(it.get("cid") or it.get("gid") or "").strip().lower()
+                    if v:
+                        extra.add(v)
+    return MC.load_managed_channel_ids(mc_path, extra=extra)
 
-    def __init__(self, accts_state: dict | None = None, client_factory=None):
-        self._clients: dict[str, MC.MediaClient] = {}
+
+class AccountSessionPool:
+    """Lazily authenticates and caches one isolated MediaClient per (account, lang)."""
+
+    def __init__(
+        self,
+        accts_state: dict | None = None,
+        client_factory=None,
+        *,
+        managed_ids=None,
+        repo_root: str = _REPO,
+    ):
+        self._clients: dict[tuple[str, str], MC.MediaClient] = {}
         self._accts_state = accts_state if accts_state is not None else (_rj(AL.LOCAL_STATE_FILE, {}) or {})
-        self._factory = client_factory or (lambda acct, u, p, ck: MC.MediaClient(user=u, password=p, cookie=ck, log_fn=log))
+        self._managed_ids = managed_ids if managed_ids is not None else _load_managed_ids_for_repo(repo_root)
+        self._custom_factory = client_factory
+        self._factory = client_factory or (
+            lambda acct, u, p, ck, lang="en": MC.MediaClient(
+                user=u,
+                password=p,
+                cookie=ck,
+                lang=lang,
+                managed_ids=self._managed_ids,
+                log_fn=log,
+            )
+        )
 
     def acct_for_cid(self, cid: str, default: str = "main") -> str:
         acct = _resolve_acct_offline(cid, self._accts_state, default="")
@@ -102,17 +143,27 @@ class AccountSessionPool:
             pass
         return default
 
-    def client_for(self, acct: str) -> MC.MediaClient:
+    def client_for(self, acct: str, lang: str = "en") -> MC.MediaClient:
         acct = acct or "main"
-        if acct in self._clients:
-            return self._clients[acct]
+        lang_k = str(lang or "en").strip().lower()
+        if lang_k not in ("en", "es"):
+            lang_k = "en"
+        key = (acct, lang_k)
+        if key in self._clients:
+            return self._clients[key]
         u, p, ck = _creds_for_acct(acct)
         if not (u or ck):
             raise RuntimeError(f"missing credentials for account '{acct}'")
-        cli = self._factory(acct, u, p, ck)
+        if self._custom_factory is not None:
+            try:
+                cli = self._custom_factory(acct, u, p, ck, lang=lang_k)
+            except TypeError:
+                cli = self._custom_factory(acct, u, p, ck)
+        else:
+            cli = self._factory(acct, u, p, ck, lang=lang_k)
         cli.login(user=u, password=p, cookie=ck)
-        self._clients[acct] = cli
-        log(f"authenticated account session: {acct}")
+        self._clients[key] = cli
+        log(f"authenticated account session: {acct} (lang={lang_k})")
         return cli
 
     def close_all(self) -> None:
@@ -165,20 +216,24 @@ def active_routines_slugs(repo_root: str = _REPO) -> list[str]:
 
 
 def sort_channel(pool: AccountSessionPool, cid: str, name: str = "",
-                 desc: bool = True, default_acct: str = "main") -> dict | None:
+                 desc: bool = True, default_acct: str = "main", lang: str = "en") -> dict | None:
     acct = pool.acct_for_cid(cid, default=default_acct)
-    cli = pool.client_for(acct)
+    try:
+        cli = pool.client_for(acct, lang=lang)
+    except TypeError:
+        cli = pool.client_for(acct)
     items = cli.list_channel_media(cid, sortbys=(0,), max_pages=50)
     if not items:
-        log(f"[{acct}] {name or cid[:8]}: 0 集——跳過")
+        log(f"[{acct}/{lang}] {name or cid[:8]}: 0 集——跳過")
         return None
     ordered = sorted(items, key=lambda it: sort_key(it["title"], desc=desc))
     mids = [it["mid"] for it in ordered]
     ok = cli.order_private_media(cid, mids, style="brackets")
-    log(f"[{acct}] {name or cid[:8]}: {len(mids)} 集 → {'✓' if ok else '✗'}")
+    log(f"[{acct}/{lang}] {name or cid[:8]}: {len(mids)} 集 → {'✓' if ok else '✗'}")
     return {
         "cid": cid,
         "acct": acct,
+        "lang": lang,
         "name": name,
         "n": len(mids),
         "ok": ok,
@@ -218,34 +273,40 @@ def sort_show(
         log(f"{slug}: 無頻道可排——跳過")
         return True, []
 
-    # Resolve default account for this show (shows config / sidecar > policies/state series_anchor > default)
-    sc = _rj(os.path.join(repo_root, "podcast", f"{slug}_onboard.json"), {}) or {}
+    # Resolve default account & lang for this show (shows config / sidecar > policies/state series_anchor > default)
+    sc = {}
+    for cfg_p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", slug, "config.json"))):
+        sc = _rj(cfg_p, {}) or {}
+        if sc:
+            break
     if not sc:
-        for cfg_p in sorted(glob.glob(os.path.join(repo_root, "shows", "*", slug, "config.json"))):
-            sc = _rj(cfg_p, {}) or {}
-            if sc:
-                break
+        sc = _rj(os.path.join(repo_root, "podcast", f"{slug}_onboard.json"), {}) or {}
     pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
     accts_st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
     series_nm = (sc.get("name") or "").strip()
-    if not series_nm:
-        for pit in ((pol.get("pipeline") or {}).get("pits") or []):
-            if isinstance(pit, dict) and pit.get("family") == slug:
+    pit_lang = ""
+    for pit in ((pol.get("pipeline") or {}).get("pits") or []):
+        if isinstance(pit, dict) and pit.get("family") == slug:
+            if not series_nm:
                 series_nm = (pit.get("search") or pit.get("prefix") or "").strip()
-                break
+            pit_lang = str(pit.get("lang") or "").strip().lower()
+            break
+    show_lang = str(sc.get("lang") or pit_lang or "en").strip().lower()
+    if show_lang not in ("en", "es"):
+        show_lang = "en"
     p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
     s_anch = (accts_st.get("series_anchor") or {})
     anchored = (p_anch.get(series_nm) or s_anch.get(series_nm)) if series_nm else None
     default_acct = (sc.get("assigned_acct") or anchored or ("main" if slug == "ob" else "fleet6591"))
 
     own_pool = pool is None
-    pool = pool or AccountSessionPool()
+    pool = pool or AccountSessionPool(repo_root=repo_root)
     results = []
     failed_cids = set()
     try:
         for cid, name in chs:
             try:
-                r = sort_channel(pool, cid, name, desc=desc, default_acct=default_acct)
+                r = sort_channel(pool, cid, name, desc=desc, default_acct=default_acct, lang=show_lang)
                 if r:
                     results.append(r)
                     if not r.get("ok"):
@@ -263,7 +324,7 @@ def sort_show(
 
     ok = all(r["ok"] for r in results) and not failed_cids
     _wj(os.path.join(trail_dir, f"{slug}_sort.json"),
-        {"at": time.strftime("%F %T"), "slug": slug, "desc": desc, "channels": results})
+        {"at": time.strftime("%F %T"), "slug": slug, "lang": show_lang, "desc": desc, "channels": results})
     if dirty_cids is not None:
         _wj(dirty_file, {"cids": sorted(failed_cids), "sorted_at": time.strftime("%F %T")})
 

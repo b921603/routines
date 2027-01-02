@@ -437,16 +437,41 @@ def _parse_next_link(link_header: str) -> str:
     return ""
 
 
-def group_accounts(pol=None, accts_state=None):
+def _pit_lang(p: dict, repo_root: str = _REPO) -> str:
+    """Resolve canonical language ('en' | 'es') for a policies.pipeline.pits entry."""
+    raw = str((p or {}).get("lang") or "").strip().lower()
+    if raw in ("en", "es"):
+        return raw
+    fam = str((p or {}).get("family") or "").strip()
+    if fam:
+        if os.path.isfile(os.path.join(repo_root, "shows", "es", fam, "config.json")):
+            return "es"
+        if os.path.isfile(os.path.join(repo_root, "shows", "en", fam, "config.json")):
+            return "en"
+        sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"))
+        if isinstance(sc, dict):
+            sl = str(sc.get("lang") or "").strip().lower()
+            if sl in ("en", "es"):
+                return sl
+    return "en"
+
+
+def group_accounts(pol=None, accts_state=None, *, lang="en", repo_root=None):
     """Map each active pit's display group name → owning account (defaults to 'main')."""
     pol = pol if pol is not None else _load_policies()
     accts_state = accts_state if accts_state is not None else _load_accounts()
+    root = repo_root or _REPO
+    lang_f = str(lang or "en").strip().lower()
+    if lang_f in ("all", "*"):
+        lang_f = ""
     p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
     s_anch = (accts_state.get("series_anchor") or {})
     chans = (accts_state.get("channels") or {})
     out = {}
     for p in ((pol.get("pipeline") or {}).get("pits") or []):
         if p.get("status") == "paused":
+            continue
+        if lang_f and _pit_lang(p, root) != lang_f:
             continue
         fam = (p.get("family") or "").strip()
         pref = (p.get("prefix") or "").strip()
@@ -457,7 +482,13 @@ def group_accounts(pol=None, accts_state=None):
         acct = (p_anch.get(srch) or p_anch.get(pref)
                 or s_anch.get(srch) or s_anch.get(pref))
         if not acct:
-            sc = _rj(os.path.join(_REPO, "podcast", f"{fam}_onboard.json"), {}) or {}
+            for sp in sorted(glob.glob(os.path.join(root, "shows", "*", fam, "config.json"))):
+                sc = _rj(sp, {}) or {}
+                if isinstance(sc, dict) and sc.get("assigned_acct"):
+                    acct = str(sc["assigned_acct"])
+                    break
+        if not acct:
+            sc = _rj(os.path.join(root, "podcast", f"{fam}_onboard.json"), {}) or {}
             if isinstance(sc, dict) and sc.get("assigned_acct"):
                 acct = str(sc["assigned_acct"])
         if not acct:
@@ -467,7 +498,7 @@ def group_accounts(pol=None, accts_state=None):
                 if (fam and c.get("source") == fam) or (pref and (c.get("name") or "").startswith(pref)):
                     acct = c.get("acct")
                     break
-        out[gname] = acct or "main"
+        out[gname] = acct or ("fleet6591" if lang_f == "es" else "main")
     return out
 
 
@@ -483,16 +514,23 @@ def _show_engine_for(fam: str, repo_root: str) -> str:
     return "legacy"
 
 
-def active_scope(pol=None, repo_root=None):
-    """Derive active ship prefixes, groups, paused families, and fleet workflows from policies.json."""
+def active_scope(pol=None, repo_root=None, *, lang="en"):
+    """Derive active ship prefixes, groups, paused families, and fleet workflows from policies.json (strictly isolated by lang)."""
     pol = pol if pol is not None else _load_policies()
     root = repo_root or _REPO
+    lang_k = str(lang or "en").strip().lower()
+    if lang_k not in ("en", "es"):
+        lang_k = "en"
     pits = ((pol.get("pipeline") or {}).get("pits") or [])
     prefixes, groups, paused, active_routines = [], [], set(), []
     group_to_fam = {}
     group_gids = {}
     group_aliases = {}
     for p in pits:
+        if not isinstance(p, dict):
+            continue
+        if _pit_lang(p, root) != lang_k:
+            continue
         fam = p.get("family") or ""
         if p.get("status") == "paused":
             paused.add(fam)
@@ -519,28 +557,36 @@ def active_scope(pol=None, repo_root=None):
                         group_aliases[str(ga["name"])] = gname
         if fam not in ("tff", "htf"):
             active_routines.append(fam)
-    if not prefixes:
-        prefixes = ["The Tim Ferriss Show #", "How To Fail", "On Being"]
-    if not groups:
-        groups = ["Tim Ferriss Show", "How To Fail With Elizabeth Day", "On Being with Krista Tippett"]
+    if lang_k == "en":
+        if not prefixes:
+            prefixes = ["The Tim Ferriss Show #", "How To Fail", "On Being"]
+        if not groups:
+            groups = ["Tim Ferriss Show", "How To Fail With Elizabeth Day", "On Being with Krista Tippett"]
 
-    routines_wfs = [("housekeeping", 36), ("sweep", 9 * 24), ("patrol", 36)]
-    has_fleet_v2 = False
-    for fam in active_routines:
-        if _show_engine_for(fam, root) == "fleet_v2":
-            has_fleet_v2 = True
-            continue
-        wf_name = "podcast-sync" if fam == "bulwark" else f"{fam}-daily"
-        routines_wfs.append((wf_name, 36))
-    if has_fleet_v2:
-        routines_wfs.append(("fleet-daily", 36))
+    if lang_k == "es":
+        routines_wfs = [("patrol", 36)]
+        if any(_show_engine_for(fam, root) == "fleet_v2" for fam in active_routines):
+            routines_wfs.append(("fleet-daily", 36))
+        fleet = {"routines": routines_wfs}
+    else:
+        routines_wfs = [("housekeeping", 36), ("sweep", 9 * 24), ("patrol", 36)]
+        has_fleet_v2 = False
+        for fam in active_routines:
+            if _show_engine_for(fam, root) == "fleet_v2":
+                has_fleet_v2 = True
+                continue
+            wf_name = "podcast-sync" if fam == "bulwark" else f"{fam}-daily"
+            routines_wfs.append((wf_name, 36))
+        if has_fleet_v2:
+            routines_wfs.append(("fleet-daily", 36))
 
-    fleet = {
-        "tf-engine": [("tff-sync", 36), ("tff-keepalive", 36)],
-        "htf-engine": [("htf-sync", 36), ("htf-keepalive", 36)],
-        "routines": routines_wfs,
-    }
+        fleet = {
+            "tf-engine": [("tff-sync", 36), ("tff-keepalive", 36)],
+            "htf-engine": [("htf-sync", 36), ("htf-keepalive", 36)],
+            "routines": routines_wfs,
+        }
     return {
+        "lang": lang_k,
         "prefixes": tuple(prefixes),
         "groups": tuple(groups),
         "group_to_fam": group_to_fam,
@@ -553,17 +599,19 @@ def active_scope(pol=None, repo_root=None):
 
 def is_in_day0_grace(group_name: str, scope: dict, *, repo_root: str = _REPO,
                      now_ts: float | None = None, grace_hours: float = DAY0_GRACE_HOURS) -> bool:
-    """Return True if a newly onboarded ship is within 48h of generated_at (Day-0 grace)."""
+    """Return True if a newly onboarded ship is within 48h of generated_at/created_at (Day-0 grace)."""
     now_ts = time.time() if now_ts is None else now_ts
     fam = (scope.get("group_to_fam") or {}).get(group_name) or ""
     if not fam:
         return False
     for rel in (os.path.join("state", "ships", f"{fam}.json"),
-                os.path.join("podcast", f"{fam}_onboard.json")):
+                os.path.join("podcast", f"{fam}_onboard.json"),
+                os.path.join("shows", "es", fam, "config.json"),
+                os.path.join("shows", "en", fam, "config.json")):
         sc = _rj(os.path.join(repo_root, rel))
         if not isinstance(sc, dict):
             continue
-        gen = (sc.get("generated_at") or "").strip()
+        gen = (sc.get("generated_at") or sc.get("created_at") or "").strip()
         if not gen:
             continue
         for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
@@ -674,38 +722,52 @@ def ships_and_groups(client: MC.MediaClient, scope=None):
     want_groups = set(scope["groups"])
     group_gids = scope.get("group_gids") or {}
     group_aliases = scope.get("group_aliases") or {}
-    bul_active = "bulwark" not in scope["paused"]
+    bul_active = (scope.get("lang", "en") == "en") and ("bulwark" not in scope["paused"])
+    prot_ids = MC.parse_channel_id_set(os.environ.get("PROTECTED_CHANNEL_IDS", ""))
 
     ships = {}
-    for c in client.list_channels():
-        n = html.unescape(c.get("Name") or "")
-        if n.startswith(prefixes) or (bul_active and BUL_CID and c.get("Id") == BUL_CID):
-            ships[n] = c
+    if prefixes or (bul_active and BUL_CID):
+        for c in client.list_channels():
+            cid = str(c.get("Id") or "").strip().lower()
+            if cid and cid in prot_ids:
+                continue
+            n = html.unescape(c.get("Name") or "")
+            if (prefixes and n.startswith(prefixes)) or (bul_active and BUL_CID and c.get("Id") == BUL_CID):
+                ships[n] = c
     groups = {}
-    raw_groups = client.list_groups()
-    # Pass 1: exact canonical group name or anchored trail/{fam}_group.json gid
-    for c in raw_groups:
-        n = html.unescape(c.get("Name") or "")
-        gid = str(c.get("Id") or "")
-        if n in want_groups:
-            groups[n] = c
-        elif gid and gid in group_gids:
-            groups.setdefault(group_gids[gid], c)
-    # Pass 2: fallback short-name / anchored-name alias (e.g. banned full show_name fallback)
-    for c in raw_groups:
-        n = html.unescape(c.get("Name") or "")
-        if n in group_aliases:
-            groups.setdefault(group_aliases[n], c)
+    if want_groups or group_gids or group_aliases:
+        raw_groups = client.list_groups()
+        # Pass 1: exact canonical group name or anchored trail/{fam}_group.json gid
+        for c in raw_groups:
+            gid = str(c.get("Id") or "").strip().lower()
+            if gid and gid in prot_ids:
+                continue
+            n = html.unescape(c.get("Name") or "")
+            if n in want_groups:
+                groups[n] = c
+            elif gid and gid in group_gids:
+                groups.setdefault(group_gids[gid], c)
+        # Pass 2: fallback short-name / anchored-name alias (e.g. banned full show_name fallback)
+        for c in raw_groups:
+            gid = str(c.get("Id") or "").strip().lower()
+            if gid and gid in prot_ids:
+                continue
+            n = html.unescape(c.get("Name") or "")
+            if n in group_aliases:
+                groups.setdefault(group_aliases[n], c)
     return ships, groups
 
 
-def pits_report(rep, pol=None, repo_root=None):
+def pits_report(rep, pol=None, repo_root=None, *, lang="en"):
     """坑位完成度：本倉 routines 節目直接讀本地 trail/{slug}-pit.json（零 HTTP／零 CDN 延遲），
-    跨倉外部節目（tff/htf）維持 raw.githubusercontent.com 讀取。"""
+    跨倉外部節目（tff/htf）維持 raw.githubusercontent.com 讀取；嚴格依 lang 隔離。"""
     pol = (pol if pol is not None else _load_policies()).get("pipeline", {})
     root = repo_root or _REPO
+    lang_k = str(lang or "en").strip().lower()
     out = []
     for p in pol.get("pits", []):
+        if _pit_lang(p, root) != lang_k:
+            continue
         fam = p["family"]
         cnt = sum(v["count"] for k, v in rep["channels"].items()
                   if k.startswith(p["prefix"]))
@@ -1080,10 +1142,16 @@ def _group_channel_matches(cname: str, gname: str, exact_prefix: str = "") -> bo
     return len(stripped) >= 6 and stripped in cn_l
 
 
-def _group_prefix_map(pol: dict) -> dict[str, str]:
+def _group_prefix_map(pol: dict, *, lang="en", repo_root=None) -> dict[str, str]:
     out = {}
+    lang_f = str(lang or "en").strip().lower()
+    if lang_f in ("all", "*"):
+        lang_f = ""
+    root = repo_root or _REPO
     for p in ((pol.get("pipeline") or {}).get("pits") or []):
         if not isinstance(p, dict) or p.get("status") == "paused":
+            continue
+        if lang_f and _pit_lang(p, root) != lang_f:
             continue
         pref = (p.get("prefix") or "").strip()
         srch = (p.get("search") or pref).strip()
@@ -1481,20 +1549,369 @@ def merge_account_scan(
         groups[gname] = g
 
 
-def prefix_accounts(pol=None, accts_state=None, grp_accts=None):
+def prefix_accounts(pol=None, accts_state=None, grp_accts=None, *, lang="en", repo_root=None):
     """Map each active pit channel prefix -> owning account."""
     pol = pol if pol is not None else _load_policies()
-    ga = grp_accts if grp_accts is not None else group_accounts(pol, accts_state)
+    root = repo_root or _REPO
+    lang_f = str(lang or "en").strip().lower()
+    if lang_f in ("all", "*"):
+        lang_f = ""
+    ga = grp_accts if grp_accts is not None else group_accounts(pol, accts_state, lang=lang_f or None, repo_root=root)
     out = {}
     for p in ((pol.get("pipeline") or {}).get("pits") or []):
         if p.get("status") == "paused":
+            continue
+        if lang_f and _pit_lang(p, root) != lang_f:
             continue
         pref = (p.get("prefix") or "").strip()
         srch = (p.get("search") or pref).strip()
         gname = _GROUP_ALIASES.get(srch, srch)
         if pref:
-            out[pref] = ga.get(gname, "main")
+            out[pref] = ga.get(gname, "fleet6591" if lang_f == "es" else "main")
     return out
+
+
+def _es_enabled_accounts(repo_root: str = _REPO) -> set[str]:
+    """Return accounts where config/accounts.json enables ES uploads (Stage 1: strictly fleet6591, zero main contact)."""
+    cfg = _rj(os.path.join(repo_root, "config", "accounts.json"), {}) or {}
+    accts = cfg.get("accounts") if isinstance(cfg, dict) else None
+    if not isinstance(accts, dict):
+        return {"fleet6591"}
+    out = set()
+    for acct_name, info in accts.items():
+        if not isinstance(info, dict):
+            continue
+        up_map = info.get("upload_enabled_by_lang") if isinstance(info.get("upload_enabled_by_lang"), dict) else {}
+        if up_map.get("es") is True:
+            out.add(str(acct_name).strip())
+    return out
+
+
+def run_es_patrol(
+    *,
+    pol=None,
+    audit_path=None,
+    state_path=None,
+    repo_root=_REPO,
+    patrol_write=False,
+):
+    """Stage 1+ ES daily patrol (--lang es):
+    - Strictly isolated to ES pits, state/patrol_es.json, and state/bucket_fingerprints_es.json.
+    - Respects config/accounts.json upload_enabled_by_lang.es (NEVER logs Web into main while main.es=false).
+    - Filters PROTECTED_CHANNEL_IDS in memory + enforces managed_ids allowlist on my.esdict.cn.
+    - Preserves Day-0 grace (48h) & transcode grace (45m) for App API word_count 12-26m indexing lag.
+    """
+    pol_all = pol if isinstance(pol, dict) else _load_policies()
+    es_autonomy = str(((pol_all.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+    accts_state = _load_accounts()
+    aud = load_ting_audit(audit_path)
+    out_p = state_path or os.path.join(repo_root, "state", "patrol_es.json")
+    fp_p = os.path.join(os.path.dirname(os.path.abspath(out_p)), "bucket_fingerprints_es.json")
+
+    accounts_summary = {}
+    for acct, info in ((aud.get("accounts") or {}).items() if isinstance(aud, dict) else []):
+        if not isinstance(info, dict):
+            continue
+        accounts_summary[acct] = {
+            "ok": bool(info.get("ok")),
+            "skipped": bool(info.get("skipped")),
+            "reason": info.get("reason"),
+            "uploads_total": int(info.get("uploads_total") or 0),
+            "protected_filtered": int(info.get("protected_filtered") or 0),
+            "fleet_channels": int(info.get("fleet_channels") or 0),
+        }
+
+    scope = active_scope(pol_all, repo_root=repo_root, lang="es")
+    grp_accts = group_accounts(pol_all, accts_state, lang="es", repo_root=repo_root)
+    pref_accts = prefix_accounts(pol_all, accts_state, grp_accts, lang="es", repo_root=repo_root)
+    es_enabled = _es_enabled_accounts(repo_root)
+
+    needed_accts = sorted({a for a in grp_accts.values() if a and a in es_enabled} | es_enabled)
+    trail_extra = set()
+    for _tp in sorted(glob.glob(os.path.join(repo_root, "trail", "*_channels.json"))) + sorted(
+        glob.glob(os.path.join(repo_root, "trail", "*_group.json"))
+    ):
+        _td = _rj(_tp)
+        if isinstance(_td, dict):
+            for _k in ("cid", "gid"):
+                _v = str(_td.get(_k) or "").strip().lower()
+                if _v:
+                    trail_extra.add(_v)
+        elif isinstance(_td, list):
+            for _it in _td:
+                if isinstance(_it, dict):
+                    _v = str(_it.get("cid") or _it.get("gid") or "").strip().lower()
+                    if _v:
+                        trail_extra.add(_v)
+    mc_path = os.path.join(repo_root, "state", "managed_channels.json")
+    managed_ids = MC.load_managed_channel_ids(mc_path, extra=trail_extra) if os.path.isfile(mc_path) else None
+
+    st = _rj(out_p, {}) or {}
+    runs = st.get("runs") or []
+    prev = runs[0] if runs else {}
+    prev_ch = prev.get("channels", {}) if isinstance(prev, dict) else {}
+    prev_gr = prev.get("groups", {}) if isinstance(prev, dict) else {}
+    fp_data = load_bucket_fingerprints(fp_p)
+    fp_buckets = fp_data.setdefault("buckets", {})
+    snapshot_ts = _parse_iso_ts(
+        (aud.get("snapshot_started_at") or aud.get("at")) if isinstance(aud, dict) else None
+    )
+
+    rep = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "lang": "es",
+        "unit": "b",
+        "autonomy": es_autonomy,
+        "shadow_only": False,
+        "patrol_write": bool(patrol_write),
+        "verdict": "GREEN",
+        "accounts": accounts_summary,
+        "accounts_scanned": [],
+        "channels": {},
+        "groups": {},
+        "fleet_channels_count": 0,
+        "drifts": [],
+    }
+    if aud and aud.get("by_cid"):
+        rep["api_audit_at"] = aud.get("snapshot_started_at") or aud.get("at")
+
+    scanned_all, groups, clients, unscanned_accts = {}, {}, {}, set()
+    auth_failed_accts: list[str] = []
+    red, amber = [], []
+    try:
+        for acct in needed_accts:
+            try:
+                sc, gr, cli = _scan_account(
+                    acct, scope, api_audit=aud, prev_ch=prev_ch, fingerprints=fp_buckets,
+                    lang="es", managed_ids=managed_ids,
+                )
+                if sc is None:
+                    unscanned_accts.add(acct)
+                    rep.setdefault("notes", []).append(f"es acct [{acct}] skipped (credentials not in env)")
+                    continue
+                merge_account_scan(
+                    acct, sc, gr,
+                    scanned_all=scanned_all, groups=groups,
+                    grp_accts=grp_accts, prefix_accts=pref_accts,
+                    notes=rep.setdefault("notes", []),
+                )
+                clients[acct] = cli
+            except Exception as ex:
+                auth_failed_accts.append(acct)
+                unscanned_accts.add(acct)
+                amber.append(f"es acct [{acct}] scan err: {str(ex)[:80]}")
+
+        now_eval = time.time()
+        ref_eval_ts = snapshot_ts if snapshot_ts is not None else now_eval
+        recent_uploads = _load_recent_part_uploads(repo_root)
+        recent_by_mid = _load_recent_part_uploads_by_mid(repo_root)
+        api_tz_offset_sec = _infer_api_tz_offset_sec(aud, recent_uploads, recent_by_mid=recent_by_mid)
+        no_audio_first_seen = dict(st.get("no_audio_first_seen") or {})
+        all_current_no_aud_mids: set[str] = set()
+        grp_pref_map = _group_prefix_map(pol_all, lang="es", repo_root=repo_root)
+
+        def _channel_in_day0_grace(cname: str) -> bool:
+            for gn in scope["groups"]:
+                if _group_channel_matches(cname, gn, grp_pref_map.get(gn, "")):
+                    if is_in_day0_grace(gn, scope, repo_root=repo_root, now_ts=now_eval):
+                        return True
+            return False
+
+        for n, (c, count, nocover, _titles, acct, _items) in sorted(scanned_all.items()):
+            desc = html.unescape(c.get("Description") or "")
+            thumb = c.get("Thumb") or ""
+            in_day0 = _channel_in_day0_grace(n)
+            entry = {
+                "count": count,
+                "acct": acct,
+                "cover_ok": bool(thumb) and "default.png" not in thumb,
+                "desc_ok": bool(desc.strip()) and not BANNED.search(desc),
+                "ep_nocover": [t for _, t, _ in nocover[:10]],
+            }
+            if in_day0:
+                entry["day0_grace"] = True
+            proc_mids = {it.get("mid") for it in (_items or []) if it.get("processing") and it.get("mid")}
+            live_mids = _live_web_mids(_items, count)
+            cid_cur = c.get("Id") or ""
+            p = prev_ch.get(n) or {}
+            aud_ch = _lookup_audit(aud, cid_cur, n)
+            if aud_ch is not None:
+                raw_no_aud = aud_ch.get("no_audio_mids") or []
+                article_times = aud_ch.get("article_times") if isinstance(aud_ch.get("article_times"), dict) else None
+                ch_latest_ts = _parse_iso_ts(aud_ch.get("media_latest_time"))
+                ch_latest_recent = (
+                    ch_latest_ts is not None
+                    and -300.0 <= (ref_eval_ts - ch_latest_ts) <= float(TRANSCODE_GRACE_SEC)
+                )
+                channel_active_upload = (
+                    in_day0
+                    or (n not in prev_ch and count > 0)
+                    or (count > int(p.get("count") or 0))
+                    or ch_latest_recent
+                )
+                no_aud = []
+                pending_transcode = []
+                for x in raw_no_aud:
+                    x_mid = x.get("mid") if isinstance(x, dict) else x
+                    if x_mid:
+                        all_current_no_aud_mids.add(x_mid)
+                    if x_mid in proc_mids:
+                        continue
+                    if live_mids is not None and x_mid and x_mid not in live_mids:
+                        continue
+                    if in_day0 or _is_within_transcode_grace(
+                        x, snapshot_ts, now_eval,
+                        article_times=article_times,
+                        cid=cid_cur,
+                        recent_uploads=recent_uploads,
+                        first_seen_map=no_audio_first_seen,
+                        channel_active_upload=channel_active_upload,
+                        api_tz_offset_sec=api_tz_offset_sec,
+                    ):
+                        pending_transcode.append(x)
+                        continue
+                    no_aud.append(x)
+                no_aud_mids = {(x.get("mid") if isinstance(x, dict) else x) for x in raw_no_aud if x}
+                raw_missing_lrc = [
+                    m for m in (aud_ch.get("missing_lrc_mids") or [])
+                    if m and m not in no_aud_mids and m not in proc_mids and (live_mids is None or m in live_mids)
+                ]
+                # ES App API word_count has 12-26m indexing delay: retain Day-0 / transcode grace
+                if in_day0:
+                    pending_wc_grace = list(raw_missing_lrc)
+                    no_lrc = []
+                else:
+                    pending_wc_grace = []
+                    no_lrc = []
+                    for m in raw_missing_lrc:
+                        if _is_within_transcode_grace(
+                            m, snapshot_ts, now_eval,
+                            article_times=article_times,
+                            cid=cid_cur,
+                            recent_uploads=recent_uploads,
+                            first_seen_map=no_audio_first_seen,
+                            channel_active_upload=channel_active_upload,
+                            api_tz_offset_sec=api_tz_offset_sec,
+                        ):
+                            pending_wc_grace.append(m)
+                        else:
+                            no_lrc.append(m)
+                entry["api_audit"] = {
+                    "has_audited": aud_ch.get("has_audited"),
+                    "public_count": aud_ch.get("public_count"),
+                    "private_count": aud_ch.get("private_count"),
+                    "no_audio_count": len(no_aud),
+                    "missing_lrc_count": len(no_lrc),
+                }
+                if pending_transcode:
+                    entry["api_audit"]["pending_transcode_count"] = len(pending_transcode)
+                if pending_wc_grace:
+                    entry["api_audit"]["pending_word_count_grace"] = len(pending_wc_grace)
+                    rep.setdefault("notes", []).append(
+                        f"ES API稽核: {n} {len(pending_wc_grace)} 篇 word_count 索引寬限中（Day-0/轉碼延遲 12–26m，不判異常）"
+                    )
+                if no_aud:
+                    sample_t = (no_aud[0].get("title") if isinstance(no_aud[0], dict) else str(no_aud[0]))[:40]
+                    amber.append(f"{n}: API偵測 {len(no_aud)} 篇缺音檔孤兒（例：{sample_t}）")
+
+            if count < (p.get("count") or 0):
+                d = f"{n}: 篇數 {p.get('count')}→{count}（回落）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            if not entry["cover_ok"]:
+                amber.append(f"{n}: 頻道封面缺失")
+            if not entry["desc_ok"]:
+                amber.append(f"{n}: 簡介缺失或含禁語")
+            if nocover:
+                amber.append(f"{n}: {len(nocover)} 篇缺封面（例：{nocover[0][1]}）")
+            if count == 0 and (p.get("count") or 0) > 0:
+                red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
+            rep["channels"][n] = entry
+
+        for n in scope["groups"]:
+            g = groups.get(n)
+            if not g:
+                owner_acct = grp_accts.get(n, "fleet6591")
+                if owner_acct in unscanned_accts:
+                    rep.setdefault("notes", []).append(f"ES 分組 {n}（{owner_acct}）略過檢查")
+                    continue
+                if is_in_day0_grace(n, scope, repo_root=repo_root, now_ts=now_eval):
+                    rep.setdefault("notes", []).append(f"INFO: 新 ES 船分組 {n} 處於 48h Day-0 寬限期（不報 RED）")
+                    continue
+                red.append(f"ES 分組缺失: {n}")
+                continue
+            members = g.get("TotalMediaCount") or 0
+            gdesc = html.unescape(g.get("Description") or "")
+            gthumb = g.get("Thumb") or g.get("ThumbUrl") or ""
+            entry = {
+                "members": members,
+                "desc_ok": bool(gdesc.strip()) and not BANNED.search(gdesc),
+                "cover_ok": bool(gthumb) and "default.png" not in gthumb,
+            }
+            p = prev_gr.get(n) or {}
+            owner_acct = grp_accts.get(n, "fleet6591")
+            exact_pref = grp_pref_map.get(n, "")
+            same_acct_cids = [
+                tup[0].get("Id")
+                for cn, tup in sorted(scanned_all.items())
+                if tup[4] == owner_acct and tup[0].get("Id")
+                and _group_channel_matches(cn, n, exact_pref)
+            ]
+            if members < (p.get("members") or 0):
+                d = f"ES 分組 {n}: 成員 {p.get('members')}→{members}（掉出）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            elif same_acct_cids and members < len(same_acct_cids):
+                d = f"ES 分組 {n}: 成員不足（{members}/{len(same_acct_cids)}）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            if not entry["desc_ok"]:
+                amber.append(f"ES 分組 {n}: 簡介缺失或含禁語")
+            if not entry["cover_ok"]:
+                amber.append(f"ES 分組 {n}: 封面缺失")
+            rep["groups"][n] = entry
+
+        pits_report(rep, pol_all, repo_root=repo_root, lang="es")
+
+        if aud and aud.get("by_cid"):
+            no_audio_first_seen = {m: ts for m, ts in no_audio_first_seen.items() if m in all_current_no_aud_mids}
+
+        rep["fleet_channels_count"] = len(rep["channels"])
+        rep["accounts_scanned"] = sorted(clients.keys())
+        rep["auth_failed"] = bool(auth_failed_accts)
+        if auth_failed_accts:
+            rep["auth_failed_accounts"] = sorted(set(auth_failed_accts))
+        rep["verdict"] = "RED" if red else ("AMBER" if amber else "GREEN")
+
+        try:
+            save_bucket_fingerprints(fp_data, fp_p)
+        except Exception as ex:
+            log(f"es bucket fingerprints write err: {str(ex)[:60]}")
+
+        runs.insert(0, rep)
+        st["lang"] = "es"
+        st["autonomy"] = es_autonomy
+        st["runs"] = runs[:30]
+        if no_audio_first_seen:
+            st["no_audio_first_seen"] = no_audio_first_seen
+        else:
+            st.pop("no_audio_first_seen", None)
+        os.makedirs(os.path.dirname(out_p) or ".", exist_ok=True)
+        with open(out_p, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+        log(
+            f"patrol[es]: autonomy={es_autonomy} verdict={rep['verdict']} "
+            f"accounts={rep['accounts_scanned']} channels={len(rep['channels'])} groups={len(rep['groups'])}"
+        )
+        return rep
+    finally:
+        for cli in clients.values():
+            try:
+                cli.close()
+            except Exception:
+                pass
 
 
 def run_es_shadow_patrol(
@@ -1560,12 +1977,22 @@ def main(argv=None):
 
     pol = _load_policies()
     if args.lang == "es":
-        run_es_shadow_patrol(
-            pol=pol,
-            audit_path=(args.audit_path or None),
-            state_path=(args.state_path or None),
-            repo_root=_REPO,
-        )
+        es_autonomy = str(((pol.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+        if args.shadow or es_autonomy == "shadow":
+            run_es_shadow_patrol(
+                pol=pol,
+                audit_path=(args.audit_path or None),
+                state_path=(args.state_path or None),
+                repo_root=_REPO,
+            )
+        else:
+            run_es_patrol(
+                pol=pol,
+                audit_path=(args.audit_path or None),
+                state_path=(args.state_path or None),
+                repo_root=_REPO,
+                patrol_write=False,
+            )
         return
     accts_state = _load_accounts()
     trail_extra = set()

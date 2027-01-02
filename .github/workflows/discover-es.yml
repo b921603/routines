@@ -35,15 +35,15 @@ jobs:
       - name: setup ting runtime
         run: node lib/setup-runtime.cjs
 
-      - name: assert ES Stage 0 shadow policy lock
+      - name: assert ES autonomy policy valid (shadow|demo|canary|full)
         run: |
           python3 - <<'PY'
           import json
           with open("policies/policies.json", encoding="utf-8") as f:
               pol = json.load(f)
           es_auto = str(((pol.get("pipeline") or {}).get("es_autonomy")) or "").strip().lower()
-          assert es_auto == "shadow", f"Expected pipeline.es_autonomy == 'shadow', got {es_auto!r}"
-          print(f"[discover-es] policy lock OK: es_autonomy={es_auto} (0 ES writes)")
+          assert es_auto in ("shadow", "demo", "canary", "full"), f"Expected pipeline.es_autonomy in shadow|demo|canary|full, got {es_auto!r}"
+          print(f"[discover-es] policy check OK: es_autonomy={es_auto} (discover-es read-only)")
           PY
 
       - name: run ES read-only discovery sweep (unit=b)

@@ -739,28 +739,52 @@ def build_report_html(
         )
 
     fleet_cards = []
+    es_auto = str(((pol.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+    es_allowlist = [
+        str(x).strip()
+        for x in (((pol.get("pipeline") or {}).get("es_demo_allowlist")) or [])
+        if str(x).strip()
+    ]
     if is_es:
         es_run = ((pstate.get("runs") or [{}])[0] or {})
         es_accts = es_run.get("accounts") or {}
+        if es_auto == "demo":
+            es_stage_lbl = "Stage 1 DEMO"
+            es_write_desc = f"白名單受控試跑（es_autonomy=demo；白名單 {len(es_allowlist)} 檔）"
+            es_badge_cls = "b-acc"
+        elif es_auto in ("canary", "full"):
+            es_stage_lbl = f"Stage ES {es_auto.upper()}"
+            es_write_desc = f"自治等級 es_autonomy={es_auto}"
+            es_badge_cls = "b-ok"
+        else:
+            es_stage_lbl = "Stage 0 Shadow 唯讀"
+            es_write_desc = "禁止（es_autonomy=shadow，0 次西語寫入）"
+            es_badge_cls = "b-warn"
+        es_pits_cnt = sum(
+            1 for p in ((pol.get("pipeline") or {}).get("pits") or [])
+            if isinstance(p, dict) and p.get("status") != "paused"
+            and str(p.get("lang") or "en").strip().lower() == "es"
+        )
         if es_accts:
             for acct_name, info in es_accts.items():
                 if not isinstance(info, dict):
                     continue
                 ok_lbl = "OK" if info.get("ok") else ("略過" if info.get("skipped") else "待查")
+                ch_cnt = int(info.get("fleet_channels") or 0)
                 fleet_cards.append(
                     f"""<div class="card">
   <div class="card-head">
     <b>西語帳號：{_esc(acct_name)}</b>
-    <span class="badge b-warn">Stage 0 Shadow 唯讀（{ok_lbl}）</span>
+    <span class="badge {es_badge_cls}">{_esc(es_stage_lbl)}（{ok_lbl}）</span>
   </div>
-  <div class="meta-row">ES 受管節目：<b>0</b> ｜ ES 受管頻道：<b>{int(info.get('fleet_channels') or 0)}</b> ｜ 已保護濾除：{int(info.get('protected_filtered') or 0)}</div>
-  <div class="meta-row">寫入權限：禁止（es_autonomy=shadow，0 次西語寫入）</div>
+  <div class="meta-row">ES 受管節目：<b>{es_pits_cnt if ch_cnt > 0 else 0}</b> ｜ ES 受管頻道：<b>{ch_cnt}</b> ｜ 已保護濾除：{int(info.get('protected_filtered') or 0)}</div>
+  <div class="meta-row">寫入權限：{_esc(es_write_desc)}</div>
 </div>"""
                 )
         else:
             fleet_cards.append(
-                '<div class="card"><b>西語艦隊（Stage 0 Shadow 唯讀觀察期）</b>'
-                '<div class="meta-row">目前受管西語節目：0 檔，絕不發出西語開坑工單或寫入操作。</div></div>'
+                f'<div class="card"><b>西語艦隊（{_esc(es_stage_lbl)}）</b>'
+                f'<div class="meta-row">目前受管西語節目：{es_pits_cnt} 檔；寫入權限：{_esc(es_write_desc)}。</div></div>'
             )
     else:
         for fr in fleet_rows:
@@ -808,9 +832,14 @@ def build_report_html(
     else:
         gate_badge = '<span class="badge b-warn">HOLD</span>'
     if is_es:
-        es_auto = str(((pol.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
+        if es_auto == "demo":
+            es_gate_badge = '<span class="badge b-acc">DEMO（白名單受控試跑，0 自動工單）</span>'
+        elif es_auto in ("canary", "full"):
+            es_gate_badge = f'<span class="badge b-ok">{_esc(es_auto.upper())}（ES 自治啟動）</span>'
+        else:
+            es_gate_badge = '<span class="badge b-warn">SHADOW（唯讀觀察，0 工單）</span>'
         gate_info = (
-            f"西語閘門狀態：<span class=\"badge b-warn\">SHADOW（唯讀觀察，0 工單）</span> ｜ "
+            f"西語閘門狀態：{es_gate_badge} ｜ "
             f"自治等級 {_esc(es_auto)} ｜ "
             f"入圍池 {latest_log.get('pool_size', len(display_rows))} 檔 ｜ "
             f"更新時間 {_esc(latest_log.get('at') or '—')}"
@@ -824,8 +853,13 @@ def build_report_html(
 
     absent_cnt = sum(1 for _, _, _, c in actionable if c.get("status") == "absent")
     incomp_cnt = sum(1 for _, _, _, c in actionable if c.get("status") == "incomplete_or_stale")
+    es_title_tag = (
+        "ES DEMO 試跑"
+        if es_auto == "demo"
+        else (f"ES {es_auto.upper()}" if es_auto in ("canary", "full") else "ES Shadow 唯讀")
+    )
     page_title = (
-        f"每週西語策展海選報告 v3（ES Shadow 唯讀）· {_esc(week)}"
+        f"每週西語策展海選報告 v3（{es_title_tag}）· {_esc(week)}"
         if is_es
         else f"每週策展海選報告 v3 · {_esc(week)}"
     )

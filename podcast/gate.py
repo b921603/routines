@@ -2534,12 +2534,14 @@ def main(argv=None):
     reported_fams = {p.get("family") for p in pits if isinstance(p, dict)}
     for sc_p in sorted(glob.glob(os.path.join(_active_repo, "podcast", "*_onboard.json"))):
         sc = _rj(sc_p, {}) or {}
+        if str(sc.get("lang") or "en").strip().lower() != "en":
+            continue
         slug_sc = sc.get("slug") or os.path.basename(sc_p)[:-len("_onboard.json")]
         if sc.get("paused") or slug_sc in reported_fams:
             continue
         reported_fams.add(slug_sc)
         pits.append({"family": slug_sc, "mode": "backlog", "source": "day0-pending", "true_missing": None})
-    for cfg_p in sorted(glob.glob(os.path.join(_active_repo, "shows", "*", "*", "config.json"))):
+    for cfg_p in sorted(glob.glob(os.path.join(_active_repo, "shows", "en", "*", "config.json"))):
         cfg_sc = _rj(cfg_p, {}) or {}
         slug_sc = str(cfg_sc.get("slug") or "").strip().lower()
         if not slug_sc or cfg_sc.get("paused") or slug_sc in reported_fams:

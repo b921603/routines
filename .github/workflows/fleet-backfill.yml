@@ -18,6 +18,10 @@ on:
         description: "可選：僅限指定 slug"
         type: string
         default: ""
+      lang:
+        description: "可選：語言過濾（all | en | es）"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -41,6 +45,7 @@ jobs:
           INPUT_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '1' || '0' }}
           INPUT_ACCT: ${{ github.event_name == 'workflow_dispatch' && inputs.acct || '' }}
           INPUT_SLUG: ${{ github.event_name == 'workflow_dispatch' && inputs.slug || '' }}
+          INPUT_LANG: ${{ github.event_name == 'workflow_dispatch' && inputs.lang || '' }}
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -52,6 +57,8 @@ jobs:
               cmd += ["--acct", os.environ["INPUT_ACCT"]]
           if os.environ.get("INPUT_SLUG"):
               cmd += ["--slug", os.environ["INPUT_SLUG"]]
+          if os.environ.get("INPUT_LANG"):
+              cmd += ["--lang", os.environ["INPUT_LANG"]]
           plan = json.loads(subprocess.check_output(cmd, text=True))
           has_work = bool(plan.get("has_work"))
           matrix = {"job": plan.get("jobs") or []}
@@ -118,6 +125,7 @@ jobs:
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
           SHOW_SORT_QUIET: "1"
         run: |
           python3 jobs/show_sort.py --slug "${{ matrix.job.slug }}"

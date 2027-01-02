@@ -63,6 +63,7 @@ jobs:
           SVC_PASS__FLEET6591: ${{ secrets.FLEET6591_SVC_PASS }}
           FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           TING_AUDIT_PATH: /tmp/ting_audit.json
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
           FLEET_DEDUP_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '1' || '0' }}
           DEDUP_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force == true && '1' || '0' }}

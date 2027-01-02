@@ -337,6 +337,30 @@ def _dry_run_show(ob_mod, cfg: dict, *, mode: str, delta_only: bool, repo_root: 
     }
 
 
+def is_es_write_allowed(slug: str, pol: dict | None) -> tuple[bool, str]:
+    """Enforce ES autonomy gate: shadow=refuse all, demo=allowlist only, canary/full=allow."""
+    pipe = (pol or {}).get("pipeline") or {}
+    es_auto = str(pipe.get("es_autonomy") or "shadow").strip().lower()
+    slug_k = (slug or "").strip().lower()
+    if es_auto == "shadow":
+        return False, "REFUSED ES write: policies.pipeline.es_autonomy == 'shadow' (read-only)"
+    if es_auto == "demo":
+        allowlist = {
+            str(x).strip().lower()
+            for x in (pipe.get("es_demo_allowlist") or [])
+            if str(x).strip()
+        }
+        if slug_k and slug_k in allowlist:
+            return True, "demo-allowlisted"
+        return (
+            False,
+            f"REFUSED ES write: slug {slug_k!r} not in policies.pipeline.es_demo_allowlist (es_autonomy='demo')",
+        )
+    if es_auto in ("canary", "full"):
+        return True, es_auto
+    return False, f"REFUSED ES write: unsupported policies.pipeline.es_autonomy={es_auto!r}"
+
+
 def run_single_show(
     lang: str,
     slug: str,
@@ -354,12 +378,13 @@ def run_single_show(
     try:
         import ob_update as OB
         cfg = load_show_config(lang, slug, repo_root=repo_root)
-        # Stage 0 shadow safety hard-lock: refuse non-dry-run ES writes while es_autonomy == 'shadow'
-        if not dry_run and str(cfg.get("lang") or lang).strip().lower() == "es":
+        # ES autonomy write guard: shadow refuses all; demo allows ONLY policies.pipeline.es_demo_allowlist
+        eff_lang = str(cfg.get("lang") or lang).strip().lower()
+        if not dry_run and eff_lang == "es":
             pol_cur = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
-            es_auto = str(((pol_cur.get("pipeline") or {}).get("es_autonomy")) or "shadow").strip().lower()
-            if es_auto == "shadow":
-                raise ChannelWriteGuardError("REFUSED ES write: policies.pipeline.es_autonomy == 'shadow' (read-only)")
+            allowed, reason = is_es_write_allowed(cfg.get("slug") or slug, pol_cur)
+            if not allowed:
+                raise ChannelWriteGuardError(reason)
         configure_ob_engine(OB, cfg, mode=mode, delta_only=delta_only, repo_root=repo_root)
         if dry_run:
             summary = _dry_run_show(OB, cfg, mode=mode, delta_only=delta_only, repo_root=repo_root)
@@ -499,6 +524,12 @@ def plan_daily_shards(
     """
     eng_filter = None if dry_run else "fleet_v2"
     shows = discover_shows(repo_root=repo_root, lang=lang, engine=eng_filter, include_paused=False)
+    if not dry_run:
+        pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
+        shows = [
+            s for s in shows
+            if s["lang"] != "es" or is_es_write_allowed(s["slug"], pol)[0]
+        ]
     if slugs:
         want = {s.strip().lower() for s in slugs if s.strip()}
         shows = [s for s in shows if s["slug"] in want]
@@ -521,11 +552,12 @@ def plan_backfill_jobs(
     repo_root: str = _REPO,
     acct_filter: str = "",
     slug_filter: str = "",
+    lang: str = "all",
     dry_run: bool = False,
 ) -> dict:
     """Build per-account (<= 1 job/account) backfill matrix for fleet-backfill.yml."""
     eng_filter = None if (dry_run and slug_filter) else "fleet_v2"
-    shows = discover_shows(repo_root=repo_root, engine=eng_filter, include_paused=False)
+    shows = discover_shows(repo_root=repo_root, lang=lang, engine=eng_filter, include_paused=False)
     pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
     acct_st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
     acct_f = (acct_filter or "").strip().lower()
@@ -534,8 +566,10 @@ def plan_backfill_jobs(
     by_acct: dict[str, list[tuple[int, str, str]]] = {}
     for sh in shows:
         slug = sh["slug"]
-        lang = sh["lang"]
+        sh_lang = sh["lang"]
         if slug_f and slug != slug_f:
+            continue
+        if not dry_run and sh_lang == "es" and not is_es_write_allowed(slug, pol)[0]:
             continue
         pit = _rj(os.path.join(repo_root, "trail", f"{slug}-pit.json"))
         if isinstance(pit, dict):
@@ -554,7 +588,7 @@ def plan_backfill_jobs(
                 acct = "fleet6591"
         if acct_f and acct.lower() != acct_f:
             continue
-        by_acct.setdefault(acct, []).append((backlog, lang, slug))
+        by_acct.setdefault(acct, []).append((backlog, sh_lang, slug))
 
     jobs = []
     for acct in sorted(by_acct):
@@ -835,7 +869,7 @@ def merge_shard_artifacts(
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Centralized O(1) fleet engine (Phase 2B).")
-    ap.add_argument("--lang", default="en")
+    ap.add_argument("--lang", default="")
     ap.add_argument("--slug", default="")
     ap.add_argument("--shard-json", default="", help="JSON array of {lang, slug} entries for shard execution")
     ap.add_argument("--mode", choices=["daily", "backfill"], default="daily")
@@ -856,7 +890,7 @@ def main(argv=None) -> int:
         plan = plan_daily_shards(
             max_shards=args.max_shards,
             dry_run=args.dry_run,
-            lang=args.lang,
+            lang=(args.lang or "all"),
             slugs=slug_list,
         )
         print(json.dumps(plan, ensure_ascii=False))
@@ -866,6 +900,7 @@ def main(argv=None) -> int:
         plan = plan_backfill_jobs(
             acct_filter=args.acct,
             slug_filter=args.slug,
+            lang=(args.lang or "all"),
             dry_run=args.dry_run,
         )
         print(json.dumps(plan, ensure_ascii=False))
@@ -898,7 +933,7 @@ def main(argv=None) -> int:
         ap.error("require --slug or --shard-json (or --plan-daily / --plan-backfill / --merge-artifacts)")
 
     res = run_single_show(
-        args.lang,
+        args.lang or "en",
         args.slug,
         mode=args.mode,
         delta_only=delta_only,

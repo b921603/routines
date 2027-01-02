@@ -189,11 +189,14 @@ def choose_canonical_copy(copies: list[dict], known_uuids: set[str]) -> dict:
     return ranked[0][1]
 
 
-def discover_fleet_targets(repo_root: str = _REPO) -> list[dict]:
-    """Discover all active non-paused routines shows and their (slug, cid, name, acct) channels."""
+def discover_fleet_targets(repo_root: str = _REPO, *, lang: str = "en") -> list[dict]:
+    """Discover all active non-paused routines shows and their (slug, cid, name, acct, lang) channels."""
     pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
     accts_st = _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {}
     managed_accts = set(((pol.get("allocation") or {}).get("managed_accounts") or ["main", "fleet6591"]))
+    lang_f = (lang or "en").strip().lower()
+    if lang_f in ("", "all", "*"):
+        lang_f = ""
 
     targets = []
     seen_cids = set()
@@ -203,13 +206,19 @@ def discover_fleet_targets(repo_root: str = _REPO) -> list[dict]:
         fam = (p.get("family") or "").strip()
         if not fam or fam in ("tff", "htf"):
             continue
-        sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
+        sc = {}
+        for sp in sorted(glob.glob(os.path.join(repo_root, "shows", "*", fam, "config.json"))):
+            sc = _rj(sp, {}) or {}
+            if sc:
+                break
         if not sc:
-            for sp in sorted(glob.glob(os.path.join(repo_root, "shows", "*", fam, "config.json"))):
-                sc = _rj(sp, {}) or {}
-                if sc:
-                    break
+            sc = _rj(os.path.join(repo_root, "podcast", f"{fam}_onboard.json"), {}) or {}
         if sc.get("paused"):
+            continue
+        show_lang = str(p.get("lang") or sc.get("lang") or "en").strip().lower()
+        if show_lang not in ("en", "es"):
+            show_lang = "en"
+        if lang_f and show_lang != lang_f:
             continue
         p_anch = ((pol.get("allocation") or {}).get("series_anchor") or {})
         s_anch = (accts_st.get("series_anchor") or {})
@@ -224,14 +233,27 @@ def discover_fleet_targets(repo_root: str = _REPO) -> list[dict]:
             if acct not in managed_accts:
                 continue
             seen_cids.add(cid)
-            targets.append({"slug": fam, "cid": cid, "name": cname, "acct": acct})
+            targets.append({"slug": fam, "cid": cid, "name": cname, "acct": acct, "lang": show_lang})
     return targets
+
+
+def _es_dedup_write_allowed(slug: str, pol: dict) -> bool:
+    pipe = (pol or {}).get("pipeline") or {}
+    es_auto = str(pipe.get("es_autonomy") or "shadow").strip().lower()
+    if es_auto in ("canary", "full"):
+        return True
+    if es_auto == "demo":
+        allow = {str(x).strip().lower() for x in (pipe.get("es_demo_allowlist") or []) if str(x).strip()}
+        return (slug or "").strip().lower() in allow
+    return False
 
 
 def run_fleet_dedup(
     *,
     dry_run: bool = False,
     force: bool = False,
+    lang: str = "en",
+    audit_path: str | None = None,
     repo_root: str = _REPO,
     pool: AccountSessionPool | None = None,
     send_ntfy: bool = True,
@@ -239,20 +261,26 @@ def run_fleet_dedup(
     day_of_year: int | None = None,
     today_iso: str | None = None,
 ) -> dict:
-    st_path = os.path.join(repo_root, "state", "fleet-dedup-state.json")
-    rep_path = os.path.join(repo_root, "state", "fleet-dedup-report.json")
+    lang_k = (lang or "en").strip().lower()
+    if lang_k not in ("en", "es", "all"):
+        lang_k = "en"
+    st_fname = "fleet-dedup-state-es.json" if lang_k == "es" else "fleet-dedup-state.json"
+    rep_fname = "fleet-dedup-report-es.json" if lang_k == "es" else "fleet-dedup-report.json"
+    st_path = os.path.join(repo_root, "state", st_fname)
+    rep_path = os.path.join(repo_root, "state", rep_fname)
+    pol = _rj(os.path.join(repo_root, "policies", "policies.json"), {}) or {}
     st = _rj(st_path, {}) or {}
     last_ts = _parse_utc(st.get("last_scan_at") or "")
     since = (time.time() - last_ts) if last_ts > 0 else None
 
     if not dry_run and not force and since is not None and since < COOLDOWN_S:
         log(f"cooldown-skip ({int(since)}s < {COOLDOWN_S}s)")
-        rep = {"at": _utc_now(), "mode": "cooldown-skip", "since_s": int(since)}
+        rep = {"at": _utc_now(), "lang": lang_k, "mode": "cooldown-skip", "since_s": int(since)}
         _wj(rep_path, rep)
         return rep
 
     if api_audit is None:
-        api_audit = load_ting_audit()
+        api_audit = load_ting_audit(audit_path)
     doy = time.gmtime().tm_yday if day_of_year is None else int(day_of_year)
     today_s = today_iso or time.strftime("%Y-%m-%d", time.gmtime())
     ch_state = st.setdefault("channels", {})
@@ -260,14 +288,19 @@ def run_fleet_dedup(
         ch_state = {}
         st["channels"] = ch_state
 
-    targets = discover_fleet_targets(repo_root=repo_root)
-    log(f"targets={len(targets)} dry_run={dry_run} has_app_json={bool(api_audit and api_audit.get('by_cid'))}")
+    targets = discover_fleet_targets(repo_root=repo_root, lang=lang_k)
+    log(f"lang={lang_k} targets={len(targets)} dry_run={dry_run} has_app_json={bool(api_audit and api_audit.get('by_cid'))}")
     own_pool = pool is None
-    pool = pool or AccountSessionPool(_rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {})
+    pool = pool or AccountSessionPool(
+        _rj(os.path.join(repo_root, "state", "channel_accounts.json"), {}) or {},
+        repo_root=repo_root,
+    )
 
     uuid_cache: dict[str, set[str]] = {}
     report = {
         "at": _utc_now(),
+        "lang": lang_k,
+        "unit": "b" if lang_k == "es" else ("a" if lang_k == "en" else "all"),
         "mode": "dry" if dry_run else "delete",
         "accounts_scanned": [],
         "channels_scanned": 0,
@@ -283,15 +316,19 @@ def run_fleet_dedup(
     }
     accts_ok = set()
     quota = MAX_DEL
+    audit_unit = str((api_audit or {}).get("unit") or "a").strip().lower()
 
     try:
         for t in targets:
             slug, cid, cname, acct = t["slug"], t["cid"], t["name"], t["acct"]
+            t_lang = str(t.get("lang") or ("es" if lang_k == "es" else "en")).strip().lower()
+            expected_unit = "b" if t_lang == "es" else "a"
             if slug not in uuid_cache:
                 uuid_cache[slug] = collect_known_uuids(slug, repo_root=repo_root)
             known_uuids = uuid_cache[slug]
 
-            aud = _lookup_audit(api_audit, cid, cname)
+            eff_audit = api_audit if (api_audit and audit_unit == expected_unit) else None
+            aud = _lookup_audit(eff_audit, cid, cname)
             aud_complete = (
                 aud is not None
                 and aud.get("fetch_ok", True) is not False
@@ -348,7 +385,10 @@ def run_fleet_dedup(
                 report["channels_rolling_full"] += 1
 
             try:
-                cli = pool.client_for(acct)
+                try:
+                    cli = pool.client_for(acct, lang=t_lang)
+                except TypeError:
+                    cli = pool.client_for(acct)
                 items = cli.list_channel_media(cid, sortbys=(0,), max_pages=50)
                 accts_ok.add(acct)
             except Exception as ex:
@@ -389,9 +429,15 @@ def run_fleet_dedup(
                         report["actions"].append(act)
                         continue
                     report["planned_deletes"] += 1
-                    if not dry_run and quota > 0:
+                    es_write_ok = (t_lang != "es") or _es_dedup_write_allowed(slug, pol)
+                    if not dry_run and quota > 0 and es_write_ok:
                         try:
-                            ok = cli.delete_private_media(mid)
+                            try:
+                                ok = cli.delete_private_media(mid, cid=cid)
+                            except TypeError:
+                                if isinstance(cli, MC.MediaClient):
+                                    raise
+                                ok = cli.delete_private_media(mid)
                         except Exception as ex:
                             log(f"  delete err [{acct}] {mid[:8]}: {str(ex)[:60]}")
                             ok = False
@@ -400,6 +446,8 @@ def run_fleet_dedup(
                             report["deleted"] += 1
                             ch_deleted += 1
                             quota -= 1
+                    elif not dry_run and not es_write_ok:
+                        act["skipped_es_autonomy"] = True
                     report["actions"].append(act)
                 log(f"  ⚑ [{acct}] {cname or cid[:8]} dup x{len(copies)}: {copies[0]['title'][:52]} → keep {keep['mid'][:8]}")
 
@@ -438,13 +486,21 @@ def run_fleet_dedup(
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Multi-account fleet dedup patrol.")
+    ap.add_argument("--lang", choices=["en", "es", "all"], default="en")
+    ap.add_argument("--audit-path", default="")
     ap.add_argument("--dry-run", action="store_true",
                     default=(os.environ.get("FLEET_DEDUP_DRY_RUN", "") == "1"))
     ap.add_argument("--force", action="store_true",
                     default=(os.environ.get("DEDUP_FORCE", "") == "1"))
     ap.add_argument("--no-ntfy", action="store_true")
     args = ap.parse_args(argv)
-    run_fleet_dedup(dry_run=args.dry_run, force=args.force, send_ntfy=not args.no_ntfy)
+    run_fleet_dedup(
+        dry_run=args.dry_run,
+        force=args.force,
+        lang=args.lang,
+        audit_path=(args.audit_path or None),
+        send_ntfy=not args.no_ntfy,
+    )
     return 0
 
 

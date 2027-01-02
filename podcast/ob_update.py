@@ -2011,6 +2011,7 @@ def _get_slot_ctrl(acct):
             ctrl = SC.SlotController(
                 owner="ob",
                 acct=acct,
+                lang=SHOW_LANG,
                 max_slots=cap,
                 poll_interval_s=12.0,
                 fetch_medias_fn=lambda c: req(
@@ -2153,11 +2154,18 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                 part_dur_s = _PART_DURS.get(pf)
             want_ai_sub = (n == 1 and acct_is_vip)
             if SC is not None:
-                ttl_s = SC.estimate_ttl_s(part_dur_s, ai_sub=want_ai_sub)
+                try:
+                    ttl_s = SC.estimate_ttl_s(part_dur_s, ai_sub=want_ai_sub, lang=SHOW_LANG)
+                except TypeError:
+                    ttl_s = SC.estimate_ttl_s(part_dur_s, ai_sub=want_ai_sub)
             else:
                 _dm = (part_dur_s or 2400.0) / 60.0
-                ttl_s = (max(90, math.ceil(90.0 + 10.5 * _dm)) if want_ai_sub
-                         else max(60, math.ceil(45.0 + 8.0 * _dm)))
+                if want_ai_sub:
+                    ttl_s = max(90, math.ceil(90.0 + 10.5 * _dm))
+                elif SHOW_LANG == "es":
+                    ttl_s = max(90, math.ceil(60.0 + 9.5 * _dm))
+                else:
+                    ttl_s = max(60, math.ceil(45.0 + 8.0 * _dm))
 
             # Stage 2A：先確認槽位許可（Fresh-FID Guard）再上傳 media，確保 fid 新鮮不遭 GC
             permit = (

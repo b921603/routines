@@ -510,14 +510,14 @@ class TestPhase2DMultiAccountAndTieredRouting(unittest.TestCase):
         f = cfg["accounts"]["fleet6591"]
         self.assertEqual(m["routing_role"], "flagship")
         self.assertEqual(m["vip_by_lang"], {"en": True, "es": True})
-        self.assertEqual(m["upload_enabled_by_lang"], {"en": True, "es": True})
+        self.assertEqual(m["upload_enabled_by_lang"], {"en": True, "es": False})
         self.assertEqual(m["max_buckets_by_lang"], {"en": 80, "es": 80})
         self.assertEqual(m["max_backfill_slots"], 4)
         self.assertEqual(m["slot_pool_scope"], "account")
 
         self.assertEqual(f["routing_role"], "bulk")
         self.assertEqual(f["vip_by_lang"], {"en": False, "es": False})
-        self.assertEqual(f["upload_enabled_by_lang"], {"en": True, "es": False})
+        self.assertEqual(f["upload_enabled_by_lang"], {"en": True, "es": True})
         self.assertEqual(f["max_buckets_by_lang"], {"en": 80, "es": 80})
         self.assertEqual(f["max_backfill_slots"], 5)
         self.assertEqual(f["slot_pool_scope"], "account")
@@ -596,12 +596,12 @@ class TestPhase2DMultiAccountAndTieredRouting(unittest.TestCase):
             )
             self.assertEqual(a_fb, "fleet6591")
 
-            # ES language respects upload_enabled_by_lang: fleet6591 has es=false -> routes to main!
+            # ES language respects upload_enabled_by_lang: main has es=false -> routes to fleet6591!
             a_es, det_es = AL.assign_new_dynamic(
                 "Spanish Bulk Show", {"routing_tier": "bulk", "lang": "es"}, policies=pol, state=st, repo_root=td,
             )
-            self.assertEqual(a_es, "main", det_es)
-            self.assertIn("upload_disabled_for_lang(es)", det_es["rejected"].get("fleet6591", ""))
+            self.assertEqual(a_es, "fleet6591", det_es)
+            self.assertIn("upload_disabled_for_lang(es)", det_es["rejected"].get("main", ""))
 
         # N4 node_taste schema & parsing
         survivors = [{

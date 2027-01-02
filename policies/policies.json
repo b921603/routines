@@ -44,6 +44,7 @@
   "fail_open_to_main": false,
   "slots_per_account": 5,
   "series_anchor": {
+   "A hombros de gigantes": "fleet6591",
    "The Peter Attia Drive": "main",
    "Complex Systems with Patrick McKenzie (patio11)": "main",
    "This Podcast Will Kill You": "fleet6591",
@@ -137,6 +138,11 @@
   "cover": "official-art",
   "channel_capacity": 100,
   "owners": {
+   "A hombros de gigantes": {
+    "repo": "routines",
+    "writer": "podcast/fleet_engine.py",
+    "patrol": "read-only"
+   },
    "The Peter Attia Drive": {
     "repo": "routines",
     "writer": "podcast/fleet_engine.py",
@@ -331,6 +337,14 @@
   },
   "pits": [
    {
+    "family": "a_hombros_de_gigantes",
+    "lang": "es",
+    "prefix": "A hombros de gigantes",
+    "mode": "backlog",
+    "search": "A hombros de gigantes",
+    "status_report": "pit-status/1"
+   },
+   {
     "family": "peter_attia_drive",
     "prefix": "The Peter Attia Drive",
     "mode": "backlog",
@@ -413,6 +427,9 @@
   ],
   "core_value": "雋永的亮點：5 年後仍值得聽；深度長訪談與高製作人文科學歷史商業專題；艦隊題材互補性",
   "gate_autonomy": "full",
-  "es_autonomy": "shadow"
+  "es_autonomy": "demo",
+  "es_demo_allowlist": [
+   "a_hombros_de_gigantes"
+  ]
  }
 }

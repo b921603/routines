@@ -500,12 +500,14 @@ def policies_add(T: dict) -> str:
             pit_entry = (
                 '\n   {\n'
                 '    "family": %s,\n'
+                '    "lang": %s,\n'
                 '    "prefix": %s,\n'
                 '    "mode": "backlog",\n'
                 '    "search": %s,\n'
                 '    "status_report": "pit-status/1"\n'
                 '   }%s'
                 % (json.dumps(T["slug"], ensure_ascii=False),
+                   json.dumps((T.get("lang") or "en").strip().lower(), ensure_ascii=False),
                    json.dumps(T["short"], ensure_ascii=False),
                    json.dumps(T["name"], ensure_ascii=False),
                    ptrail)
