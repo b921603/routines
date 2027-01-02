@@ -91,6 +91,7 @@ jobs:
           FLEET_ACCTS_JSON: ${{ secrets.FLEET_ACCTS_JSON }}
           OB_CID: ${{ secrets.OB_CID }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
         run: |
           mkdir -p /tmp/fleet_out
           EXTRA=""
@@ -132,6 +133,7 @@ jobs:
       - name: atomic merge & push state
         env:
           IS_DRY: ${{ needs.plan.outputs.dry_run }}
+          PROTECTED_CHANNEL_IDS: ${{ secrets.PROTECTED_CHANNEL_IDS }}
         run: |
           set -euo pipefail
           if [ ! -d /tmp/fleet_artifacts ]; then
@@ -150,7 +152,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             python3 podcast/fleet_engine.py --merge-artifacts /tmp/fleet_artifacts
-            git add trail/ state/fleet-health.json 2>/dev/null || true
+            git add trail/ state/fleet-health.json state/managed_channels.json 2>/dev/null || true
             if git diff --cached --quiet; then
               echo "nothing changed to commit"
               pushed=1

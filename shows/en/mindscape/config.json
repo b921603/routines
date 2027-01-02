@@ -9,7 +9,7 @@
  "assigned_acct": "fleet6591",
  "routing_tier": "bulk",
  "bucket_capacity": 100,
- "engine": "legacy",
+ "engine": "fleet_v2",
  "paused": false,
  "days_window": 4,
  "max_per_run": 2,

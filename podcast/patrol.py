@@ -1150,7 +1150,7 @@ def plan_and_apply_p41(
                 cli = clients[acct]
                 ok = cli.update_private_channel(
                     cid,
-                    c.get("Name") or cname,
+                    html.unescape(c.get("Name") or cname),
                     new_desc,
                     thumb=None,
                     channel_type=str(c.get("ChannelType") or ""),
@@ -1359,7 +1359,7 @@ def plan_and_apply_p41(
             if tup[4] == acct and tup[0].get("Id")
             and _group_channel_matches(cn, gname, exact_pref)
         ]
-        if prev_mem > members_now and same_acct_cids:
+        if same_acct_cids and (prev_mem > members_now or members_now < len(same_acct_cids)):
             rec = {
                 "action": "group_member_rebind",
                 "group": gname,
@@ -1403,7 +1403,7 @@ def plan_and_apply_p41(
                 cli = clients[acct]
                 ok = cli.update_private_channel(
                     gid,
-                    g.get("Name") or gname,
+                    html.unescape(g.get("Name") or gname),
                     new_gdesc,
                     thumb=None,
                     channel_type=str(g.get("ChannelType") or "2"),
@@ -1781,6 +1781,7 @@ def main(argv=None):
                 red.append(f"{n}: 頻道被清空（{p.get('count')}→0）")
             rep["channels"][n] = entry
 
+        grp_pref_map = _group_prefix_map(pol)
         for n in scope["groups"]:
             g = groups.get(n)
             if not g:
@@ -1802,8 +1803,20 @@ def main(argv=None):
                 "cover_ok": bool(gthumb) and "default.png" not in gthumb,
             }
             p = prev_gr.get(n) or {}
+            owner_acct = grp_accts.get(n, "main")
+            exact_pref = grp_pref_map.get(n, "")
+            same_acct_cids = [
+                tup[0].get("Id")
+                for cn, tup in sorted(scanned_all.items())
+                if tup[4] == owner_acct and tup[0].get("Id")
+                and _group_channel_matches(cn, n, exact_pref)
+            ]
             if members < (p.get("members") or 0):
                 d = f"分組 {n}: 成員 {p.get('members')}→{members}（掉出）"
+                rep["drifts"].append(d)
+                amber.append(d)
+            elif same_acct_cids and members < len(same_acct_cids):
+                d = f"分組 {n}: 成員不足（{members}/{len(same_acct_cids)}）"
                 rep["drifts"].append(d)
                 amber.append(d)
             if not entry["desc_ok"]:

@@ -266,7 +266,8 @@ class TestPhase2BCentralizedFleetEngine(unittest.TestCase):
     def test_declarative_configs_and_workflows_contracts(self):
         for slug in ("ob", "hardcore_lit", "the_rest_is_history", "mindscape"):
             cfg = FE.load_show_config("en", slug, repo_root=str(ROOT))
-            self.assertEqual(cfg["engine"], "legacy")
+            expected_engine = "fleet_v2" if slug == "mindscape" else "legacy"
+            self.assertEqual(cfg["engine"], expected_engine)
             self.assertEqual(cfg["slug"], slug)
             self.assertTrue(cfg["rss"].startswith("http"))
             # Verify 4-line fleet_v2 exit-0 guard on both legacy workflows

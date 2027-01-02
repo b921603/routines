@@ -10,7 +10,7 @@ guid 帳本（kill-safe）→ 下載 → 32k mono → >60min 分段 → 上傳 �
 簡介紀律：無「RSS 同步」類尾綴；官方逐字稿 feed 未提供（transcript_tag=false）不宣稱。
 憑證：PODCAST_COOKIE（免登入）／SVC_USER+SVC_PASS／GH_TOKEN（槽位）／NTFY_URL。
 """
-import os, re, io, json, math, shutil, time, html, subprocess, sys
+import os, re, io, json, math, shutil, time, html, subprocess, sys, unicodedata
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -18,7 +18,7 @@ import hashlib, threading
 import requests
 
 BASE = "https://my.eudic.net"
-GENERATED_FROM = "engine-template@5f5ad2d1a51a"
+GENERATED_FROM = "engine-template@e46a3cfc3f29"
 FEED = "https://rss.libsyn.com/shows/220640/destinations/1608563.xml"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 SEG = 3600                      # 平台單篇音訊上限（秒）
@@ -55,6 +55,176 @@ RUN_STATUS_FILE = (
     or os.path.join(os.environ.get("TMPDIR", "/tmp"), "hardcore_lit_run_status.json")
 )
 CH_CAP = int(os.environ.get("HARDCORE_LIT_CHANNEL_CAPACITY", "100"))
+DELTA_ONLY = os.environ.get("HARDCORE_LIT_DELTA_ONLY", "") == "1"
+DISABLE_GIT_PROGRESS = os.environ.get("HARDCORE_LIT_DISABLE_GIT_PROGRESS", "") == "1"
+SHOW_FAMILY_OVERRIDE = ""
+CID_ENV_KEY = "HARDCORE_LIT_CID"
+SHOW_LANG = "en"
+MANAGED_CHANNELS_PATH = os.path.join(_REPO, "state", "managed_channels.json")
+_DEFAULT_MANAGED_CHANNELS_PATH = os.path.abspath(MANAGED_CHANNELS_PATH)
+_RUNTIME_MANAGED_IDS = set()
+
+ChannelWriteGuardError = getattr(_MC, "ChannelWriteGuardError", PermissionError)
+assert_writable_channel = getattr(_MC, "assert_writable_channel", None)
+
+
+def configure_lang(lang="en"):
+    """Switch hardcore_lit_update platform endpoints to PLATFORM_PROFILES[lang] ('en' | 'es')."""
+    global SHOW_LANG, BASE
+    prof = _MC.get_platform_profile(lang) if (_MC is not None and hasattr(_MC, "get_platform_profile")) else {
+        "lang": "en", "base": "https://my.eudic.net",
+    }
+    SHOW_LANG = prof["lang"]
+    BASE = prof["base"]
+    try:
+        SES.headers["Referer"] = f"{BASE}/ting/index"
+        SES.headers["Origin"] = BASE
+        _SES_GEN[0] += 1
+    except Exception:
+        pass
+    return prof
+
+
+def _load_ob_managed_ids():
+    """Build managed channel/group allowlist from state/managed_channels.json + env + show trail + runtime creates."""
+    extra = set(_RUNTIME_MANAGED_IDS)
+    for p in (HARDCORE_LIT_CHS, CHFILE, HARDCORE_LIT_GANCHOR, BINDS):
+        data = rj(p)
+        if isinstance(data, dict):
+            for k in ("cid", "gid"):
+                v = str(data.get(k) or "").strip().lower()
+                if v:
+                    extra.add(v)
+            for m in (data.get("members") or []):
+                v = str(m or "").strip().lower()
+                if v:
+                    extra.add(v)
+        elif isinstance(data, list):
+            for item in data:
+                if isinstance(item, dict):
+                    v = str(item.get("cid") or item.get("gid") or "").strip().lower()
+                    if v:
+                        extra.add(v)
+                elif isinstance(item, str) and item.strip():
+                    extra.add(item.strip().lower())
+    if _MC is not None and hasattr(_MC, "load_managed_channel_ids"):
+        return _MC.load_managed_channel_ids(MANAGED_CHANNELS_PATH, extra=extra)
+    return extra
+
+
+_MANAGED_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def _register_managed_id(cid, kind="channel", name=""):
+    """Register newly created channel/group ID into runtime set (and managed_channels.json if real UUID)."""
+    cid_n = str(cid or "").strip().lower()
+    if not cid_n:
+        return
+    if _MC is not None and hasattr(_MC, "parse_channel_id_set"):
+        if cid_n in _MC.parse_channel_id_set(os.environ.get("PROTECTED_CHANNEL_IDS", "")):
+            return
+    _RUNTIME_MANAGED_IDS.add(cid_n)
+    # Only persist genuine 36-char UUIDs to disk (never mock test/preflight IDs like 'preflight-cid' / 'gid-new')
+    if not _MANAGED_UUID_RE.match(cid_n):
+        return
+    if "unittest" in sys.modules and os.path.abspath(MANAGED_CHANNELS_PATH) == _DEFAULT_MANAGED_CHANNELS_PATH:
+        return
+    try:
+        if os.path.isfile(MANAGED_CHANNELS_PATH):
+            data = rj(MANAGED_CHANNELS_PATH, {"v": 1, "channels": {}, "groups": {}}) or {"v": 1, "channels": {}, "groups": {}}
+            bucket = "groups" if kind == "group" else "channels"
+            sec = data.setdefault(bucket, {})
+            if cid_n not in sec:
+                sec[cid_n] = {
+                    "lang": SHOW_LANG,
+                    "acct": _SESS_ACCT[0] if "_SESS_ACCT" in globals() else "main",
+                    "source": _eff_family(),
+                    "name": html.unescape(name or SERIES_NAME),
+                }
+                wj(MANAGED_CHANNELS_PATH, data)
+    except Exception:
+        pass
+
+
+_WRITE_ENDPOINT_TOKENS = (
+    "uploadprivatemedia",
+    "UpdatePrivateChannel",
+    "DeletePrivateChannel",
+    "OrderPriveteMedia",
+    "OrderUserGroupChannels",
+    "MoveMedia2Top",
+    "AddChannelsToPrivateGroup",
+    "BatchAiSubtitle",
+)
+_ID_IS_CHANNEL_ENDPOINTS = ("UpdatePrivateChannel", "DeletePrivateChannel")
+
+
+def _extract_write_target_cids(url, data):
+    """Extract target channel/group IDs from a write POST payload for mandatory write-guard verification.
+
+    Note: on /ting/uploadprivatemedia, payload['id'] is an episode media_id (not a channelId),
+    so 'id' is treated as a channel/group ID only on UpdatePrivateChannel / DeletePrivateChannel.
+    """
+    u = str(url or "")
+    allow_id_key = any(tok in u for tok in _ID_IS_CHANNEL_ENDPOINTS)
+    scalar_keys = ("channelId", "groupId", "id") if allow_id_key else ("channelId", "groupId")
+    targets = []
+    if isinstance(data, dict):
+        for k in scalar_keys:
+            v = data.get(k)
+            if isinstance(v, str) and v.strip():
+                targets.append(v.strip())
+        cids_v = data.get("channelIds") or data.get("channelIds[]")
+        if isinstance(cids_v, (list, tuple)):
+            targets.extend(str(x).strip() for x in cids_v if str(x or "").strip())
+    elif isinstance(data, (list, tuple)):
+        valid_kv_keys = set(scalar_keys) | {"channelIds", "channelIds[]"}
+        for kv in data:
+            if isinstance(kv, (list, tuple)) and len(kv) == 2:
+                k, v = str(kv[0]), str(kv[1] or "").strip()
+                if k in valid_kv_keys and v:
+                    targets.append(v)
+    elif isinstance(data, str) and data.strip().startswith("{"):
+        try:
+            obj = json.loads(data)
+            if isinstance(obj, dict):
+                return _extract_write_target_cids(url, obj)
+        except Exception:
+            pass
+    return targets
+
+
+def _guard_write_request(method, url, data):
+    """Enforce assert_writable_channel on all mutating channel/group HTTP endpoints."""
+    if str(method).upper() != "POST" or _MC is None or not hasattr(_MC, "assert_writable_channel"):
+        return
+    u = str(url or "")
+    matched = next((tok for tok in _WRITE_ENDPOINT_TOKENS if tok in u), None)
+    if not matched:
+        return
+    targets = _extract_write_target_cids(u, data)
+    if not targets:
+        return
+    managed_ids = _load_ob_managed_ids()
+    for cid in targets:
+        _MC.assert_writable_channel(cid, managed_ids=managed_ids, protected_ids=None, action=matched)
+
+
+def _eff_family():
+    return SHOW_FAMILY_OVERRIDE or "hardcore_lit"
+
+
+def _eff_label():
+    return CH_NAME if SHOW_FAMILY_OVERRIDE else "Hardcore Literature"
+
+
+def _acct_is_vip(acct):
+    if AL and hasattr(AL, "is_vip"):
+        try:
+            return bool(AL.is_vip(acct, lang=SHOW_LANG))
+        except TypeError:
+            return bool(AL.is_vip(acct))
+    return acct == "main"
 # 12-02 並行化（用戶核准）：3 worker 併行 + Stage #2 三段式動態背壓（5 槽位滿載）；
 # 時間預算自限（240min）免 350min timeout 殺 run；集內以頻道 room 分塊，
 # 塊內同 cid 無輪轉競態。
@@ -246,6 +416,8 @@ def _git_progress():
     12-02 修：add 擴到整個 trail/（原只 add 兩檔→hardcore_lit_group/binds/channels 未入 commit→
     pull --rebase 撞 unstaged 拒絕→本地進度永不 push 的洞）；pull 加 --autostash；
     衝突→abort＋ls-files -u 驗渣（殘渣交 trail step 收尾）。無新 commit 也照常 pull+push（flush 遺留）。"""
+    if DISABLE_GIT_PROGRESS:
+        return
     try:
         # 12-02 熱修：backfill step 無 git identity（trail step 才設）→ commit 靜默失敗、
         # 歷史 0 個 hardcore_lit progress commit、git-as-queue 從未生效。此處自設 repo-local 身分。
@@ -444,6 +616,7 @@ def _reset_session_pool(ses):
 def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None,
         auth_check=True):
     """Rate-gated（寫 GAP=2.4 / 讀 GAP_READ=0.8）＋auth 偵測＋斷連清池（單一純量 timeout）。"""
+    _guard_write_request(method, url, data)
     if _MC is not None:
         return _MC.req_with_session(
             _get_session,
@@ -510,6 +683,14 @@ def req(method, url, *, data=None, timeout=60, tries=6, headers=None, files=None
 
 def login(force_password=False):
     raw = "" if force_password else os.environ.get("PODCAST_COOKIE", "")
+    svc_u = os.environ.get("SVC_USER", "")
+    svc_p = os.environ.get("SVC_PASS", "")
+    if (not raw and not svc_u) and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+        mu, mp, mck = _MC.resolve_account_creds("main")
+        svc_u = svc_u or mu
+        svc_p = svc_p or mp
+        if not force_password:
+            raw = raw or mck
     if raw:
         SES.headers["Cookie"] = raw
         _SES_GEN[0] += 1
@@ -520,21 +701,30 @@ def login(force_password=False):
             return
         except Exception:
             log("cookie 失效 → 密碼登入")
-    s = requests.Session()
-    s.headers.update({**UA, "Referer": "https://dict.eudic.net/account/login"})
-    s.get("https://dict.eudic.net/account/login",
-          params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
-    s.post("https://dict.eudic.net/Account/Login",
-           params={"returnUrl": "http://my.eudic.net/Account/Login"},
-           data={"UserName": os.environ["SVC_USER"], "Password": os.environ["SVC_PASS"],
-                 "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
-           timeout=45, allow_redirects=True)
-    ck = {c.name: c.value for c in s.cookies
-          if (c.domain or "").endswith("eudic.net") and c.name not in
-          ("__cf_bm", "cf_clearance", "__cf_chl")}
-    raw = "; ".join(f"{k}={v}" for k, v in sorted(ck.items()))
-    if "EudicWebSession" not in raw:
-        raise RuntimeError("login did not yield session cookie")
+    if _MC is not None and hasattr(_MC, "login_password"):
+        raw = _MC.login_password(
+            svc_u or os.environ["SVC_USER"],
+            svc_p or os.environ["SVC_PASS"],
+            base=BASE,
+            lang=SHOW_LANG,
+            timeout=45,
+        )
+    else:
+        s = requests.Session()
+        s.headers.update({**UA, "Referer": "https://dict.eudic.net/account/login"})
+        s.get("https://dict.eudic.net/account/login",
+              params={"returnUrl": "http://my.eudic.net/Account/Login"}, timeout=45)
+        s.post("https://dict.eudic.net/Account/Login",
+               params={"returnUrl": "http://my.eudic.net/Account/Login"},
+               data={"UserName": svc_u or os.environ["SVC_USER"], "Password": svc_p or os.environ["SVC_PASS"],
+                     "returnUrl": "http://my.eudic.net/Account/Login", "RememberMe": "true"},
+               timeout=45, allow_redirects=True)
+        ck = {c.name: c.value for c in s.cookies
+              if (c.domain or "").endswith("eudic.net") and c.name not in
+              ("__cf_bm", "cf_clearance", "__cf_chl")}
+        raw = "; ".join(f"{k}={v}" for k, v in sorted(ck.items()))
+        if "EudicWebSession" not in raw:
+            raise RuntimeError("login did not yield session cookie")
     SES.headers["Cookie"] = raw
     _SES_GEN[0] += 1
     r = req("GET", f"{BASE}/ting/GetPrivateChannels",
@@ -563,9 +753,14 @@ def ensure_acct(acct):
     if not AL or not acct or acct == _SESS_ACCT[0]:
         return _SESS_ACCT[0]
     if _MAIN_CREDS[0] is None:
-        _MAIN_CREDS[0] = os.environ.get("SVC_USER", "")
-        _MAIN_CREDS[1] = os.environ.get("SVC_PASS", "")
-        _MAIN_CREDS[2] = os.environ.get("PODCAST_COOKIE", "")
+        mu = os.environ.get("SVC_USER", "")
+        mp = os.environ.get("SVC_PASS", "")
+        mck = os.environ.get("PODCAST_COOKIE", "")
+        if not (mu or mck) and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+            mu, mp, mck = _MC.resolve_account_creds("main")
+        _MAIN_CREDS[0] = mu
+        _MAIN_CREDS[1] = mp
+        _MAIN_CREDS[2] = mck
     if acct == "main":
         if not (_MAIN_CREDS[0] or _MAIN_CREDS[2]):
             log("  ⚠ main 憑證快照空——fail-open 留當前帳")
@@ -573,14 +768,18 @@ def ensure_acct(acct):
         env_u, env_p, env_ck = _MAIN_CREDS[0], _MAIN_CREDS[1], _MAIN_CREDS[2]
     else:
         key_u, key_p = AL.creds_env(acct)
-        if not os.environ.get(key_u):
+        env_u = os.environ.get(key_u) or ""
+        env_p = os.environ.get(key_p, "")
+        env_ck = ""
+        if not env_u and _MC is not None and hasattr(_MC, "resolve_account_creds"):
+            env_u, env_p, env_ck = _MC.resolve_account_creds(acct)
+        if not env_u:
             log(f"  ⚠ acct={acct} 憑證 env {key_u} 缺——fail-open 留 {_SESS_ACCT[0]}")
             if not _ACCT_NTFY[0]:
                 _ACCT_NTFY[0] = True
                 ntfy("HARDCORE_LIT 頻道路由 fail-open",
                      f"缺 {key_u}——頻道仍以 {_SESS_ACCT[0]} 嘗試（會失敗重試）", 4)
             return _SESS_ACCT[0]
-        env_u, env_p, env_ck = os.environ[key_u], os.environ.get(key_p, ""), ""
     old_u, old_p = os.environ.get("SVC_USER", ""), os.environ.get("SVC_PASS", "")
     old_ck = os.environ.pop("PODCAST_COOKIE", "")
     try:
@@ -609,17 +808,18 @@ def ensure_acct(acct):
         return _SESS_ACCT[0]
 
 
-def routed_acct(cid, source="hardcore_lit"):
+def routed_acct(cid, source=None):
     """解析 cid 歸屬帳並對齊 session（含未映射就地 grandfather；錨定系列絕不誤歸 main）。→ acct"""
     if not AL or not cid:
         return _SESS_ACCT[0]
+    eff_src = source or _eff_family()
     try:
         anchor = AL.series_anchor_of(SERIES_NAME) if hasattr(AL, "series_anchor_of") else None
     except Exception:
         anchor = None
     fallback_acct = anchor or _SESS_ACCT[0]
     try:
-        a = AL.resolve(cid, current=fallback_acct, source=source)
+        a = AL.resolve(cid, current=fallback_acct, source=eff_src)
         return ensure_acct(a or fallback_acct)
     except Exception as ex:
         log(f"  resolve err: {str(ex)[:70]}")
@@ -711,7 +911,10 @@ def rss_items():
 
 
 def norm(s):
-    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", (s or "").lower())
+    if _MC is not None and hasattr(_MC, "norm_text"):
+        return _MC.norm_text(s)
+    nfc = unicodedata.normalize("NFC", html.unescape(s or "")).lower()
+    return re.sub(r"[\W_]+", "", nfc, flags=re.UNICODE)
 
 
 def _banned_check(name):
@@ -735,7 +938,7 @@ def _banned_check(name):
 def channel_id(force=False):
     """CID 解析：secret HARDCORE_LIT_CID → trail/hardcore_lit_channel.json → ensure（冪等自建）。
     頻道名多候選（iter-3：全名被 IsBannedWords 拒→依序試至過審）。"""
-    cid = os.environ.get("HARDCORE_LIT_CID", "")
+    cid = os.environ.get(CID_ENV_KEY, "")
     if cid and not force:
         return cid
     saved = rj(CHFILE, {}) or {}
@@ -763,7 +966,7 @@ def channel_id(force=False):
             log(f"channel found: {nm} → {have[nm]}")
             if AL and _pre_anch and _pre_anch != "main" and have[nm]:
                 try:
-                    AL.record(have[nm], _SESS_ACCT[0], source="hardcore_lit", origin="assigned",
+                    AL.record(have[nm], _SESS_ACCT[0], source=_eff_family(), origin="assigned",
                               name=nm, series=SERIES_NAME)
                 except Exception:
                     pass
@@ -774,7 +977,7 @@ def channel_id(force=False):
             log(f"  banned skip: {nm}")
             continue
         # P2：新頻先經機制分配（使用規範 SERIES_NAME，避免短名／4位數區段名失配 series_anchor）
-        _acct = AL.assign_new("hardcore_lit", series=SERIES_NAME) if AL else "main"
+        _acct = AL.assign_new(_eff_family(), series=SERIES_NAME) if AL else "main"
         if _acct is None:                       # 錨定系列無法定位帳號 → 不建頻（不 fail-open）
             log(f"  錨定系列建頻中止：{nm}")
             continue
@@ -782,7 +985,7 @@ def channel_id(force=False):
         ensure_acct(_acct)
         if AL and _SESS_ACCT[0] != _acct:       # 會話未對齊錨定帳號 → 絕不在錯帳建頻
             log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}——中止建頻（防錯帳）")
-            ntfy("Hardcore Literature 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
+            ntfy(f"{_eff_label()} 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {_acct}。未建立任何頻道。", 4)
             continue
         if _SESS_ACCT[0] != prev_acct:
             # 切換至目標帳號後重查既有頻道，避免 CHFILE 缺失時在艦帳重複建頻
@@ -793,7 +996,7 @@ def channel_id(force=False):
                 if existing in have:
                     log(f"channel found ({_acct}): {existing} → {have[existing]}")
                     if AL and have[existing]:
-                        AL.record(have[existing], _acct, source="hardcore_lit", origin="assigned",
+                        AL.record(have[existing], _acct, source=_eff_family(), origin="assigned",
                                   name=existing, series=SERIES_NAME)
                     wj(CHFILE, {"cid": have[existing], "name": existing, "at": time.strftime("%F %T")})
                     return have[existing]
@@ -806,8 +1009,9 @@ def channel_id(force=False):
                     for c in (req("GET", f"{BASE}/ting/GetPrivateChannels", timeout=45)
                               .json().get("channelList", {}).get("UploadedChannels") or [])}
             if nm in have:
+                _register_managed_id(have[nm], kind="channel", name=nm)
                 if AL and have[nm]:
-                    AL.record(have[nm], _acct, source="hardcore_lit", origin="assigned",
+                    AL.record(have[nm], _acct, source=_eff_family(), origin="assigned",
                               name=nm, series=SERIES_NAME)
                 wj(CHFILE, {"cid": have[nm], "name": nm, "at": time.strftime("%F %T")})
                 return have[nm]
@@ -1077,7 +1281,7 @@ def _ensure_shift_lease(acct):
         if cur:
             return cur
     try:
-        lease = eudic_slots.acquire_lease("hardcore_lit", gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+        lease = eudic_slots.acquire_lease(_eff_family(), gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
     except Exception as ex:
         log(f"  slot lease acquire err@{acct}: {str(ex)[:70]}")
         lease = None
@@ -1123,7 +1327,7 @@ def _maybe_renew_shift_lease(acct):
         _ensure_shift_lease(acct)
         return
     try:
-        ok = eudic_slots.renew_lease("hardcore_lit", lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
+        ok = eudic_slots.renew_lease(_eff_family(), lease_id, gh_tok, acct=acct, ttl=LEASE_TTL_S, log=log)
         if ok:
             with _LOCK:
                 cur = _ACTIVE_LEASES.get(acct)
@@ -1152,16 +1356,14 @@ def _release_all_shift_leases():
         return
     for acct, rec in items:
         try:
-            eudic_slots.release_lease("hardcore_lit", rec["lease_id"], gh_tok, acct=acct, log=log)
+            eudic_slots.release_lease(_eff_family(), rec["lease_id"], gh_tok, acct=acct, log=log)
         except Exception as ex:
             log(f"  slot lease release err@{acct}: {str(ex)[:70]}")
 
 
 def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
     if acct_is_vip is None:
-        acct_is_vip = (AL.is_vip(_SESS_ACCT[0])
-                       if (AL and hasattr(AL, "is_vip"))
-                       else (_SESS_ACCT[0] == "main"))
+        acct_is_vip = _acct_is_vip(_SESS_ACCT[0])
     if _MC is not None:
         data = _MC.build_upload_media_payload(
             cid, title, thumb_fid, media_fid, desc,
@@ -1223,22 +1425,43 @@ def post(cid, title, thumb_fid, media_fid, desc, ai_sub=True, acct_is_vip=None):
 HARDCORE_LIT_GROUP = os.environ.get("HARDCORE_LIT_GROUP_NAME", "Hardcore Literature")
 
 
-def _find_hardcore_lit_group(gl):
-    """HARDCORE_LIT 分組查找三層：名稱全等 → 唯一非 TFF/HTF/Bulwark（elimination）→ 名含本節目全名。
-    11-26 用戶已自行改名分組（實名 'Hardcore Literature'）——名稱非恆定，
-    啟發法保證改名後仍能找到、不重複建組。"""
-    grp = next((c for c in gl if c.get("Name") == HARDCORE_LIT_GROUP), None)
-    if grp:
-        return grp
-    unk = [c for c in gl
-           if not any((c.get("Id") or "").startswith(p)
-                      for p in ("9007fbda", "de9abbba", "87c5aed8", "03e9492a"))]
-    if False:  # scaffolder: elimination 層多新節目後會誤綁他組——錨定+層1+層3 已足
-        return unk[0]
-    if any(HARDCORE_LIT_GROUP.lower() in (c.get("Name") or "").lower() for c in unk):
-        g = next(c for c in unk if HARDCORE_LIT_GROUP.lower() in (c.get("Name") or "").lower())
-        log(f"  group by-name-contains: {g.get('Name')!r}")
-        return g
+def _find_managed_group(gl, expected_name=None, anchor_gid="", protected_ids=None, candidate_names=None):
+    """Safe anchor + exact-name group lookup (zero elimination heuristics, zero hardcoded exclusions).
+
+    Matches only anchor_gid or exact/normalized declared show names (HARDCORE_LIT_GROUP / CH_NAME / CH_NAME_CANDS).
+    Never uses single-unknown-group elimination; filters out PROTECTED_CHANNEL_IDS unconditionally.
+    """
+    prot = (
+        _MC.parse_channel_id_set(
+            os.environ.get("PROTECTED_CHANNEL_IDS", "") if protected_ids is None else protected_ids
+        )
+        if (_MC is not None and hasattr(_MC, "parse_channel_id_set"))
+        else set()
+    )
+    safe_gl = [
+        c for c in (gl or [])
+        if isinstance(c, dict) and str(c.get("Id") or "").strip().lower() not in prot
+    ]
+    anc = str(anchor_gid or "").strip().lower()
+    if anc:
+        hit = next((c for c in safe_gl if str(c.get("Id") or "").strip().lower() == anc), None)
+        if hit:
+            return hit
+    names = []
+    for cand in ([expected_name if expected_name is not None else HARDCORE_LIT_GROUP] + list(candidate_names or [])):
+        s = html.unescape(cand or "").strip()
+        if s and s not in names:
+            names.append(s)
+    for want in names:
+        hit = next((c for c in safe_gl if html.unescape(c.get("Name") or "") == want), None)
+        if hit:
+            return hit
+    for want in names:
+        want_n = norm(want)
+        if want_n:
+            hit = next((c for c in safe_gl if norm(html.unescape(c.get("Name") or "")) == want_n), None)
+            if hit:
+                return hit
     return None
 
 
@@ -1249,6 +1472,8 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
     """分組封面補設（冪等）：缺封面或 default.png 時上傳 RSS 頻道插畫並更新分組。
     避免新節目建組後隔日 patrol 報 AMBER（分組封面缺失）。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(gid, managed_ids=None, protected_ids=None, action="ensure_group_cover")
         if grp is None:
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
@@ -1260,7 +1485,7 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
         if cur and "default.png" not in cur:
             log("  group cover: 已有（跳過）")
             return True
-        nm0 = grp.get("Name") or HARDCORE_LIT_GROUP
+        nm0 = html.unescape(grp.get("Name") or HARDCORE_LIT_GROUP)
         _ct = grp.get("ChannelType")
         ct0 = str(_ct) if _ct is not None and str(_ct) != "" else "2"
         de0 = html.unescape(grp.get("Description") or CH_DESC)
@@ -1297,6 +1522,8 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
             log("  group cover: 上傳失敗（下輪再試）")
             return False
         return _try_update(fid)
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group cover err（非致命）: {str(ex)[:80]}")
         return False
@@ -1309,13 +1536,18 @@ def ensure_hardcore_lit_group(cid):
     11-28：分組以錨定 gid 為準（帳號出現雙 HARDCORE_LIT 組時啟發式會挑錯）；綁定驗證＝
     TotalMediaCount 增量（分組物件無成員清單，只有計數）。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="ensure_hardcore_lit_group")
         gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                   data="", timeout=40).json()
               .get("channelList", {}).get("UploadedChannels", []))
         anchor = (rj(HARDCORE_LIT_GANCHOR, {}) or {}).get("gid") or ""
-        grp = next((c for c in gl if c.get("Id") == anchor), None) if anchor else None
-        if not grp:
-            grp = _find_hardcore_lit_group(gl)
+        grp = _find_managed_group(
+            gl,
+            expected_name=HARDCORE_LIT_GROUP,
+            anchor_gid=anchor,
+            candidate_names=[CH_NAME] + list(CH_NAME_CANDS),
+        )
         created_fid = ""
         if not grp:
             try:
@@ -1352,14 +1584,48 @@ def ensure_hardcore_lit_group(cid):
                               "description": CH_DESC}, timeout=40)
                 log(f"  group create(fallback): {r.status_code} {(r.text or '')[:60]}")
                 created_fid = ""
+                create_bad = (r.status_code != 200
+                              or '"success":false' in (r.text or "").replace(" ", ""))
+            created_gid = ""
+            if not create_bad:
+                try:
+                    rj_c = r.json() if hasattr(r, "json") else None
+                    if not isinstance(rj_c, dict):
+                        rj_c = json.loads(r.text or "{}")
+                    if isinstance(rj_c, dict) and rj_c.get("success") is not False:
+                        created_gid = str(rj_c.get("channelId") or "").strip()
+                except Exception:
+                    try:
+                        rj_c = json.loads(r.text or "{}")
+                        if isinstance(rj_c, dict) and rj_c.get("success") is not False:
+                            created_gid = str(rj_c.get("channelId") or "").strip()
+                    except Exception:
+                        pass
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
                   .get("channelList", {}).get("UploadedChannels", []))
-            grp = next((c for c in gl if c.get("Name") == g_name), None) or _find_hardcore_lit_group(gl)
+            grp = _find_managed_group(
+                gl,
+                expected_name=g_name,
+                anchor_gid=created_gid,
+                candidate_names=[HARDCORE_LIT_GROUP, CH_NAME] + list(CH_NAME_CANDS),
+            )
+            if not grp and created_gid:
+                grp = {
+                    "Id": created_gid,
+                    "Name": g_name,
+                    "ChannelType": "3",
+                    "Description": CH_DESC,
+                    "Thumb": "",
+                    "TotalMediaCount": 0,
+                }
             if not grp:
                 log("  group create failed — skip (retry next run)")
                 return
         gid = grp["Id"]
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(gid, managed_ids=None, protected_ids=None, action="ensure_hardcore_lit_group:gid")
+        _register_managed_id(gid, kind="group", name=html.unescape(grp.get("Name") or HARDCORE_LIT_GROUP))
         ensure_group_cover(gid, grp=grp, pre_fid=created_fid)
         # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
         # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=hardcore_lit_binds.json）。
@@ -1369,7 +1635,7 @@ def ensure_hardcore_lit_group(cid):
             if len(_b) >= 2:
                 _g["members"] = _b
                 log(f"  group members 自癒自 binds（{len(_b)} 席）")
-        _g.update({"gid": gid, "name": grp.get("Name") or "", "at": time.strftime("%F %T")})
+        _g.update({"gid": gid, "name": html.unescape(grp.get("Name") or ""), "at": time.strftime("%F %T")})
         wj(HARDCORE_LIT_GANCHOR, _g)
         n0 = grp.get("TotalMediaCount") or 0
         binds = set(rj(BINDS, []) or [])
@@ -1418,6 +1684,8 @@ def ensure_hardcore_lit_group(cid):
                 log(f"  group bind: 批次重綁成功（web-shape）members={len(members)} n={n2}")
             else:
                 log(f"  group bind: 批次重綁未過（n {n0}→{n2}）——不記帳，下輪重試")
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group err（非致命）: {str(ex)[:80]}")
 
@@ -1494,6 +1762,8 @@ def order_hardcore_lit_group():
                 headers={"Content-Type": "application/json"}, timeout=60)
         log(f"  group order[json]: {short} → {'✓' if _ok(r) else r.status_code} "
             f"{(r.text or '')[:60]}")
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"  group order err（非致命）: {str(ex)[:80]}")
 
@@ -1543,6 +1813,8 @@ def ensure_channel_cover(cid, name):
     僅當 GetPrivateChannel 回傳非空 Thumb/ThumbUrl 才 O(1) 短路；否則查 run 級快取 GetPrivateChannels。
     缺封面→RSS 頻道插畫→UploadTingFile→UpdatePrivateChannel，並以 GetPrivateChannels 驗證寫入。"""
     try:
+        if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+            _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="ensure_channel_cover")
         ch = get_private_channel(cid)
         cur = (ch.get("Thumb") or ch.get("ThumbUrl") or "") if isinstance(ch, dict) else ""
         if cur and "default.png" not in cur:
@@ -1565,7 +1837,7 @@ def ensure_channel_cover(cid, name):
         if not fid:
             log("channel cover: 上傳失敗（下輪再試）")
             return
-        nm0 = ch.get("Name") or name
+        nm0 = html.unescape(ch.get("Name") or name)
         ct0 = ch.get("ChannelType") or ""
         de0 = html.unescape(ch.get("Description") or "")
         variants = [
@@ -1590,6 +1862,8 @@ def ensure_channel_cover(cid, name):
                 ok = True
                 break
         return ok
+    except ChannelWriteGuardError:
+        raise
     except Exception as ex:
         log(f"channel cover err（非致命）: {str(ex)[:80]}")
 
@@ -1609,14 +1883,14 @@ def _create_channel_range(idx, reg):
     nm = f"{_ch_base_name()} {lo:03d}-{hi:03d}"
     if _banned_check(nm):
         nm = f"{_ch_base_name()}-{lo:03d}-{hi:03d}"              # 過審變體
-    acct = AL.assign_new("hardcore_lit", series=SERIES_NAME) if AL else "main"
+    acct = AL.assign_new(_eff_family(), series=SERIES_NAME) if AL else "main"
     if acct is None:                                             # 錨定系列無法定位 → 不建頻
         log(f"  錨定系列建頻中止：{nm}")
         return None, reg
     ensure_acct(acct)                                            # 建在機制裁決（錨定）的帳上
     if AL and _SESS_ACCT[0] != acct:                             # 防錯帳：會話未對齊即中止
         log(f"  ⚠ 會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}——中止建頻")
-        ntfy("Hardcore Literature 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}。未建立任何頻道。", 4)
+        ntfy(f"{_eff_label()} 建頻中止（錨定帳不符）", f"{nm}：會話 {_SESS_ACCT[0]} ≠ 錨定 {acct}。未建立任何頻道。", 4)
         return None, reg
     r = req("POST", f"{BASE}/ting/CreatePrivateChannel",
             data={"name": nm, "thumb": "", "channelType": "",
@@ -1633,9 +1907,10 @@ def _create_channel_range(idx, reg):
         log(f"channel created but not listed: {nm}")
         return None, reg
     ncid = have[nm]
+    _register_managed_id(ncid, kind="channel", name=nm)
     log(f"channel: 區段 #{idx + 1} 建立 {nm} → {ncid}")
     if AL:
-        AL.record(ncid, acct, source="hardcore_lit", origin="assigned",
+        AL.record(ncid, acct, source=_eff_family(), origin="assigned",
                   name=nm, series=SERIES_NAME)     # P2：建頻即入分配簿（含 series 供去重計額）
     ensure_channel_cover(ncid, nm)
     ensure_hardcore_lit_group(ncid)
@@ -1647,7 +1922,7 @@ def _create_channel_range(idx, reg):
         order_hardcore_lit_group()                       # 新頻即入序（含較新集在上）
     except Exception:
         pass
-    ntfy("Hardcore Literature 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
+    ntfy(f"{_eff_label()} 開新頻", f"{nm}（第 {lo}-{hi} 集）已建立＋封面＋分組。", 2)
     return ncid, reg
 
 
@@ -1746,6 +2021,8 @@ def _move_newest_to_top(cid, titles):
     """O(1) MoveMedia2Top（E5 實測持久化於 sortby=0）：日更單集直接置頂，免全頻重排。"""
     if not cid or not titles:
         return False
+    if _MC is not None and hasattr(_MC, "assert_writable_channel"):
+        _MC.assert_writable_channel(cid, managed_ids=None, protected_ids=None, action="MoveMedia2Top")
     try:
         r = req("GET", f"{BASE}/ting/GetPrivateMedias?sortby=0&page=0&channelId={cid}", timeout=45)
         mid_by_norm = {}
@@ -1760,13 +2037,13 @@ def _move_newest_to_top(cid, titles):
             mid = mid_by_norm.get(norm(t))
             if not mid:
                 continue
-            mr = req("POST", f"{BASE}/ting/MoveMedia2Top", data={"mediaId": mid}, timeout=45)
+            mr = req("POST", f"{BASE}/ting/MoveMedia2Top", data={"channelId": cid, "mediaId": mid}, timeout=45)
             if mr.status_code == 200 and '"success":true' in (mr.text or "").replace(" ", ""):
                 moved += 1
         if moved:
             log(f"  MoveMedia2Top O(1) ✓ ({moved}/{len(titles)} 篇置頂)")
             return True
-    except AuthError:
+    except (AuthError, ChannelWriteGuardError):
         raise
     except Exception as ex:
         log(f"  MoveMedia2Top fallback err（非致命）: {str(ex)[:60]}")
@@ -1823,6 +2100,8 @@ def emit_pit(ledger, catalog, dead):
                            "note": "全量公開 RSS feed——可補完性無邊界"},
            "follow_lag_days": lag,
            "notes": "completion = ledger guids / catalog; parts inflate article counts"}
+    if SHOW_FAMILY_OVERRIDE:
+        pit["family"] = SHOW_FAMILY_OVERRIDE
     wj(PIT, pit)
     log(f"pit: {done_n}/{avail} completion={pit['completion']} dead={dead}")
     return pit
@@ -1855,9 +2134,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
         ep_posted_titles = []
         ctrl = state.get("_ctrl")
         acct = _SESS_ACCT[0]
-        acct_is_vip = (AL.is_vip(acct)
-                       if (AL and hasattr(AL, "is_vip"))
-                       else (acct == "main"))
+        acct_is_vip = _acct_is_vip(acct)
         for pf, i, n in parts:
             ptitle = full if n == 1 else f"{full}（{i}/{n}）"
             with _LOCK:
@@ -1904,7 +2181,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         ctrl.await_post_slot(permit, cid)
                     if use_slot_claim and eudic_slots and gh_tok:
                         try:
-                            sid = eudic_slots.claim("hardcore_lit", media_fid, gh_tok,
+                            sid = eudic_slots.claim(_eff_family(), media_fid, gh_tok,
                                                     wait_min=8, ttl=ttl_s, log=log,
                                                     acct=acct, poll_s=15)
                         except Exception:
@@ -1923,7 +2200,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         permit = None
                     elif sid and eudic_slots and gh_tok:
                         try:
-                            eudic_slots.release("hardcore_lit", sid, gh_tok, log=log, acct=acct)
+                            eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                         except Exception:
                             pass
                     raise
@@ -1935,7 +2212,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                     else:
                         if sid and eudic_slots and gh_tok:
                             try:
-                                eudic_slots.release("hardcore_lit", sid, gh_tok, log=log, acct=acct)
+                                eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                             except Exception:
                                 pass
                         time.sleep(20)
@@ -1957,7 +2234,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         ctrl.mark_posted(permit, ttl_s=ttl_s)
                     elif sid and eudic_slots and gh_tok and hasattr(eudic_slots, "update_exp"):
                         try:
-                            eudic_slots.update_exp("hardcore_lit", sid, ttl_s, gh_tok, acct=acct, log=log)
+                            eudic_slots.update_exp(_eff_family(), sid, ttl_s, gh_tok, acct=acct, log=log)
                         except Exception:
                             pass
                     break
@@ -1967,7 +2244,7 @@ def _process_episode(e, cid, cover, have, marked, ledger, state):
                         permit = None
                     elif sid and eudic_slots and gh_tok:
                         try:
-                            eudic_slots.release("hardcore_lit", sid, gh_tok, log=log, acct=acct)
+                            eudic_slots.release(_eff_family(), sid, gh_tok, log=log, acct=acct)
                         except Exception:
                             pass
                     break
@@ -2043,7 +2320,7 @@ def main():
     dead = 0
     ledger = None
     if not BACKFILL:
-        saved_cid = os.environ.get("HARDCORE_LIT_CID", "") or (rj(CHFILE, {}) or {}).get("cid") or ""
+        saved_cid = os.environ.get(CID_ENV_KEY, "") or (rj(CHFILE, {}) or {}).get("cid") or ""
         if saved_cid:
             items = rss_items()
             catalog = [e for e in items if e["url"]]
@@ -2057,7 +2334,7 @@ def main():
             if not daily_pool and not bad_local:
                 log("daily fast-skip: RSS 無新集且本地 0 錯位——跳過登入與全頻掃描")
                 pit = emit_pit(ledger, catalog, dead)
-                ntfy("Hardcore Literature sync: up to date",
+                ntfy(f"{_eff_label()} sync: up to date",
                      f"RSS 無新集（fast-skip；全集進度 {pit['completed_eps']}/{pit['official_available']}，"
                      f"剩 {pit['true_missing']}）。", 1)
                 return
@@ -2087,19 +2364,29 @@ def main():
         ledger = rj(LEDGER, {}) or {}
 
     reg_all = [x for x in (rj(HARDCORE_LIT_CHS, []) or []) if x.get("cid")]
-    full_scan = (not BACKFILL) or (os.environ.get("HARDCORE_LIT_FULL_SCAN") == "1")
-    if BACKFILL and not full_scan:
-        # Stage #2 目標化啟動：僅核對與掃描本輪目標區段頻道（啟動 310s → <15s）
-        pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
-        pre_pool.sort(key=lambda e: e["date"])
-        pre_todo = pre_pool[:BACKFILL_MAX]
+    full_scan = ((not BACKFILL) and (not DELTA_ONLY)) or (os.environ.get("HARDCORE_LIT_FULL_SCAN") == "1")
+    if not full_scan:
+        # Stage #2 / Phase 2B 目標化啟動：僅核對與掃描本輪目標／最新區段頻道（啟動 310s → <15s）
+        if BACKFILL:
+            pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger]
+            pre_pool.sort(key=lambda e: e["date"])
+            pre_todo = pre_pool[:BACKFILL_MAX]
+        else:
+            pre_pool = [e for e in catalog if e["guid"] and e["guid"] not in ledger
+                        and (time.time() - e["date"].timestamp()) < DAYS_WINDOW * 86400]
+            pre_pool.sort(key=lambda e: e["date"], reverse=True)
+            pre_todo = pre_pool[:MAX_PER_RUN]
         target_buckets = {(e["num"] - 1) // CH_CAP for e in pre_todo}
         target_regs = [
             x for x in reg_all
             if ((int(x.get("lo") or 1) - 1) // CH_CAP) in target_buckets
         ]
         if not target_regs:
-            target_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
+            if reg_all and not BACKFILL:
+                newest_reg = max(reg_all, key=lambda x: int(x.get("hi") or x.get("lo") or 0))
+                target_regs = [newest_reg]
+            else:
+                target_regs = [{"cid": cid, "name": (rj(CHFILE, {}) or {}).get("name", "")}]
         seen_c = set()
         scan_regs = []
         for _r in target_regs:
@@ -2261,7 +2548,7 @@ def main():
     wj(DIRTY_FILE, {"cids": sorted(dirty_set), "at": time.strftime("%F %T")})
 
     if state["consec_fail"] >= 3:
-        ntfy("Hardcore Literature drain：風暴窗提早收工",
+        ntfy(f"{_eff_label()} drain：風暴窗提早收工",
              f"連續 {state['consec_fail']} 集上傳失敗（平台擁塞）。本輪 {synced} 成功；"
              f"下輪排程自動續傳。", 3)
     pit = emit_pit(ledger, catalog, dead)
@@ -2299,11 +2586,11 @@ def main():
     if state.get("deferred"):
         body += f"\n延後 {state['deferred']} 集（預算/風暴窗——下輪續傳）"
     if synced == 0 and todo_all:
-        ntfy(f"Hardcore Literature sync: TOTAL FAIL 0/{len(todo_all)}",
+        ntfy(f"{_eff_label()} sync: TOTAL FAIL 0/{len(todo_all)}",
              body + "\n全數失敗——疑似平台端故障（保存異常類）。GA 標記 failure；下輪排程自動續傳。", 4)
         log("done (exit 1: zero-sync total failure)")
         sys.exit(1)                       # 全敗＝GA failure——success conclusion 不得掩蓋零產出（11-25 教訓）
-    ntfy(f"Hardcore Literature sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
+    ntfy(f"{_eff_label()} sync: {'PARTIAL' if failed else 'OK'} {synced}/{len(todo_all)}", body, 4 if failed else 3)
     log("done")
 
 

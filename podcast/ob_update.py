@@ -121,6 +121,9 @@ def _register_managed_id(cid, kind="channel", name=""):
     cid_n = str(cid or "").strip().lower()
     if not cid_n:
         return
+    if _MC is not None and hasattr(_MC, "parse_channel_id_set"):
+        if cid_n in _MC.parse_channel_id_set(os.environ.get("PROTECTED_CHANNEL_IDS", "")):
+            return
     _RUNTIME_MANAGED_IDS.add(cid_n)
     # Only persist genuine 36-char UUIDs to disk (never mock test/preflight IDs like 'preflight-cid' / 'gid-new')
     if not _MANAGED_UUID_RE.match(cid_n):
@@ -137,7 +140,7 @@ def _register_managed_id(cid, kind="channel", name=""):
                     "lang": SHOW_LANG,
                     "acct": _SESS_ACCT[0] if "_SESS_ACCT" in globals() else "main",
                     "source": _eff_family(),
-                    "name": name or SERIES_NAME,
+                    "name": html.unescape(name or SERIES_NAME),
                 }
                 wj(MANAGED_CHANNELS_PATH, data)
     except Exception:
@@ -911,7 +914,7 @@ def rss_items():
 def norm(s):
     if _MC is not None and hasattr(_MC, "norm_text"):
         return _MC.norm_text(s)
-    nfc = unicodedata.normalize("NFC", s or "").lower()
+    nfc = unicodedata.normalize("NFC", html.unescape(s or "")).lower()
     return re.sub(r"[\W_]+", "", nfc, flags=re.UNICODE)
 
 
@@ -1447,17 +1450,17 @@ def _find_managed_group(gl, expected_name=None, anchor_gid="", protected_ids=Non
             return hit
     names = []
     for cand in ([expected_name if expected_name is not None else OB_GROUP] + list(candidate_names or [])):
-        s = (cand or "").strip()
+        s = html.unescape(cand or "").strip()
         if s and s not in names:
             names.append(s)
     for want in names:
-        hit = next((c for c in safe_gl if c.get("Name") == want), None)
+        hit = next((c for c in safe_gl if html.unescape(c.get("Name") or "") == want), None)
         if hit:
             return hit
     for want in names:
         want_n = norm(want)
         if want_n:
-            hit = next((c for c in safe_gl if norm(c.get("Name") or "") == want_n), None)
+            hit = next((c for c in safe_gl if norm(html.unescape(c.get("Name") or "")) == want_n), None)
             if hit:
                 return hit
     return None
@@ -1483,7 +1486,7 @@ def ensure_group_cover(gid, grp=None, pre_fid=""):
         if cur and "default.png" not in cur:
             log("  group cover: 已有（跳過）")
             return True
-        nm0 = grp.get("Name") or OB_GROUP
+        nm0 = html.unescape(grp.get("Name") or OB_GROUP)
         _ct = grp.get("ChannelType")
         ct0 = str(_ct) if _ct is not None and str(_ct) != "" else "2"
         de0 = html.unescape(grp.get("Description") or CH_DESC)
@@ -1582,21 +1585,48 @@ def ensure_ob_group(cid):
                               "description": CH_DESC}, timeout=40)
                 log(f"  group create(fallback): {r.status_code} {(r.text or '')[:60]}")
                 created_fid = ""
+                create_bad = (r.status_code != 200
+                              or '"success":false' in (r.text or "").replace(" ", ""))
+            created_gid = ""
+            if not create_bad:
+                try:
+                    rj_c = r.json() if hasattr(r, "json") else None
+                    if not isinstance(rj_c, dict):
+                        rj_c = json.loads(r.text or "{}")
+                    if isinstance(rj_c, dict) and rj_c.get("success") is not False:
+                        created_gid = str(rj_c.get("channelId") or "").strip()
+                except Exception:
+                    try:
+                        rj_c = json.loads(r.text or "{}")
+                        if isinstance(rj_c, dict) and rj_c.get("success") is not False:
+                            created_gid = str(rj_c.get("channelId") or "").strip()
+                    except Exception:
+                        pass
             gl = (req("POST", f"{BASE}/ting/GetPrivateGroups?withDefault=false",
                       data="", timeout=40).json()
                   .get("channelList", {}).get("UploadedChannels", []))
             grp = _find_managed_group(
                 gl,
                 expected_name=g_name,
+                anchor_gid=created_gid,
                 candidate_names=[OB_GROUP, CH_NAME] + list(CH_NAME_CANDS),
             )
+            if not grp and created_gid:
+                grp = {
+                    "Id": created_gid,
+                    "Name": g_name,
+                    "ChannelType": "3",
+                    "Description": CH_DESC,
+                    "Thumb": "",
+                    "TotalMediaCount": 0,
+                }
             if not grp:
                 log("  group create failed — skip (retry next run)")
                 return
-            _register_managed_id(grp.get("Id"), kind="group", name=grp.get("Name") or g_name)
         gid = grp["Id"]
         if _MC is not None and hasattr(_MC, "assert_writable_channel"):
             _MC.assert_writable_channel(gid, managed_ids=None, protected_ids=None, action="ensure_ob_group:gid")
+        _register_managed_id(gid, kind="group", name=html.unescape(grp.get("Name") or OB_GROUP))
         ensure_group_cover(gid, grp=grp, pre_fid=created_fid)
         # 12-02 修：原整檔覆寫抹掉 members（每 run 必抹→order 靜默早退、用戶排序從未生效）。
         # 改 read-merge-write；members<2 時自癒回 binds 名冊（BINDS=ob_binds.json）。
@@ -1606,7 +1636,7 @@ def ensure_ob_group(cid):
             if len(_b) >= 2:
                 _g["members"] = _b
                 log(f"  group members 自癒自 binds（{len(_b)} 席）")
-        _g.update({"gid": gid, "name": grp.get("Name") or "", "at": time.strftime("%F %T")})
+        _g.update({"gid": gid, "name": html.unescape(grp.get("Name") or ""), "at": time.strftime("%F %T")})
         wj(OB_GANCHOR, _g)
         n0 = grp.get("TotalMediaCount") or 0
         binds = set(rj(BINDS, []) or [])
@@ -1808,7 +1838,7 @@ def ensure_channel_cover(cid, name):
         if not fid:
             log("channel cover: 上傳失敗（下輪再試）")
             return
-        nm0 = ch.get("Name") or name
+        nm0 = html.unescape(ch.get("Name") or name)
         ct0 = ch.get("ChannelType") or ""
         de0 = html.unescape(ch.get("Description") or "")
         variants = [

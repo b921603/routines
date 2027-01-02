@@ -219,6 +219,7 @@ def configure_ob_engine(
     ob_mod.OB_GANCHOR = os.path.join(trail_dir, f"{slug}_group.json")
     ob_mod.DIRTY_FILE = os.path.join(trail_dir, f"{slug}_dirty.json")
     ob_mod._REPAIR = os.path.join(trail_dir, f"{slug}_repair.json")
+    ob_mod.MANAGED_CHANNELS_PATH = os.path.join(repo_root, "state", "managed_channels.json")
     ob_mod.RUN_STATUS_FILE = os.path.join(
         os.environ.get("TMPDIR", "/tmp"), f"{slug}_run_status.json"
     )
@@ -366,6 +367,9 @@ def run_single_show(
             trail_dir = os.path.join(repo_root, "trail")
             tracked = show_trail_filenames(slug)
             before = {fn: _file_sha256(os.path.join(trail_dir, fn)) for fn in tracked}
+            mc_path = os.path.join(repo_root, "state", "managed_channels.json")
+            mc_before_sha = _file_sha256(mc_path)
+            mc_before_data = _rj(mc_path, {"v": 1, "channels": {}, "groups": {}}) or {"v": 1, "channels": {}, "groups": {}}
             try:
                 if os.path.isfile(OB.RUN_STATUS_FILE):
                     os.remove(OB.RUN_STATUS_FILE)
@@ -392,6 +396,13 @@ def run_single_show(
                         dst_p = os.path.join(out_dir, "trail", fn)
                         os.makedirs(os.path.dirname(dst_p), exist_ok=True)
                         shutil.copy2(src_p, dst_p)
+            if _file_sha256(mc_path) != mc_before_sha and os.path.isfile(mc_path):
+                delta_mc = _extract_managed_channels_delta(mc_before_data, mc_path)
+                if delta_mc["channels"] or delta_mc["groups"]:
+                    changed.append("state/managed_channels.json")
+                    if out_dir:
+                        out_mc = os.path.join(out_dir, "state", "managed_channels.json")
+                        _merge_managed_channels_dict(delta_mc, out_mc)
             pit_after = _rj(os.path.join(trail_dir, f"{slug}-pit.json"), {}) or {}
             run_st = _rj(OB.RUN_STATUS_FILE, {}) or {}
             summary = {
@@ -640,6 +651,120 @@ def _merge_trail_file(src_path: str, dst_path: str) -> bool:
     return True
 
 
+_UUID36_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_MANAGED_NOTE = (
+    "Canonical allowlist of fleet-managed channel and group IDs eligible for automated writes. "
+    "Protected/personal IDs must never appear here."
+)
+
+
+def _parse_id_set(raw) -> set[str]:
+    """Zero-dependency ID set parser (safe in zero-pip commit-state jobs where MC is None)."""
+    if MC is not None and hasattr(MC, "parse_channel_id_set"):
+        return MC.parse_channel_id_set(raw)
+    out: set[str] = set()
+    if raw is None:
+        return out
+    if isinstance(raw, (set, frozenset, list, tuple)):
+        for item in raw:
+            if isinstance(item, dict):
+                for k in ("cid", "gid", "id", "uuid", "channel_id", "Id"):
+                    v = str(item.get(k) or "").strip().lower()
+                    if v:
+                        out.add(v)
+            else:
+                v = str(item or "").strip().lower()
+                if v:
+                    out.add(v)
+        return out
+    if isinstance(raw, dict):
+        for k in ("channel_ids", "managed_ids", "protected_ids", "ids", "channels", "groups"):
+            sub = raw.get(k)
+            if isinstance(sub, dict):
+                for ck in sub.keys():
+                    v = str(ck or "").strip().lower()
+                    if v and not v.startswith("_"):
+                        out.add(v)
+            elif isinstance(sub, (list, set, tuple)):
+                out |= _parse_id_set(sub)
+        return out
+    s = str(raw).strip()
+    if not s:
+        return out
+    if s[0] in "[{":
+        try:
+            return _parse_id_set(json.loads(s))
+        except Exception:
+            pass
+    for tok in re.split(r"[\s,;]+", s):
+        t = tok.strip().strip('"').strip("'").lower()
+        if t:
+            out.add(t)
+    return out
+
+
+def _extract_managed_channels_delta(before_data: dict, after_path: str, *, protected_ids=None) -> dict:
+    """Extract newly added/changed valid 36-char UUID entries from state/managed_channels.json."""
+    prot = _parse_id_set(os.environ.get("PROTECTED_CHANNEL_IDS", "") if protected_ids is None else protected_ids)
+    after_data = _rj(after_path, {}) or {}
+    delta = {"v": 1, "channels": {}, "groups": {}}
+    if not isinstance(after_data, dict):
+        return delta
+    for bucket in ("channels", "groups"):
+        b_old = before_data.get(bucket) if isinstance(before_data, dict) and isinstance(before_data.get(bucket), dict) else {}
+        b_new = after_data.get(bucket) if isinstance(after_data.get(bucket), dict) else {}
+        for raw_k, meta in sorted(b_new.items()):
+            k = str(raw_k or "").strip().lower()
+            if not _UUID36_RE.match(k) or k in prot:
+                continue
+            if k not in b_old or b_old.get(raw_k) != meta:
+                delta[bucket][k] = dict(meta) if isinstance(meta, dict) else {"name": str(meta or "")}
+    return delta
+
+
+def _merge_managed_channels_dict(inc: dict, dst_path: str, *, protected_ids=None) -> bool:
+    """Deterministically merge valid 36-char UUIDs into managed_channels.json, strictly excluding PROTECTED_CHANNEL_IDS."""
+    if not isinstance(inc, dict):
+        return False
+    prot = _parse_id_set(os.environ.get("PROTECTED_CHANNEL_IDS", "") if protected_ids is None else protected_ids)
+    cur = _rj(dst_path)
+    if not isinstance(cur, dict):
+        cur = {"v": 1, "note": _MANAGED_NOTE, "channels": {}, "groups": {}}
+    merged = {
+        "v": cur.get("v", 1),
+        "note": cur.get("note") or _MANAGED_NOTE,
+        "channels": {},
+        "groups": {},
+    }
+    for bucket in ("channels", "groups"):
+        combined: dict[str, dict] = {}
+        cur_sec = cur.get(bucket) if isinstance(cur.get(bucket), dict) else {}
+        for raw_k, meta in cur_sec.items():
+            k = str(raw_k or "").strip().lower()
+            if _UUID36_RE.match(k) and k not in prot:
+                combined[k] = dict(meta) if isinstance(meta, dict) else {"name": str(meta or "")}
+        inc_sec = inc.get(bucket) if isinstance(inc.get(bucket), dict) else {}
+        for raw_k, meta in inc_sec.items():
+            k = str(raw_k or "").strip().lower()
+            if not _UUID36_RE.match(k) or k in prot:
+                continue
+            if k not in combined:
+                combined[k] = dict(meta) if isinstance(meta, dict) else {"name": str(meta or "")}
+        merged[bucket] = {k: combined[k] for k in sorted(combined)}
+    if os.path.isfile(dst_path) and merged == cur:
+        return False
+    os.makedirs(os.path.dirname(dst_path) or ".", exist_ok=True)
+    with open(dst_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(merged, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return True
+
+
+def _merge_managed_channels_file(src_path: str, dst_path: str, *, protected_ids=None) -> bool:
+    inc = _rj(src_path)
+    return _merge_managed_channels_dict(inc, dst_path, protected_ids=protected_ids)
+
+
 def merge_shard_artifacts(
     artifacts_dir: str,
     *,
@@ -647,11 +772,12 @@ def merge_shard_artifacts(
     dry_run: bool = False,
     update_health: bool = True,
 ) -> dict:
-    """Collect all shard artifacts, merge trail files atomically, and update state/fleet-health.json."""
+    """Collect all shard artifacts, merge trail files + managed_channels atomically, and update state/fleet-health.json."""
     merged_files: list[str] = []
     summaries: list[dict] = []
     if artifacts_dir and os.path.isdir(artifacts_dir):
-        for root_d, _dirs, files in os.walk(artifacts_dir):
+        for root_d, dirs, files in os.walk(artifacts_dir):
+            dirs.sort()
             for fn in sorted(files):
                 full_p = os.path.join(root_d, fn)
                 if fn.startswith("summary_") and fn.endswith(".json"):
@@ -662,6 +788,10 @@ def merge_shard_artifacts(
                     dst_p = os.path.join(repo_root, "trail", fn)
                     if _merge_trail_file(full_p, dst_p):
                         merged_files.append(f"trail/{fn}")
+                elif os.path.basename(root_d) == "state" and fn == "managed_channels.json" and not dry_run:
+                    dst_p = os.path.join(repo_root, "state", "managed_channels.json")
+                    if _merge_managed_channels_file(full_p, dst_p):
+                        merged_files.append("state/managed_channels.json")
 
     if update_health and not dry_run and summaries:
         hp = os.path.join(repo_root, "state", "fleet-health.json")
