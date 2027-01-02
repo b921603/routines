@@ -871,10 +871,18 @@
    "at": "2027-01-01 06:39:29",
    "name": "Complex Systems 101-200",
    "series": "Complex Systems with Patrick McKenzie (patio11)"
+  },
+  "3128aec8-8811-450c-915a-f73d06461740": {
+   "acct": "main",
+   "source": "peter_attia_drive",
+   "origin": "assigned",
+   "at": "2027-01-02 15:21:08",
+   "name": "The Peter Attia Drive",
+   "series": "The Peter Attia Drive"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798785569,
+ "updated": 1798903268,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
