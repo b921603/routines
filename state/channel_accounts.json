@@ -884,13 +884,13 @@
    "acct": "fleet6591",
    "source": "a_hombros_de_gigantes",
    "origin": "assigned",
-   "at": "2027-01-02 16:40:19",
+   "at": "2027-01-02 17:52:35",
    "name": "A hombros de gigantes",
    "series": "A hombros de gigantes"
   }
  },
  "policy_ref": "policies/policies.json#allocation",
- "updated": 1798908019,
+ "updated": 1798912355,
  "_last_backfill": "2026-12-05 16:03:31",
  "series_anchor": {
   "Hardcore Literature": "fleet6591",
