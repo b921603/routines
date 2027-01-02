@@ -145,5 +145,13 @@
   "short_name": "The Peter Attia Drive",
   "slug": "peter_attia_drive"
  },
- "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶"
+ "human_veto": "事後可於 GitHub Actions 執行 retire.yml 一鍵否決並寫入負面記憶",
+ "dispatched": {
+  "at": "2027-01-02 15:20:14",
+  "ts": 1798903214.147476,
+  "slug": "peter_attia_drive",
+  "first_run": true,
+  "assigned_acct": "main",
+  "dispatch": 204
+ }
 }
